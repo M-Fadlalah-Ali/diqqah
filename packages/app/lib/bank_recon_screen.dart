@@ -136,14 +136,14 @@ class _BankReconScreenState extends State<BankReconScreen> {
   Widget build(BuildContext context) {
     if (!_loaded) {
       return Scaffold(
-        appBar: AppBar(title: const Text(S.bankReconTitle)),
+        appBar: AppBar(title:  Text(S.bankReconTitle)),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     final diff = _differenceDocMinor;
     final lanes = diqqahLanesOf(context);
     return Scaffold(
-      appBar: AppBar(title: const Text(S.bankReconTitle)),
+      appBar: AppBar(title:  Text(S.bankReconTitle)),
       body: _busy
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -205,7 +205,7 @@ class _BankReconScreenState extends State<BankReconScreen> {
                   controller: _statement,
                   keyboardType: TextInputType.number,
                   inputFormatters: [ThousandsSeparatorInputFormatter()],
-                  decoration: const InputDecoration(
+                  decoration:  InputDecoration(
                       labelText: S.statementBalanceLabel,
                       helperText: S.statementBalanceHelper),
                 ),
@@ -238,12 +238,12 @@ class _BankReconScreenState extends State<BankReconScreen> {
                 TextField(
                   controller: _reason,
                   decoration:
-                      const InputDecoration(labelText: S.reconReasonLabel),
+                       InputDecoration(labelText: S.reconReasonLabel),
                 ),
                 const SizedBox(height: 8),
                 FilledButton(
                   onPressed: _save,
-                  child: const Text(S.postReconButton),
+                  child:  Text(S.postReconButton),
                 ),
                 const SizedBox(height: 16),
                 // تسويات سابقة — أحدثها أولاً بلغة القوائم الموحدة.
@@ -251,7 +251,7 @@ class _BankReconScreenState extends State<BankReconScreen> {
                     style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 6),
                 if (_rows == null || _rows!.isEmpty)
-                  const Padding(
+                   Padding(
                     padding: EdgeInsets.all(16),
                     child: Text(S.emptyReconList,
                         textAlign: TextAlign.center),

@@ -169,14 +169,14 @@ class _SalesSectionState extends State<SalesSection> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                 Text(
                   S.salesDraftsBody,
                 ),
                 const SizedBox(height: 8),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text(S.draftsHoldStock),
-                  subtitle: const Text(
+                  title:  Text(S.draftsHoldStock),
+                  subtitle:  Text(
                       S.draftsHoldStockBody),
                   value: _heldReserve,
                   onChanged: _busy
@@ -188,8 +188,8 @@ class _SalesSectionState extends State<SalesSection> {
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text(S.allowDraftOverStock),
-                  subtitle: const Text(
+                  title:  Text(S.allowDraftOverStock),
+                  subtitle:  Text(
                       S.allowDraftOverStockBody),
                   value: _draftOverStock,
                   onChanged: _busy
@@ -219,7 +219,7 @@ class _SalesSectionState extends State<SalesSection> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                 Text(
                   S.agentCollectionsBody,
                 ),
                 const SizedBox(height: 8),
@@ -227,7 +227,7 @@ class _SalesSectionState extends State<SalesSection> {
                   controller: _custodyCapController,
                   keyboardType: TextInputType.number,
                   inputFormatters: const [ThousandsSeparatorInputFormatter()],
-                  decoration: const InputDecoration(
+                  decoration:  InputDecoration(
                     labelText: S.custodyCapLabel,
                     border: OutlineInputBorder(),
                   ),
@@ -235,7 +235,7 @@ class _SalesSectionState extends State<SalesSection> {
                 const SizedBox(height: 12),
                 FilledButton.tonal(
                   onPressed: _busy ? null : _saveCustodyCap,
-                  child: const Text(S.saveCustodyCap),
+                  child:  Text(S.saveCustodyCap),
                 ),
                 if (_custodyCapResult != null)
                   Padding(

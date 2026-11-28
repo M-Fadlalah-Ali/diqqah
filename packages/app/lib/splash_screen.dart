@@ -56,7 +56,7 @@ class _DiqqahSplashState extends State<DiqqahSplash>
             FadeTransition(
               opacity: CurvedAnimation(
                   parent: _pulse, curve: Curves.easeInOut),
-              child: const Text(
+              child:  Text(
                 S.splashAppName,
                 style: TextStyle(
                   fontSize: 44,

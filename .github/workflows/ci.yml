@@ -39,6 +39,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 scripts/no_embedded_text_s232.py
+      # س238 (المرحلة د-1 — D-241/4): حارس تكافؤ الفهرسين — العربية
+      # والإنكليزية متطابقتان اسماً وترتيباً ووسائط، وكل وكيل يفوّض.
+      - run: python3 scripts/l10n_parity_s238.py
 
   domain:
     name: المجال النقي — بلا Flutter ولا Drift (F-010)

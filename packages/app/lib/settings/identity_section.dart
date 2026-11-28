@@ -127,7 +127,7 @@ class _IdentitySectionState extends State<IdentitySection> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text(S.changePasswordTitle),
+          title:  Text(S.changePasswordTitle),
           content: SizedBox(
             width: 420,
             child: ListView(
@@ -136,7 +136,7 @@ class _IdentitySectionState extends State<IdentitySection> {
                 TextField(
                   controller: current,
                   obscureText: true,
-                  decoration: const InputDecoration(
+                  decoration:  InputDecoration(
                     labelText: S.currentPasswordField,
                     border: OutlineInputBorder(),
                   ),
@@ -145,7 +145,7 @@ class _IdentitySectionState extends State<IdentitySection> {
                 TextField(
                   controller: next,
                   obscureText: true,
-                  decoration: const InputDecoration(
+                  decoration:  InputDecoration(
                     labelText: S.newPasswordField,
                     border: OutlineInputBorder(),
                   ),
@@ -154,7 +154,7 @@ class _IdentitySectionState extends State<IdentitySection> {
                 TextField(
                   controller: confirm,
                   obscureText: true,
-                  decoration: const InputDecoration(
+                  decoration:  InputDecoration(
                     labelText: S.confirmPasswordField,
                     border: OutlineInputBorder(),
                   ),
@@ -173,11 +173,11 @@ class _IdentitySectionState extends State<IdentitySection> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text(S.cancelAction),
+              child:  Text(S.cancelAction),
             ),
             FilledButton(
               onPressed: () => submit(dialogContext, setDialogState),
-              child: const Text(S.saveNewPassword),
+              child:  Text(S.saveNewPassword),
             ),
           ],
         ),
@@ -190,7 +190,7 @@ class _IdentitySectionState extends State<IdentitySection> {
     final changed = await _showPasswordChangeDialog();
     if (changed == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(S.passwordChanged)),
+         SnackBar(content: Text(S.passwordChanged)),
       );
     }
   }
@@ -203,8 +203,8 @@ class _IdentitySectionState extends State<IdentitySection> {
     return Card(
       child: ListTile(
         leading: const Icon(Icons.storefront_outlined),
-        title: const Text(S.companyDataTitle),
-        subtitle: const Text(
+        title:  Text(S.companyDataTitle),
+        subtitle:  Text(
             S.companyDataBody),
         trailing: const Icon(Icons.chevron_right),
         onTap: _openCompanyDataDialog,
@@ -237,28 +237,28 @@ class _IdentitySectionState extends State<IdentitySection> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text(S.companyDataTitle),
+          title:  Text(S.companyDataTitle),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextField(
                   controller: name,
-                  decoration: const InputDecoration(
+                  decoration:  InputDecoration(
                       labelText: S.companyNameRequired),
                 ),
                 TextField(
                   controller: phone,
                   keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(labelText: S.phoneLabel),
+                  decoration:  InputDecoration(labelText: S.phoneLabel),
                 ),
                 TextField(
                   controller: address,
-                  decoration: const InputDecoration(labelText: S.addressLabel),
+                  decoration:  InputDecoration(labelText: S.addressLabel),
                 ),
                 TextField(
                   controller: tax,
-                  decoration: const InputDecoration(
+                  decoration:  InputDecoration(
                       labelText: S.taxNumberOptional),
                 ),
               ],
@@ -269,7 +269,7 @@ class _IdentitySectionState extends State<IdentitySection> {
               onPressed: busy
                   ? null
                   : () => Navigator.of(dialogContext).pop(),
-              child: const Text(S.cancelAction),
+              child:  Text(S.cancelAction),
             ),
             FilledButton(
               onPressed: busy
@@ -277,7 +277,7 @@ class _IdentitySectionState extends State<IdentitySection> {
                   : () async {
                       if (name.text.trim().isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
+                           SnackBar(
                               content: Text(S.companyNameMandatory)),
                         );
                         return;
@@ -302,7 +302,7 @@ class _IdentitySectionState extends State<IdentitySection> {
                         if (!dialogContext.mounted) return;
                         Navigator.of(dialogContext).pop();
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
+                           SnackBar(
                               content: Text(
                                   S.companyDataSaved)),
                         );
@@ -313,7 +313,7 @@ class _IdentitySectionState extends State<IdentitySection> {
                         );
                       }
                     },
-              child: const Text(S.saveAction),
+              child:  Text(S.saveAction),
             ),
           ],
         ),
@@ -357,7 +357,7 @@ class _IdentitySectionState extends State<IdentitySection> {
                 FilledButton.tonalIcon(
                   onPressed: _busy ? null : _lockForSwitch,
                   icon: const Icon(Icons.lock_person_outlined),
-                  label: const Text(S.lockSwitchUser),
+                  label:  Text(S.lockSwitchUser),
                 ),
                 const SizedBox(height: 8),
                 // س211 (D-216): تغيير الكلمة الذاتي طوعي لصاحب
@@ -365,7 +365,7 @@ class _IdentitySectionState extends State<IdentitySection> {
                 OutlinedButton.icon(
                   onPressed: _busy ? null : _changeOwnPassword,
                   icon: const Icon(Icons.password_outlined),
-                  label: const Text(S.changeMyPassword),
+                  label:  Text(S.changeMyPassword),
                 ),
               ],
             ),

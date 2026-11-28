@@ -3135,6 +3135,31 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     await _setAppMetaFlag(lineNotesMetaKey, enabled);
   }
 
+  /// س238 (D-241/2): لغة الواجهة المعتمدة على هذا الجهاز (يكتبها مبدّل
+  /// بوابة الدخول قبل أي مستخدم) — null حين لم تُختر قط فتسقط سلسلة
+  /// الحسم على محلية الجهاز ثم العربية. القيمة 'ar'/'en' حرفاً فحسب.
+  Future<String?> uiLanguageGlobal() async {
+    final v = await _readAppMetaValue(uiLanguageGlobalMetaKey);
+    return (v == 'ar' || v == 'en') ? v : null;
+  }
+
+  /// س238: كتابة لغة الجهاز المعتمدة — كل قيمة غير 'en' عربية (الانحراف
+  /// يعود لغة المنشأ بلا استثناء، بنمط themeModeOf الموثق).
+  Future<void> setUiLanguageGlobal(String code) => _writeAppMetaValue(
+      uiLanguageGlobalMetaKey, code == 'en' ? 'en' : 'ar');
+
+  /// س238: لغة مستخدم بعينه (اختياره الصريح من بطاقة الإعدادات) — null
+  /// بلا اختيار فتحسم السلسلة بغيره (لغة لكل مستخدم D-241/2).
+  Future<String?> uiLanguageOfUser(int userId) async {
+    final v = await _readAppMetaValue('$uiLanguageUserMetaKeyPrefix$userId');
+    return (v == 'ar' || v == 'en') ? v : null;
+  }
+
+  /// س238: كتابة لغة المستخدم — 'ar'/'en' حرفاً بلا غير.
+  Future<void> setUiLanguageOfUser(int userId, String code) =>
+      _writeAppMetaValue('$uiLanguageUserMetaKeyPrefix$userId',
+          code == 'en' ? 'en' : 'ar');
+
   /// س237: ضبط علم app_meta موحداً بنمط أخيه حرفاً ('1'/'0').
   Future<void> _setAppMetaFlag(String key, bool enabled) async {
     final value = enabled ? '1' : '0';
@@ -16381,6 +16406,12 @@ static const String joinCodeBookMetaKey = 'sync.join_code_book';
 static const String deviceRegistryMetaKey = 'sync.device_registry';
 static const String cloudArchiveStateMetaKey =
     'sync.cloud_archive.state';
+
+// س238 (D-241/2): مفتاحا اللغة — العام (مبدّل بوابة الدخول) والشخصي
+// بلاحقة معرف المستخدم (اختياره من الإعدادات) — app_meta لا تُزامن
+// فهي خيار الجهاز/المستخدم المحلي لا بيانات الأعمال.
+static const String uiLanguageGlobalMetaKey = 'ui_language';
+static const String uiLanguageUserMetaKeyPrefix = 'ui_language_u_';
 
 Future<String?> _readAppMetaValue(String key) async {
   final row = await (select(appMeta)

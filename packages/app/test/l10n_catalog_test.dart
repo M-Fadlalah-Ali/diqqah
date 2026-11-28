@@ -67,18 +67,24 @@ void main() {
         reason: 'أرضية دفعة س232: 506 مفاتيح فأكثر');
   });
 
-  test('س232: مدخل اللغة بسطر تبديل واحد — إطلاق الإنكليزية لاحقاً '
-      'بلا مساس بشاشة (D-037: لا إعادة هيكلة)', () {
+  test('س238 (D-241/1): وكيل زمن التشغيل — مدخل واحد بلا قيم حرفية '
+      'يفوّض للفهرسين (نقض التبديل الاستيرادي موثق ب§79: المبدّل زمن '
+      'تشغيل لا يتحقق بتبديل استيراد)', () {
     final src = File('lib/l10n/app_strings.dart').readAsStringSync();
-    final exports = RegExp(r"^export '[^']+'( show S)?;$", multiLine: true)
-        .allMatches(src)
-        .toList();
-    expect(exports.length, 1, reason: 'سطر لغة واحد قابل للتبديل حصراً');
-    expect(exports.single.group(0), contains('strings_ar.dart'));
+    // بلا export تبديلي — الوكيل يعرّف S ويفوّض كل عضو.
+    expect(RegExp(r"^export ", multiLine: true).hasMatch(src), isFalse,
+        reason: 'سطر اللغة صار وكيل زمن تشغيل لا تبديل استيراد');
+    // والفهران بيانات خالصة يستوردهما الوكيل فحسب.
+    expect(src.contains("import 'strings_ar.dart' show SAr;"), isTrue);
+    expect(src.contains("import 'strings_en.dart' show SEn;"), isTrue);
+    final delegates =
+        RegExp(r"=> _code == 'en' \? SEn\.\w+").allMatches(src).length;
+    expect(delegates, greaterThanOrEqualTo(590),
+        reason: 'كل عضو (أكثر من 590) وكيل يفوّض للفهرس الفعال');
   });
 
-  test('س232: الشاشات الثلاث تستورد المدخل الواحد — لا استيراد بيانات '
-      'مباشرة', () {
+  test('س232 وس238: الشاشات تستورد المدخل الواحد — لا استيراد بيانات '
+      'مباشرة إلا استثناء موثق واحداً', () {
     for (final f in [
       'lib/invoices_screen.dart',
       'lib/settings_screen.dart',
@@ -90,5 +96,12 @@ void main() {
       expect(src.contains('l10n/strings_ar.dart'), isFalse,
           reason: '$f: البيانات لا تُستورد مباشرة — المدخل وحده');
     }
+    // س238: بوابة الجهاز استثناء موثق وحيداً — تقرأ SAr مباشرة لمطابقة
+    // رسالة قفل المحاولات العربية القادمة من التخزين (مطابقة عقد
+    // بيانات لا نص واجهة — الرسالة عربية حتى مسح د-2) — وكل نصوصها
+    // الظاهرة بS الوكيل.
+    final gate = File('lib/device_gate_screen.dart').readAsStringSync();
+    expect(gate.contains("import 'l10n/app_strings.dart' show S;"), isTrue);
+    expect(gate.contains("import 'l10n/strings_ar.dart' show SAr;"), isTrue);
   });
 }

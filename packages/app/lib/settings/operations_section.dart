@@ -95,7 +95,7 @@ class _OperationsSectionState extends State<OperationsSection> {
       await widget.db.setCounterWidth(parsed);
       if (!mounted) return;
       setState(() => _counterWidth = parsed);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      ScaffoldMessenger.of(context).showSnackBar( SnackBar(
         content: Text(S.counterDigitsSaved),
       ));
     } finally {
@@ -135,7 +135,7 @@ class _OperationsSectionState extends State<OperationsSection> {
                 );
               },
               icon: const Icon(Icons.import_export),
-              label: const Text(S.openImportScreen),
+              label:  Text(S.openImportScreen),
             ),
           ],
         ),
@@ -163,7 +163,7 @@ class _OperationsSectionState extends State<OperationsSection> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                 Text(
                   S.numberingBody,
                 ),
                 const SizedBox(height: 12),
@@ -174,7 +174,7 @@ class _OperationsSectionState extends State<OperationsSection> {
                     FilteringTextInputFormatter.digitsOnly,
                     LengthLimitingTextInputFormatter(1),
                   ],
-                  decoration: const InputDecoration(
+                  decoration:  InputDecoration(
                     labelText: S.counterDigitsLabel,
                     border: OutlineInputBorder(),
                   ),
@@ -185,7 +185,7 @@ class _OperationsSectionState extends State<OperationsSection> {
                 const SizedBox(height: 12),
                 FilledButton.tonal(
                   onPressed: _busy ? null : _saveCounterWidth,
-                  child: const Text(S.saveCounterDigits),
+                  child:  Text(S.saveCounterDigits),
                 ),
               ],
             ),
@@ -198,8 +198,8 @@ class _OperationsSectionState extends State<OperationsSection> {
         Card(
           child: ListTile(
             leading: const Icon(Icons.currency_exchange),
-            title: const Text(S.currenciesTitle),
-            subtitle: const Text(
+            title:  Text(S.currenciesTitle),
+            subtitle:  Text(
                 S.currenciesBody),
             onTap: () async {
               await Navigator.of(context).push(
@@ -235,8 +235,8 @@ class _OperationsSectionState extends State<OperationsSection> {
           child: ListTile(
             key: const ValueKey('settings_diagnostics'),
             leading: const Icon(Icons.bug_report_outlined),
-            title: const Text(S.diagnosticsTitle),
-            subtitle: const Text(
+            title:  Text(S.diagnosticsTitle),
+            subtitle:  Text(
                 S.diagnosticsBody),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {

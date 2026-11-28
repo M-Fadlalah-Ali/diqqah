@@ -364,9 +364,9 @@ class _BoxEditScreenState extends State<BoxEditScreen> {
                 // س236 (د10): نوع الصندوق — نقدي أو جارٍ بنكي.
                 DropdownButtonFormField<String>(
                   initialValue: _kind,
-                  decoration: const InputDecoration(
+                  decoration:  InputDecoration(
                       labelText: S.boxKindLabel),
-                  items: const [
+                  items:  [
                     DropdownMenuItem<String>(
                         value: 'cash', child: Text(S.cashOption)),
                     DropdownMenuItem<String>(
@@ -378,13 +378,13 @@ class _BoxEditScreenState extends State<BoxEditScreen> {
                 if (_kind == 'bank') ...[
                   TextField(
                     controller: _bankName,
-                    decoration: const InputDecoration(
+                    decoration:  InputDecoration(
                         labelText: S.bankNameFieldLabel,
                         helperText: S.bankNameFieldHelper),
                   ),
                   TextField(
                     controller: _accountNumber,
-                    decoration: const InputDecoration(
+                    decoration:  InputDecoration(
                         labelText: S.bankAccountNumberLabel),
                   ),
                 ],

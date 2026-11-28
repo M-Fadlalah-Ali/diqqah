@@ -49,13 +49,13 @@ class _DisplaySectionState extends State<DisplaySection> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                 Text(
                   S.hijriBesideGregorianBody,
                 ),
                 const SizedBox(height: 8),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text(S.hijriBesideGregorian),
+                  title:  Text(S.hijriBesideGregorian),
                   subtitle: Text(
                       S.previewOf(displayDate(todayIsoDate()))),
                   value: hijriDisplayEnabled.value,
@@ -81,7 +81,7 @@ class _DisplaySectionState extends State<DisplaySection> {
                           ChoiceChip(
                             key: const ValueKey(
                                 'settings_month_names_shami'),
-                            label: const Text(S.monthNamesShami),
+                            label:  Text(S.monthNamesShami),
                             selected:
                                 choice == DiqqahMonthNames.shami,
                             onSelected: (_) =>
@@ -90,7 +90,7 @@ class _DisplaySectionState extends State<DisplaySection> {
                           ChoiceChip(
                             key: const ValueKey(
                                 'settings_month_names_international'),
-                            label: const Text(S.monthNamesInternational),
+                            label:  Text(S.monthNamesInternational),
                             selected: choice ==
                                 DiqqahMonthNames.international,
                             onSelected: (_) =>
@@ -120,7 +120,7 @@ class _DisplaySectionState extends State<DisplaySection> {
                           ChoiceChip(
                             key: const ValueKey(
                                 'settings_week_start_saturday'),
-                            label: const Text(S.weekStartSaturday),
+                            label:  Text(S.weekStartSaturday),
                             selected:
                                 choice == DiqqahWeekStart.saturday,
                             onSelected: (_) =>
@@ -130,7 +130,7 @@ class _DisplaySectionState extends State<DisplaySection> {
                           ChoiceChip(
                             key: const ValueKey(
                                 'settings_week_start_sunday'),
-                            label: const Text(S.weekStartSunday),
+                            label:  Text(S.weekStartSunday),
                             selected: choice == DiqqahWeekStart.sunday,
                             onSelected: (_) => setCalendarWeekStart(
                                 DiqqahWeekStart.sunday),
@@ -138,7 +138,7 @@ class _DisplaySectionState extends State<DisplaySection> {
                           ChoiceChip(
                             key: const ValueKey(
                                 'settings_week_start_monday'),
-                            label: const Text(S.weekStartMonday),
+                            label:  Text(S.weekStartMonday),
                             selected: choice == DiqqahWeekStart.monday,
                             onSelected: (_) => setCalendarWeekStart(
                                 DiqqahWeekStart.monday),
@@ -168,7 +168,7 @@ class _DisplaySectionState extends State<DisplaySection> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                 Text(
                   S.itemImagesInPrintsBody,
                 ),
                 const SizedBox(height: 8),
@@ -203,7 +203,7 @@ class _DisplaySectionState extends State<DisplaySection> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                 Text(
                   S.appFontBody,
                 ),
                 const SizedBox(height: 4),
@@ -248,7 +248,7 @@ class _DisplaySectionState extends State<DisplaySection> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                 Text(
                   S.themeBody,
                 ),
                 const SizedBox(height: 4),

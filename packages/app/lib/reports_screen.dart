@@ -107,7 +107,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text(S.dailyReportsTitle)),
+      appBar: AppBar(title:  Text(S.dailyReportsTitle)),
       // م06 التكيفي لويندوز (س205): المحتوى يتوسّط بعرضه الأقصى على
       // العريض والضيّق بهامشه الأساسي كما كان حرفاً.
       body: ListView(
@@ -117,8 +117,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
           _reportsSectionHeader(context, S.financialStatementsTitle),
           ListTile(
             leading: const Icon(Icons.balance_outlined),
-            title: const Text(S.trialBalanceTitle),
-            subtitle: const Text(
+            title:  Text(S.trialBalanceTitle),
+            subtitle:  Text(
                 S.trialBalanceDesc),
             onTap: () => _open(context, _TrialBalanceView(db: widget.db)),
           ),
@@ -132,16 +132,16 @@ class _ReportsScreenState extends State<ReportsScreen> {
           if (_canSeeFinancials) ...[
             ListTile(
               leading: const Icon(Icons.receipt_long_outlined),
-              title: const Text(S.incomeStatementTitle),
-              subtitle: const Text(
+              title:  Text(S.incomeStatementTitle),
+              subtitle:  Text(
                   S.incomeStatementDesc),
               onTap: () =>
                   _open(context, IncomeStatementView(db: widget.db)),
             ),
             ListTile(
               leading: const Icon(Icons.balance_outlined),
-              title: const Text(S.balanceSheetTitle),
-              subtitle: const Text(
+              title:  Text(S.balanceSheetTitle),
+              subtitle:  Text(
                   S.balanceSheetDesc),
               onTap: () =>
                   _open(context, BalanceSheetView(db: widget.db)),
@@ -152,8 +152,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
           // بترتيب الزمن بأسطرها بفلاتر المدى والدفتر.
           ListTile(
             leading: const Icon(Icons.menu_book_outlined),
-            title: const Text(S.journalBookTitle),
-            subtitle: const Text(
+            title:  Text(S.journalBookTitle),
+            subtitle:  Text(
                 S.journalBookDesc),
             onTap: () => _open(context, _JournalBookView(db: widget.db)),
           ),
@@ -161,8 +161,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
           // المطابقة D-067/F-178 معروض بالأرقام لا كلاماً (07 §3.1).
           ListTile(
             leading: const Icon(Icons.rule_outlined),
-            title: const Text(S.stockLedgerMatchTitle),
-            subtitle: const Text(
+            title:  Text(S.stockLedgerMatchTitle),
+            subtitle:  Text(
                 S.stockLedgerMatchDesc),
             onTap: () =>
                 _open(context, LedgerReconView(db: widget.db)),
@@ -170,15 +170,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
           _reportsSectionHeader(context, S.boxesAndReceivablesTitle),
           ListTile(
             leading: const Icon(Icons.account_balance_wallet_outlined),
-            title: const Text(S.boxesReportTitle),
-            subtitle: const Text(
+            title:  Text(S.boxesReportTitle),
+            subtitle:  Text(
                 S.boxesReportDesc),
             onTap: () => _open(context, _CashBoxesView(db: widget.db)),
           ),
           ListTile(
             leading: const Icon(Icons.swap_horiz),
-            title: const Text(S.receivablesPayablesTitle),
-            subtitle: const Text(S.receivablesPayablesDesc),
+            title:  Text(S.receivablesPayablesTitle),
+            subtitle:  Text(S.receivablesPayablesDesc),
             onTap: () => _open(context, _ReceivablesPayablesView(db: widget.db)),
           ),
           // س-151/D-149 (دفعة 15): أعمار الذمم — أقرب ربح من دراسة
@@ -187,8 +187,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
           // موضع البند انتقل بقسمه بتنظيم م09 (س205) واللسان والهدف كما كانا.
           ListTile(
             leading: const Icon(Icons.hourglass_bottom),
-            title: const Text(S.agingTitle),
-            subtitle: const Text(
+            title:  Text(S.agingTitle),
+            subtitle:  Text(
                 S.agingDesc),
             onTap: () => _open(context, _AgingView(db: widget.db)),
           ),
@@ -197,30 +197,30 @@ class _ReportsScreenState extends State<ReportsScreen> {
           // وآخر سعر مسجل — القيم المخزنة حصراً لا حساب صرف جديد.
           ListTile(
             leading: const Icon(Icons.currency_exchange),
-            title: const Text(S.currencyCentersTitle),
-            subtitle: const Text(
+            title:  Text(S.currencyCentersTitle),
+            subtitle:  Text(
                 S.currencyCentersDesc),
             onTap: () => _open(context, _CurrencyPositionsView(db: widget.db)),
           ),
           _reportsSectionHeader(context, S.stockAndMovementTitle),
           ListTile(
             leading: const Icon(Icons.inventory_2_outlined),
-            title: const Text(S.stockReportTitle),
-            subtitle: const Text(
+            title:  Text(S.stockReportTitle),
+            subtitle:  Text(
                 S.stockReportDesc),
             onTap: () => _open(context, InventoryView(db: widget.db)),
           ),
           ListTile(
             leading: const Icon(Icons.trending_up),
-            title: const Text(S.itemSalesMovementTitle),
-            subtitle: const Text(S.itemSalesMovementDesc),
+            title:  Text(S.itemSalesMovementTitle),
+            subtitle:  Text(S.itemSalesMovementDesc),
             onTap: () =>
                 _open(context, MovementView(db: widget.db, sales: true)),
           ),
           ListTile(
             leading: const Icon(Icons.shopping_cart_outlined),
-            title: const Text(S.purchasesReportTitle),
-            subtitle: const Text(
+            title:  Text(S.purchasesReportTitle),
+            subtitle:  Text(
                 S.purchasesReportDesc),
             onTap: () =>
                 _open(context, MovementView(db: widget.db, sales: false)),
@@ -228,8 +228,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
           _reportsSectionHeader(context, S.managementTitle),
           ListTile(
             leading: const Icon(Icons.lock_clock_outlined),
-            title: const Text(S.periodsClosingTitle),
-            subtitle: const Text(
+            title:  Text(S.periodsClosingTitle),
+            subtitle:  Text(
                 S.periodsClosingDesc),
             onTap: () => _open(context, PeriodsScreen(db: widget.db)),
           ),
@@ -348,13 +348,13 @@ class _ReportActionsBar extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: onCsv,
               icon: const Icon(Icons.table_view_outlined),
-              label: const Text(S.exportCsv),
+              label:  Text(S.exportCsv),
             ),
             const SizedBox(width: 8),
             OutlinedButton.icon(
               onPressed: onPrint,
               icon: const Icon(Icons.picture_as_pdf_outlined),
-              label: const Text(S.printOrPdf),
+              label:  Text(S.printOrPdf),
             ),
           ],
         ),
@@ -375,7 +375,7 @@ class _TrialBalanceView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text(S.trialBalanceTitle)),
+      appBar: AppBar(title:  Text(S.trialBalanceTitle)),
       body: FutureBuilder<TrialBalanceReport>(
         future: db.trialBalanceReport(),
         builder: (context, snapshot) {
@@ -383,7 +383,7 @@ class _TrialBalanceView extends StatelessWidget {
           final report = snapshot.data!;
           // أجزاء المستند مشتركة بين الطباعة والتصدير (F-166 — الدفعة
           // 20): تجميع واحد فلا انحراف بين ما يُرى وما يُطبع وما يُصدَّر.
-          const docColumns = [S.accountLabel, S.debitLabel, S.creditLabel, S.balanceLabel];
+          final  docColumns = [S.accountLabel, S.debitLabel, S.creditLabel, S.balanceLabel];
           final docRows = [
             for (final row in report.rows)
               [
@@ -498,7 +498,7 @@ class _CashBoxesView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text(S.boxesReportTitle)),
+      appBar: AppBar(title:  Text(S.boxesReportTitle)),
       body: FutureBuilder<List<CashBoxReportRow>>(
         future: db.cashBoxesReport(),
         builder: (context, snapshot) {
@@ -508,7 +508,7 @@ class _CashBoxesView extends StatelessWidget {
             return _reportEmpty(S.noBoxesYet);
           }
           // أجزاء المستند مشتركة بين الطباعة والتصدير (F-166 — الدفعة 20).
-          const docColumns = [
+          final  docColumns = [
             S.boxLabel, S.accountLabel, S.currencyLabel, S.statusLabel, S.balanceLabel
           ];
           final docRows = [
@@ -592,7 +592,7 @@ class _ReceivablesPayablesViewState extends State<_ReceivablesPayablesView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text(S.receivablesPayablesTitle)),
+      appBar: AppBar(title:  Text(S.receivablesPayablesTitle)),
       body: FutureBuilder<List<ReceivablesPayablesRow>>(
         future: _data,
         builder: (context, snapshot) {
@@ -627,7 +627,7 @@ class _ReceivablesPayablesViewState extends State<_ReceivablesPayablesView> {
               : (_kind! ? S.receivablesSide : S.payablesSide);
           // أجزاء المستند مشتركة بين الطباعة والتصدير (F-166 — الدفعة
           // 20): صفوف الفلتر المعروضة ذاتها لا إعادة قراءة ولا حساب.
-          const docColumns = [S.partyLabel, S.directionLabel, S.amountLabel];
+          final  docColumns = [S.partyLabel, S.directionLabel, S.amountLabel];
           final docRows = [
             for (final row in rows)
               [
@@ -648,8 +648,8 @@ class _ReceivablesPayablesViewState extends State<_ReceivablesPayablesView> {
                       child: DropdownButtonFormField<bool>(
                         initialValue: _kind,
                         decoration:
-                            const InputDecoration(labelText: S.byTypeLabel),
-                        items: const [
+                             InputDecoration(labelText: S.byTypeLabel),
+                        items:  [
                           DropdownMenuItem<bool>(
                               value: null, child: Text(S.allLabel)),
                           DropdownMenuItem<bool>(
@@ -739,7 +739,7 @@ class _AgingViewState extends State<_AgingView> {
 
   Future<AgingReport>? _future;
 
-  static const Map<String, String> _kindLabels = {
+  static final  Map<String, String> _kindLabels = {
     'sale': S.receivableFromSales,
     'purchase': S.payableFromPurchases,
   };
@@ -885,7 +885,7 @@ class _AgingViewState extends State<_AgingView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text(S.agingTitle)),
+      appBar: AppBar(title:  Text(S.agingTitle)),
       body: FutureBuilder<AgingReport>(
         future: _future,
         builder: (context, snapshot) {
@@ -907,8 +907,8 @@ class _AgingViewState extends State<_AgingView> {
                       child: DropdownButtonFormField<String>(
                         initialValue: _kind,
                         decoration:
-                            const InputDecoration(labelText: S.byTypeLabel),
-                        items: const [
+                             InputDecoration(labelText: S.byTypeLabel),
+                        items:  [
                           DropdownMenuItem<String>(
                               value: null, child: Text(S.allLabel)),
                           DropdownMenuItem<String>(
@@ -928,7 +928,7 @@ class _AgingViewState extends State<_AgingView> {
                     Expanded(
                       child: DropdownButtonFormField<int>(
                         initialValue: agingPresetIndex.value,
-                        decoration: const InputDecoration(
+                        decoration:  InputDecoration(
                             labelText: S.agingPeriods),
                         items: [
                           for (var i = 0;
@@ -1039,7 +1039,7 @@ class _JournalBookViewState extends State<_JournalBookView> {
 
   Future<JournalBookReport>? _future;
 
-  static const Map<String, String> _journalKindLabels = {
+  static final  Map<String, String> _journalKindLabels = {
     'sales': S.salesLabel,
     'purchase': S.purchasesLabel,
     'cash': S.boxLabel,
@@ -1071,7 +1071,7 @@ class _JournalBookViewState extends State<_JournalBookView> {
   }
 
   /// أجزاء المستند مشتركة بين الطباعة والتصدير (F-166 — الدفعة 20).
-  static const _journalColumns = [
+  static final  _journalColumns = [
     S.dateLabel,
     S.entryLabel,
     S.bookLabel,
@@ -1142,7 +1142,7 @@ class _JournalBookViewState extends State<_JournalBookView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text(S.journalBookTitle)),
+      appBar: AppBar(title:  Text(S.journalBookTitle)),
       body: FutureBuilder<JournalBookReport>(
         future: _future,
         builder: (context, snapshot) {
@@ -1167,9 +1167,9 @@ class _JournalBookViewState extends State<_JournalBookView> {
                           child: DropdownButtonFormField<String>(
                             initialValue: _journalKind,
                             decoration:
-                                const InputDecoration(labelText: S.bookLabel),
+                                 InputDecoration(labelText: S.bookLabel),
                             items: [
-                              const DropdownMenuItem<String>(
+                               DropdownMenuItem<String>(
                                   value: null, child: Text(S.allLabel)),
                               for (final e in _journalKindLabels.entries)
                                 DropdownMenuItem<String>(
@@ -1210,13 +1210,13 @@ class _JournalBookViewState extends State<_JournalBookView> {
                           OutlinedButton.icon(
                             onPressed: () => _csv(report),
                             icon: const Icon(Icons.table_view_outlined),
-                            label: const Text(S.exportCsv),
+                            label:  Text(S.exportCsv),
                           ),
                           const SizedBox(width: 8),
                           OutlinedButton.icon(
                             onPressed: () => _print(report),
                             icon: const Icon(Icons.picture_as_pdf_outlined),
-                            label: const Text(S.printOrPdf),
+                            label:  Text(S.printOrPdf),
                           ),
                         ],
                       ),
@@ -1299,7 +1299,7 @@ class LedgerReconView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text(S.stockLedgerMatchTitle)),
+      appBar: AppBar(title:  Text(S.stockLedgerMatchTitle)),
       body: FutureBuilder<InventoryReconciliationReport>(
         future: db.inventoryLedgerReconciliation(),
         builder: (context, snapshot) {
@@ -1308,7 +1308,7 @@ class LedgerReconView extends StatelessWidget {
           if (report.rows.isEmpty) {
             return _reportEmpty(S.noStockMovesYet);
           }
-          const docColumns = [S.itemLabel, S.byLedgerEntries, S.byMovements, S.varianceLabel];
+          final  docColumns = [S.itemLabel, S.byLedgerEntries, S.byMovements, S.varianceLabel];
           final docRows = [
             for (final row in report.rows)
               [
@@ -1460,7 +1460,7 @@ class _IncomeStatementViewState extends State<IncomeStatementView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text(S.incomeStatementTitle)),
+      appBar: AppBar(title:  Text(S.incomeStatementTitle)),
       body: Column(
         children: [
           Padding(
@@ -1487,7 +1487,7 @@ class _IncomeStatementViewState extends State<IncomeStatementView> {
               builder: (context, snapshot) {
                 if (!snapshot.hasData) return _reportWait();
                 final statement = snapshot.data!;
-                const docColumns = [S.accountLabel, S.descriptionLabel, S.amountLabel];
+                final  docColumns = [S.accountLabel, S.descriptionLabel, S.amountLabel];
                 final docRows = [
                   for (final r in statement.revenueRows)
                     [r.code, r.name, formatMinorAmount(r.amountMinor)],
@@ -1582,13 +1582,13 @@ class _CurrencyPositionsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text(S.currencyCentersTitle)),
+      appBar: AppBar(title:  Text(S.currencyCentersTitle)),
       body: FutureBuilder<List<CurrencyPositionInput>>(
         future: db.currencyPositions(),
         builder: (context, snapshot) {
           if (!snapshot.hasData) return _reportWait();
           final rows = currencyPositionsCompute(snapshot.data!);
-          const docColumns = [
+          final  docColumns = [
             S.currencyLabel,
             S.boxesTitle,
             S.boxesBalanceBase,
@@ -1733,7 +1733,7 @@ class _BalanceSheetViewState extends State<BalanceSheetView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text(S.balanceSheetTitle)),
+      appBar: AppBar(title:  Text(S.balanceSheetTitle)),
       body: Column(
         children: [
           Padding(
@@ -1765,7 +1765,7 @@ class _BalanceSheetViewState extends State<BalanceSheetView> {
               builder: (context, snapshot) {
                 if (!snapshot.hasData) return _reportWait();
                 final sheet = snapshot.data!;
-                const docColumns = [S.accountLabel, S.descriptionLabel, S.sideLabel, S.amountLabel];
+                final  docColumns = [S.accountLabel, S.descriptionLabel, S.sideLabel, S.amountLabel];
                 final docRows = [
                   for (final r in sheet.assetRows)
                     [
@@ -1850,29 +1850,29 @@ class _BalanceSheetViewState extends State<BalanceSheetView> {
                           for (final r in sheet.assetRows)
                             ListTile(
                               title: Text('${r.code} ${r.name}'),
-                              subtitle: const Text(S.assetsLabel),
+                              subtitle:  Text(S.assetsLabel),
                               trailing: Text(
                                   formatMinorAmount(r.magnitudeMinor)),
                             ),
                           for (final r in sheet.liabilityRows)
                             ListTile(
                               title: Text('${r.code} ${r.name}'),
-                              subtitle: const Text(S.liabilitiesLabel),
+                              subtitle:  Text(S.liabilitiesLabel),
                               trailing: Text(
                                   formatMinorAmount(r.magnitudeMinor)),
                             ),
                           for (final r in sheet.equityRows)
                             ListTile(
                               title: Text('${r.code} ${r.name}'),
-                              subtitle: const Text(S.equityLabel),
+                              subtitle:  Text(S.equityLabel),
                               trailing: Text(
                                   formatMinorAmount(r.magnitudeMinor)),
                             ),
                           if (sheet.currentResultMinor != 0)
                             ListTile(
-                              title: const Text(S.currentPeriodResult),
+                              title:  Text(S.currentPeriodResult),
                               subtitle:
-                                  const Text(S.fromResultAccountsToDate),
+                                   Text(S.fromResultAccountsToDate),
                               trailing: Text(
                                   formatMinorAmount(
                                       sheet.currentResultMinor)),
@@ -1943,7 +1943,7 @@ class _InventoryViewState extends State<InventoryView> {
             return _reportEmpty(S.noStockYet);
           }
           // أجزاء المستند مشتركة بين الطباعة والتصدير (F-166 — الدفعة 20).
-          const docColumns = [
+          final  docColumns = [
             S.itemLabel, S.warehouseLabel, S.quantityLabel, S.valueLabel, S.averageLabel
           ];
           final docRows = [
@@ -2089,7 +2089,7 @@ class _MovementViewState extends State<MovementView> {
   List<_MovementDisplay>? _rows;
 
   /// أجزاء المستند مشتركة بين الطباعة والتصدير (F-166 — الدفعة 20).
-  static const _movementColumns = [S.itemLabel, S.detailLabel, S.netLabel];
+  static final  _movementColumns = [S.itemLabel, S.detailLabel, S.netLabel];
 
   /// صفوف العرض ذاتها للطباعة والتصدير — تجميع واحد فلا انحراف.
   List<List<String>> _movementRows() => [
@@ -2262,7 +2262,7 @@ class _MovementViewState extends State<MovementView> {
           ),
           Expanded(
             child: _rows == null
-                ? const Center(child: Text(S.enterRangeThenView))
+                ?  Center(child: Text(S.enterRangeThenView))
                 : _rows!.isEmpty
                     ? _reportEmpty(S.noMovementInRange)
                     : ListView(

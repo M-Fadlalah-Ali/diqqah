@@ -31,6 +31,10 @@ ZERO = [
     "invoices_screen.dart",
     "settings_screen.dart",
     "reports_screen.dart",
+    # س238 (المرحلة د-1 — D-241/3): بوابة الجهاز (شاشة الدخول)
+    # رابعة قائمة الصفر — فُرِغت إلى الفهرسَين مع مبدّلها (صفر
+    # مضمن فمبدّلها صادق على شاشته).
+    "device_gate_screen.dart",
 ]
 
 # خط الأساس المجمّد 2026-11-28 (بعد دفعة س232): سقف العد لكل ملف.
@@ -47,7 +51,6 @@ BASELINE = {
     'date_picker.dart': 6,
     'delivery_screen.dart': 33,
     'delivery_summary.dart': 13,
-    'device_gate_screen.dart': 21,
     'diagnostics_screen.dart': 27,
     'drilldown.dart': 69,
     'first_run_screen.dart': 29,

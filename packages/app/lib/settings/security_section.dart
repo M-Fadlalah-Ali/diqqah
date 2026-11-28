@@ -107,7 +107,7 @@ class _SecuritySectionState extends State<SecuritySection> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                 Text(
                   S.integrityChecksBody,
                 ),
                 const SizedBox(height: 12),
@@ -158,7 +158,7 @@ class _SecuritySectionState extends State<SecuritySection> {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 4),
-            const Text(
+             Text(
               S.idleLockBody,
             ),
             const SizedBox(height: 8),
@@ -166,7 +166,7 @@ class _SecuritySectionState extends State<SecuritySection> {
               // نمط initialValue الموثق (boxes_screen) — القيمة الداخلية
               // للمُنشأ هي المعروضة، والحقل محمّل من حالة القارئ عند الفتح.
               initialValue: _idleMinutes,
-              decoration: const InputDecoration(
+              decoration:  InputDecoration(
                 labelText: S.lockAfterIdle,
                 border: OutlineInputBorder(),
               ),

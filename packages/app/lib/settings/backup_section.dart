@@ -255,13 +255,13 @@ class _BackupSectionState extends State<BackupSection> {
     final set = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text(S.lockBackupWithPassword),
+        title:  Text(S.lockBackupWithPassword),
         content: Form(
           key: formKey,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
+               Text(
                   S.lockBackupExplainer),
               const SizedBox(height: 12),
               TextFormField(
@@ -269,7 +269,7 @@ class _BackupSectionState extends State<BackupSection> {
                 obscureText: true,
                 validator: (v) =>
                     (v == null || v.length < 8) ? S.eightCharsHint : null,
-                decoration: const InputDecoration(
+                decoration:  InputDecoration(
                   labelText: S.passwordWithHint,
                   border: OutlineInputBorder(),
                 ),
@@ -279,7 +279,7 @@ class _BackupSectionState extends State<BackupSection> {
                 controller: _lockPass2,
                 obscureText: true,
                 validator: (v) => (v != _lockPass1.text) ? S.confirmMismatchShort : null,
-                decoration: const InputDecoration(
+                decoration:  InputDecoration(
                   labelText: S.confirmPassword,
                   border: OutlineInputBorder(),
                 ),
@@ -290,7 +290,7 @@ class _BackupSectionState extends State<BackupSection> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text(S.revertAction),
+            child:  Text(S.revertAction),
           ),
           FilledButton(
             onPressed: () {
@@ -298,7 +298,7 @@ class _BackupSectionState extends State<BackupSection> {
                 Navigator.of(context).pop(true);
               }
             },
-            child: const Text(S.generateRecoveryCode),
+            child:  Text(S.generateRecoveryCode),
           ),
         ],
       ),
@@ -324,12 +324,12 @@ class _BackupSectionState extends State<BackupSection> {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text(S.recoveryCodeTitle),
+        title:  Text(S.recoveryCodeTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+             Text(
                 S.recoveryCodeBody),
             const SizedBox(height: 12),
             SelectableText(recovery,
@@ -343,15 +343,15 @@ class _BackupSectionState extends State<BackupSection> {
             onPressed: () {
               Clipboard.setData(ClipboardData(text: recovery));
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text(S.recoveryCodeCopied)),
+                 SnackBar(content: Text(S.recoveryCodeCopied)),
               );
             },
             icon: const Icon(Icons.copy),
-            label: const Text(S.copyAction),
+            label:  Text(S.copyAction),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text(S.recordedIt),
+            child:  Text(S.recordedIt),
           ),
         ],
       ),
@@ -365,12 +365,12 @@ class _BackupSectionState extends State<BackupSection> {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text(S.recoveryCodeLabel),
+        title:  Text(S.recoveryCodeLabel),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(S.recoveryCodeShort),
+             Text(S.recoveryCodeShort),
             const SizedBox(height: 12),
             SelectableText(lock.recoveryCode,
                 style: const TextStyle(
@@ -383,15 +383,15 @@ class _BackupSectionState extends State<BackupSection> {
             onPressed: () {
               Clipboard.setData(ClipboardData(text: lock.recoveryCode));
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text(S.recoveryCodeCopied)),
+                 SnackBar(content: Text(S.recoveryCodeCopied)),
               );
             },
             icon: const Icon(Icons.copy),
-            label: const Text(S.copyAction),
+            label:  Text(S.copyAction),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text(S.okAction),
+            child:  Text(S.okAction),
           ),
         ],
       ),
@@ -417,12 +417,12 @@ class _BackupSectionState extends State<BackupSection> {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text(S.vaultRecoveryCode),
+        title:  Text(S.vaultRecoveryCode),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+             Text(
                 S.vaultRecoveryCodeBody),
             const SizedBox(height: 12),
             SelectableText(keys.recoveryCode,
@@ -437,15 +437,15 @@ class _BackupSectionState extends State<BackupSection> {
               Clipboard.setData(
                   ClipboardData(text: keys.recoveryCode));
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text(S.recoveryCodeCopied)),
+                 SnackBar(content: Text(S.recoveryCodeCopied)),
               );
             },
             icon: const Icon(Icons.copy),
-            label: const Text(S.copyAction),
+            label:  Text(S.copyAction),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text(S.okAction),
+            child:  Text(S.okAction),
           ),
         ],
       ),
@@ -459,17 +459,17 @@ class _BackupSectionState extends State<BackupSection> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text(S.removeLockTitle),
-        content: const Text(
+        title:  Text(S.removeLockTitle),
+        content:  Text(
             S.removeLockExplainer),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text(S.revertAction),
+            child:  Text(S.revertAction),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text(S.removeLockAction),
+            child:  Text(S.removeLockAction),
           ),
         ],
       ),
@@ -489,17 +489,17 @@ class _BackupSectionState extends State<BackupSection> {
       final proceed = await showDialog<bool>(
         context: context,
         builder: (_) => AlertDialog(
-          title: const Text(S.unencryptedBackup),
-          content: const Text(
+          title:  Text(S.unencryptedBackup),
+          content:  Text(
               S.unencryptedWarning),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text(S.revertAction),
+              child:  Text(S.revertAction),
             ),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text(S.continueUnencrypted),
+              child:  Text(S.continueUnencrypted),
             ),
           ],
         ),
@@ -549,7 +549,7 @@ class _BackupSectionState extends State<BackupSection> {
       await showDialog<void>(
         context: context,
         builder: (_) => AlertDialog(
-          title: const Text(S.backupCreated),
+          title:  Text(S.backupCreated),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -567,11 +567,11 @@ class _BackupSectionState extends State<BackupSection> {
                   ? S.backupIncludesImages(_imagesCount, formatImagesBytes(_imagesBytes))
                   : S.backupNoImages),
               const SizedBox(height: 12),
-              const Text(S.backupPathLabel),
+               Text(S.backupPathLabel),
               SelectableText(target),
               if (hasImagesFile) ...[
                 const SizedBox(height: 8),
-                const Text(S.imagesFileLabel),
+                 Text(S.imagesFileLabel),
                 SelectableText(imagesPath),
               ],
             ],
@@ -584,11 +584,11 @@ class _BackupSectionState extends State<BackupSection> {
                 _exportBackup(
                     hasImagesFile ? imagesPath : target);
               },
-              child: const Text(S.exportBackupAction),
+              child:  Text(S.exportBackupAction),
             ),
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text(S.okAction),
+              child:  Text(S.okAction),
             ),
           ],
         ),
@@ -607,7 +607,7 @@ class _BackupSectionState extends State<BackupSection> {
     final path = _restorePath.text.trim();
     if (path.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(S.chooseBackupPathFirst)),
+         SnackBar(content: Text(S.chooseBackupPathFirst)),
       );
       return;
     }
@@ -616,17 +616,17 @@ class _BackupSectionState extends State<BackupSection> {
     final first = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text(S.restoreBackupTitle),
-        content: const Text(
+        title:  Text(S.restoreBackupTitle),
+        content:  Text(
             S.restoreBackupBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text(S.cancelAction),
+            child:  Text(S.cancelAction),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text(S.continueAction),
+            child:  Text(S.continueAction),
           ),
         ],
       ),
@@ -636,16 +636,16 @@ class _BackupSectionState extends State<BackupSection> {
     final second = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text(S.finalConfirmTitle),
-        content: const Text(S.replaceAllConfirm),
+        title:  Text(S.finalConfirmTitle),
+        content:  Text(S.replaceAllConfirm),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text(S.safeCancel),
+            child:  Text(S.safeCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text(S.finalRestore),
+            child:  Text(S.finalRestore),
           ),
         ],
       ),
@@ -700,7 +700,7 @@ class _BackupSectionState extends State<BackupSection> {
       final declare = await showDialog<bool>(
         context: context,
         builder: (_) => AlertDialog(
-          title: const Text(S.backupContentTitle),
+          title:  Text(S.backupContentTitle),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -710,7 +710,7 @@ class _BackupSectionState extends State<BackupSection> {
                   : S.restoreNoImages),
               if (!candidate.hasImages && currentHasFiles) ...[
                 const SizedBox(height: 8),
-                const Text(
+                 Text(
                     S.restoreImagesWillEmpty),
               ],
             ],
@@ -718,11 +718,11 @@ class _BackupSectionState extends State<BackupSection> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text(S.revertAction),
+              child:  Text(S.revertAction),
             ),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text(S.continueAction),
+              child:  Text(S.continueAction),
             ),
           ],
         ),
@@ -751,17 +751,17 @@ class _BackupSectionState extends State<BackupSection> {
       await showDialog<void>(
         context: context,
         builder: (_) => AlertDialog(
-          title: const Text(S.restoreDone),
+          title:  Text(S.restoreDone),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(S.restoreRollbackAt),
+               Text(S.restoreRollbackAt),
               const SizedBox(height: 12),
               SelectableText(snapshotPath),
               if (File(imagesSiblingPath(snapshotPath)).existsSync()) ...[
                 const SizedBox(height: 8),
-                const Text(S.restoreRollbackImagesAt),
+                 Text(S.restoreRollbackImagesAt),
                 SelectableText(imagesSiblingPath(snapshotPath)),
               ],
             ],
@@ -769,7 +769,7 @@ class _BackupSectionState extends State<BackupSection> {
           actions: [
             FilledButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text(S.continueAction),
+              child:  Text(S.continueAction),
             ),
           ],
         ),
@@ -825,7 +825,7 @@ class _BackupSectionState extends State<BackupSection> {
       await showDialog<void>(
         context: context,
         builder: (_) => AlertDialog(
-          title: const Text(S.imagesBackupCreated),
+          title:  Text(S.imagesBackupCreated),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -841,11 +841,11 @@ class _BackupSectionState extends State<BackupSection> {
                 Navigator.of(context).pop();
                 _exportBackup(target);
               },
-              child: const Text(S.exportBackupAction),
+              child:  Text(S.exportBackupAction),
             ),
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text(S.okAction),
+              child:  Text(S.okAction),
             ),
           ],
         ),
@@ -880,17 +880,17 @@ class _BackupSectionState extends State<BackupSection> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (_) => AlertDialog(
-          title: const Text(S.restoreImagesTitle),
-          content: const Text(
+          title:  Text(S.restoreImagesTitle),
+          content:  Text(
               S.restoreImagesBody),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text(S.cancelAction),
+              child:  Text(S.cancelAction),
             ),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text(S.restoreImagesAction),
+              child:  Text(S.restoreImagesAction),
             ),
           ],
         ),
@@ -1014,7 +1014,7 @@ class _BackupSectionState extends State<BackupSection> {
             FilledButton.icon(
               onPressed: _openBackupsCatalog,
               icon: const Icon(Icons.list_alt),
-              label: const Text(S.backupsCatalogTitle),
+              label:  Text(S.backupsCatalogTitle),
             ),
             const SizedBox(height: 8),
             // د-4/د-8 (§25.8، س136): قسم إدارة التخزين — شاشة مستقلة
@@ -1032,7 +1032,7 @@ class _BackupSectionState extends State<BackupSection> {
                 );
               },
               icon: const Icon(Icons.settings_backup_restore),
-              label: const Text(S.storageManagerTitle),
+              label:  Text(S.storageManagerTitle),
             ),
           ],
         ),
@@ -1088,8 +1088,8 @@ class _BackupSectionState extends State<BackupSection> {
                   onChanged: _busy
                       ? null
                       : (v) => setState(() => _encryptBackup = v ?? true),
-                  title: const Text(S.programKeyEncryption),
-                  subtitle: const Text(
+                  title:  Text(S.programKeyEncryption),
+                  subtitle:  Text(
                       S.programKeyDefault),
                   contentPadding: EdgeInsets.zero,
                   controlAffinity: ListTileControlAffinity.leading,
@@ -1101,7 +1101,7 @@ class _BackupSectionState extends State<BackupSection> {
                   onChanged: _busy
                       ? null
                       : (v) => setState(() => _includeImages = v ?? true),
-                  title: const Text(S.includeItemImages),
+                  title:  Text(S.includeItemImages),
                   subtitle: Text(
                       S.itemImagesSummary(formatImagesBytes(_imagesBytes), _imagesCount > 0 ? S.filesCountSuffix(_imagesCount) : '')),
                   contentPadding: EdgeInsets.zero,
@@ -1142,7 +1142,7 @@ class _BackupSectionState extends State<BackupSection> {
                         child: TextButton.icon(
                           onPressed: _busy ? null : _setBackupLock,
                           icon: const Icon(Icons.lock_outline, size: 18),
-                          label: const Text(S.lockBackupWithPassword),
+                          label:  Text(S.lockBackupWithPassword),
                         ),
                       )
                     else ...[
@@ -1150,14 +1150,14 @@ class _BackupSectionState extends State<BackupSection> {
                         child: TextButton.icon(
                           onPressed: _busy ? null : _viewRecoveryCode,
                           icon: const Icon(Icons.key, size: 18),
-                          label: const Text(S.showRecoveryCode),
+                          label:  Text(S.showRecoveryCode),
                         ),
                       ),
                       Expanded(
                         child: TextButton.icon(
                           onPressed: _busy ? null : _clearBackupLock,
                           icon: const Icon(Icons.lock_open, size: 18),
-                          label: const Text(S.removeLockAction),
+                          label:  Text(S.removeLockAction),
                         ),
                       ),
                     ],
@@ -1176,14 +1176,14 @@ class _BackupSectionState extends State<BackupSection> {
                         color: Theme.of(context).colorScheme.primary,
                       ),
                       const SizedBox(width: 8),
-                      const Expanded(
+                       Expanded(
                         child: Text(
                             S.vaultRecoverySummary),
                       ),
                       TextButton.icon(
                         onPressed: _busy ? null : _viewVaultRecoveryCode,
                         icon: const Icon(Icons.key, size: 18),
-                        label: const Text(S.showCodeAction),
+                        label:  Text(S.showCodeAction),
                       ),
                     ],
                   ),
@@ -1191,7 +1191,7 @@ class _BackupSectionState extends State<BackupSection> {
                 const SizedBox(height: 12),
                 FilledButton(
                   onPressed: _busy ? null : _backup,
-                  child: const Text(S.createBackupAction),
+                  child:  Text(S.createBackupAction),
                 ),
               ],
             ),
@@ -1210,7 +1210,7 @@ class _BackupSectionState extends State<BackupSection> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                 Text(
                   S.fullRestoreBody,
                 ),
                 const SizedBox(height: 12),
@@ -1233,7 +1233,7 @@ class _BackupSectionState extends State<BackupSection> {
                 TextField(
                   controller: _restorePassword,
                   obscureText: true,
-                  decoration: const InputDecoration(
+                  decoration:  InputDecoration(
                     labelText:
                         S.passwordOrCodeHint,
                     border: OutlineInputBorder(),
@@ -1242,7 +1242,7 @@ class _BackupSectionState extends State<BackupSection> {
                 const SizedBox(height: 12),
                 FilledButton.tonal(
                   onPressed: _busy ? null : _restore,
-                  child: const Text(S.restoreEllipsis),
+                  child:  Text(S.restoreEllipsis),
                 ),
               ],
             ),
@@ -1262,7 +1262,7 @@ class _BackupSectionState extends State<BackupSection> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                 Text(
                   S.standaloneImagesBody,
                 ),
                 const SizedBox(height: 12),
@@ -1272,7 +1272,7 @@ class _BackupSectionState extends State<BackupSection> {
                       child: OutlinedButton.icon(
                         onPressed: _busy ? null : _backupImagesStandalone,
                         icon: const Icon(Icons.photo_library_outlined),
-                        label: const Text(S.copyImagesAction),
+                        label:  Text(S.copyImagesAction),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -1280,7 +1280,7 @@ class _BackupSectionState extends State<BackupSection> {
                       child: OutlinedButton.icon(
                         onPressed: _busy ? null : _restoreImagesStandalone,
                         icon: const Icon(Icons.restore),
-                        label: const Text(S.restoreImagesShort),
+                        label:  Text(S.restoreImagesShort),
                       ),
                     ),
                   ],
@@ -1389,7 +1389,7 @@ class _AutoBackupCardState extends State<_AutoBackupCard> {
               builder: (context, kinds, _) => Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final (kind, label, key) in const [
+                  for (final (kind, label, key) in  [
                     (BackupScheduleKind.hourly, S.autoBackupHourly,
                         'settings_auto_backup_hourly'),
                     (BackupScheduleKind.daily, S.autoBackupDaily,
@@ -1405,7 +1405,7 @@ class _AutoBackupCardState extends State<_AutoBackupCard> {
                           : (v) => setAutoBackupKind(kind, v ?? true),
                       title: Text(label),
                       subtitle: kind == BackupScheduleKind.daily
-                          ? const Text(S.autoBackupFirstDailyHint)
+                          ?  Text(S.autoBackupFirstDailyHint)
                           : null,
                       contentPadding: EdgeInsets.zero,
                       controlAffinity: ListTileControlAffinity.leading,
@@ -1423,7 +1423,7 @@ class _AutoBackupCardState extends State<_AutoBackupCard> {
                     ),
                   ),
                   if (_advancedOpen)
-                    for (final (kind, label, key) in const [
+                    for (final (kind, label, key) in  [
                       (BackupScheduleKind.weekly, S.autoBackupWeekly,
                           'settings_auto_backup_weekly'),
                     ])
@@ -1450,7 +1450,7 @@ class _AutoBackupCardState extends State<_AutoBackupCard> {
                             ? null
                             : (v) =>
                                 setAutoBackupAnnualAtClose(v ?? true),
-                        title: const Text(S.autoBackupYearly),
+                        title:  Text(S.autoBackupYearly),
                         contentPadding: EdgeInsets.zero,
                         controlAffinity: ListTileControlAffinity.leading,
                         dense: true,

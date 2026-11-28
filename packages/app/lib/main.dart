@@ -22,6 +22,7 @@ import 'db_key_vault.dart';
 import 'device_gate_screen.dart';
 import 'gate_error_screen.dart';
 import 'hijri_display.dart';
+import 'l10n/language_prefs.dart' show applyUiLanguage, resolveUiLanguageFromDb, uiLanguage;
 import 'first_run_screen.dart';
 import 'home_screen.dart';
 import 'item_images.dart';
@@ -123,14 +124,18 @@ class DiqqahApp extends StatelessWidget {
             // س233 (D-231 — المرحلة أ/2): الجذر يعاد بناؤه بتغير خيارَي
             // التقويم — وفد الترجمة الحاكم يُبنى بقيمتيهما الجاريتين
             // فيرى منتقي التاريخ الشهر المختار وأول الأسبوع فوراً.
-            listenable:
-                Listenable.merge([calendarMonthNames, calendarWeekStart]),
+            listenable: Listenable.merge(
+                [calendarMonthNames, calendarWeekStart, uiLanguage]),
             builder: (context, _) => MaterialApp(
               title: 'دِقَّة',
-              // س-135/D-129: الاتجاه العربي الموحد — القوائم والأسهم والشاشات
-              // كلها من اليمين، وتتغير نصوص عناصر الواجهة الجاهزة لعربياً.
-              locale: const Locale('ar'),
-              supportedLocales: const [Locale('ar')],
+              // س-135/D-129 وس238 (D-241/3): الاتجاه تلقائي بالمحلية
+              // الآن — عربية من اليمين وإنكليزية من اليسار (وفد
+              // GlobalWidgetsLocalizations القائم يقرر Directionality
+              // من المحلية) والقوائم والأسهم والشاشات كلها تبع الاتجاه
+              // — والمنبّه من مبدّلَي اللغة (الإعدادات وبوابة الدخول)
+              // يوقظ الجذر كله بلا إقلاع جديد (نمط المظهر س182).
+              locale: Locale(uiLanguage.value),
+              supportedLocales: const [Locale('ar'), Locale('en')],
               // س233 (D-231): وفد التقويم الحاكم أولاً — المفوّضون
               // الأوائل بالقائمة لهم الأسبقية فيرتج هذا الوفد على الجذر
               // العالمي، فيتحكم بشهر رأس المنتقي وأول أيام أسبوعه
@@ -348,6 +353,17 @@ class _AppGateState extends State<AppGate> {
       // س212 (D-215): حالة الجلسة بعد فحص الاستعادة — الراية بالقاعدة
       // نفسها فقراءتها هنا تحكم وجه الإقلاع كله.
       final sessionLocked = await db.sessionLocked();
+      // س238 (D-241/2 — المرحلة د-1): حسم اللغة بعد فتح القاعدة وقبل
+      // أي كشف — الجاري (جلسة مفتوحة لا مقفلة) بلغته الشخصية، وبلا
+      // جارٍ فلغة الجهاز المعتمدة فمحلية الجهاز فالعربية. الفشل لا
+      // يكسر الافتتاح (العربية القائمة افتراضاً — نمط مواد النسخ:
+      // الأمن لا يحبس الباب) ويعاد الحسم عند فتح الجلسة بالبوابة.
+      try {
+        final current =
+            sessionLocked ? null : await db.currentUser();
+        applyUiLanguage(
+            await resolveUiLanguageFromDb(db, userId: current?.id));
+      } catch (_) {}
       final startCenter = widget.db == null;
       // س233 (D-233 — المرحلة أ/4): لا كشف قبل مرور الحد الأدنى لشاشة
       // البدء — فتُرى الانطلاقة لا وميضاً يمر (والاختبار المinject صفره).

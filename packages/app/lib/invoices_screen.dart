@@ -274,7 +274,7 @@ Future<Uint8List> buildInvoicePrintoutBytes(
         if (invoice.narration != null && invoice.narration!.isNotEmpty)
           (S.descriptionLabel, invoice.narration!),
       ],
-      columns: const [S.itemNumberLabel, S.itemNameLabel, S.quantityLabel],
+      columns:  [S.itemNumberLabel, S.itemNameLabel, S.quantityLabel],
       rows: [
         for (final line in lines)
           [
@@ -392,16 +392,24 @@ Future<Uint8List> buildInvoicePrintoutBytes(
 /// ومردوده معاً أو الشراء ومردوده معاً — والفراغ مدخل الأرشيف المحايد
 /// بكل الأنواع (مرجع الاختبارات والروابط الأخرى).
 enum InvoiceArchiveSide {
-  sales(S.salesLabel, S.salesAndReturns),
-  purchases(S.purchasesLabel, S.purchasesAndReturns);
+  sales,
+  purchases;
+
+  /// س238 (المرحلة د-1): قيم المعرّف ثوابت ترجمة حصراً فلا تحمل S —
+  /// الاسم واللسان يُحلّان وقت القراءة عبر الوكيل فيتبعان اللغة
+  /// الفعالة (نقض موثق لثابت الترجمة — §79/D-241/1).
 
   /// اسم الجهة بلسان البلاطة — عنوان الشاشة به.
-  final String title;
+  String get title => switch (this) {
+        sales => S.salesLabel,
+        purchases => S.purchasesLabel,
+      };
 
   /// لسان الجهة بورقة الإدخال.
-  final String laneLabel;
-
-  const InvoiceArchiveSide(this.title, this.laneLabel);
+  String get laneLabel => switch (this) {
+        sales => S.salesAndReturns,
+        purchases => S.purchasesAndReturns,
+      };
 }
 
 /// قيمة فلتر الجهة بالمنسدل — المجموعتان المقبولتان بreport التخزين
@@ -619,18 +627,18 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
     final proceed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text(S.postDraftTitle),
+        title:  Text(S.postDraftTitle),
         content: Text(
           S.postDraftBody(row.displayLabel, formatMinorAmount(row.totalDocMinor), row.currencyCode),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text(S.keepAsDraft),
+            child:  Text(S.keepAsDraft),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text(S.postNow),
+            child:  Text(S.postNow),
           ),
         ],
       ),
@@ -810,7 +818,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
 
   /// الدفعة 21 (F-168): أعمدة أرشيف الفواتير وصفوفه تجميعاً واحداً —
   /// المطبوع والمصدّر صورة العرض ذاتها فلا انحراف (عرف F-166 الموثق).
-  static const List<String> _archiveColumns = [
+  static final  List<String> _archiveColumns = [
     S.typeLabel,
     S.numberLabel,
     S.dateLabel,
@@ -914,7 +922,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openNew,
         icon: const Icon(Icons.receipt_long_outlined),
-        label: const Text(S.newInvoice),
+        label:  Text(S.newInvoice),
       ),
       body: Column(
         children: [
@@ -934,7 +942,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                     Expanded(
                       child: TextField(
                         controller: _search,
-                        decoration: const InputDecoration(
+                        decoration:  InputDecoration(
                           prefixIcon: Icon(Icons.search),
                           labelText: S.searchPartyOrNumber,
                           isDense: true,
@@ -946,7 +954,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                       key: const ValueKey('invoices_clear_filters'),
                       onPressed: _clearFilters,
                       icon: const Icon(Icons.filter_alt_off_outlined),
-                      label: const Text(S.clearFiltersLabel),
+                      label:  Text(S.clearFiltersLabel),
                     ),
                   ],
                 ),
@@ -971,7 +979,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                         initialValue: _kind,
                         isExpanded: true,
                         decoration:
-                            const InputDecoration(labelText: S.typeLabel),
+                             InputDecoration(labelText: S.typeLabel),
                         items: [
                           for (final (value, label) in _kindChoices)
                             DropdownMenuItem<String>(
@@ -990,7 +998,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                       child: DropdownButtonFormField<String>(
                         initialValue: _receipt,
                         isExpanded: true,
-                        decoration: const InputDecoration(
+                        decoration:  InputDecoration(
                             labelText: S.receiptLabel),
                         items: [
                           for (final (value, label) in _receiptChoices)
@@ -1008,7 +1016,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                       child: DropdownButtonFormField<String>(
                         initialValue: _state,
                         isExpanded: true,
-                        decoration: const InputDecoration(
+                        decoration:  InputDecoration(
                             labelText: S.statusLabel),
                         items: [
                           for (final (value, label) in _stateChoices)
@@ -1585,7 +1593,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     );
     if (!mounted) return;
     if (seed == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      ScaffoldMessenger.of(context).showSnackBar( SnackBar(
         content: Text(
             S.returnSeedFailed),
       ));
@@ -1953,7 +1961,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
-              const SnackBar(content: Text(S.barcodeNotLinked)));
+               SnackBar(content: Text(S.barcodeNotLinked)));
       }
       setState(() {}); // لا مطابقة كاملة — الاقتراحات تبقى معروضة
       return;
@@ -2216,18 +2224,18 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     final proceed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text(S.creditLimitExceededTitle),
+        title:  Text(S.creditLimitExceededTitle),
         content: Text(
           S.creditLimitExceededBody(w.partyName, formatMinorAmount(w.netAfterMinor), formatMinorAmount(w.limitMinor), formatMinorAmount(w.excessMinor)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text(S.backToEdit),
+            child:  Text(S.backToEdit),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text(S.saveAnyway),
+            child:  Text(S.saveAnyway),
           ),
         ],
       ),
@@ -2369,7 +2377,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                       title: Text(_kind.label,
                           style: TextStyle(
                               fontWeight: FontWeight.bold, color: lane.fg)),
-                      subtitle: const Text(
+                      subtitle:  Text(
                           S.typeFromEntryButton),
                     ),
                   );
@@ -2401,9 +2409,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 ),
                 DropdownButtonFormField<bool>(
                   initialValue: _isCash,
-                  decoration: const InputDecoration(
+                  decoration:  InputDecoration(
                       labelText: S.cashCreditExplainer),
-                  items: const [
+                  items:  [
                     DropdownMenuItem<bool>(value: true, child: Text(S.cashOption)),
                     DropdownMenuItem<bool>(value: false, child: Text(S.creditOption)),
                   ],
@@ -2412,7 +2420,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 if (_isCash) ...[
                   DropdownButtonFormField<int>(
                     initialValue: _boxId,
-                    decoration: const InputDecoration(
+                    decoration:  InputDecoration(
                         labelText: S.cashBoxLabel),
                     items: [
                       for (final b in _boxes)
@@ -2484,7 +2492,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                     Expanded(
                       child: DropdownButtonFormField<int>(
                         initialValue: _warehouseId,
-                        decoration: const InputDecoration(
+                        decoration:  InputDecoration(
                             labelText:
                                 S.warehouseForGoods),
                         items: [
@@ -2502,7 +2510,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                     Expanded(
                       child: DropdownButtonFormField<int>(
                         initialValue: _currencyId,
-                        decoration: const InputDecoration(
+                        decoration:  InputDecoration(
                             labelText: S.documentCurrency),
                         items: [
                           for (final c in _currencies)
@@ -2532,7 +2540,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                           inputFormatters: [
                             ThousandsSeparatorInputFormatter()
                           ],
-                          decoration: const InputDecoration(
+                          decoration:  InputDecoration(
                               labelText:
                                   S.exchangeRateScaleHint),
                         ),
@@ -2575,7 +2583,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 // المجموع ← الخصم ← الصافي، والمدققات كما هي.
                 TextField(
                   controller: _narration,
-                  decoration: const InputDecoration(
+                  decoration:  InputDecoration(
                       labelText: S.descriptionOptional),
                 ),
                 const SizedBox(height: 12),
@@ -2587,7 +2595,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                   child: TextButton.icon(
                     onPressed: _addLineFocused,
                     icon: const Icon(Icons.add),
-                    label: const Text(S.addLine),
+                    label:  Text(S.addLine),
                   ),
                 ),
                 // س-110 (D-109): حقل الخصم إلى جانب بطاقة المجاميع في
@@ -2634,18 +2642,18 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                         TextButton(
                           onPressed: () => _selectAllQuickSuggestions(
                               _quickSuggestions(_quickSearch.text)),
-                          child: const Text(S.selectAllResults),
+                          child:  Text(S.selectAllResults),
                         ),
                         TextButton(
                           onPressed: _exitQuickSelect,
-                          child: const Text(S.cancelAction),
+                          child:  Text(S.cancelAction),
                         ),
                         FilledButton.icon(
                           onPressed: _quickSelected.isEmpty
                               ? null
                               : _addSelectedToLines,
                           icon: const Icon(Icons.playlist_add),
-                          label: const Text(S.addSelected),
+                          label:  Text(S.addSelected),
                         ),
                       ],
                     ),
@@ -2726,7 +2734,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
                   inputFormatters: [const PercentDecimalInputFormatter()],
-                  decoration: const InputDecoration(
+                  decoration:  InputDecoration(
                       labelText: S.invoiceDiscountPercentHint),
                 ),
                 _totalsCard(),
@@ -2755,14 +2763,14 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                     Expanded(
                       child: FilledButton(
                         onPressed: () => _save(post: true),
-                        child: const Text(S.saveAndPost),
+                        child:  Text(S.saveAndPost),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: OutlinedButton(
                         onPressed: () => _save(post: false),
-                        child: const Text(S.saveAsDraft),
+                        child:  Text(S.saveAsDraft),
                       ),
                     ),
                   ],
@@ -2868,7 +2876,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
             ),
           SimpleDialogOption(
             onPressed: () => Navigator.of(ctx).pop('cancel'),
-            child: const Text(S.cancelAction),
+            child:  Text(S.cancelAction),
           ),
         ],
       ),
@@ -2903,16 +2911,16 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
             TextField(
               controller: TextEditingController(text: typed),
               readOnly: true,
-              decoration: const InputDecoration(labelText: S.itemNameLabel),
+              decoration:  InputDecoration(labelText: S.itemNameLabel),
             ),
             TextField(
               controller: sku,
-              decoration: const InputDecoration(labelText: S.itemSkuRequired),
+              decoration:  InputDecoration(labelText: S.itemSkuRequired),
             ),
             TextField(
               controller: price,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
+              decoration:  InputDecoration(
                   labelText: S.quickItemPriceLabel),
             ),
           ],
@@ -2920,11 +2928,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text(S.cancelAction),
+            child:  Text(S.cancelAction),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text(S.saveAction),
+            child:  Text(S.saveAction),
           ),
         ],
       ),
@@ -2985,7 +2993,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
             if (line.isFree)
               TextField(
                 controller: line.description,
-                decoration: const InputDecoration(
+                decoration:  InputDecoration(
                     labelText: S.freeLineDescriptionLabel,
                     helperText: S.freeLineBadge),
                 onSubmitted: (_) =>
@@ -2997,7 +3005,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 children: [
                   // س237: الوسم نصاً مستقلاً فوق البطاقة — نقرة لا تركز
                   // الحقل فلا تمرير تلقائي يحرك الرقاقات (الجذر أعلاه).
-                  const Text(S.itemLabel,
+                   Text(S.itemLabel,
                       style: TextStyle(fontWeight: FontWeight.w500)),
                   // س237: الاقتراحات الفورية فوق الحقل لا تحته — فحقل
                   // الصنف بقاع النموذج تجعل ما تحته خارج الطية (درس
@@ -3040,7 +3048,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                     ),
                   TextField(
                     controller: line.itemQuery,
-                    decoration: const InputDecoration(
+                    decoration:  InputDecoration(
                         // س237 (درس الجذر): الحقل بتلميح لا بوسم —
                         // فالوسم نص مستقل فوقه لا يركّز الحقل بنقرته،
                         // وتركيز حقل تحت الطية كان يمرّر الصفحة تلقائياً
@@ -3083,7 +3091,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 padding: const EdgeInsets.only(top: 4),
                 child: TextField(
                   controller: line.note,
-                  decoration: const InputDecoration(
+                  decoration:  InputDecoration(
                       labelText: S.lineNoteLabel, isDense: true),
                 ),
               ),
@@ -3158,7 +3166,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                   // واختيار المستوى يعبّئ سعره ويظهر المكافئ اللحظي.
                   initialValue: line.unitLevelId,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: S.unitLabel),
+                  decoration:  InputDecoration(labelText: S.unitLabel),
                   items: [
                     DropdownMenuItem<int?>(
                       value: null,
@@ -3245,7 +3253,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                       inputFormatters: [
                         ThousandsSeparatorInputFormatter(),
                       ],
-                      decoration: const InputDecoration(
+                      decoration:  InputDecoration(
                           labelText: S.lineDiscountOptional),
                       onSubmitted: (_) => _addLineFocused(),
                     ),
@@ -3603,7 +3611,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
       final invoice = await widget.db.invoiceById(widget.invoiceId);
       if (invoice == null) {
         messenger.showSnackBar(
-          const SnackBar(content: Text(S.noInvoiceWithId)),
+           SnackBar(content: Text(S.noInvoiceWithId)),
         );
         return;
       }
@@ -3661,25 +3669,25 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
   Widget build(BuildContext context) {
     if (!_loaded) {
       return Scaffold(
-        appBar: AppBar(title: const Text(S.invoiceDetailsTitle)),
+        appBar: AppBar(title:  Text(S.invoiceDetailsTitle)),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
       return Scaffold(
-        appBar: AppBar(title: const Text(S.invoiceDetailsTitle)),
+        appBar: AppBar(title:  Text(S.invoiceDetailsTitle)),
         body: Center(child: Text(_error!)),
       );
     }
     final invoice = _invoice;
     if (invoice == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text(S.invoiceDetailsTitle)),
-        body: const Center(child: Text(S.noInvoiceWithId)),
+        appBar: AppBar(title:  Text(S.invoiceDetailsTitle)),
+        body:  Center(child: Text(S.noInvoiceWithId)),
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text(S.invoiceDetailsTitle)),
+      appBar: AppBar(title:  Text(S.invoiceDetailsTitle)),
       // م06 التكيفي لويندوز (س205): العريض يتوسّط بعرضه الأقصى.
       body: ListView(
         padding: EdgeInsets.symmetric(
@@ -3694,7 +3702,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                 child: FilledButton.icon(
                   onPressed: _busy ? null : _print,
                   icon: const Icon(Icons.print_outlined),
-                  label: const Text(S.printOrPdf),
+                  label:  Text(S.printOrPdf),
                 ),
               ),
               const SizedBox(width: 8),
@@ -3702,7 +3710,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                 child: OutlinedButton.icon(
                   onPressed: _busy ? null : _share,
                   icon: const Icon(Icons.ios_share),
-                  label: const Text(S.sharePdf),
+                  label:  Text(S.sharePdf),
                 ),
               ),
             ],
@@ -3730,7 +3738,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                   ));
                 },
                 icon: const Icon(Icons.assignment_return_outlined),
-                label: const Text(S.returnFromThisInvoice),
+                label:  Text(S.returnFromThisInvoice),
               ),
             ),
           // س164: شريط المسودة فوق التفاصيل — لسان حالة المسودة
@@ -3756,7 +3764,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                       FilledButton.icon(
                         onPressed: _busy ? null : _approve,
                         icon: const Icon(Icons.task_alt_outlined),
-                        label: const Text(S.postAction),
+                        label:  Text(S.postAction),
                       ),
                     ],
                   ],
@@ -3789,13 +3797,13 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                 child: FilledButton.tonalIcon(
                   onPressed: _busy ? null : _deliverAll,
                   icon: const Icon(Icons.done_all_outlined),
-                  label: const Text(S.deliverAll),
+                  label:  Text(S.deliverAll),
                 ),
               ),
             ),
           const Divider(),
           for (final line in _lines) _lineTile(line),
-          if (_lines.isEmpty) const ListTile(title: Text(S.noLines)),
+          if (_lines.isEmpty)  ListTile(title: Text(S.noLines)),
         ],
       ),
     );
@@ -3840,7 +3848,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             initialValue: _deliveryBasis,
             isDense: true,
             isExpanded: true,
-            decoration: const InputDecoration(labelText: S.countingBasis),
+            decoration:  InputDecoration(labelText: S.countingBasis),
             items: [
               for (final b in deliveryBasisChoices)
                 DropdownMenuItem(
@@ -3910,12 +3918,12 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
               DropdownButtonFormField<int>(
                 initialValue: line.supplierPartyId,
                 isExpanded: true,
-                decoration: const InputDecoration(
+                decoration:  InputDecoration(
                   labelText: S.responsibleSupplier,
                   border: InputBorder.none,
                 ),
                 items: [
-                  const DropdownMenuItem<int>(
+                   DropdownMenuItem<int>(
                       value: null, child: Text(S.noSupplier)),
                   for (final p in _suppliers)
                     DropdownMenuItem<int>(value: p.id, child: Text(p.name)),

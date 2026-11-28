@@ -12,6 +12,7 @@ import 'settings/display_section.dart' show DisplaySection;
 import 'settings/identity_section.dart' show IdentitySection;
 import 'settings/operations_section.dart' show OperationsSection;
 import 'settings/security_section.dart' show SecuritySection;
+import 'settings/language_section.dart' show LanguageSection;
 import 'settings/sales_section.dart' show SalesSection;
 
 /// مساعدات النسخ الخالصة — مكانها الأصلي بذات نصوصها، وتصديرها من
@@ -110,7 +111,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final isManager = _session?.permissions.isAll ?? false;
     return Scaffold(
-      appBar: AppBar(title: const Text(S.settingsTitle)),
+      appBar: AppBar(title:  Text(S.settingsTitle)),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
             diqqahAdaptiveHorizontalMargin(context, baseMargin: 16),
@@ -143,6 +144,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 16),
           _SettingsSectionHeader(S.salesPoliciesTitle),
           SalesSection(db: widget.db),
+          const SizedBox(height: 16),
+          // س238 (D-241/3): بطاقة اللغة والاتجاه — خيار المستخدم
+          // الصريح (لغة لكل مستخدم) يكتب مفتاحه الشخصي ويُطبَّق لحظياً.
+          _SettingsSectionHeader(S.languageDirectionTitle),
+          LanguageSection(db: widget.db),
           const SizedBox(height: 16),
           _SettingsSectionHeader(S.displaySectionTitle),
           const DisplaySection(),

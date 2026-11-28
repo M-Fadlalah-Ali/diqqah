@@ -4,23 +4,26 @@
 // النصوص (scripts/no_embedded_text_s232.py داخل CI) يمنع رجوع أي نص
 // مضمن إليها أو نموّ نصوص جديدة بغيرها.
 //
-// البنية لغرض D-037 (جاهزية i18n بلا إعادة هيكلة): هذا ملف «البيانات»
-// للعربية حصراً؛ app_strings.dart هو المدخل الذي تصله الشاشات بسطر
-// استيراد واحد، وإطلاق الإنكليزية لاحقاً = ملف strings_en.dart بأعضاء
-// مطابقة أسماً وترتيباً + تبديل سطر الاستيراد في app_strings.dart
-// وحده — فلا تُمس شاشة ولا استيراد شاشة (لا إعادة هيكلة بمعنى D-037).
-// لا توليد آلي (gen_l10n) هنا عمداً: بلا SDK محلي (القيد المؤسسي
-// Task 37) والفهرس النقي شيفرة Dart تُفحص بأداة س198 كأي ملف.
+// س238 (المرحلة د-1 — D-241/1): هذا صار ملف «البيانات» العربية بصنفه
+// «SAr» حصراً — وapp_strings.dart صار «وكيل زمن التشغيل» الذي تصله
+// الشاشات بسطر استيرادها الواحد كما كان، فيفوّض كل عضو إلى فهرس اللغة
+// الفعالة (هذا أو strings_en.dart بصنفه SEn بأعضاء مطابقة أسماً
+// وترتيباً وقوالبها — عقد س232 حرفاً) — نقض موثق لخطة التبديل
+// الاستيرادي: المبدّل زمن تشغيل لا يتحقق بتبديل استيراد (§79/D-241)،
+// ووليد الوكلاء آلي بسكربت scripts/gen_s238_delegates.py، وحارس
+// التكافؤ (scripts/l10n_parity_s238.py داخل CI) يضبط الاسم والترتيب.
+// لا توليد آلي (gen_l10n) هنا عمداً: الفهرس النقي شيفرة Dart تُفحص
+// بأداة س198 كأي ملف.
 library;
 
-/// فهرس النصوص العربية — صنف الوصول الوحيد «S».
+/// فهرس النصوص العربية — صنف البيانات «SAr» (الوصول من الشاشات
+/// بالوكيل «S» وحده بapp_strings.dart).
 ///
-/// القيم الثابتة (static const) تصلح لسياقات const بالشاشات (متساوية
-/// القيمة وقت الترجمة)، والقوالب ذات الوسائط توابع (لا تكون const في
-/// الأصل أصلاً فلا يتغير شيء)، والوسائط Object? فاستيفاؤها يطابق
-/// حرفاً ($x بلا تغيير — والانعدام يستوفي null كالأصل، ولا
-/// ترويج نوعي للحقول فالوسيط الآمن للجميع).
-abstract final class S {
+/// القيم الثابتة (static const) بيانات خالصة، والقوالب ذات الوسائط
+/// توابع، والوسائط Object? فاستيفاؤها يطابق حرفاً ($x بلا تغيير —
+/// والانعدام يستوفي null كالأصل، ولا ترويج نوعي للحقول فالوسيط
+/// الآمن للجميع).
+abstract final class SAr {
   // ===== مشترك — عابرة الشاشات الثلاث =====
   static const String allLabel = 'الكل';
   static const String amountLabel = 'المبلغ';
@@ -616,4 +619,41 @@ abstract final class S {
   static const String reconReasonLabel = 'سبب الفرق (إلزامي)';
   static const String statementBalanceHelper = 'كما في كشف البنك — يقارن بالدفتري فالفرق يقيد على 57';
   static const String statementBalanceLabel = 'رصيد كشف البنك (بوحدة صغرى)';
+
+  // ===== بوابة الجهاز (س238 — استخراج شاشة الدخول إلى الصفر) =====
+  static const String gateTitle = 'بوابة الجهاز';
+  static const String gateLoginRequired = 'اسم الدخول إلزامي';
+  static const String gatePasswordRequired =
+      'كلمة المرور إلزامية — لا جلسة بلا تحقق';
+  static const String gateLockedTemporarily =
+      'الدخول مقفل مؤقتاً بعد محاولات فاشلة';
+  static const String gateWrongCredentials = 'بيانات الدخول غير صحيحة';
+  static const String gateBiometricPending =
+      'أكمل التحقق لفتح الجلسة المعلقة';
+  static const String gateBiometricFailed =
+      'لم يُكمل التحقق البيومتري — أدخل كلمة المرور';
+  static const String gateMustChangeTitle = 'غيّر كلمة مرورك لمتابعة الجلسة';
+  static const String gateMustChangeBody =
+      'كلمتك تحقق البوابة — اكتب الجديدة فقط.';
+  static const String gateLockedSessionLine =
+      'الجلسة مقفلة — أدخل اسم الدخول وكلمة المرور';
+  static const String gateNoActiveUsers = 'لا مستخدمين نشطين على هذا الجهاز';
+  static const String gateLoginNameLabel = 'اسم الدخول';
+  static const String gatePasswordLabel = 'كلمة المرور';
+  static const String gateBiometricButton = 'فتح بالبصمة';
+  static const String gateBiometricHint =
+      'البصمة لصاحب الجلسة المعلقة حصراً — غيره ببيانات دخوله';
+  static const String gateUnlockAction = 'دخول';
+
+  // ===== اللغة والاتجاه (س238 — المرحلة د-1 D-241) =====
+  // اسما اللغتين بلغتيهما حرفاً في الفهرسَين معاً (اسم اللغة لا يترجم
+  // — عرف المعايير: كل لغة تعرض اسمها بلسانها فتُعرف من قائمتها).
+  static const String languageArabicName = 'العربية';
+  static const String languageEnglishName = 'English';
+  static const String languageSectionTitle = 'اللغة';
+    static const String languageDirectionTitle = 'اللغة والاتجاه';
+  static const String languageSettingBody =
+      'لغة الشاشات والمطبوعات معاً — يسري فوراً بلا إقلاع وينعكس الاتجاه '
+      '(يمين/يسار) تلقائياً. اختيارك هنا لك حصراً: لكل مستخدم لغته على '
+      'الجهاز نفسه، ومن لم يختر فبلغته محلية جهازه ثم العربية.';
 }

@@ -7,6 +7,10 @@ import 'package:local_auth/local_auth.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'dq_log.dart';
+import 'l10n/app_strings.dart' show S;
+import 'l10n/language_prefs.dart'
+    show applyUiLanguage, resolveUiLanguageFromDb;
+import 'l10n/strings_ar.dart' show SAr;
 
 /// بوابة الجهاز — س212 (دفعة 2 من خطة الجلسة والمستخدمين، D-215) بنقض
 /// س216 لأحد قرارَي U-005 بأمر المالك («ما السبب في إبقائك على قائمة
@@ -140,6 +144,25 @@ class _DeviceGateScreenState extends State<DeviceGateScreen> {
     });
   }
 
+  /// س238 (D-241/3): مبدّل البوابة — يكتب لغة هذا الجهاز المعتمدة
+  /// (المفتاح العام ui_language) ويطبّقها فوراً؛ وفشل الكتابة لا يمنع
+  /// التطبيق الحي (نمط الحفظ اللاحق بsaveThemeMode الموثق).
+  Future<void> _switchLanguage(String code) async {
+    applyUiLanguage(code);
+    try {
+      await widget.db.setUiLanguageGlobal(code);
+    } catch (_) {}
+  }
+
+  /// س238 (D-241/2): حسم لغة من فتح جلسته — لغته الشخصية فما فوقها
+  /// (نفس سلسلة الجذر عند الإقلاع) قبل إيقاظ الجذر؛ والفشل لا يمنع
+  /// الدخول (لغة البوابة باقية — درس الأمن لا يحبس الباب).
+  Future<void> _applyUserLanguage(int userId) async {
+    try {
+      applyUiLanguage(await resolveUiLanguageFromDb(widget.db, userId: userId));
+    } catch (_) {}
+  }
+
   /// الفتح — الانتقال مقفلة→نشطة بنصفَيه الموثقين بالتخزين:
   /// resumeSessionByLogin بالتحقق حصراً فلا جلسة بلا كلمة (س216)،
   /// ثم الحوار الإلزامي لصاحب الراية (غير قابل للرصد — لا يُعاد منه
@@ -147,12 +170,11 @@ class _DeviceGateScreenState extends State<DeviceGateScreen> {
   Future<void> _unlock() async {
     final login = _login.text.trim();
     if (login.isEmpty) {
-      setState(() => _error = 'اسم الدخول إلزامي');
+      setState(() => _error = S.gateLoginRequired);
       return;
     }
     if (_password.text.isEmpty) {
-      setState(() =>
-          _error = 'كلمة المرور إلزامية — لا جلسة بلا تحقق');
+      setState(() => _error = S.gatePasswordRequired);
       return;
     }
     setState(() {
@@ -175,6 +197,7 @@ class _DeviceGateScreenState extends State<DeviceGateScreen> {
         }
       }
       await widget.db.openSession();
+      await _applyUserLanguage(user.id);
       if (!mounted) return;
       widget.onUnlocked();
     } catch (e) {
@@ -188,10 +211,12 @@ class _DeviceGateScreenState extends State<DeviceGateScreen> {
       if (!mounted) return;
       await dqLog(widget.db, e, context: 'gate.unlock');
       final lockout = e is StateError &&
-          e.message.startsWith('الدخول مقفل مؤقتاً بعد محاولات فاشلة');
+          // س238: مطابقة عقد بيانات لا نص واجهة — رسالة القفل من التخزين
+          // عربية دوماً فتُقابل بالفهرس العربي (SAr) لا بالوكيل.
+          e.message.startsWith(SAr.gateLockedTemporarily);
       setState(() {
         _busy = false;
-        _error = lockout ? e.message : 'بيانات الدخول غير صحيحة';
+        _error = lockout ? e.message : S.gateWrongCredentials;
       });
     }
   }
@@ -214,7 +239,7 @@ class _DeviceGateScreenState extends State<DeviceGateScreen> {
       final ok = widget.biometricAuthenticate != null
           ? await widget.biometricAuthenticate!()
           : await LocalAuthentication().authenticate(
-              localizedReason: 'أكمل التحقق لفتح الجلسة المعلقة',
+              localizedReason: S.gateBiometricPending,
               options: const AuthenticationOptions(
                 biometricOnly: true,
                 stickyAuth: true,
@@ -224,12 +249,13 @@ class _DeviceGateScreenState extends State<DeviceGateScreen> {
         if (!mounted) return;
         setState(() {
           _busy = false;
-          _error = 'لم يُكمل التحقق البيومتري — أدخل كلمة المرور';
+          _error = S.gateBiometricFailed;
         });
         return;
       }
       await widget.db.resumeSessionBiometric(userId: resumable.id);
       await widget.db.openSession();
+      await _applyUserLanguage(resumable.id);
       if (!mounted) return;
       widget.onUnlocked();
     } catch (e) {
@@ -255,11 +281,11 @@ class _DeviceGateScreenState extends State<DeviceGateScreen> {
     Future<void> submit(
         BuildContext dialogContext, StateSetter setDialogState) async {
       if (next.text.isEmpty) {
-        setDialogState(() => error = 'الكلمة الجديدة إلزامية — لا فراغات');
+        setDialogState(() => error = S.newPasswordRequired);
         return;
       }
       if (next.text != confirm.text) {
-        setDialogState(() => error = 'التأكيد لا يطابق الكلمة الجديدة');
+        setDialogState(() => error = S.passwordConfirmMismatch);
         return;
       }
       try {
@@ -289,19 +315,19 @@ class _DeviceGateScreenState extends State<DeviceGateScreen> {
         canPop: false,
         child: StatefulBuilder(
           builder: (dialogContext, setDialogState) => AlertDialog(
-            title: const Text('غيّر كلمة مرورك لمتابعة الجلسة'),
+            title: Text(S.gateMustChangeTitle),
             content: SizedBox(
               width: 420,
               child: ListView(
                 shrinkWrap: true,
                 children: [
-                  const Text('كلمتك تحقق البوابة — اكتب الجديدة فقط.'),
+                  Text(S.gateMustChangeBody),
                   const SizedBox(height: 12),
                   TextField(
                     controller: next,
                     obscureText: true,
-                    decoration: const InputDecoration(
-                      labelText: 'كلمة المرور الجديدة',
+                    decoration:  InputDecoration(
+                      labelText: S.newPasswordField,
                       border: OutlineInputBorder(),
                     ),
                   ),
@@ -309,8 +335,8 @@ class _DeviceGateScreenState extends State<DeviceGateScreen> {
                   TextField(
                     controller: confirm,
                     obscureText: true,
-                    decoration: const InputDecoration(
-                      labelText: 'تأكيد كلمة المرور الجديدة',
+                    decoration:  InputDecoration(
+                      labelText: S.confirmPasswordField,
                       border: OutlineInputBorder(),
                     ),
                   ),
@@ -327,7 +353,7 @@ class _DeviceGateScreenState extends State<DeviceGateScreen> {
             actions: [
               FilledButton(
                 onPressed: () => submit(dialogContext, setDialogState),
-                child: const Text('حفظ الكلمة الجديدة'),
+                child: Text(S.saveNewPassword),
               ),
             ],
           ),
@@ -342,7 +368,7 @@ class _DeviceGateScreenState extends State<DeviceGateScreen> {
     final hasActiveUsers = _hasActiveUsers;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('بوابة الجهاز'),
+        title: Text(S.gateTitle),
         // البوابة حارسة — لا رجوع منها إلى شيء: مَن وراءها لا جلسة.
         automaticallyImplyLeading: false,
       ),
@@ -355,13 +381,35 @@ class _DeviceGateScreenState extends State<DeviceGateScreen> {
                   shrinkWrap: true,
                   padding: const EdgeInsets.all(16),
                   children: [
+                    // س238 (D-241/3 — المرحلة د-1): مبدّل بوابة الدخول —
+                    // لغة هذا الجهاز المعتمدة (المفتاح العام، قبل أي
+                    // مستخدم): يطبّق فوراً فتستيقظ البوابة والاتجاه
+                    // معها (والجذر إن كان حياً) — ومن يدخل بعدُ
+                    // بلغته الشخصية إن اختارها (سلسلة الحسم D-241/2).
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        for (final (code, label) in [
+                          ('ar', S.languageArabicName),
+                          ('en', S.languageEnglishName),
+                        ])
+                          ChoiceChip(
+                            label: Text(label),
+                            selected: S.languageCode == code,
+                            onSelected: (_) => _switchLanguage(code),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
                     Text(
-                      'الجلسة مقفلة — أدخل اسم الدخول وكلمة المرور',
+                      S.gateLockedSessionLine,
                       style: Theme.of(context).textTheme.bodyLarge,
                     ),
                     if (!hasActiveUsers) ...[
                       const SizedBox(height: 16),
-                      const Text('لا مستخدمين نشطين على هذا الجهاز'),
+                      Text(S.gateNoActiveUsers),
                     ],
                     const SizedBox(height: 12),
                     TextField(
@@ -370,8 +418,8 @@ class _DeviceGateScreenState extends State<DeviceGateScreen> {
                       autocorrect: false,
                       enableSuggestions: false,
                       onSubmitted: (_) => _busy ? null : _unlock(),
-                      decoration: const InputDecoration(
-                        labelText: 'اسم الدخول',
+                      decoration:  InputDecoration(
+                        labelText: S.gateLoginNameLabel,
                         border: OutlineInputBorder(),
                       ),
                     ),
@@ -381,8 +429,8 @@ class _DeviceGateScreenState extends State<DeviceGateScreen> {
                       obscureText: true,
                       enabled: !_busy,
                       onSubmitted: (_) => _busy ? null : _unlock(),
-                      decoration: const InputDecoration(
-                        labelText: 'كلمة المرور',
+                      decoration:  InputDecoration(
+                        labelText: S.gatePasswordLabel,
                         border: OutlineInputBorder(),
                       ),
                     ),
@@ -396,11 +444,11 @@ class _DeviceGateScreenState extends State<DeviceGateScreen> {
                       OutlinedButton.icon(
                         onPressed: _busy ? null : _unlockBiometric,
                         icon: const Icon(Icons.fingerprint),
-                        label: const Text('فتح بالبصمة'),
+                        label: Text(S.gateBiometricButton),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'البصمة لصاحب الجلسة المعلقة حصراً — غيره ببيانات دخوله',
+                        S.gateBiometricHint,
                         style: Theme.of(context).textTheme.bodySmall,
                         textAlign: TextAlign.center,
                       ),
@@ -409,7 +457,7 @@ class _DeviceGateScreenState extends State<DeviceGateScreen> {
                     FilledButton.icon(
                       onPressed: _busy ? null : _unlock,
                       icon: const Icon(Icons.lock_open_outlined),
-                      label: const Text('دخول'),
+                      label: Text(S.gateUnlockAction),
                     ),
                     // س219: مؤشر الجريان أثناء التحقق — التجزئة صارت
                     // بعزل الخلفية فالمؤشر يتحرك فعلاً مهما كانت

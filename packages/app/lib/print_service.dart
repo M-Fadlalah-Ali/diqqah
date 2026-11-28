@@ -46,6 +46,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'company_profile.dart';
+import 'l10n/app_strings.dart' show S;
 import 'ui_fonts.dart';
 import 'dq_log.dart';
 
@@ -332,7 +333,11 @@ Future<Uint8List> buildDocumentPdf({
       pageFormat: format,
       margin: pw.EdgeInsets.all(m.margin),
       build: (context) => pw.Directionality(
-        textDirection: pw.TextDirection.rtl,
+        // س238 (D-241/3 — المرحلة د-1): اتجاه الورقة تبع اللغة الفعالة
+        // — العربية من اليمين كما كانت، والإنكليزية من اليسار (عكس
+        // الاتجاه تلقائياً يسري على المطبوعات كما على الشاشات).
+        textDirection:
+            S.isEnglish ? pw.TextDirection.ltr : pw.TextDirection.rtl,
         child: pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.stretch,
           children: [
