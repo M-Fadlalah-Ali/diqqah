@@ -68,7 +68,7 @@ void main() {
   }
 
   test('س215 (1): القاعدة الجديدة تولد بالفهارس الستة عشر من أول '
-      'إنشاء — وبأحدث إصدار v38 (س236: v38 د10 البنوك)', () async {
+      'إنشاء — وبأحدث إصدار v39 (س237: المرحلة ج D-235)', () async {
     final db = DiqqahDatabase.inMemory();
     addTearDown(db.close);
     expect(db.schemaVersion, DiqqahDatabase.schemaVersionValue);

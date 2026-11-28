@@ -1,0 +1,224 @@
+// اختبارات س237 — المرحلة ج (D-235): حقل الصنف والسطور — السطر الحر
+// (وصف وسعر يدوي بلا صنف ولا حركة مخزون ومجمّع «أصناف حرة») وملاحظة
+// السطر والترحيلة v39 وخانتا سياسات البيع ونافذة الصنف غير الموجود.
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:diqqah_domain/diqqah_domain.dart';
+import 'package:diqqah_storage/diqqah_storage.dart';
+
+import 'package:diqqah_app/invoices_screen.dart';
+import 'package:diqqah_app/settings/sales_section.dart';
+
+import 'seed_cycle.dart';
+import 'test_guard.dart';
+
+InvoiceLineDraft _freeLine({String description = 'قهوة تركية',
+    int qty = 2, int price = 15000}) {
+  return InvoiceLineDraft(
+    itemId: 0,
+    unitId: 0,
+    qtyBase: qty,
+    unitPriceMinor: price,
+    isFree: true,
+    description: description,
+    note: 'طلب العميل',
+  );
+}
+
+void main() {
+  installTestTimeoutGuard();
+
+  group('س237/النطاق: عقود السطر الحر بالمدقق', () {
+    test('بلا وصف مرفوض — وبلا سعر مرفوض — والسليم يمرّ', () {
+      final noDesc = validateInvoiceDraftStructure(InvoiceDraft(
+        kind: InvoiceKind.sale,
+        dateText: '2026-03-15',
+        cashBoxId: 1,
+        warehouseId: 1,
+        lines: [
+          InvoiceLineDraft(
+              itemId: 0, unitId: 0, qtyBase: 1, unitPriceMinor: 100,
+              isFree: true),
+        ],
+      ));
+      expect(noDesc.single, isA<InvoiceLineDescriptionRequired>());
+
+      final noPrice = validateInvoiceDraftStructure(InvoiceDraft(
+        kind: InvoiceKind.sale,
+        dateText: '2026-03-15',
+        cashBoxId: 1,
+        warehouseId: 1,
+        lines: [_freeLine(price: 0)],
+      ));
+      expect(noPrice.single, isA<InvoiceFreeLinePriceRequired>());
+
+      final good = validateInvoiceDraftStructure(InvoiceDraft(
+        kind: InvoiceKind.sale,
+        dateText: '2026-03-15',
+        cashBoxId: 1,
+        warehouseId: 1,
+        lines: [_freeLine()],
+      ));
+      expect(good, isEmpty, reason: 'السطر الحر المكتمل يمرّ كأي سطر');
+    });
+  });
+
+  group('س237/التخزين: الترحيلة v39 والمحرك يقبل الحر', () {
+    test('المخطط 39: الأعمدة الثلاثة على invoice_lines', () async {
+      expect(DiqqahDatabase.schemaVersionValue, 39);
+      final db = DiqqahDatabase.inMemorySyncClose();
+      addTearDown(db.close);
+      final cols = (await db.customSelect(
+              "SELECT name FROM pragma_table_info('invoice_lines')")
+          .get())
+          .map((r) => r.data['name'] as String)
+          .toSet();
+      expect(
+          cols.containsAll(['is_free', 'description', 'note']), isTrue,
+          reason: 'أعمدة السطر الحر والملاحظة حاضرة');
+    });
+
+    test('فاتورة بسطر حر: تُرحَّل بلا حركة مخزون والسطر يعود ببيانه',
+        () async {
+      final db = DiqqahDatabase.inMemorySyncClose();
+      addTearDown(db.close);
+      await seedKnownCycle(db);
+      final box = (await db.cashBoxesReport()).first;
+      final wh = (await db.warehousesOf()).first;
+
+      final id = await db.createInvoiceDraft(InvoiceDraft(
+        kind: InvoiceKind.sale,
+        dateText: '2026-03-15',
+        cashBoxId: box.boxId,
+        warehouseId: wh.id,
+        lines: [_freeLine()],
+      ));
+      await db.postInvoice(id);
+
+      // بلا حركة مخزون للسطر الحر (عقده: لا صنف فلا حركة).
+      final moves = await db.customSelect(
+        "SELECT COUNT(*) AS n FROM stock_moves "
+        "WHERE ref_doc_type = 'invoice' AND ref_doc_id = $id",
+      ).getSingle();
+      expect(moves.data['n'], 0,
+          reason: 'السطر الحر بلا حركة مخزون (D-235)');
+
+      // والسطر يعود ببيانه الثلاثة (الحر والوصف والملاحظة).
+      final lines = await db.invoiceLines(id);
+      expect(lines, hasLength(1));
+      expect(lines.first.isFree, isTrue);
+      expect(lines.first.description, 'قهوة تركية');
+      expect(lines.first.note, 'طلب العميل');
+    });
+
+    test('تقرير حركة البيع يجمع الحرة تحت «أصناف حرة»', () async {
+      final db = DiqqahDatabase.inMemorySyncClose();
+      addTearDown(db.close);
+      await seedKnownCycle(db);
+      final box = (await db.cashBoxesReport()).first;
+      final wh = (await db.warehousesOf()).first;
+      final id = await db.createInvoiceDraft(InvoiceDraft(
+        kind: InvoiceKind.sale,
+        dateText: '2026-03-15',
+        cashBoxId: box.boxId,
+        warehouseId: wh.id,
+        lines: [_freeLine()],
+      ));
+      await db.postInvoice(id);
+
+      final rows = await db.salesMovementReport(
+          fromText: '2026-03-01', toText: '2026-03-31');
+      final freeRow = rows.where((r) => r.name == 'أصناف حرة').toList();
+      expect(freeRow, hasLength(1),
+          reason: 'الحرة مجمّعة تحت سطرها الموحد (تطابق المجاميع)');
+      expect(freeRow.first.qtySoldBase, 2);
+      expect(freeRow.first.salesValueBaseMinor, 30000);
+    });
+
+    test('خانتا سياسات البيع: قيمتهما افتراضاً معطلة وتُحفظ وترجع',
+        () async {
+      final db = DiqqahDatabase.inMemorySyncClose();
+      addTearDown(db.close);
+      expect(await db.invoiceFreeLineAllowed(), isFalse,
+          reason: 'الافتراضي معطل (عرف الخيارات)');
+      expect(await db.invoiceLineNotesEnabled(), isFalse);
+      await db.setInvoiceFreeLineAllowed(true);
+      await db.setInvoiceLineNotesEnabled(true);
+      expect(await db.invoiceFreeLineAllowed(), isTrue);
+      expect(await db.invoiceLineNotesEnabled(), isTrue);
+    });
+  });
+
+  group('س237/الواجهة: بطاقة الإعدادات ونافذة الصنف غير الموجود', () {
+    testWidgets('بطاقة سطور الفاتورة: مفاتيحها تظهر وتبديلها يسري',
+        (tester) async {
+      final db = DiqqahDatabase.inMemorySyncClose();
+      addTearDown(db.close);
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: SingleChildScrollView(child: SalesSection(db: db))),
+      ));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('سطور الفاتورة'), findsOneWidget);
+      expect(find.text('السطر الحر بالفواتير'), findsOneWidget);
+      expect(find.text('ملاحظات السطور بالفواتير'), findsOneWidget);
+
+      await tester.tap(find.text('السطر الحر بالفواتير'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(await db.invoiceFreeLineAllowed(), isTrue,
+          reason: 'التبديل يسري على القاعدة فوراً');
+    });
+
+    testWidgets('البحث الصريح بغير موجود يفتح النافذة — و«إدراج صنف '
+        'حر» يحول السطر موسوماً بوصفه', (tester) async {
+      final db = DiqqahDatabase.inMemorySyncClose();
+      addTearDown(db.close);
+      await seedKnownCycle(db);
+      await db.setInvoiceFreeLineAllowed(true);
+
+      await tester.pumpWidget(MaterialApp(
+          home: InvoiceEditScreen(
+              db: db, initialKind: InvoiceKind.sale)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      // كتابة اسم غير موجود ثم Enter — النافذة بخياراتها الثلاثة
+      // (الحقل بتلميحه — الوسم نص مستقل فوقه بعرف الجذر).
+      await tester.enterText(
+          find.widgetWithText(
+              TextField,
+              'اكتب ثم Enter لتثبيت أعلى المطابقات — أو اختر من '
+              'الاقتراحات'),
+          'قهوة تركية');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.textContaining('الصنف غير موجود'), findsOneWidget);
+      expect(find.text('إضافة بطاقة صنف'), findsOneWidget);
+      expect(find.text('إدراج صنف حر'), findsOneWidget,
+          reason: 'الخيار ظاهر — الخيار نافذ بسياسات البيع');
+
+      await tester.tap(find.text('إدراج صنف حر'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // السطر صار حرّاً: حقل وصفه معبأ بلسان البحث وشارة الحر ظاهرة.
+      expect(find.text('وصف السطر الحر (إلزامي)'), findsOneWidget);
+      expect(
+          tester
+              .widget<TextField>(find.widgetWithText(
+                  TextField, 'وصف السطر الحر (إلزامي)'))
+              .controller!
+              .text,
+          'قهوة تركية');
+      expect(find.textContaining('سطر حر'), findsWidgets,
+          reason: 'الموسوم البصري للسطر الحر');
+    });
+  });
+}
