@@ -103,7 +103,8 @@ void main() {
           .data
           .values
           .first as int;
-      expect(ver, 38, reason: 'رقم المخطط 38');
+      expect(ver, 39,
+          reason: 'v38 بالسجل وقد جاءت بعدها v39 بس237 (المرحلة ج)');
     });
 
     test('إنشاء صندوق جارٍ بنكي ببيته — والنقدي افتراضاً', () async {

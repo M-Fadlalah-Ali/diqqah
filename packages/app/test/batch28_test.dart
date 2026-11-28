@@ -217,7 +217,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
 
-    await tester.tap(_dropdownByLabel('الصنف').first);
+    // س237: حقل الصنف كتابي — لا منسدلة تفتح (الاقتراح ظاهر دوماً).
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.textContaining('(تجميعي)'), findsWidgets,
         reason: 'التجميعي بعلامته في القائمة لا صمتاً');

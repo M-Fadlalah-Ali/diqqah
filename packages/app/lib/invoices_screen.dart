@@ -2822,15 +2822,18 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     final line = _lines[index];
     final s = _itemSuggestions(line);
     if (s.isNotEmpty) {
-      _fixItemLine(index, s.first);
+      // بمسار Enter حصراً يجهز سطراً تالياً (D-235: Enter يثبت وينتقل
+      // ويجهز) — فنقر الرقاقة بالفأرة اختيار لا إدخال سلسلة (درس
+      // batch30: التجهيز مع النقر يضيف سطراً يربك توقعات الواحد).
+      _fixItemLine(index, s.first, prepareNext: true);
     } else {
       _itemNotFoundDialog(index);
     }
   }
 
-  /// س237: تثبيت الصنف — ينتقل للكمية ويجهز سطراً تالياً إن كان
-  /// الأخير (D-235: Enter يثبت وينتقل ويجهز).
-  void _fixItemLine(int index, Item it) {
+  /// س237: تثبيت الصنف — ينتقل للكمية (وبمسار Enter يجهز سطراً تالياً
+  /// إن كان الأخير).
+  void _fixItemLine(int index, Item it, {bool prepareNext = false}) {
     final line = _lines[index];
     setState(() {
       line.itemId = it.id;
@@ -2838,7 +2841,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       line.itemQuery.clear();
       _fillDefaultPrice(line);
     });
-    if (index == _lines.length - 1) _addLineFocused();
+    if (prepareNext && index == _lines.length - 1) _addLineFocused();
     FocusScope.of(context).requestFocus(line.qtyFocus);
   }
 
@@ -2992,6 +2995,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // س237: الوسم نصاً مستقلاً فوق البطاقة — نقرة لا تركز
+                  // الحقل فلا تمرير تلقائي يحرك الرقاقات (الجذر أعلاه).
+                  const Text(S.itemLabel,
+                      style: TextStyle(fontWeight: FontWeight.w500)),
                   // س237: الاقتراحات الفورية فوق الحقل لا تحته — فحقل
                   // الصنف بقاع النموذج تجعل ما تحته خارج الطية (درس
                   // الاختبارات: النقر على ما وراء الطية صمت لا إصابة)،
@@ -3006,10 +3013,25 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                         children: [
                           for (final it in _itemSuggestions(line))
                             ActionChip(
-                              label: Text(
-                                '${it.sku} ${it.name}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                              // س198 (م16) بعينه على الرقاقات: سطران
+                              // بنيويان بلا قص — الاسم بلواحقه علوية
+                              // ومعلوماته (المتاح والسعر) سطراً فرعياً.
+                              label: Column(
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    '${it.sku} ${it.name}'
+                                    '${it.kind == 'service' ? S.serviceSuffix : it.kind == 'bundle' ? S.assemblySuffix : ''}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  Text(_itemSubtitle(it),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall),
+                                ],
                               ),
                               onPressed: () => _fixItemLine(index, it),
                             ),
@@ -3019,10 +3041,12 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                   TextField(
                     controller: line.itemQuery,
                     decoration: const InputDecoration(
-                        // الوسم القائم «الصنف» بعينه — فالتدفق القائم
-                        // (نقرة الوسم ثم الاقتراح) يسري كما هو.
-                        labelText: S.itemLabel,
-                        helperText: S.itemSearchHelper),
+                        // س237 (درس الجذر): الحقل بتلميح لا بوسم —
+                        // فالوسم نص مستقل فوقه لا يركّز الحقل بنقرته،
+                        // وتركيز حقل تحت الطية كان يمرّر الصفحة تلقائياً
+                        // فتتحرك الرقاقة عن نقطة النقر قبل هبوطها
+                        // (الاختيار يصمت) — وبالوسم المستقل يبقى مكانه.
+                        hintText: S.itemSearchHelper),
                     onChanged: (_) => setState(() {}),
                     onSubmitted: (_) => _onItemQuerySubmitted(index),
                   ),
@@ -3044,8 +3068,13 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                   ),
                 ),
                 child: Text(
-                  '${_itemOf(line.itemId)!.sku} ${_itemOf(line.itemId)!.name}',
-                  maxLines: 1,
+                  // س237: التسمية المركبة القائمة بترتيب المالك س-108
+                  // («الرقم – الاسم – المتاح – السعر» بوسم اللواحق)
+                  // — بحد سطرين كما جرت الجولات (لا تفقد معلومة).
+                  '${_itemOf(line.itemId)!.sku} ${_itemOf(line.itemId)!.name}'
+                  '${_itemOf(line.itemId)!.kind == 'service' ? S.serviceSuffix : _itemOf(line.itemId)!.kind == 'bundle' ? S.assemblySuffix : ''}'
+                  ' — ${_itemSubtitle(_itemOf(line.itemId)!)}',
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),

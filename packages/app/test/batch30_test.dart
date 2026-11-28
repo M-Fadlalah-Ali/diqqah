@@ -84,9 +84,8 @@ Future<void> _pumpEdit(WidgetTester tester, DiqqahDatabase db) async {
 }
 
 Future<void> _chooseItem(WidgetTester tester, String itemText) async {
-  await tester.tap(_dropdownByLabel('الصنف'));
-  await tester.pump();
-  await tester.pump(const Duration(milliseconds: 300));
+  // س237 (المرحلة ج): حقل الصنف كتابي فوري — الاقتراح ظاهر دوماً
+  // فلا قائمة تُفتح، والاختيار نقرة على رقاقته مباشرة.
   await tester.tap(find.textContaining(itemText).last);
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
@@ -119,7 +118,12 @@ void main() {
     await _chooseUnit(tester, 'علبة ×12');
     expect(find.text('الوحدة: علبة ×12'), findsOneWidget);
 
-    // والصنف بلا مجموعة: قائمة الوحدة غائبة كلياً (السلوك القائم باق).
+    // والصنف بلا مجموعة: قائمة الوحدة غائبة كلياً (السلوك القائم باق)
+    // — س237: تبديل صنف السطر المثبت بمسحه أولاً بزر «تغيير الصنف»
+    // ثم اختيار غيره من الاقتراحات (تدفق الواجهة الكتابية الجديد).
+    await tester.tap(find.byTooltip('تغيير الصنف'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     await _chooseItem(tester, 'P-1 صنف بلا مجموعة');
     expect(_dropdownByLabel('الوحدة'), findsNothing);
   });

@@ -225,10 +225,8 @@ void main() {
           MaterialApp(home: InvoiceEditScreen(db: db)));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.byWidgetPredicate((w) =>
-          w is DropdownButtonFormField &&
-          w.decoration.labelText == 'الصنف'));
-      await tester.pump();
+      // س237 (المرحلة ج): حقل الصنف كتابي فوري — الاقتراحات ظاهرة
+      // دوماً فلا منسدلة تُفتح.
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.textContaining('Z-100 زيت محلي').last);
       await tester.pump();
@@ -303,10 +301,8 @@ void main() {
           MaterialApp(home: InvoiceEditScreen(db: db)));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.byWidgetPredicate((w) =>
-          w is DropdownButtonFormField &&
-          w.decoration.labelText == 'الصنف'));
-      await tester.pump();
+      // س237 (المرحلة ج): حقل الصنف كتابي فوري — الاقتراحات ظاهرة
+      // دوماً فلا منسدلة تُفتح.
       await tester.pump(const Duration(milliseconds: 300));
       // القائمة المفتوحة: العنوان نص مستقل بلا لحاق معلوماته —
       // والسطر الفرعي نص مستقل آخر فلا قص يفقد المتاح أو السعر.
