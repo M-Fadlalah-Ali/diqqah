@@ -5,6 +5,7 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'adaptive.dart';
 import 'dq_log.dart';
+import 'l10n/app_strings.dart';
 
 /// شاشة مجموعات التعبئة — F-032/F-033 (الدفعة 27، D-026).
 ///
@@ -68,18 +69,18 @@ class _UnitGroupsScreenState extends State<UnitGroupsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('مجموعات التعبئة')),
+      appBar: AppBar(title:       Text(S.unitGroupsTitle)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openEditor(null),
         icon: const Icon(Icons.add),
-        label: const Text('إضافة مجموعة'),
+        label:       Text(S.unitGroupsAddGroup),
       ),
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
           : _groups.isEmpty
-              ? const Center(
+              ?       Center(
                   child: Text(
-                      'لا مجموعات بعد — أضف مجموعة تعبئة'))
+                      S.unitGroupsEmptyHint))
               : ListView(
                   padding: EdgeInsets.fromLTRB(
                       diqqahAdaptiveHorizontalMargin(context),
@@ -94,7 +95,7 @@ class _UnitGroupsScreenState extends State<UnitGroupsScreen> {
                         subtitle: Text(
                           _levelsSummary(group.id) +
                               (_frozenGroupIds.contains(group.id)
-                                  ? ' · العوامل مجمدة بعد الحركات'
+                                  ? S.unitGroupsFactorsFrozenSuffix
                                   : ''),
                         ),
                         onTap: () => _openEditor(group),
@@ -106,7 +107,7 @@ class _UnitGroupsScreenState extends State<UnitGroupsScreen> {
 
   String _levelsSummary(int groupId) {
     final levels = _levelsByGroup[groupId] ?? const <UnitGroupLevel>[];
-    if (levels.isEmpty) return 'بلا مستويات';
+    if (levels.isEmpty) return S.unitGroupsNoLevels;
     return levels.map((l) => '${l.name} ×${l.factor}').join(' · ');
   }
 }
@@ -162,8 +163,8 @@ class _UnitGroupEditScreenState extends State<_UnitGroupEditScreen> {
     } else {
       // قوالب مقترحة غير حصرية (D-026) — قابلة للتعديل والإزالة قبل الحفظ.
       _rows = [
-        _LevelRow(name: 'علبة', factor: '12'),
-        _LevelRow(name: 'كرتونة', factor: '144'),
+        _LevelRow(name: S.unitGroupsBoxLevel, factor: '12'),
+        _LevelRow(name: S.unitGroupsCartonLevel, factor: '144'),
       ];
     }
   }
@@ -201,8 +202,7 @@ class _UnitGroupEditScreenState extends State<_UnitGroupEditScreen> {
       if (factor == null) {
         return (
           null,
-          'عامل المستوى ${i + 1} عدد صحيح ≥2 — «${row.factor.text.trim()}» '
-              'غير مقبول'
+          S.unitGroupsFactorInvalid(i + 1, row.factor.text.trim())
         );
       }
       specs.add(UnitGroupLevelSpec(name: row.name.text, factor: factor));
@@ -290,11 +290,11 @@ class _UnitGroupEditScreenState extends State<_UnitGroupEditScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEdit ? 'بطاقة مجموعة تعبئة' : 'مجموعة تعبئة جديدة'),
+        title: Text(_isEdit ? S.unitGroupsCardTitle : S.unitGroupsNewTitle),
         actions: [
           TextButton(
             onPressed: _saving ? null : _save,
-            child: const Text('حفظ'),
+            child:       Text(S.itemsSaveAction),
           ),
         ],
       ),
@@ -307,29 +307,26 @@ class _UnitGroupEditScreenState extends State<_UnitGroupEditScreen> {
         children: [
           TextFormField(
             controller: _name,
-            decoration: const InputDecoration(
-              labelText: 'اسم المجموعة *',
-              helperText: 'مثال: تعبئة عامة — والمطابق حرفياً لمجموعة '
-                  'قائمة مرفوض',
+            decoration:       InputDecoration(
+              labelText: S.unitGroupsNameField,
+              helperText: S.unitGroupsNameHint,
             ),
           ),
           const SizedBox(height: 16),
-          Text('المستويات أعلى الوحدة الأساسية',
+          Text(S.unitGroupsLevelsNote,
               style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 4),
           Text(
-            'القوالب مقترحة غير حصرية: عدّل أو أضف ما تشاء — '
-            'والعامل عدد صحيح ≥2 نحو الوحدة الأساسية (قطعة = 1 بذاتها)',
+            S.unitGroupsTemplatesNote,
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 8),
           if (_frozen)
-            const Card(
+                  Card(
               child: Padding(
                 padding: EdgeInsets.all(12),
                 child: Text(
-                    'العوامل مجمدة بعد وجود حركات على أصناف المجموعة — '
-                    'والمسار الوحيد إضافة وحدة جديدة'),
+                    S.unitGroupsFrozenNote),
               ),
             ),
           for (var i = 0; i < _rows.length; i++)
@@ -343,7 +340,7 @@ class _UnitGroupEditScreenState extends State<_UnitGroupEditScreen> {
                     child: TextFormField(
                       controller: _rows[i].name,
                       decoration: InputDecoration(
-                        labelText: 'اسم المستوى ${i + 1}',
+                        labelText: S.unitGroupsLevelNameField(i + 1),
                         isDense: true,
                       ),
                     ),
@@ -358,8 +355,8 @@ class _UnitGroupEditScreenState extends State<_UnitGroupEditScreen> {
                       inputFormatters: [
                         FilteringTextInputFormatter.digitsOnly,
                       ],
-                      decoration: const InputDecoration(
-                        labelText: 'العامل',
+                      decoration:       InputDecoration(
+                        labelText: S.unitGroupsFactorCol,
                         helperText: '≥2',
                         isDense: true,
                       ),
@@ -369,7 +366,7 @@ class _UnitGroupEditScreenState extends State<_UnitGroupEditScreen> {
                   // (نمط المراجع: لا حذف).
                   if (!_isEdit)
                     IconButton(
-                      tooltip: 'إزالة الصف',
+                      tooltip: S.unitGroupsRemoveRow,
                       icon: const Icon(Icons.remove_circle_outline),
                       onPressed: () => setState(() {
                         _rows[i].dispose();
@@ -385,7 +382,7 @@ class _UnitGroupEditScreenState extends State<_UnitGroupEditScreen> {
             onPressed: () =>
                 setState(() => _rows.add(_LevelRow())),
             icon: const Icon(Icons.add),
-            label: const Text('إضافة مستوى'),
+            label:       Text(S.unitGroupsAddLevel),
           ),
         ],
       ),
@@ -397,18 +394,18 @@ class _UnitGroupEditScreenState extends State<_UnitGroupEditScreen> {
 /// بصيغها العربية (نمط itemErrorText).
 String unitGroupErrorText(UnitGroupValidationError error) {
   return switch (error) {
-    UnitGroupNameRequired() => 'اسم المجموعة إلزامي',
+    UnitGroupNameRequired() => S.unitGroupsNameRequired,
     UnitGroupNameTaken(:final existingName) =>
-      'الاسم مطابق حرفياً لمجموعة قائمة: $existingName — اختر اسماً آخر',
+      S.unitGroupsNameMatchesExisting(existingName),
     UnitGroupLevelsMissing() =>
-      'المجموعة بلا مستويات — أضف مستوى تعبئة واحداً على الأقل',
+      S.unitGroupsNeedsLevel,
     UnitGroupLevelNameRequired(:final index) =>
-      'اسم المستوى ${index + 1} إلزامي',
+      S.unitGroupsLevelNameRequired(index + 1),
     UnitGroupLevelNameDuplicate(:final name) =>
-      'الاسم «$name» مكرر داخل المجموعة',
+      S.unitGroupsNameDuplicated(name),
     UnitGroupFactorInvalid(:final raw, :final index) =>
-      'عامل المستوى ${index + 1} عدد صحيح ≥2 — «$raw» غير مقبول',
+      S.unitGroupsFactorInvalid(index + 1, raw),
     UnitGroupFactorDuplicate(:final factor) =>
-      'العامل $factor مكرر — وحدتان بحجم واحد داخل المجموعة مرفوض',
+      S.unitGroupsFactorDuplicated(factor),
   };
 }

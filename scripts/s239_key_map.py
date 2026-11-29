@@ -2087,4 +2087,125 @@ KEY_MAP = {
     ' · ملاحظة: {1}': ('deliveryNoteSuffix', ' · note: {1}'),
     'ملاحظة التسليم': ('deliveryNoteAction', 'Delivery note'),
     'سُلِّم': ('deliveryDeliveredBadge', 'Delivered'),
+    'مجموعات التعبئة': ('unitGroupsTitle', 'Packing groups'),
+    'إضافة مجموعة': ('unitGroupsAddGroup', 'Add group'),
+    'لا مجموعات بعد — أضف مجموعة تعبئة': (
+        'unitGroupsEmptyHint',
+        'No groups yet — add a packing group'),
+    ' · العوامل مجمدة بعد الحركات': (
+        'unitGroupsFactorsFrozenSuffix',
+        ' · factors frozen after movements'),
+    'بلا مستويات': ('unitGroupsNoLevels', 'No levels'),
+    'علبة': ('unitGroupsBoxLevel', 'box'),
+    'كرتونة': ('unitGroupsCartonLevel', 'carton'),
+    'عامل المستوى {1} عدد صحيح ≥2 — «{2}» غير مقبول': (
+        'unitGroupsFactorInvalid',
+        'Level {1} factor is a whole number ≥2 — "{2}" is not '
+        'accepted'),
+    'بطاقة مجموعة تعبئة': ('unitGroupsCardTitle',
+        'Packing group card'),
+    'مجموعة تعبئة جديدة': ('unitGroupsNewTitle',
+        'New packing group'),
+    'اسم المجموعة *': ('unitGroupsNameField', 'Group name *'),
+    'مثال: تعبئة عامة — والمطابق حرفياً لمجموعة قائمة مرفوض': (
+        'unitGroupsNameHint',
+        'Example: general packing — and an exact match to an existing '
+        'group is rejected'),
+    'المستويات أعلى الوحدة الأساسية': (
+        'unitGroupsLevelsNote', 'Levels sit above the base unit'),
+    'القوالب مقترحة غير حصرية: عدّل أو أضف ما تشاء — والعامل عدد صحيح ≥2 نحو الوحدة الأساسية (قطعة = 1 بذاتها)': (
+        'unitGroupsTemplatesNote',
+        'The templates are suggestions, not exclusive: edit or add as '
+        'you wish — and the factor is a whole number ≥2 toward the '
+        'base unit (a piece = 1 by itself)'),
+    'العوامل مجمدة بعد وجود حركات على أصناف المجموعة — والمسار الوحيد إضافة وحدة جديدة': (
+        'unitGroupsFrozenNote',
+        'Factors freeze once movements exist on the group\'s items — '
+        'and the only path is adding a new unit'),
+    'اسم المستوى {1}': ('unitGroupsLevelNameField',
+        'Level {1} name'),
+    'العامل': ('unitGroupsFactorCol', 'Factor'),
+    'إزالة الصف': ('unitGroupsRemoveRow', 'Remove row'),
+    'إضافة مستوى': ('unitGroupsAddLevel', 'Add level'),
+    'اسم المجموعة إلزامي': (
+        'unitGroupsNameRequired', 'Group name is mandatory'),
+    'الاسم مطابق حرفياً لمجموعة قائمة: {1} — اختر اسماً آخر': (
+        'unitGroupsNameMatchesExisting',
+        'The name exactly matches an existing group: {1} — choose '
+        'another name'),
+    'المجموعة بلا مستويات — أضف مستوى تعبئة واحداً على الأقل': (
+        'unitGroupsNeedsLevel',
+        'The group has no levels — add at least one packing level'),
+    'اسم المستوى {1} إلزامي': (
+        'unitGroupsLevelNameRequired', 'Level {1} name is mandatory'),
+    'الاسم «{1}» مكرر داخل المجموعة': (
+        'unitGroupsNameDuplicated',
+        'The name "{1}" repeats inside the group'),
+    'العامل {1} مكرر — وحدتان بحجم واحد داخل المجموعة مرفوض': (
+        'unitGroupsFactorDuplicated',
+        'The factor {1} repeats — two units of one size inside the '
+        'group is rejected'),
+    'العامل {1} مكرر — وحدتان بحجم واحد داخل المجموعة مرفوض': (
+        'unitGroupsFactorDuplicated',
+        'The factor {1} repeats — two units of one size inside the '
+        'group is rejected'),
+    'الحقول الثلاثة إلزامية — لا فراغات': (
+        'firstRunFieldsRequired',
+        'The three fields are mandatory — no emptiness'),
+    'تعذر إنشاء المدير — تحقق أن اسم الدخول غير مستخدم{1}': (
+        'firstRunManagerFailed',
+        'Failed to create the manager — check that the login name is '
+        'not in use{1}'),
+    'سير أول استخدام': ('firstRunWizardTitle', 'First-run wizard'),
+    'أهلاً بك في دِقَّة — أربع خطوات قبل أول بيع': (
+        'firstRunWelcome', 'Welcome to Diqqah — four steps before the '
+        'first sale'),
+    'الخطوة 1 — النسخة الاحتياطية الأولى': (
+        'firstRunStep1Title', 'Step 1 — the first backup'),
+    'من الإعدادات ← النسخ الاحتياطي والاستعادة: أنشئ نسختك الأولى وأخرجها من الجهاز (مشاركة أندرويد أو مجلد ويندوز). والنسخة الدورية بعدها طقس لا يُترك — هي طريق الرجوع الوحيد.': (
+        'firstRunStep1Body',
+        'From Settings ← backup and restore: create your first '
+        'snapshot and get it off the device (Android sharing or a '
+        'Windows folder). And periodic backup afterwards is a ritual '
+        'not to skip — it is the only way back.'),
+    'الخطوة 2 — المستودعات والعملات': (
+        'firstRunStep2Title', 'Step 2 — warehouses and currencies'),
+    'بطاقة «المستودعات» لضبط مستودعاتك، و«العملات» من الإعدادات لأسعار الصرف اليومية إن عملت بغير العملة الأساسية.': (
+        'firstRunStep2Body',
+        'The "Warehouses" card to set up your warehouses, and '
+        '"Currencies" in Settings for daily exchange rates if you '
+        'work in a non-base currency.'),
+    'الخطوة 3 — الأصناف والأطراف': (
+        'firstRunStep3Title', 'Step 3 — items and parties'),
+    'أدخل أصنافك (بضاعة أو تجميعي أو خدمة) ومورديك وعملائك من شاشتي «الأصناف» و«الأطراف»، واضبط مجموعات التعبئة إن بعت بالعلب والكراتين — فكل مستندات المخزون تدخل بها.': (
+        'firstRunStep3Body',
+        'Enter your items (goods, composite, or service) and your '
+        'suppliers and customers from the "Items" and "Parties" '
+        'screens, and set up packing groups if you sell by boxes and '
+        'cartons — all stock documents enter through them.'),
+    'الخطوة 4 — الفترة وأول فاتورة': (
+        'firstRunStep4Title', 'Step 4 — the period and first invoice'),
+    'افتح فترة الشهر من الإعدادات ثم ابدأ بأول فاتورة شراء يدخل المخزون بكلفته، ثم أول بيع — والقيد يتبع تلقائياً.': (
+        'firstRunStep4Body',
+        'Open the month\'s period from Settings then start with a '
+        'first purchase invoice that brings stock in at its cost, '
+        'then the first sale — and the journal entry follows '
+        'automatically.'),
+    'الدليل الكامل: «البدء السريع» ضمن أدلة دِقَّة — ورسائل الأخطاء برموزها (DQ-xxxx) مشروحة في «مرجع الأخطاء» وشاشة «التشخيص ومرجع الأخطاء» بالإعدادات.': (
+        'firstRunManualsNote',
+        'The full guide: "Quick start" among the Diqqah manuals — and '
+        'error messages with their codes (DQ-xxxx) are explained in '
+        '"Error reference" and the "Diagnostics and error reference" '
+        'screen in Settings.'),
+    'ابدأ الاستخدام': ('firstRunStartAction', 'Start using'),
+    'أول تشغيل': ('firstRunFirstRun', 'First run'),
+    'دِقَّة — أول تشغيل': ('firstRunAppTitle', 'Diqqah — first run'),
+    'أول مستخدم في القاعدة يكون مديراً — إلزامي قبل أي شاشة أخرى': (
+        'firstRunManagerNote',
+        'The first user in the database is the manager — mandatory '
+        'before any other screen'),
+    'الاسم': ('firstRunNameField', 'Name'),
+    'كلمة المرور': ('firstRunPasswordField', 'Password'),
+    'إنشاء المدير': ('firstRunCreateManager',
+        'Create the manager'),
 }

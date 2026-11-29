@@ -4,6 +4,7 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'adaptive.dart';
 import 'dq_log.dart';
+import 'l10n/app_strings.dart';
 
 /// شاشة أول تشغيل — إنشاء المستخدم الأول (مدير) إلزامياً (F-014، س-01).
 ///
@@ -58,7 +59,7 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
     // س-01: الإدخال الاسم وكلمة المرور بدور «مدير» — لا حقول فارغة
     // (حد أدنى بلا قياس مبتكرَع غيره في التوثيق).
     if (name.isEmpty || login.isEmpty || password.isEmpty) {
-      setState(() => _error = 'الحقول الثلاثة إلزامية — لا فراغات');
+      setState(() => _error = S.firstRunFieldsRequired);
       return;
     }
 
@@ -94,8 +95,7 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
       setState(() {
         _busy = false;
         _error =
-            'تعذر إنشاء المدير — تحقق أن اسم الدخول غير مستخدم'
-            '${dqTag(e)}';
+            S.firstRunManagerFailed(dqTag(e));
       });
     }
   }
@@ -129,7 +129,7 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
   /// س116: بطاقة السير الموجَّه — أربع خطوات بالنظام الأول أولاً.
   Widget _buildGuide() {
     return Scaffold(
-      appBar: AppBar(title: const Text('سير أول استخدام')),
+      appBar: AppBar(title:       Text(S.firstRunWizardTitle)),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
             diqqahAdaptiveHorizontalMargin(context, baseMargin: 24),
@@ -137,48 +137,40 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
             diqqahAdaptiveHorizontalMargin(context, baseMargin: 24),
             24),
         children: [
-          const Text(
-            'أهلاً بك في دِقَّة — أربع خطوات قبل أول بيع',
+                Text(
+            S.firstRunWelcome,
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 16),
           _guideStep(
             Icons.backup_outlined,
-            'الخطوة 1 — النسخة الاحتياطية الأولى',
-            'من الإعدادات ← النسخ الاحتياطي والاستعادة: أنشئ نسختك الأولى '
-                'وأخرجها من الجهاز (مشاركة أندرويد أو مجلد ويندوز). '
-                'والنسخة الدورية بعدها طقس لا يُترك — هي طريق الرجوع الوحيد.',
+            S.firstRunStep1Title,
+            S.firstRunStep1Body,
           ),
           _guideStep(
             Icons.warehouse_outlined,
-            'الخطوة 2 — المستودعات والعملات',
-            'بطاقة «المستودعات» لضبط مستودعاتك، و«العملات» من الإعدادات '
-                'لأسعار الصرف اليومية إن عملت بغير العملة الأساسية.',
+            S.firstRunStep2Title,
+            S.firstRunStep2Body,
           ),
           _guideStep(
             Icons.inventory_2_outlined,
-            'الخطوة 3 — الأصناف والأطراف',
-            'أدخل أصنافك (بضاعة أو تجميعي أو خدمة) ومورديك وعملائك من '
-                'شاشتي «الأصناف» و«الأطراف»، واضبط مجموعات التعبئة '
-                'إن بعت بالعلب والكراتين — فكل مستندات المخزون تدخل بها.',
+            S.firstRunStep3Title,
+            S.firstRunStep3Body,
           ),
           _guideStep(
             Icons.event_available_outlined,
-            'الخطوة 4 — الفترة وأول فاتورة',
-            'افتح فترة الشهر من الإعدادات ثم ابدأ بأول فاتورة شراء يدخل '
-                'المخزون بكلفته، ثم أول بيع — والقيد يتبع تلقائياً.',
+            S.firstRunStep4Title,
+            S.firstRunStep4Body,
           ),
           const SizedBox(height: 8),
-          const Text(
-            'الدليل الكامل: «البدء السريع» ضمن أدلة دِقَّة — ورسائل الأخطاء '
-                'برموزها (DQ-xxxx) مشروحة في «مرجع الأخطاء» وشاشة '
-                '«التشخيص ومرجع الأخطاء» بالإعدادات.',
+                Text(
+            S.firstRunManualsNote,
           ),
           const SizedBox(height: 24),
           FilledButton(
             onPressed: widget.onSetupDone,
-            child: const Text('ابدأ الاستخدام'),
+            child:       Text(S.firstRunStartAction),
           ),
         ],
       ),
@@ -192,7 +184,7 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
       return _buildGuide();
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('أول تشغيل')),
+      appBar: AppBar(title:       Text(S.firstRunFirstRun)),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -200,29 +192,29 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'دِقَّة — أول تشغيل',
+                    Text(
+                S.firstRunAppTitle,
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
-              const Text(
-                'أول مستخدم في القاعدة يكون مديراً — إلزامي قبل أي شاشة أخرى',
+                    Text(
+                S.firstRunManagerNote,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
               TextField(
                 controller: _name,
-                decoration: const InputDecoration(
-                  labelText: 'الاسم',
+                decoration:       InputDecoration(
+                  labelText: S.firstRunNameField,
                   border: OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: _login,
-                decoration: const InputDecoration(
-                  labelText: 'اسم الدخول',
+                decoration:       InputDecoration(
+                  labelText: S.usersLoginName,
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -230,8 +222,8 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
               TextField(
                 controller: _password,
                 obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'كلمة المرور',
+                decoration:       InputDecoration(
+                  labelText: S.firstRunPasswordField,
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -248,7 +240,7 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
                   ? const Center(child: CircularProgressIndicator())
                   : FilledButton(
                       onPressed: _create,
-                      child: const Text('إنشاء المدير'),
+                      child:       Text(S.firstRunCreateManager),
                     ),
             ],
           ),
