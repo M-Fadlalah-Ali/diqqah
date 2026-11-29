@@ -8,6 +8,7 @@ import 'app_theme.dart' show diqqahLanesOf;
 import 'input_formatters.dart';
 import 'dq_log.dart';
 import 'date_picker.dart';
+import 'l10n/app_strings.dart';
 
 /// شاشة العملات وأسعار الصرف — الدفعة 34 «تعدد العملات الفعلي»
 /// (F-120/F-121، D-194): القائمة من currenciesOf لحظياً والإدارة بها
@@ -99,7 +100,7 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text('عملة جديدة — من الكتالوج العالمي ISO 4217'),
+          title:       Text(S.currenciesNewFromIso),
           content: SizedBox(
             width: 420,
             height: 470,
@@ -109,8 +110,8 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
                 TextField(
                   controller: search,
                   autofocus: true,
-                  decoration: const InputDecoration(
-                    labelText: 'ابحث بالكود أو بالاسم (عربي/إنجليزي)',
+                  decoration:       InputDecoration(
+                    labelText: S.currenciesSearchHint,
                     prefixIcon: Icon(Icons.search),
                   ),
                   onChanged: (q) =>
@@ -119,12 +120,10 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
                 const SizedBox(height: 8),
                 Expanded(
                   child: results.isEmpty
-                      ? const Padding(
+                      ?       Padding(
                           padding: EdgeInsets.symmetric(vertical: 24),
                           child: Text(
-                            'لا نتائج بالكتالوج — عملات الدفع العالمية كلها '
-                            'هنا، والمسار اليدوي (عملة خارج الكتالوج) مغلق '
-                            'بقرار المالك ومسجل بالأفكار المؤجلة.',
+                            S.currenciesNoResults,
                             style: TextStyle(fontSize: 13),
                           ),
                         )
@@ -144,13 +143,11 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
                               ),
                               title: Text(c.nameAr),
                               subtitle: Text(
-                                '${c.nameEn} — الرمز: '
-                                '${c.symbol.isEmpty ? c.code : c.symbol} '
-                                '— افتراض ISO: ${c.minorUnits} خانة',
+                                S.currenciesIsoRow(c.nameEn, c.symbol.isEmpty ? c.code : c.symbol, c.minorUnits),
                                 style: const TextStyle(fontSize: 12),
                               ),
                               trailing: taken
-                                  ? const Text('محفوظة',
+                                  ?       Text(S.currenciesSavedBadge,
                                       style: TextStyle(fontSize: 12))
                                   : (isSel
                                       ? const Icon(Icons.check_circle,
@@ -172,9 +169,8 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
                     controller: minor,
                     keyboardType: TextInputType.number,
                     decoration: InputDecoration(
-                      labelText: 'خانات الوحدة الصغرى (0..8)',
-                      helperText: 'الافتراض ISO: ${selected!.minorUnits} '
-                          '— قابل للتعديل قبل الحفظ، وبعده لا تعديل',
+                      labelText: S.currenciesMinorDigitsField,
+                      helperText: S.currenciesIsoDefaultNote(selected!.minorUnits),
                     ),
                   ),
                 ],
@@ -184,7 +180,7 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
           actions: [
             TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('تراجع')),
+                child:       Text(S.currenciesBackOut)),
             FilledButton(
               onPressed: selected == null
                   ? null
@@ -200,9 +196,9 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
                       );
                       if (minorUnits == null && errors.isEmpty) {
                         ScaffoldMessenger.of(dialogContext)
-                            .showSnackBar(const SnackBar(
+                            .showSnackBar(      SnackBar(
                                 content: Text(
-                                    'خانات الوحدة الصغرى عدداً صحيحاً بين 0 و8')));
+                                    S.currenciesMinorDigitsInt)));
                         return;
                       }
                       if (errors.isNotEmpty) {
@@ -214,7 +210,7 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
                       }
                       Navigator.of(dialogContext).pop(true);
                     },
-              child: const Text('إضافة'),
+              child:       Text(S.currenciesAddAction),
             ),
           ],
         ),
@@ -233,7 +229,7 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
       );
       if (!mounted) return;
       setState(() =>
-          _notice = 'أُضيفت العملة ${entry.code} — ${entry.nameAr}');
+          _notice = S.currenciesAddedDone(entry.code, entry.nameAr));
       _reload();
     } catch (e) {
       await dqLog(widget.db, e, context: 'currency.add');
@@ -247,19 +243,17 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('تعطيل العملة ${currency.code}؟'),
-        content: const Text(
-          'التعطيل للعملات غير المستخدمة حصراً — والعملة عليها أي مرجع '
-          '(فاتورة أو سند أو صندوق أو طرف أو قيد أو سعر صنف) ترفض '
-          'التعطيل برسالته. والتعطيل بلا حذف أبداً.',
+        title: Text(S.currenciesDisableTitle(currency.code)),
+        content:       Text(
+          S.currenciesDisableBody,
         ),
         actions: [
           TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('تراجع')),
+              child:       Text(S.currenciesBackOut)),
           FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('تعطيل')),
+              child:       Text(S.currenciesDisableAction)),
         ],
       ),
     );
@@ -267,7 +261,7 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
     try {
       await widget.db.currenciesDeactivate(currency.id);
       if (!mounted) return;
-      setState(() => _notice = 'عُطّلت العملة ${currency.code}');
+      setState(() => _notice = S.currenciesDisabledDone(currency.code));
       _reload();
     } catch (e) {
       await dqLog(widget.db, e, context: 'currency.deactivate');
@@ -279,8 +273,7 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
   Future<void> _recordRate() async {
     final cid = _rateCurrencyId;
     if (cid == null) {
-      setState(() => _error = 'اختَر عملة غير الأساسية أولاً — مقياس الكل '
-          'لا يقاس');
+      setState(() => _error = S.currenciesPickNonBaseFirst);
       return;
     }
     final rate = parseGroupedInt(_rateValue.text.trim());
@@ -307,8 +300,7 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
       );
       if (!mounted) return;
       setState(() => _notice =
-          'حُفظ سعر ${cur.first.code} بتاريخ $date — الأسعار المحفوظة '
-          'لا تُعدل أبداً');
+          S.currenciesRateSaved(cur.first.code, date));
       _rateValue.clear();
       _reload();
     } catch (e) {
@@ -322,7 +314,7 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
   Widget build(BuildContext context) {
     final currencies = _currencies;
     return Scaffold(
-      appBar: AppBar(title: const Text('العملات وأسعار الصرف')),
+      appBar: AppBar(title:       Text(S.currenciesTitle)),
       body: currencies == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -355,24 +347,20 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          'العملات',
+                          S.currenciesTab,
                           style: Theme.of(context)
                               .textTheme
                               .titleMedium,
                         ),
                         const SizedBox(height: 4),
-                        const Text(
-                          'الأساسية واحدة لا ثانية لها — عملة المستندات '
-                          'والقيود. والإضافة من الكتالوج العالمي ISO 4217 '
-                          'حصراً: الاسم والرمز تُملآن تلقائياً '
-                          'وخانات الوحدة الصغرى باقتراح ISO قابل للتعديل '
-                          'قبل الحفظ، والتعطيل بلا حذف.',
+                              Text(
+                          S.currenciesIntro,
                         ),
                         const SizedBox(height: 8),
                         FilledButton.icon(
                           onPressed: _openAdd,
                           icon: const Icon(Icons.add),
-                          label: const Text('إضافة عملة'),
+                          label:       Text(S.currenciesAddCurrency),
                         ),
                         const SizedBox(height: 8),
                         for (final c in currencies)
@@ -386,13 +374,13 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
                             ),
                             title: Text(
                                 '${c.code} — ${c.name}'
-                                '${c.isBase ? ' (الأساسية)' : ''}'),
+                                '${c.isBase ? S.currenciesBaseSuffix : ''}'),
                             subtitle:
-                                Text('خانات الوحدة الصغرى: ${c.minorUnits}'),
+                                Text(S.currenciesMinorDigitsOf(c.minorUnits)),
                             trailing: c.isBase
                                 ? null
                                 : IconButton(
-                                    tooltip: 'تعطيل',
+                                    tooltip: S.currenciesDisableAction,
                                     icon: const Icon(
                                         Icons.toggle_off_outlined),
                                     onPressed: () => _deactivate(c),
@@ -410,26 +398,24 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          'أسعار الصرف التاريخية',
+                          S.currenciesHistoricalRates,
                           style: Theme.of(context)
                               .textTheme
                               .titleMedium,
                         ),
                         const SizedBox(height: 4),
-                        const Text(
+                              Text(
                           // س207 (بند 5 من نقش المالك المعتمد): تسمية
                           // الحقل المكبَّرة بالتنظيف المعتمد أُزيلت هنا
                           // — والاصطلاح الوظيفي باقٍ بلسان لقطة
                           // المستندات الموحد لا بإعادة.
-                          'سجل بيوم واحد لكل عملة — والسجل المحفوظ لا '
-                          'يُعدل ولا يُحذف أبداً. ولقطة المستند اليدوية '
-                          'باقية — الجدول يملأ الافتراض فحسب.',
+                          S.currenciesRatesNote,
                         ),
                         const SizedBox(height: 12),
                         DropdownButtonFormField<int>(
                           initialValue: _rateCurrencyId,
-                          decoration: const InputDecoration(
-                              labelText: 'العملة (غير الأساسية)'),
+                          decoration:       InputDecoration(
+                              labelText: S.currenciesNonBaseField),
                           items: [
                             for (final c in currencies)
                               if (!c.isBase)
@@ -456,7 +442,7 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
                             child: TextField(
                               controller: _rateDate,
                               decoration: InputDecoration(
-                                  labelText: 'التاريخ (YYYY-MM-DD)',
+                                  labelText: S.currenciesDateHint,
                                   suffixIcon: calendarPickerSuffix(
                                       context, _rateDate)),
                             ),
@@ -469,8 +455,8 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
                               inputFormatters: [
                                 ThousandsSeparatorInputFormatter()
                               ],
-                              decoration: const InputDecoration(
-                                  labelText: 'السعر'),
+                              decoration:       InputDecoration(
+                                  labelText: S.currenciesRateLabel),
                             ),
                           ),
                         ]),
@@ -478,7 +464,7 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
                         OutlinedButton.icon(
                           onPressed: _recordRate,
                           icon: const Icon(Icons.save_outlined),
-                          label: const Text('تسجيل السعر'),
+                          label:       Text(S.currenciesSaveRate),
                         ),
                         const SizedBox(height: 8),
                         if (_rates != null)
@@ -490,13 +476,11 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
                                   const Icon(Icons.history, size: 20),
                               title: Text(r.date),
                               trailing: Text(
-                                  '${displayRateToBase(r.rateToBase)}'
-                                      ' لكل 1 من العملة'),
+                                  S.currenciesPerUnitOf(displayRateToBase(r.rateToBase))),
                             ),
                         if (_rates != null && _rates!.isEmpty)
-                          const Text(
-                            'لا أسعار مسجلة لهذه العملة بعد — والقسيمة '
-                            'تعمل بلقطة المستند اليدوية كما هي.',
+                                Text(
+                            S.currenciesNoRatesYet,
                             style: TextStyle(fontSize: 13),
                           ),
                       ],
@@ -513,36 +497,31 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
 /// (فصل المجال عن العرض — نمط الوحدات والتجميعي).
 String describeCurrencyError(CurrencyValidationError error) {
   if (error is CurrencyCodeInvalid) {
-    return 'كود العملة ثلاثة أحرف لاتينية A-Z حصراً (مثال: EUR) — '
-        'والمدخل «${error.raw}» لا يصح';
+    return S.currenciesCodeInvalid(error.raw);
   }
   if (error is CurrencyCodeTaken) {
-    return 'الكود «${error.code}» محفوظ سابقاً — الأكواد فريدة مهما '
-        'كان مصير العملة لاحقاً (اللقطات تحيل إليها)';
+    return S.currenciesCodeDuplicate(error.code);
   }
   if (error is CurrencyNameRequired) {
-    return 'اسم العملة إلزامي';
+    return S.currenciesNameRequired;
   }
   if (error is CurrencyMinorUnitsInvalid) {
-    return 'خانات الوحدة الصغرى عدداً بين 0 و8 — والمدخل '
-        '${error.value} خارج المدى';
+    return S.currenciesMinorOutOfRange(error.value);
   }
   if (error is CurrencyRateInvalid) {
-    return 'السعر عدد صحيح موجب مكبَّر — الصفر والسالب بلا معنى صرفي';
+    return S.currenciesRatePositive;
   }
   if (error is CurrencyRateDateInvalid) {
-    return 'التاريخ بصيغة YYYY-MM-DD صالحة — والمدخل «${error.raw}» '
-        'لا يصح';
+    return S.currenciesDateInvalid(error.raw);
   }
   if (error is CurrencyRateDateFuture) {
-    return 'لا سعر مستقبلي — السعر يُسجل لليوم أو الماضي حصراً';
+    return S.currenciesNoFutureRate;
   }
   if (error is CurrencyBaseProtected) {
-    return 'عملة الأساسية لا تُسجل لها أسعار ولا تُعطَّل — هي مقياس الكل';
+    return S.currenciesBaseNoRates;
   }
   if (error is CurrencyInUse) {
-    return 'العملة عليها ${error.references} مرجع قائم — التعطيل '
-        'لغير المستخدمة حصراً';
+    return S.currenciesHasReferences(error.references);
   }
-  return 'عملة غير سليمة';
+  return S.currenciesInvalid;
 }

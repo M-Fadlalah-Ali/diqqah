@@ -1177,4 +1177,118 @@ KEY_MAP = {
         'a closed year never takes posting'),
     'ترحيل الإقفال السنوي': ('periodsYearlyCloseAction',
         'Post the yearly closing'),
+    'عملة جديدة — من الكتالوج العالمي ISO 4217': (
+        'currenciesNewFromIso', 'New currency — from the ISO 4217 global '
+        'catalog'),
+    'ابحث بالكود أو بالاسم (عربي/إنجليزي)': (
+        'currenciesSearchHint',
+        'Search by code or name (Arabic/English)'),
+    'لا نتائج بالكتالوج — عملات الدفع العالمية كلها هنا، والمسار اليدوي (عملة خارج الكتالوج) مغلق بقرار المالك ومسجل بالأفكار المؤجلة.': (
+        'currenciesNoResults',
+        'No results in the catalog — all world payment currencies are '
+        'here, and the manual path (a currency outside the catalog) is '
+        'closed by the owner decision and logged in deferred ideas.'),
+    '{1} — الرمز: {2} — افتراض ISO: {3} خانة': (
+        'currenciesIsoRow',
+        '{1} — code: {2} — ISO default: {3} digit(s)'),
+    'محفوظة': ('currenciesSavedBadge', 'Saved'),
+    'خانات الوحدة الصغرى (0..8)': (
+        'currenciesMinorDigitsField', 'Minor unit digits (0..8)'),
+    'الافتراض ISO: {1} — قابل للتعديل قبل الحفظ، وبعده لا تعديل': (
+        'currenciesIsoDefaultNote',
+        'ISO default: {1} — editable before saving, and after it no '
+        'editing'),
+    'تراجع': ('currenciesBackOut', 'Back out'),
+    'خانات الوحدة الصغرى عدداً صحيحاً بين 0 و8': (
+        'currenciesMinorDigitsInt',
+        'Minor unit digits as a whole number between 0 and 8'),
+    'إضافة': ('currenciesAddAction', 'Add'),
+    'أُضيفت العملة {1} — {2}': (
+        'currenciesAddedDone', 'Currency {1} added — {2}'),
+    'تعطيل العملة {1}؟': ('currenciesDisableTitle',
+        'Disable currency {1}?'),
+    'التعطيل للعملات غير المستخدمة حصراً — والعملة عليها أي مرجع (فاتورة أو سند أو صندوق أو طرف أو قيد أو سعر صنف) ترفض التعطيل برسالته. والتعطيل بلا حذف أبداً.': (
+        'currenciesDisableBody',
+        'Disabling is for unused currencies only — and a currency with '
+        'any reference (invoice, voucher, cashbox, party, entry, or item '
+        'price) refuses disabling with its message. And disabling is '
+        'never deletion.'),
+    'تعطيل': ('currenciesDisableAction', 'Disable'),
+    'عُطّلت العملة {1}': ('currenciesDisabledDone',
+        'Currency {1} disabled'),
+    'اختَر عملة غير الأساسية أولاً — مقياس الكل لا يقاس': (
+        'currenciesPickNonBaseFirst',
+        'Pick a non-base currency first — the measure of everything is '
+        'not measured'),
+    'حُفظ سعر {1} بتاريخ {2} — الأسعار المحفوظة لا تُعدل أبداً': (
+        'currenciesRateSaved',
+        'Rate for {1} saved dated {2} — saved rates are never edited'),
+    'العملات وأسعار الصرف': ('currenciesTitle',
+        'Currencies and exchange rates'),
+    'العملات': ('currenciesTab', 'Currencies'),
+    'الأساسية واحدة لا ثانية لها — عملة المستندات والقيود. والإضافة من الكتالوج العالمي ISO 4217 حصراً: الاسم والرمز تُملآن تلقائياً وخانات الوحدة الصغرى باقتراح ISO قابل للتعديل قبل الحفظ، والتعطيل بلا حذف.': (
+        'currenciesIntro',
+        'The base is one with no second — the currency of documents and '
+        'entries. And adding is from the ISO 4217 global catalog only: '
+        'name and code are filled automatically and minor unit digits '
+        'with an ISO suggestion editable before saving, and disabling is '
+        'without deletion.'),
+    'إضافة عملة': ('currenciesAddCurrency', 'Add currency'),
+    ' (الأساسية)': ('currenciesBaseSuffix', ' (base)'),
+    'خانات الوحدة الصغرى: {1}': ('currenciesMinorDigitsOf',
+        'Minor unit digits: {1}'),
+    'أسعار الصرف التاريخية': ('currenciesHistoricalRates',
+        'Historical exchange rates'),
+    'سجل بيوم واحد لكل عملة — والسجل المحفوظ لا يُعدل ولا يُحذف أبداً. ولقطة المستند اليدوية باقية — الجدول يملأ الافتراض فحسب.': (
+        'currenciesRatesNote',
+        'One day per currency per record — and a saved record is never '
+        'edited or deleted. The manual document snapshot remains — the '
+        'table only fills the default.'),
+    'العملة (غير الأساسية)': ('currenciesNonBaseField',
+        'Currency (non-base)'),
+    'التاريخ (YYYY-MM-DD)': ('currenciesDateHint',
+        'Date (YYYY-MM-DD)'),
+    'السعر': ('currenciesRateLabel', 'Rate'),
+    'تسجيل السعر': ('currenciesSaveRate', 'Save rate'),
+    '{1} لكل 1 من العملة': ('currenciesPerUnitOf',
+        '{1} per 1 of the currency'),
+    'لا أسعار مسجلة لهذه العملة بعد — والقسيمة تعمل بلقطة المستند اليدوية كما هي.': (
+        'currenciesNoRatesYet',
+        'No rates recorded for this currency yet — and the voucher works '
+        'with the manual document snapshot as is.'),
+    'كود العملة ثلاثة أحرف لاتينية A-Z حصراً (مثال: EUR) — والمدخل «{1}» لا يصح': (
+        'currenciesCodeInvalid',
+        'The currency code is three Latin letters A-Z only (example: '
+        'EUR) — and the input "{1}" is invalid'),
+    'الكود «{1}» محفوظ سابقاً — الأكواد فريدة مهما كان مصير العملة لاحقاً (اللقطات تحيل إليها)': (
+        'currenciesCodeDuplicate',
+        'The code "{1}" is already saved — codes are unique whatever '
+        'the currency fate later (snapshots refer to them)'),
+    'اسم العملة إلزامي': ('currenciesNameRequired',
+        'Currency name is mandatory'),
+    'خانات الوحدة الصغرى عدداً بين 0 و8 — والمدخل {1} خارج المدى': (
+        'currenciesMinorOutOfRange',
+        'Minor unit digits a number between 0 and 8 — and the input {1} '
+        'is out of range'),
+    'السعر عدد صحيح موجب مكبَّر — الصفر والسالب بلا معنى صرفي': (
+        'currenciesRatePositive',
+        'The rate is a positive whole number scaled — zero and negative '
+        'have no exchange meaning'),
+    'التاريخ بصيغة YYYY-MM-DD صالحة — والمدخل «{1}» لا يصح': (
+        'currenciesDateInvalid',
+        'The date as a valid YYYY-MM-DD — and the input "{1}" is '
+        'invalid'),
+    'لا سعر مستقبلي — السعر يُسجل لليوم أو الماضي حصراً': (
+        'currenciesNoFutureRate',
+        'No future rate — a rate is recorded for today or the past '
+        'only'),
+    'عملة الأساسية لا تُسجل لها أسعار ولا تُعطَّل — هي مقياس الكل': (
+        'currenciesBaseNoRates',
+        'The base currency takes no rates and is never disabled — it is '
+        'the measure of everything'),
+    'العملة عليها {1} مرجع قائم — التعطيل لغير المستخدمة حصراً': (
+        'currenciesHasReferences',
+        'The currency has {1} standing reference(s) — disabling is for '
+        'the unused only'),
+    'عملة غير سليمة': ('currenciesInvalid', 'Invalid currency'),
 }
