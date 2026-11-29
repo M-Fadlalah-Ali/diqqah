@@ -20,6 +20,7 @@ import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
 import 'backup_center.dart';
+import 'l10n/app_strings.dart';
 
 /// هوية التذكير — والترتيب بالقائمة بترتيب الأولوية الموثق (الفشل
 /// أولًا ثم انقطاع الحماية ثم المرفقات ثم الحصة فالبطارية).
@@ -74,71 +75,62 @@ List<BackupReminder> buildBackupReminders(BackupHealth h) {
     out.add(BackupReminder(
       id: BackupReminderId.failure,
       severity: BackupReminderSeverity.urgent,
-      title: 'فشل النسخ الاحتياطي',
+      title: S.remindersBackupFailedTitle,
       message:
-          'فشل آخر محاولة نسخ: ${h.failureMessage} — راجع كتالوج النسخ '
-          'لمعرفة آخر نسخة سليمة.',
+          S.remindersBackupFailedBody(h.failureMessage),
       action: BackupReminderAction.openCatalog,
-      actionLabel: 'افتح الكتالوج',
+      actionLabel: S.remindersOpenCatalog,
     ));
   }
   if (h.noBackupFor30Days) {
     out.add(BackupReminder(
       id: BackupReminderId.stale30,
       severity: BackupReminderSeverity.urgent,
-      title: 'بلا نسخة احتياطية حديثة',
+      title: S.remindersNoRecentSnapshot,
       message: h.lastAnyUtc == null
-          ? 'لم تُنشأ أي نسخة احتياطية بعد — بياناتك بلا حماية.'
-          : 'مرّ ${h.computedAtUtc.difference(h.lastAnyUtc!).inDays} يوماً '
-              'على آخر نسخة (${_fmtDay(h.lastAnyUtc)}) — '
-              'بياناتك بلا حماية حديثة.',
+          ? S.remindersNoneYet
+          : S.remindersStale(h.computedAtUtc.difference(h.lastAnyUtc!).inDays, _fmtDay(h.lastAnyUtc)),
       action: BackupReminderAction.createNowWithImages,
-      actionLabel: 'أنشئ نسخة الآن',
+      actionLabel: S.remindersBackupNow,
     ));
   }
   if (h.attachmentsStale) {
     out.add(BackupReminder(
       id: BackupReminderId.attachments,
       severity: BackupReminderSeverity.warn,
-      title: 'المرفقات خارج آخر نسخة',
+      title: S.remindersAttachmentsOut,
       message: h.latestWithImagesUtc == null
-          ? 'صور الأصناف تغيّرت ولم تدخل أي نسخة تضم المرفقات بعد.'
-          : 'صور الأصناف تغيّرت بعد آخر نسخة تضم المرفقات '
-              '(${_fmtDay(h.latestWithImagesUtc)}).',
+          ? S.remindersAttachmentsNone
+          : S.remindersAttachmentsSince(_fmtDay(h.latestWithImagesUtc)),
       action: BackupReminderAction.createNowWithImages,
-      actionLabel: 'أنشئ نسخة الآن (مع المرفقات)',
+      actionLabel: S.remindersBackupWithAttachments,
     ));
   }
   if (h.hourlySkippedQuota) {
     out.add(BackupReminder(
       id: BackupReminderId.hourlyQuota,
       severity: BackupReminderSeverity.warn,
-      title: 'الساعية متوقفة بحصة ممتلئة',
-      message: 'تخطّت النسخة السارية: استهلاك الحصة بلغ '
-          '${_pct(h.quotaUsedFraction)}% — تُستأنف تلقائياً متى تحرّر '
-          'الحيز بتصدير القديم أو حذفه من الكتالوج.',
+      title: S.remindersQuotaPaused,
+      message: S.remindersQuotaPausedBody(_pct(h.quotaUsedFraction)),
       action: BackupReminderAction.openCatalog,
-      actionLabel: 'افتح الكتالوج',
+      actionLabel: S.remindersOpenCatalog,
     ));
   } else if (h.quotaUsedFraction >= kBackupQuotaWarnFraction) {
     out.add(BackupReminder(
       id: BackupReminderId.quotaWarn,
       severity: BackupReminderSeverity.warn,
-      title: 'الحصة تقترب من السقف',
-      message: 'استُهلك ${_pct(h.quotaUsedFraction)}% من سقف حصة مجلد '
-          'النسخ — عند 95% تتوقف الساعية تلقائياً. صدّر ما يهمك واحذف '
-          'القديم من الكتالوج.',
+      title: S.remindersQuotaNear,
+      message: S.remindersQuotaNearBody(_pct(h.quotaUsedFraction)),
       action: BackupReminderAction.openCatalog,
-      actionLabel: 'افتح الكتالوج',
+      actionLabel: S.remindersOpenCatalog,
     ));
   }
   if (h.hourlySkippedBattery) {
     out.add(BackupReminder(
       id: BackupReminderId.hourlyBattery,
       severity: BackupReminderSeverity.info,
-      title: 'السارية بانتظار الشحن',
-      message: 'تخطّت النسخة السارية: بطارية أندرويد تحت 20% — '
-          'تُستأنف تلقائياً بعد الشحن. لا فعل مطلوباً منك.',
+      title: S.remindersAwaitingCharge,
+      message: S.remindersBatteryBody,
       action: BackupReminderAction.none,
       actionLabel: '',
     ));
@@ -200,8 +192,7 @@ class BackupRemindersPanel extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'النسخ الاحتياطي بحماية سليمة — '
-              'آخر نسخة ${_fmtDay(h.lastAnyUtc)}',
+              S.remindersHealthy(_fmtDay(h.lastAnyUtc)),
               style: TextStyle(color: scheme.onSurface),
             ),
           ),

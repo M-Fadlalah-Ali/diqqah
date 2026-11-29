@@ -657,6 +657,23 @@ abstract final class SAr {
       '(يمين/يسار) تلقائياً. اختيارك هنا لك حصراً: لكل مستخدم لغته على '
       'الجهاز نفسه، ومن لم يختر فبلغته محلية جهازه ثم العربية.';
   // ===== س239 (د-2 — D-242/1): مسح شاشات المرحلة — الطلبات فما بعدها =====
+  static String assemblyAvailableLine(Object? p1, Object? p2) => 'المتاح: ${p1} — القيمة التقديرية: ${p2}';
+  static const String assemblyComponentsNote = 'المكونات تُسحب بكميات الوصفة × هذا العدد';
+  static const String assemblyCompositeItem = 'الصنف التجميعي (صاحب الوصفة)';
+  static String assemblyEntryValue(Object? p1) => 'قيمة الدخول (مجموع المكونات المسحوبة): ${p1} — بلا قيد محاسبي';
+  static String assemblyLevelEq(Object? p1, Object? p2) => '${p1} (بالمستوى) = ${p2}';
+  static String assemblyLevelEqSuffix(Object? p1, Object? p2) => ' × ${p1} (بالمستوى) = ${p2}';
+  static const String assemblyNoMovement = 'لا حركة ولا قيمة بنائية';
+  static String assemblyOutputLine(Object? p1, Object? p2) => 'الناتج: ${p1} × ${p2}';
+  static const String assemblyOutputUnit = 'وحدة الناتج';
+  static const String assemblyPostAction = 'ترحيل التجميع';
+  static String assemblyPostedDone(Object? p1) => 'رُحّل مستند التجميع ${p1} — المكونات نقصت والناتج دخل بقيمة مكوناته ومجموع قيمة المخزون مستقر';
+  static const String assemblyPreviewTitle = 'معاينة التجميع — ما يُرى هو ما سينفذ';
+  static const String assemblyRecentList = 'آخر التجميعات';
+  static String assemblyRowSummary(Object? p1, Object? p2, Object? p3, Object? p4) => '${p1} — ${p2} — ${p3} مكوّن — القيمة ${p4}';
+  static String assemblyServiceComponent(Object? p1) => '${p1} — خدمة بلا سحب (قيمتها من البيع لا البناء — F-212)';
+  static const String assemblyTitle = 'مستند التجميع';
+  static const String assemblyUnitsProduced = 'عدد الوحدات المنتجة';
   static const String backupsDeleteAction = 'حذف';
   static const String backupsDeleteConfirmBody = 'الحذف نهائي لا يُرجع — لا نسخة بعده ولا استعادة له.\nتأكيد الحذف نهائياً؟';
   static String backupsDeleteFile(Object? p1) => 'سيُحذف ملف ${p1} نهائياً.';
@@ -1277,6 +1294,24 @@ abstract final class SAr {
   static const String printTemplatesNote = 'القالب يقرر ما يظهر بالورقة لا ما يُحسب — والنسب ثابتة على أي قياس ورق. نسخة أمين المستودع قالب كمّي بلا أسعار لعرف قسائم التعبئة عند البرامج.';
   static const String printTemplatesTitle = 'قوالب طباعة الفواتير';
   static const String printUnitPriceCol = 'سعر الوحدة';
+  static const String remindersAttachmentsNone = 'صور الأصناف تغيّرت ولم تدخل أي نسخة تضم المرفقات بعد.';
+  static const String remindersAttachmentsOut = 'المرفقات خارج آخر نسخة';
+  static String remindersAttachmentsSince(Object? p1) => 'صور الأصناف تغيّرت بعد آخر نسخة تضم المرفقات (${p1}).';
+  static const String remindersAwaitingCharge = 'السارية بانتظار الشحن';
+  static String remindersBackupFailedBody(Object? p1) => 'فشل آخر محاولة نسخ: ${p1} — راجع كتالوج النسخ لمعرفة آخر نسخة سليمة.';
+  static const String remindersBackupFailedTitle = 'فشل النسخ الاحتياطي';
+  static const String remindersBackupNow = 'أنشئ نسخة الآن';
+  static const String remindersBackupWithAttachments = 'أنشئ نسخة الآن (مع المرفقات)';
+  static const String remindersBatteryBody = 'تخطّت النسخة السارية: بطارية أندرويد تحت 20% — تُستأنف تلقائياً بعد الشحن. لا فعل مطلوباً منك.';
+  static String remindersHealthy(Object? p1) => 'النسخ الاحتياطي بحماية سليمة — آخر نسخة ${p1}';
+  static const String remindersNoRecentSnapshot = 'بلا نسخة احتياطية حديثة';
+  static const String remindersNoneYet = 'لم تُنشأ أي نسخة احتياطية بعد — بياناتك بلا حماية.';
+  static const String remindersOpenCatalog = 'افتح الكتالوج';
+  static const String remindersQuotaNear = 'الحصة تقترب من السقف';
+  static String remindersQuotaNearBody(Object? p1) => 'استُهلك ${p1}% من سقف حصة مجلد النسخ — عند 95% تتوقف الساعية تلقائياً. صدّر ما يهمك واحذف القديم من الكتالوج.';
+  static const String remindersQuotaPaused = 'الساعية متوقفة بحصة ممتلئة';
+  static String remindersQuotaPausedBody(Object? p1) => 'تخطّت النسخة السارية: استهلاك الحصة بلغ ${p1}% — تُستأنف تلقائياً متى تحرّر الحيز بتصدير القديم أو حذفه من الكتالوج.';
+  static String remindersStale(Object? p1, Object? p2) => 'مرّ ${p1} يوماً على آخر نسخة (${p2}) — بياناتك بلا حماية حديثة.';
   static const String restoreAction = 'استعادة';
   static const String restoreAttemptsExhausted = 'استُنفدت المحاولات الخمس — البوابة مقفلة';
   static String restoreConfirmBody(Object? p1) => 'سيُستبدل ملف القاعدة الحالي كاملاً بنسخة ${p1}.\nتُلتقط لقطة رجوع آلية قبل الاستبدال، والجلسة الحالية تُمسح ويُطلب دخول بمدير من النسخة المستعادة.';

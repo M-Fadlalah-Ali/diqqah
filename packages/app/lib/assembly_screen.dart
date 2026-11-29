@@ -8,6 +8,7 @@ import 'adaptive.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'dq_log.dart';
 import 'date_picker.dart';
+import 'l10n/app_strings.dart';
 
 /// شاشة مستند التجميع (F-211 — الدفعة 29 سادسة م2، س88).
 ///
@@ -178,8 +179,7 @@ class _AssemblyScreenState extends State<AssemblyScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           duration: const Duration(seconds: 5),
-          content: Text('رُحّل مستند التجميع $number — المكونات نقصت '
-              'والناتج دخل بقيمة مكوناته ومجموع قيمة المخزون مستقر'),
+          content: Text(S.assemblyPostedDone(number)),
         ));
       }
       await _reload();
@@ -206,7 +206,7 @@ class _AssemblyScreenState extends State<AssemblyScreen> {
         _bundleItemId != null &&
         _warehouseId != null;
     return Scaffold(
-      appBar: AppBar(title: const Text('مستند التجميع')),
+      appBar: AppBar(title:       Text(S.assemblyTitle)),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
             diqqahAdaptiveHorizontalMargin(context),
@@ -228,7 +228,7 @@ class _AssemblyScreenState extends State<AssemblyScreen> {
             ),
           DropdownButtonFormField<int>(
             initialValue: _warehouseId,
-            decoration: const InputDecoration(labelText: 'من مستودع'),
+            decoration:       InputDecoration(labelText: S.stockDocsFromWarehouse),
             items: [
               for (final w in _warehouses)
                 DropdownMenuItem<int>(value: w.id, child: Text(w.name)),
@@ -246,14 +246,14 @@ class _AssemblyScreenState extends State<AssemblyScreen> {
             controller: _date,
             keyboardType: TextInputType.datetime,
             decoration: InputDecoration(
-                labelText: 'التاريخ (YYYY-MM-DD)',
+                labelText: S.currenciesDateHint,
                 suffixIcon: calendarPickerSuffix(context, _date)),
           ),
           const SizedBox(height: 8),
           DropdownButtonFormField<int>(
             initialValue: _bundleItemId,
-            decoration: const InputDecoration(
-                labelText: 'الصنف التجميعي (صاحب الوصفة)'),
+            decoration:       InputDecoration(
+                labelText: S.assemblyCompositeItem),
             items: [
               for (final item in _bundles)
                 DropdownMenuItem<int>(
@@ -273,9 +273,9 @@ class _AssemblyScreenState extends State<AssemblyScreen> {
           TextField(
             controller: _qty,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'عدد الوحدات المنتجة',
-              helperText: 'المكونات تُسحب بكميات الوصفة × هذا العدد',
+            decoration:       InputDecoration(
+              labelText: S.assemblyUnitsProduced,
+              helperText: S.assemblyComponentsNote,
             ),
             onChanged: (_) => _reloadPreview(),
           ),
@@ -286,12 +286,12 @@ class _AssemblyScreenState extends State<AssemblyScreen> {
           if (_bundleLevels.isNotEmpty) ...[
             DropdownButtonFormField<int?>(
               initialValue: _bundleLevelId,
-              decoration: const InputDecoration(
-                  labelText: 'وحدة الناتج',
-                  helperText: 'الأساسية أو مستوى مجموعة الصنف'),
+              decoration:       InputDecoration(
+                  labelText: S.assemblyOutputUnit,
+                  helperText: S.stockDocsUnitHint),
               items: [
-                const DropdownMenuItem<int?>(
-                    value: null, child: Text('الأساسية')),
+                      DropdownMenuItem<int?>(
+                    value: null, child: Text(S.stockCountBaseUnit)),
                 for (final l in _bundleLevels)
                   DropdownMenuItem<int?>(
                       value: l.id, child: Text('${l.name} ×${l.factor}')),
@@ -302,11 +302,11 @@ class _AssemblyScreenState extends State<AssemblyScreen> {
               },
             ),
             if (_bundleLevelId != null && _qty.text.trim().isNotEmpty)
-              Text('المكافئ بالأساسية: $_qtyBundlesBase'),
+              Text(S.stockCountBaseEquivalent(_qtyBundlesBase)),
           ],
           const SizedBox(height: 12),
           if (preview != null) ...[
-            Text('معاينة التجميع — ما يُرى هو ما سينفذ',
+            Text(S.assemblyPreviewTitle,
                 style: Theme.of(context).textTheme.titleSmall),
             const SizedBox(height: 4),
             for (final line in preview.lines)
@@ -316,26 +316,21 @@ class _AssemblyScreenState extends State<AssemblyScreen> {
                     ? Icons.handyman_outlined
                     : Icons.inventory_2_outlined),
                 title: Text(line.isService
-                    ? '${line.label} — خدمة بلا سحب (قيمتها من البيع '
-                        'لا البناء — F-212)'
+                    ? S.assemblyServiceComponent(line.label)
                     : '${line.label} × ${line.qtyNeeded}'),
                 subtitle: Text(line.isService
-                    ? 'لا حركة ولا قيمة بنائية'
-                    : 'المتاح: ${line.qtyAvailable} — القيمة التقديرية: '
-                        '${formatMinorAmount(line.valueMinor)}'),
+                    ? S.assemblyNoMovement
+                    : S.assemblyAvailableLine(line.qtyAvailable, formatMinorAmount(line.valueMinor))),
               ),
             ListTile(
               dense: true,
               leading: const Icon(Icons.inventory_outlined),
               title: Text(
-                  'الناتج: ${preview.bundleLabel ?? '؟'} × '
-                  '${_bundleLevelId == null
+                  S.assemblyOutputLine(preview.bundleLabel ?? S.stockCountQuestionAlone, _bundleLevelId == null
                       ? '${int.tryParse(_qty.text.trim()) ?? 0}'
-                      : '${_qtyDocEntered} (بالمستوى) = $_qtyBundlesBase'}'),
+                      : S.assemblyLevelEq(_qtyDocEntered, _qtyBundlesBase))),
               subtitle: Text(
-                  'قيمة الدخول (مجموع المكونات المسحوبة): '
-                  '${formatMinorAmount(preview.totalValueMinor)} — بلا '
-                  'قيد محاسبي'),
+                  S.assemblyEntryValue(formatMinorAmount(preview.totalValueMinor))),
             ),
             for (final e in preview.errors)
               Padding(
@@ -349,10 +344,10 @@ class _AssemblyScreenState extends State<AssemblyScreen> {
           FilledButton.icon(
             onPressed: canPost ? _post : null,
             icon: const Icon(Icons.precision_manufacturing_outlined),
-            label: const Text('ترحيل التجميع'),
+            label:       Text(S.assemblyPostAction),
           ),
           const Divider(height: 24),
-          Text('آخر التجميعات',
+          Text(S.assemblyRecentList,
               style: Theme.of(context).textTheme.titleMedium),
           for (final doc in _docs.take(10))
             ListTile(
@@ -360,11 +355,9 @@ class _AssemblyScreenState extends State<AssemblyScreen> {
               leading: const Icon(Icons.precision_manufacturing_outlined),
               // س115: لقطة الناتج بالتعبئة ظاهرة بالسجل (نمط س113).
               title: Text('${doc.number} — '
-                  '${doc.bundleName != null ? itemDisplayLabel(doc.bundleName!, doc.bundleSku ?? '') : '؟'}'
-                  '${doc.unitLevelId == null ? ' × ${doc.qtyBase}' : ' × ${doc.qtyDoc} (بالمستوى) = ${doc.qtyBase}'}'),
-              subtitle: Text('${doc.assemblyDate} — ${doc.warehouseName ?? '؟'}'
-                  ' — ${doc.lineCount} مكوّن — القيمة '
-                  '${formatMinorAmount(doc.totalValueMinor)}'),
+                  '${doc.bundleName != null ? itemDisplayLabel(doc.bundleName!, doc.bundleSku ?? '') : S.stockCountQuestionAlone}'
+                  '${doc.unitLevelId == null ? ' × ${doc.qtyBase}' : S.assemblyLevelEqSuffix(doc.qtyDoc, doc.qtyBase)}'),
+              subtitle: Text(S.assemblyRowSummary(doc.assemblyDate, doc.warehouseName ?? S.stockCountQuestionAlone, doc.lineCount, formatMinorAmount(doc.totalValueMinor))),
             ),
         ],
       ),

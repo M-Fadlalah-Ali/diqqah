@@ -650,6 +650,23 @@ abstract final class SEn {
       'same device, and whoever has not chosen gets their device locale '
       'then Arabic.';
   // ===== س239 (د-2 — D-242/1): مسح شاشات المرحلة — الطلبات فما بعدها =====
+  static String assemblyAvailableLine(Object? p1, Object? p2) => 'Available: ${p1} — estimated value: ${p2}';
+  static const String assemblyComponentsNote = 'Components are drawn at recipe quantities × this count';
+  static const String assemblyCompositeItem = 'The composite item (recipe owner)';
+  static String assemblyEntryValue(Object? p1) => 'Entry value (sum of drawn components): ${p1} — with no journal entry';
+  static String assemblyLevelEq(Object? p1, Object? p2) => '${p1} (at level) = ${p2}';
+  static String assemblyLevelEqSuffix(Object? p1, Object? p2) => ' × ${p1} (at level) = ${p2}';
+  static const String assemblyNoMovement = 'No movement and no build value';
+  static String assemblyOutputLine(Object? p1, Object? p2) => 'Output: ${p1} × ${p2}';
+  static const String assemblyOutputUnit = 'Output unit';
+  static const String assemblyPostAction = 'Post assembly';
+  static String assemblyPostedDone(Object? p1) => 'Assembly document ${p1} posted — components decreased and the output entered at its components\' value with total stock value stable';
+  static const String assemblyPreviewTitle = 'Assembly preview — what you see is what will run';
+  static const String assemblyRecentList = 'Recent assemblies';
+  static String assemblyRowSummary(Object? p1, Object? p2, Object? p3, Object? p4) => '${p1} — ${p2} — ${p3} component(s) — value ${p4}';
+  static String assemblyServiceComponent(Object? p1) => '${p1} — a service with no draw (its value from sale not building — F-212)';
+  static const String assemblyTitle = 'Assembly document';
+  static const String assemblyUnitsProduced = 'Units produced count';
   static const String backupsDeleteAction = 'Delete';
   static const String backupsDeleteConfirmBody = 'Deletion is final and irreversible — no snapshot afterwards and no restoring it.\nConfirm the final deletion?';
   static String backupsDeleteFile(Object? p1) => 'The file ${p1} will be deleted for good.';
@@ -1270,6 +1287,24 @@ abstract final class SEn {
   static const String printTemplatesNote = 'The template decides what appears on the paper, not what is computed — and the ratios hold on any paper size. The storekeeper copy is a quantity-only template without prices, following the packing-slip convention in such programs.';
   static const String printTemplatesTitle = 'Invoice print templates';
   static const String printUnitPriceCol = 'Unit price';
+  static const String remindersAttachmentsNone = 'Item images changed and have not entered any snapshot with attachments yet.';
+  static const String remindersAttachmentsOut = 'Attachments outside the last snapshot';
+  static String remindersAttachmentsSince(Object? p1) => 'Item images changed after the last snapshot with attachments (${p1}).';
+  static const String remindersAwaitingCharge = 'The pending one awaits charging';
+  static String remindersBackupFailedBody(Object? p1) => 'The last backup attempt failed: ${p1} — see the backups catalog for the last sound snapshot.';
+  static const String remindersBackupFailedTitle = 'Backup failed';
+  static const String remindersBackupNow = 'Create a snapshot now';
+  static const String remindersBackupWithAttachments = 'Create a snapshot now (with attachments)';
+  static const String remindersBatteryBody = 'Overdue: Android battery under 20% — it resumes automatically after charging. No action required from you.';
+  static String remindersHealthy(Object? p1) => 'Backups are soundly protected — last snapshot ${p1}';
+  static const String remindersNoRecentSnapshot = 'No recent backup snapshot';
+  static const String remindersNoneYet = 'No backup snapshot has been created yet — your data is unprotected.';
+  static const String remindersOpenCatalog = 'Open the catalog';
+  static const String remindersQuotaNear = 'The quota is nearing its ceiling';
+  static String remindersQuotaNearBody(Object? p1) => '${p1}% of the backups folder quota ceiling is used — at 95% the scheduler stops automatically. Export what matters and delete the old from the catalog.';
+  static const String remindersQuotaPaused = 'The scheduler is paused on a full quota';
+  static String remindersQuotaPausedBody(Object? p1) => 'Overdue: quota usage reached ${p1}% — it resumes automatically once space frees up by exporting or deleting old ones from the catalog.';
+  static String remindersStale(Object? p1, Object? p2) => '${p1} day(s) since the last snapshot (${p2}) — your data has no fresh protection.';
   static const String restoreAction = 'Restore';
   static const String restoreAttemptsExhausted = 'The five attempts are used up — the gate is locked';
   static String restoreConfirmBody(Object? p1) => 'The current database file will be fully replaced with snapshot ${p1}.\nAn automatic rollback snapshot is taken before replacement, the current session is cleared, and a manager login from the restored snapshot is required.';

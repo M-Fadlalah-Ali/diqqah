@@ -2208,4 +2208,101 @@ KEY_MAP = {
     'كلمة المرور': ('firstRunPasswordField', 'Password'),
     'إنشاء المدير': ('firstRunCreateManager',
         'Create the manager'),
+    'فشل النسخ الاحتياطي': (
+        'remindersBackupFailedTitle', 'Backup failed'),
+    'فشل آخر محاولة نسخ: {1} — راجع كتالوج النسخ لمعرفة آخر نسخة سليمة.': (
+        'remindersBackupFailedBody',
+        'The last backup attempt failed: {1} — see the backups catalog '
+        'for the last sound snapshot.'),
+    'افتح الكتالوج': ('remindersOpenCatalog', 'Open the catalog'),
+    'بلا نسخة احتياطية حديثة': (
+        'remindersNoRecentSnapshot', 'No recent backup snapshot'),
+    'لم تُنشأ أي نسخة احتياطية بعد — بياناتك بلا حماية.': (
+        'remindersNoneYet',
+        'No backup snapshot has been created yet — your data is '
+        'unprotected.'),
+    'مرّ {1} يوماً على آخر نسخة ({2}) — بياناتك بلا حماية حديثة.': (
+        'remindersStale',
+        '{1} day(s) since the last snapshot ({2}) — your data has no '
+        'fresh protection.'),
+    'أنشئ نسخة الآن': ('remindersBackupNow', 'Create a snapshot now'),
+    'المرفقات خارج آخر نسخة': (
+        'remindersAttachmentsOut', 'Attachments outside the last '
+        'snapshot'),
+    'صور الأصناف تغيّرت ولم تدخل أي نسخة تضم المرفقات بعد.': (
+        'remindersAttachmentsNone',
+        'Item images changed and have not entered any snapshot with '
+        'attachments yet.'),
+    'صور الأصناف تغيّرت بعد آخر نسخة تضم المرفقات ({1}).': (
+        'remindersAttachmentsSince',
+        'Item images changed after the last snapshot with attachments '
+        '({1}).'),
+    'أنشئ نسخة الآن (مع المرفقات)': (
+        'remindersBackupWithAttachments',
+        'Create a snapshot now (with attachments)'),
+    'الساعية متوقفة بحصة ممتلئة': (
+        'remindersQuotaPaused', 'The scheduler is paused on a full '
+        'quota'),
+    'تخطّت النسخة السارية: استهلاك الحصة بلغ {1}% — تُستأنف تلقائياً متى تحرّر الحيز بتصدير القديم أو حذفه من الكتالوج.': (
+        'remindersQuotaPausedBody',
+        'Overdue: quota usage reached {1}% — it resumes automatically '
+        'once space frees up by exporting or deleting old ones from '
+        'the catalog.'),
+    'الحصة تقترب من السقف': (
+        'remindersQuotaNear', 'The quota is nearing its ceiling'),
+    'استُهلك {1}% من سقف حصة مجلد النسخ — عند 95% تتوقف الساعية تلقائياً. صدّر ما يهمك واحذف القديم من الكتالوج.': (
+        'remindersQuotaNearBody',
+        '{1}% of the backups folder quota ceiling is used — at 95% the '
+        'scheduler stops automatically. Export what matters and delete '
+        'the old from the catalog.'),
+    'السارية بانتظار الشحن': (
+        'remindersAwaitingCharge',
+        'The pending one awaits charging'),
+    'تخطّت النسخة السارية: بطارية أندرويد تحت 20% — تُستأنف تلقائياً بعد الشحن. لا فعل مطلوباً منك.': (
+        'remindersBatteryBody',
+        'Overdue: Android battery under 20% — it resumes automatically '
+        'after charging. No action required from you.'),
+    'النسخ الاحتياطي بحماية سليمة — آخر نسخة {1}': (
+        'remindersHealthy',
+        'Backups are soundly protected — last snapshot {1}'),
+    'رُحّل مستند التجميع {1} — المكونات نقصت والناتج دخل بقيمة مكوناته ومجموع قيمة المخزون مستقر': (
+        'assemblyPostedDone',
+        'Assembly document {1} posted — components decreased and the '
+        'output entered at its components\' value with total stock '
+        'value stable'),
+    'مستند التجميع': ('assemblyTitle', 'Assembly document'),
+    'الصنف التجميعي (صاحب الوصفة)': (
+        'assemblyCompositeItem', 'The composite item (recipe owner)'),
+    'عدد الوحدات المنتجة': (
+        'assemblyUnitsProduced', 'Units produced count'),
+    'المكونات تُسحب بكميات الوصفة × هذا العدد': (
+        'assemblyComponentsNote',
+        'Components are drawn at recipe quantities × this count'),
+    'وحدة الناتج': ('assemblyOutputUnit', 'Output unit'),
+    'معاينة التجميع — ما يُرى هو ما سينفذ': (
+        'assemblyPreviewTitle',
+        'Assembly preview — what you see is what will run'),
+    '{1} — خدمة بلا سحب (قيمتها من البيع لا البناء — F-212)': (
+        'assemblyServiceComponent',
+        '{1} — a service with no draw (its value from sale not '
+        'building — F-212)'),
+    'لا حركة ولا قيمة بنائية': (
+        'assemblyNoMovement', 'No movement and no build value'),
+    'المتاح: {1} — القيمة التقديرية: {2}': (
+        'assemblyAvailableLine',
+        'Available: {1} — estimated value: {2}'),
+    'الناتج: {1} × {2}': ('assemblyOutputLine', 'Output: {1} × {2}'),
+    '{1} (بالمستوى) = {2}': ('assemblyLevelEq',
+        '{1} (at level) = {2}'),
+    'قيمة الدخول (مجموع المكونات المسحوبة): {1} — بلا قيد محاسبي': (
+        'assemblyEntryValue',
+        'Entry value (sum of drawn components): {1} — with no journal '
+        'entry'),
+    'ترحيل التجميع': ('assemblyPostAction', 'Post assembly'),
+    'آخر التجميعات': ('assemblyRecentList', 'Recent assemblies'),
+    ' × {1} (بالمستوى) = {2}': ('assemblyLevelEqSuffix',
+        ' × {1} (at level) = {2}'),
+    '{1} — {2} — {3} مكوّن — القيمة {4}': (
+        'assemblyRowSummary',
+        '{1} — {2} — {3} component(s) — value {4}'),
 }
