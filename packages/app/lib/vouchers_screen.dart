@@ -141,10 +141,10 @@ class _VouchersScreenState extends State<VouchersScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(S.vouchersTab),
+        title:       Text(S.vouchersTab),
         bottom: TabBar(
           controller: _tabs,
-          tabs: const [
+          tabs:       [
             Tab(text: S.vouchersTab),
             Tab(text: S.vouchersTransfersTab),
             Tab(text: S.vouchersAdjustmentsTab),
@@ -391,18 +391,18 @@ class _VouchersTabState extends State<_VouchersTab>
     final proceed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text(S.vouchersApproveTitle),
+        title:       Text(S.vouchersApproveTitle),
         content: Text(
           S.vouchersApproveBody(row.displayLabel, formatMinorAmount(row.amountDocMinor), row.currencyCode, row.boxName),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text(S.vouchersLeavePending),
+            child:       Text(S.vouchersLeavePending),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text(S.vouchersApproveAndHand),
+            child:       Text(S.vouchersApproveAndHand),
           ),
         ],
       ),
@@ -449,7 +449,7 @@ class _VouchersTabState extends State<_VouchersTab>
     final result = await showDialog<(bool, String)>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text(S.vouchersRejectTitle),
+        title:       Text(S.vouchersRejectTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -460,19 +460,19 @@ class _VouchersTabState extends State<_VouchersTab>
             const SizedBox(height: 8),
             TextField(
               controller: reasonController,
-              decoration: const InputDecoration(labelText: S.vouchersReasonOptional),
+              decoration:       InputDecoration(labelText: S.vouchersReasonOptional),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop((false, '')),
-            child: const Text(S.vouchersLeavePending),
+            child:       Text(S.vouchersLeavePending),
           ),
           FilledButton(
             onPressed: () =>
                 Navigator.of(ctx).pop((true, reasonController.text.trim())),
-            child: const Text(S.vouchersRejectAndReverse),
+            child:       Text(S.vouchersRejectAndReverse),
           ),
         ],
       ),
@@ -490,7 +490,7 @@ class _VouchersTabState extends State<_VouchersTab>
         reason: reason.isEmpty ? null : reason,
       );
       messenger.showSnackBar(
-          const SnackBar(content: Text(S.vouchersRejectedDone)));
+                SnackBar(content: Text(S.vouchersRejectedDone)));
       _reload();
     } on VoucherValidationException catch (e) {
       await dqLog(widget.db, e, context: 'voucher.reject');
@@ -526,7 +526,7 @@ class _VouchersTabState extends State<_VouchersTab>
               Expanded(
                 child: DropdownButtonFormField<String>(
                   initialValue: _state,
-                  decoration: const InputDecoration(labelText: S.vouchersStatusLabel),
+                  decoration:       InputDecoration(labelText: S.vouchersStatusLabel),
                   items: [
                     for (final (value, label) in _stateChoices)
                       DropdownMenuItem<String>(
@@ -543,7 +543,7 @@ class _VouchersTabState extends State<_VouchersTab>
               // والغائب مطابق القائم حرفاً (حارس انحدار س104).
               FilterChip(
                 selected: _mineOnly,
-                label: const Text(S.vouchersMyCollections),
+                label:       Text(S.vouchersMyCollections),
                 onSelected: (v) => setState(() {
                   _mineOnly = v;
                   _reload();
@@ -1357,7 +1357,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
     final box = _box;
     final unapplied = _amountValue - _appliedTotal;
     return Scaffold(
-      appBar: AppBar(title: const Text(S.vouchersNewVoucher)),
+      appBar: AppBar(title:       Text(S.vouchersNewVoucher)),
       body: _busy
           ? const Center(child: CircularProgressIndicator())
           // م06 التكيفي لويندوز (س205): العريض يتوسّط بعرضه الأقصى
@@ -1392,7 +1392,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                 if (!_holdsForApproval)
                   DropdownButtonFormField<String>(
                     initialValue: _kind.storageValue,
-                    decoration: const InputDecoration(labelText: S.vouchersTypeOfVoucher),
+                    decoration:       InputDecoration(labelText: S.vouchersTypeOfVoucher),
                     items: [
                       for (final k in VoucherKind.values)
                         DropdownMenuItem<String>(
@@ -1407,9 +1407,9 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                 if (!_holdsForApproval)
                   DropdownButtonFormField<bool>(
                     initialValue: _partyVoucher,
-                    decoration: const InputDecoration(
+                    decoration:       InputDecoration(
                         labelText: S.vouchersPartyKind),
-                    items: const [
+                    items:       [
                       DropdownMenuItem<bool>(value: true, child: Text(S.vouchersPartyKindParty)),
                       DropdownMenuItem<bool>(
                           value: false, child: Text(S.vouchersPartyKindDirect)),
@@ -1439,7 +1439,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                 else
                   DropdownButtonFormField<int>(
                     initialValue: _directAccountId,
-                    decoration: const InputDecoration(
+                    decoration:       InputDecoration(
                         labelText:
                             S.vouchersDirectAccount),
                     items: [
@@ -1452,7 +1452,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                   ),
                 DropdownButtonFormField<int>(
                   initialValue: _boxId,
-                  decoration: const InputDecoration(
+                  decoration:       InputDecoration(
                       labelText: S.vouchersCashboxCurrencyNote),
                   items: [
                     for (final b in _boxes)
@@ -1498,7 +1498,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                   // المطابقات أيضاً.
                   onChanged: (_) => setState(() {}),
                   decoration:
-                      const InputDecoration(labelText: S.vouchersAmountMinor),
+                            InputDecoration(labelText: S.vouchersAmountMinor),
                 ),
                 // س204 (م01 مرحلته الأولى — معاينات «تعادل»): المكافئ
                 // بالأساسية لحظة الكتابة حين الصندوق بغير العملة
@@ -1532,7 +1532,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                     // ونفس النبض للقطة الصرف — يديةً كانت أو معبأة آلياً —
                     // فالمعاينة تقرأها وقت البناء (درس الجولة #401).
                     onChanged: (_) => setState(() {}),
-                    decoration: const InputDecoration(
+                    decoration:       InputDecoration(
                         labelText:
                             S.vouchersRateSnapshotHint),
                   ),
@@ -1542,11 +1542,11 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                     child: TextButton.icon(
                       onPressed: _proposeAutomatically,
                       icon: const Icon(Icons.auto_awesome),
-                      label: const Text(S.vouchersAutoMatchHint),
+                      label:       Text(S.vouchersAutoMatchHint),
                     ),
                   ),
                   if (_allocations.isEmpty && _partyId != null)
-                    const Padding(
+                          Padding(
                       padding: EdgeInsets.symmetric(vertical: 8),
                       child: Text(
                           S.vouchersNoOpenInvoices),
@@ -1559,7 +1559,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                         controller: a.applied,
                         keyboardType: TextInputType.number,
                         inputFormatters: [ThousandsSeparatorInputFormatter()],
-                        decoration: const InputDecoration(
+                        decoration:       InputDecoration(
                             labelText: S.vouchersAppliedMinor),
                       ),
                     ),
@@ -1578,7 +1578,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                 TextField(
                   controller: _narration,
                   decoration:
-                      const InputDecoration(labelText: S.vouchersNoteOptional),
+                            InputDecoration(labelText: S.vouchersNoteOptional),
                 ),
                 const SizedBox(height: 8),
                 // س104: لسان الدور قبل الحفظ — بلسان الحقيقة المحاسبية:
@@ -1618,12 +1618,12 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                 if (_holdsForApproval)
                   FilledButton(
                     onPressed: () => _save(post: false),
-                    child: const Text(S.vouchersSaveForApproval),
+                    child:       Text(S.vouchersSaveForApproval),
                   )
                 else
                   FilledButton(
                     onPressed: () => _save(post: true),
-                    child: const Text(S.vouchersSaveAndPost),
+                    child:       Text(S.vouchersSaveAndPost),
                   ),
               ],
             ),
@@ -1781,7 +1781,7 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text(S.vouchersTransferTitle)),
+      appBar: AppBar(title:       Text(S.vouchersTransferTitle)),
       body: _busy
           ? const Center(child: CircularProgressIndicator())
           // م06 التكيفي لويندوز (س205): العريض يتوسّط بعرضه الأقصى
@@ -1813,7 +1813,7 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
                 DropdownButtonFormField<int>(
                   initialValue: _fromBoxId,
                   decoration:
-                      const InputDecoration(labelText: S.vouchersFromCashboxSender),
+                            InputDecoration(labelText: S.vouchersFromCashboxSender),
                   items: [
                     for (final b in _boxes)
                       DropdownMenuItem<int>(
@@ -1835,7 +1835,7 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
                 DropdownButtonFormField<int>(
                   initialValue: _toBoxId,
                   decoration:
-                      const InputDecoration(labelText: S.vouchersToCashboxReceiver),
+                            InputDecoration(labelText: S.vouchersToCashboxReceiver),
                   items: [
                     for (final b in _boxes)
                       DropdownMenuItem<int>(
@@ -1866,26 +1866,26 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
                   keyboardType: TextInputType.number,
                   inputFormatters: [ThousandsSeparatorInputFormatter()],
                   decoration:
-                      const InputDecoration(labelText: S.vouchersAmountMinor),
+                            InputDecoration(labelText: S.vouchersAmountMinor),
                 ),
                 if (_fromBox != null && !_currencyOf(_fromBox!).isBase)
                   TextField(
                     controller: _fx,
                     keyboardType: TextInputType.number,
                     inputFormatters: [ThousandsSeparatorInputFormatter()],
-                    decoration: const InputDecoration(
+                    decoration:       InputDecoration(
                         labelText:
                             S.vouchersRateSnapshotHint),
                   ),
                 TextField(
                   controller: _narration,
                   decoration:
-                      const InputDecoration(labelText: S.vouchersNoteOptional),
+                            InputDecoration(labelText: S.vouchersNoteOptional),
                 ),
                 const SizedBox(height: 8),
                 FilledButton(
                   onPressed: _save,
-                  child: const Text(S.vouchersSaveAndPost),
+                  child:       Text(S.vouchersSaveAndPost),
                 ),
               ],
             ),
@@ -2004,7 +2004,7 @@ class _AdjustmentEditScreenState extends State<AdjustmentEditScreen> {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text(S.vouchersAdjustmentTitle)),
+      appBar: AppBar(title:       Text(S.vouchersAdjustmentTitle)),
       body: _busy
           ? const Center(child: CircularProgressIndicator())
           // م06 التكيفي لويندوز (س205): العريض يتوسّط بعرضه الأقصى
@@ -2035,7 +2035,7 @@ class _AdjustmentEditScreenState extends State<AdjustmentEditScreen> {
                   ),
                 DropdownButtonFormField<int>(
                   initialValue: _boxId,
-                  decoration: const InputDecoration(labelText: S.vouchersCashboxLabel),
+                  decoration:       InputDecoration(labelText: S.vouchersCashboxLabel),
                   items: [
                     for (final b in _boxes)
                       DropdownMenuItem<int>(
@@ -2046,7 +2046,7 @@ class _AdjustmentEditScreenState extends State<AdjustmentEditScreen> {
                 ),
                 DropdownButtonFormField<String>(
                   initialValue: _direction.storageValue,
-                  decoration: const InputDecoration(
+                  decoration:       InputDecoration(
                       labelText: S.vouchersDifferenceDirection),
                   items: [
                     for (final d in CashAdjustmentDirection.values)
@@ -2070,18 +2070,18 @@ class _AdjustmentEditScreenState extends State<AdjustmentEditScreen> {
                   keyboardType: TextInputType.number,
                   inputFormatters: [ThousandsSeparatorInputFormatter()],
                   decoration:
-                      const InputDecoration(labelText: S.vouchersDifferenceMinor),
+                            InputDecoration(labelText: S.vouchersDifferenceMinor),
                 ),
                 TextField(
                   controller: _reason,
                   maxLines: 2,
-                  decoration: const InputDecoration(
+                  decoration:       InputDecoration(
                       labelText: S.vouchersDifferenceReason),
                 ),
                 const SizedBox(height: 8),
                 FilledButton(
                   onPressed: _save,
-                  child: const Text(S.vouchersSaveAndPost),
+                  child:       Text(S.vouchersSaveAndPost),
                 ),
               ],
             ),

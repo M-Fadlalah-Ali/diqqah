@@ -73,7 +73,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(S.itemsTitle),
+        title:       Text(S.itemsTitle),
         actions: [
           // الدفعة 27 (F-032/D-026): إدارة مجموعات التعبئة — قوالب
           // غير حصرية والمستخدم يعرّف وحداته ومستوياته الأعلى.
@@ -110,7 +110,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openNewItem,
         icon: const Icon(Icons.inventory_2_outlined),
-        label: const Text(S.itemsAddItem),
+        label:       Text(S.itemsAddItem),
       ),
       body: DiqqahAdaptiveCenter(child: Column(
         children: [
@@ -122,7 +122,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
               // البقية على النمط الممتلئ الافتراضي، وعلى النص الإرشادي
               // وحده لا عنوان دائم — فتوحّد على نمط العائلة بعنوان
               // دائم وأيقونة البحث المسبقة الباقية كما هي.
-              decoration: const InputDecoration(
+              decoration:       InputDecoration(
                 prefixIcon: Icon(Icons.search),
                 labelText: S.itemsSearchHint,
                 isDense: true,
@@ -191,7 +191,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
                       ),
                       trailing: item.isActive
                           ? null
-                          : const Chip(
+                          :       Chip(
                               label: Text(S.itemsDisabledBadge),
                               visualDensity: VisualDensity.compact,
                             ),
@@ -532,7 +532,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
     if (value) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(
+        ..showSnackBar(      SnackBar(
             content: Text(
                 S.itemsAutoLevelsOn)));
     }
@@ -591,7 +591,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
             DropdownButtonFormField<int>(
               initialValue: row.itemId,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: S.itemsComponentLabel),
+              decoration:       InputDecoration(labelText: S.itemsComponentLabel),
               items: [
                 for (final it in _recipeRowCandidates(index))
                   DropdownMenuItem<int>(
@@ -615,7 +615,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                     controller: row.qty,
                     keyboardType: TextInputType.number,
                     inputFormatters: [ThousandsSeparatorInputFormatter()],
-                    decoration: const InputDecoration(
+                    decoration:       InputDecoration(
                       labelText: S.itemsQtyPerUnit,
                       helperText: S.itemsInBaseUnit,
                       isDense: true,
@@ -629,7 +629,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                       controller: row.cost,
                       keyboardType: TextInputType.number,
                       inputFormatters: [ThousandsSeparatorInputFormatter()],
-                      decoration: const InputDecoration(
+                      decoration:       InputDecoration(
                         labelText: S.itemsServiceCostOptional,
                         helperText: S.itemsServiceCostEmpty,
                         isDense: true,
@@ -777,7 +777,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
-              const SnackBar(content: Text(S.itemsBarcodeAlreadyAdded)));
+                    SnackBar(content: Text(S.itemsBarcodeAlreadyAdded)));
         return;
       }
       await widget.db
@@ -791,7 +791,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-            const SnackBar(content: Text(S.itemsBarcodeAlreadyAdded)));
+                  SnackBar(content: Text(S.itemsBarcodeAlreadyAdded)));
       return;
     }
     setState(() {
@@ -869,7 +869,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
             if (!mounted) return;
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()
-              ..showSnackBar(const SnackBar(
+              ..showSnackBar(      SnackBar(
                 content: Text(S.itemsPackLevelPricePositive),
                 duration: Duration(seconds: 4),
               ));
@@ -1015,11 +1015,11 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text(S.itemsNewBaseUnit),
+          title:       Text(S.itemsNewBaseUnit),
           content: TextField(
             controller: controller,
             autofocus: true,
-            decoration: const InputDecoration(
+            decoration:       InputDecoration(
               labelText: S.itemsUnitNameField,
               helperText: S.itemsUnitNameHint,
             ),
@@ -1027,7 +1027,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text(S.itemsCancelAction),
+              child:       Text(S.itemsCancelAction),
             ),
             TextButton(
               onPressed: () async {
@@ -1065,7 +1065,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                 if (!dialogContext.mounted) return;
                 Navigator.of(dialogContext).pop();
               },
-              child: const Text(S.itemsAddAction),
+              child:       Text(S.itemsAddAction),
             ),
           ],
         );
@@ -1087,7 +1087,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
         actions: [
           TextButton(
             onPressed: _saving ? null : _save,
-            child: const Text(S.itemsSaveAction),
+            child:       Text(S.itemsSaveAction),
           ),
         ],
       ),
@@ -1112,7 +1112,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
           const SizedBox(height: 12),
           TextFormField(
             controller: _name,
-            decoration: const InputDecoration(
+            decoration:       InputDecoration(
               labelText: S.itemsNameField,
               helperText: S.itemsNameHint,
             ),
@@ -1120,7 +1120,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
           const SizedBox(height: 12),
           TextFormField(
             controller: _category,
-            decoration: const InputDecoration(
+            decoration:       InputDecoration(
               labelText: S.itemsCategoryOptional,
               helperText: S.itemsCategoryNote,
             ),
@@ -1154,7 +1154,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                         ? S.itemsNoUnitsHint
                         : S.itemsBaseUnitIntegersNote,
                   ),
-                  hint: const Text(S.itemsPickUnit),
+                  hint:       Text(S.itemsPickUnit),
                   items: [
                     for (final unit in _units)
                       DropdownMenuItem<int>(
@@ -1221,7 +1221,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
             controller: _minQty,
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: const InputDecoration(
+            decoration:       InputDecoration(
               labelText: S.itemsMinLevelOptional,
               helperText: S.itemsMinLevelNote,
             ),
@@ -1231,12 +1231,12 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
           DropdownButtonFormField<int?>(
             initialValue: _unitGroupId,
             isExpanded: true,
-            decoration: const InputDecoration(
+            decoration:       InputDecoration(
               labelText: S.itemsPackGroupOptional,
               helperText: S.itemsPackGroupNote,
             ),
             items: [
-              const DropdownMenuItem<int?>(
+                    DropdownMenuItem<int?>(
                   value: null, child: Text(S.itemsNoPackGroup)),
               for (final g in _groups)
                 DropdownMenuItem<int?>(value: g.id, child: Text(g.name)),
@@ -1246,7 +1246,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
           if (_levels.isNotEmpty) ...[
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text(S.itemsAutoBadge),
+              title:       Text(S.itemsAutoBadge),
               subtitle: Text(_priceAuto
                   ? S.itemsAutoModeNote
                   : S.itemsManualModeNote),
@@ -1273,7 +1273,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                         inputFormatters: [
                           ThousandsSeparatorInputFormatter(),
                         ],
-                        decoration: const InputDecoration(
+                        decoration:       InputDecoration(
                           labelText: S.itemsSaleBadge,
                           isDense: true,
                         ),
@@ -1288,7 +1288,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                         inputFormatters: [
                           ThousandsSeparatorInputFormatter(),
                         ],
-                        decoration: const InputDecoration(
+                        decoration:       InputDecoration(
                           labelText: S.itemsPurchaseBadge,
                           isDense: true,
                         ),
@@ -1302,7 +1302,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
           TextFormField(
             enabled: false,
             initialValue: S.itemsSyrianPoundBase,
-            decoration: const InputDecoration(
+            decoration:       InputDecoration(
               labelText: S.itemsPriceCurrency,
               helperText: S.itemsPriceCurrencyNote,
             ),
@@ -1325,7 +1325,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
               child: TextButton.icon(
                 onPressed: _saving ? null : _addRecipeRow,
                 icon: const Icon(Icons.add),
-                label: const Text(S.itemsAddComponent),
+                label:       Text(S.itemsAddComponent),
               ),
             ),
           ],
@@ -1366,21 +1366,21 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                             ? null
                             : () => _pickImage(fromCamera: true),
                         icon: const Icon(Icons.photo_camera_outlined),
-                        label: const Text(S.itemsCaptureAction),
+                        label:       Text(S.itemsCaptureAction),
                       ),
                     OutlinedButton.icon(
                       onPressed: _imageBusy || _saving
                           ? null
                           : () => _pickImage(fromCamera: false),
                       icon: const Icon(Icons.photo_library_outlined),
-                      label: const Text(S.itemsFromGallery),
+                      label:       Text(S.itemsFromGallery),
                     ),
                     if (_pendingOriginal != null || _hasExistingImage)
                       OutlinedButton.icon(
                         onPressed:
                             _imageBusy || _saving ? null : _requestImageDelete,
                         icon: const Icon(Icons.delete_outline),
-                        label: const Text(S.itemsDeleteImage),
+                        label:       Text(S.itemsDeleteImage),
                       ),
                   ],
                 ),
@@ -1425,7 +1425,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
           const SizedBox(height: 8),
           if (_isEdit)
             if (_barcodes.isEmpty)
-              const Text(S.itemsNoCodesYet)
+                    Text(S.itemsNoCodesYet)
             else
               ...[
                 for (final b in _barcodes)
@@ -1443,7 +1443,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
               ]
           else
             if (_pendingBarcodes.isEmpty)
-              const Text(S.itemsNoCodesSavedYet)
+                    Text(S.itemsNoCodesSavedYet)
             else
               ...[
                 for (final code in _pendingBarcodes)

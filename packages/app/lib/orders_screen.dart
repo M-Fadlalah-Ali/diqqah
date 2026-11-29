@@ -194,7 +194,7 @@ Future<Uint8List> buildOrderPdf({
     db: db,
     title: title,
     headerPairs: headerPairs,
-    columns: const [
+    columns:       [
       S.ordersUnitAbbr,
       S.ordersItemLabel,
       S.ordersUnitLabel,
@@ -286,21 +286,21 @@ class _OrdersScreenState extends State<OrdersScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Padding(
+                  Padding(
               padding: EdgeInsets.all(12),
               child: Text(S.ordersNewPickDirection),
             ),
             ListTile(
               leading: const Icon(Icons.local_mall_outlined),
               title: Text(OrderDirection.sale.label),
-              subtitle: const Text(S.ordersSalesCommitment),
+              subtitle:       Text(S.ordersSalesCommitment),
               onTap: () => Navigator.of(ctx).pop(OrderDirection.sale),
             ),
             ListTile(
               leading: const Icon(Icons.shopping_cart_outlined),
               title: Text(OrderDirection.purchase.label),
               subtitle:
-                  const Text(S.ordersPurchaseCommitment),
+                        Text(S.ordersPurchaseCommitment),
               onTap: () => Navigator.of(ctx).pop(OrderDirection.purchase),
             ),
           ],
@@ -339,11 +339,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text(S.ordersTitle)),
+      appBar: AppBar(title:       Text(S.ordersTitle)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _newOrder,
         icon: const Icon(Icons.add),
-        label: const Text(S.ordersNewAction),
+        label:       Text(S.ordersNewAction),
       ),
       body: Column(
         children: [
@@ -355,7 +355,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   initialValue: _direction,
                   isExpanded: true,
                   decoration:
-                      const InputDecoration(labelText: S.ordersDirectionLabel),
+                            InputDecoration(labelText: S.ordersDirectionLabel),
                   items: [
                     for (final (v, label) in _directionChoices)
                       DropdownMenuItem<OrderDirection?>(
@@ -372,7 +372,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 child: DropdownButtonFormField<OrderState?>(
                   initialValue: _state,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: S.ordersStatusLabel),
+                  decoration:       InputDecoration(labelText: S.ordersStatusLabel),
                   items: [
                     for (final (v, label) in _stateChoices)
                       DropdownMenuItem<OrderState?>(
@@ -850,7 +850,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
           DropdownButtonFormField<int>(
             initialValue: line.itemId,
             isExpanded: true,
-            decoration: const InputDecoration(labelText: S.ordersItemLabel),
+            decoration:       InputDecoration(labelText: S.ordersItemLabel),
             items: [
               for (final it in _items)
                 DropdownMenuItem<int>(
@@ -870,7 +870,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
               child: DropdownButtonFormField<int?>(
                 initialValue: line.unitLevelId,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: S.ordersUnitLabel),
+                decoration:       InputDecoration(labelText: S.ordersUnitLabel),
                 items: [
                   DropdownMenuItem<int?>(
                     value: null,
@@ -896,7 +896,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                 focusNode: line.qtyFocus,
                 keyboardType: TextInputType.number,
                 inputFormatters: [ThousandsSeparatorInputFormatter()],
-                decoration: const InputDecoration(labelText: S.ordersQtyLabel),
+                decoration:       InputDecoration(labelText: S.ordersQtyLabel),
                 onChanged: (_) => setState(() {}),
               ),
             ),
@@ -906,7 +906,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                 controller: line.price,
                 keyboardType: TextInputType.number,
                 inputFormatters: [ThousandsSeparatorInputFormatter()],
-                decoration: const InputDecoration(
+                decoration:       InputDecoration(
                     labelText: S.ordersRefPriceOptional),
                 onChanged: (_) => setState(() {}),
               ),
@@ -937,7 +937,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                     ? null
                     : () => _removeLine(index),
                 icon: const Icon(Icons.delete_outline),
-                label: const Text(S.ordersDeleteAction),
+                label:       Text(S.ordersDeleteAction),
               ),
             ]),
           ),
@@ -997,9 +997,9 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                 DropdownButtonFormField<int?>(
                   initialValue: _warehouseId,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: S.ordersWarehouseLabel),
+                  decoration:       InputDecoration(labelText: S.ordersWarehouseLabel),
                   items: [
-                    const DropdownMenuItem<int?>(
+                          DropdownMenuItem<int?>(
                         value: null, child: Text(S.ordersNoSelection)),
                     for (final w in _warehouses)
                       DropdownMenuItem<int?>(
@@ -1022,7 +1022,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                   Expanded(
                     child: TextField(
                       controller: _expected,
-                      decoration: const InputDecoration(
+                      decoration:       InputDecoration(
                           labelText: S.ordersExpectedDeliveryOptional),
                     ),
                   ),
@@ -1030,7 +1030,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                 DropdownButtonFormField<int>(
                   initialValue: _currencyId,
                   isExpanded: true,
-                  decoration: const InputDecoration(
+                  decoration:       InputDecoration(
                       labelText: S.ordersPricesCurrency),
                   items: [
                     for (final c in _currencies)
@@ -1042,7 +1042,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                 ),
                 TextField(
                   controller: _narration,
-                  decoration: const InputDecoration(
+                  decoration:       InputDecoration(
                       labelText: S.ordersNoteOptional),
                 ),
                 const SizedBox(height: 8),
@@ -1054,7 +1054,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                   child: TextButton.icon(
                     onPressed: _addLine,
                     icon: const Icon(Icons.add),
-                    label: const Text(S.ordersAddLine),
+                    label:       Text(S.ordersAddLine),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -1200,18 +1200,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final proceed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text(S.ordersConfirmTitle),
+        title:       Text(S.ordersConfirmTitle),
         content: Text(
           S.ordersConfirmBody(orderDisplayLabel(h), h.partyName ?? '—', _lines.length),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text(S.ordersBackAction),
+            child:       Text(S.ordersBackAction),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text(S.ordersConfirmAndNumber),
+            child:       Text(S.ordersConfirmAndNumber),
           ),
         ],
       ),
@@ -1248,21 +1248,21 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final proceed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text(S.ordersCancelTitle),
+        title:       Text(S.ordersCancelTitle),
         content: Text(
           S.ordersCancelBody(orderDisplayLabel(h)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text(S.ordersBackAction),
+            child:       Text(S.ordersBackAction),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
                 backgroundColor:
                     Theme.of(ctx).colorScheme.error),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text(S.ordersCancelAction),
+            child:       Text(S.ordersCancelAction),
           ),
         ],
       ),
@@ -1273,7 +1273,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       await widget.db.cancelOrder(widget.orderId);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(S.ordersCancelledDone)));
+                SnackBar(content: Text(S.ordersCancelledDone)));
     } on OrderValidationException catch (e) {
       await dqLog(widget.db, e, context: 'order.cancel');
       if (!mounted) return;
@@ -1297,18 +1297,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final proceed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text(S.ordersCloseTitle),
+        title:       Text(S.ordersCloseTitle),
         content: Text(
           S.ordersCloseBody(orderDisplayLabel(h)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text(S.ordersBackAction),
+            child:       Text(S.ordersBackAction),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text(S.ordersCloseAction),
+            child:       Text(S.ordersCloseAction),
           ),
         ],
       ),
@@ -1319,7 +1319,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       await widget.db.closeOrder(widget.orderId);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text(S.ordersClosedDone)));
+                SnackBar(content: Text(S.ordersClosedDone)));
     } on OrderValidationException catch (e) {
       await dqLog(widget.db, e, context: 'order.close');
       if (!mounted) return;
@@ -1343,20 +1343,20 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final proceed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text(S.ordersDeleteDraftTitle),
-        content: const Text(
+        title:       Text(S.ordersDeleteDraftTitle),
+        content:       Text(
           S.ordersDeleteDraftBody,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text(S.ordersBackAction),
+            child:       Text(S.ordersBackAction),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
                 backgroundColor: Theme.of(ctx).colorScheme.error),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text(S.ordersDeleteAction),
+            child:       Text(S.ordersDeleteAction),
           ),
         ],
       ),
@@ -1397,7 +1397,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     if (h == null || _busy) return;
     if (_state != OrderState.confirmed) {
       // الرمز DQ-0707 للسجل والمرجع لا نص المستخدم (س204 — م03).
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      ScaffoldMessenger.of(context).showSnackBar(      SnackBar(
         content: Text(
             S.ordersConvertGate),
       ));
@@ -1412,7 +1412,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       final proceed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text(S.ordersConvertTitle),
+          title:       Text(S.ordersConvertTitle),
           content: SizedBox(
             width: double.maxFinite,
             child: ListView(
@@ -1447,11 +1447,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text(S.ordersBackAction),
+              child:       Text(S.ordersBackAction),
             ),
             FilledButton(
               onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text(S.ordersOpenInvoiceForm),
+              child:       Text(S.ordersOpenInvoiceForm),
             ),
           ],
         ),
@@ -1573,14 +1573,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Widget build(BuildContext context) {
     if (_loading) {
       return Scaffold(
-        appBar: AppBar(title: const Text(S.ordersWord)),
+        appBar: AppBar(title:       Text(S.ordersWord)),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     final head = _head;
     if (head == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text(S.ordersWord)),
+        appBar: AppBar(title:       Text(S.ordersWord)),
         body: Center(child: Text(_error ?? S.ordersGone)),
       );
     }
@@ -1712,17 +1712,17 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       FilledButton.icon(
                         onPressed: _confirm,
                         icon: const Icon(Icons.task_alt_outlined),
-                        label: const Text(S.ordersConfirmAndNumber),
+                        label:       Text(S.ordersConfirmAndNumber),
                       ),
                       OutlinedButton.icon(
                         onPressed: _editDraft,
                         icon: const Icon(Icons.edit_outlined),
-                        label: const Text(S.ordersEditAction),
+                        label:       Text(S.ordersEditAction),
                       ),
                       OutlinedButton.icon(
                         onPressed: _cancel,
                         icon: const Icon(Icons.block_outlined),
-                        label: const Text(S.ordersCancelShortAction),
+                        label:       Text(S.ordersCancelShortAction),
                       ),
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
@@ -1730,7 +1730,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                 Theme.of(context).colorScheme.error),
                         onPressed: _delete,
                         icon: const Icon(Icons.delete_outline),
-                        label: const Text(S.ordersDeleteDraftAction),
+                        label:       Text(S.ordersDeleteDraftAction),
                       ),
                     ],
                   ),
@@ -1742,17 +1742,17 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       FilledButton.icon(
                         onPressed: _convert,
                         icon: const Icon(Icons.receipt_long_outlined),
-                        label: const Text(S.ordersConvertShortAction),
+                        label:       Text(S.ordersConvertShortAction),
                       ),
                       OutlinedButton.icon(
                         onPressed: fullyFulfilled ? _close : null,
                         icon: const Icon(Icons.check_circle_outline),
-                        label: const Text(S.ordersCloseAction),
+                        label:       Text(S.ordersCloseAction),
                       ),
                       OutlinedButton.icon(
                         onPressed: _cancel,
                         icon: const Icon(Icons.block_outlined),
-                        label: const Text(S.ordersCancelShortAction),
+                        label:       Text(S.ordersCancelShortAction),
                       ),
                     ],
                   ),
@@ -1774,12 +1774,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     OutlinedButton.icon(
                       onPressed: _print,
                       icon: const Icon(Icons.print_outlined),
-                      label: const Text(S.ordersPrintAction),
+                      label:       Text(S.ordersPrintAction),
                     ),
                     OutlinedButton.icon(
                       onPressed: _share,
                       icon: const Icon(Icons.share_outlined),
-                      label: const Text(S.ordersSharePdfAction),
+                      label:       Text(S.ordersSharePdfAction),
                     ),
                   ],
                 ),

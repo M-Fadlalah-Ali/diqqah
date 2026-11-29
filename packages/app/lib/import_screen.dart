@@ -534,17 +534,17 @@ class _ImportScreenState extends State<ImportScreen> {
       final proceed = await showDialog<bool>(
         context: context,
         builder: (_) => AlertDialog(
-          title: const Text(S.importUndoWindowOpen),
-          content: const Text(
+          title:       Text(S.importUndoWindowOpen),
+          content:       Text(
               S.importUndoWindowCloseWarning),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text(S.importBackOut),
+              child:       Text(S.importBackOut),
             ),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text(S.importProceed),
+              child:       Text(S.importProceed),
             ),
           ],
         ),
@@ -560,7 +560,7 @@ class _ImportScreenState extends State<ImportScreen> {
       if (backupName == null || backupName.trim().isEmpty) {
         if (!mounted) return;
         setState(() => _busy = false);
-        messenger.showSnackBar(const SnackBar(
+        messenger.showSnackBar(      SnackBar(
           // الرمز DQ-1107 للسجل والمرجع لا نص المستخدم (س204 — م03).
           content: Text(S.importEventSnapshotFailed),
         ));
@@ -662,13 +662,13 @@ class _ImportScreenState extends State<ImportScreen> {
     await showDialog<void>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text(S.importOpeningDone),
+        title:       Text(S.importOpeningDone),
         content: Text(
             S.importOpeningSummary(result.moveNumber == null ? '' : S.importJournalEntryPrefix(result.moveNumber), result.receiptNumber == null ? '' : S.importDepositPermitPrefix(result.receiptNumber), result.partiesCreated, result.itemsCreated, result.unitsCreated, result.boxesCreated)),
         actions: [
           FilledButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text(S.importTrialBalance),
+            child:       Text(S.importTrialBalance),
           ),
         ],
       ),
@@ -680,13 +680,13 @@ class _ImportScreenState extends State<ImportScreen> {
       await showDialog<void>(
         context: context,
         builder: (_) => AlertDialog(
-          title: const Text(S.importTrialBalanceAfter),
+          title:       Text(S.importTrialBalanceAfter),
           content: Text(
               S.importBalanceTotals(formatMinorHuman(tb.totalDebitMinor, 2), formatMinorHuman(tb.totalCreditMinor, 2), tb.isBalanced ? S.importBalancedOk : S.importUnbalanced)),
           actions: [
             FilledButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text(S.importOkAction),
+              child:       Text(S.importOkAction),
             ),
           ],
         ),
@@ -710,13 +710,13 @@ class _ImportScreenState extends State<ImportScreen> {
     await showDialog<void>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text(S.importDone),
+        title:       Text(S.importDone),
         content: Text(
             S.importDoneSummary(result.created, result.updated, result.skipped)),
         actions: [
           FilledButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text(S.importOkAction),
+            child:       Text(S.importOkAction),
           ),
         ],
       ),
@@ -746,7 +746,7 @@ class _ImportScreenState extends State<ImportScreen> {
   Widget build(BuildContext context) {
     final preview = _preview;
     return Scaffold(
-      appBar: AppBar(title: const Text(S.importTitle)),
+      appBar: AppBar(title:       Text(S.importTitle)),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
             diqqahAdaptiveHorizontalMargin(context, baseMargin: 16),
@@ -754,14 +754,14 @@ class _ImportScreenState extends State<ImportScreen> {
             diqqahAdaptiveHorizontalMargin(context, baseMargin: 16),
             16),
         children: [
-          const Text(
+                Text(
             S.importIntro,
           ),
           // س142 (§25.10 — التشطيب): ما لا يُستورد يُقال صراحة بالواجهة
           // لا يُترك اكتشافاً — والمؤجلات بأسمائها لا صمتاً.
           const SizedBox(height: 8),
           Card(
-            child: const Padding(
+            child:       Padding(
               padding: EdgeInsets.all(12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -780,7 +780,7 @@ class _ImportScreenState extends State<ImportScreen> {
           if (_isOpeningTemplate) ...[
             const SizedBox(height: 8),
             Card(
-              child: const Padding(
+              child:       Padding(
                 padding: EdgeInsets.all(12),
                 child: Text(S.importSignConvention),
               ),
@@ -788,7 +788,7 @@ class _ImportScreenState extends State<ImportScreen> {
           ],
           const SizedBox(height: 12),
           SegmentedButton<ImportTemplateId>(
-            segments: const [
+            segments:       [
               ButtonSegment(
                 value: ImportTemplateId.parties,
                 label: Text(S.importPartiesTab),
@@ -848,7 +848,7 @@ class _ImportScreenState extends State<ImportScreen> {
                 child: OutlinedButton.icon(
                   onPressed: _busy ? null : _downloadTemplate,
                   icon: const Icon(Icons.download),
-                  label: const Text(S.importDownloadBlank),
+                  label:       Text(S.importDownloadBlank),
                 ),
               ),
               const SizedBox(width: 8),
@@ -856,7 +856,7 @@ class _ImportScreenState extends State<ImportScreen> {
                 child: FilledButton.icon(
                   onPressed: _busy ? null : _pickFile,
                   icon: const Icon(Icons.upload_file),
-                  label: const Text(S.importPickCsv),
+                  label:       Text(S.importPickCsv),
                 ),
               ),
             ],
@@ -871,7 +871,7 @@ class _ImportScreenState extends State<ImportScreen> {
             if (preview.semicolonUsed)
               Card(
                 color: Theme.of(context).colorScheme.tertiaryContainer,
-                child: const Padding(
+                child:       Padding(
                   padding: EdgeInsets.all(12),
                   child: Text(S.importSemicolonNote),
                 ),
@@ -879,7 +879,7 @@ class _ImportScreenState extends State<ImportScreen> {
             if (preview.overSoftLimit)
               Card(
                 color: Theme.of(context).colorScheme.errorContainer,
-                child: const Padding(
+                child:       Padding(
                   padding: EdgeInsets.all(12),
                   child: Text(S.importLargeFileNote),
                 ),
@@ -920,7 +920,7 @@ class _ImportScreenState extends State<ImportScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(S.importReviewWarnings),
+                            Text(S.importReviewWarnings),
                       const SizedBox(height: 4),
                       for (final w in preview.warnings.take(6)) Text('• $w'),
                       if (preview.warnings.length > 6)
@@ -940,7 +940,7 @@ class _ImportScreenState extends State<ImportScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(S.importOpeningBalanceCheck),
+                            Text(S.importOpeningBalanceCheck),
                       const SizedBox(height: 4),
                       Text(S.importDebitLine(formatMinorHuman(
                           preview.debitBaseMinor, 2))),
@@ -993,7 +993,7 @@ class _ImportScreenState extends State<ImportScreen> {
                   S.importErrorsReport,
                 ),
                 icon: const Icon(Icons.report),
-                label: const Text(S.importDownloadErrorsCsv),
+                label:       Text(S.importDownloadErrorsCsv),
               ),
             ] else if (preview.isOpening) ...[
               if (preview.differences.isNotEmpty)
@@ -1029,7 +1029,7 @@ class _ImportScreenState extends State<ImportScreen> {
                     ? null
                     : _approve,
                 icon: const Icon(Icons.check_circle),
-                label: const Text(S.importApproveOpening),
+                label:       Text(S.importApproveOpening),
               ),
             ] else ...[
               // سياسة الموجود (§25.3.2) — قبل المعاينة تغيّر الفروق.
@@ -1039,13 +1039,13 @@ class _ImportScreenState extends State<ImportScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(S.importExistingPolicy),
+                            Text(S.importExistingPolicy),
                       // RadioGroup الواجهة الحالية (3.32+) — بلا خصائص
                       // مهجورة (نمط stock_counts_screen القائم).
                       RadioGroup<ImportExistingPolicy>(
                         groupValue: _policy,
                         onChanged: (value) => _replan(value),
-                        child: const Column(
+                        child:       Column(
                           children: [
                             RadioListTile<ImportExistingPolicy>(
                               title: Text(S.importPolicyAddNew),
@@ -1093,7 +1093,7 @@ class _ImportScreenState extends State<ImportScreen> {
               FilledButton.icon(
                 onPressed: _busy ? null : _approve,
                 icon: const Icon(Icons.check_circle),
-                label: const Text(S.importApproveImport),
+                label:       Text(S.importApproveImport),
               ),
             ],
           ],
