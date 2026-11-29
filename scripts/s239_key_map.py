@@ -211,4 +211,174 @@ KEY_MAP = {
         'An order is an operational commitment document — no journal entry '
         'and no stock movement until its invoice, and the invoice is the '
         'financial document.'),
+    'المبلغ': ('vouchersAmountLabel', 'Amount'),
+    'تعذر توليد الطباعة — {1}{2}': (
+        'vouchersPrintGenFailed', 'Failed to generate printout — {1}{2}'),
+    'طباعة / PDF': ('vouchersPrintOrPdf', 'Print / PDF'),
+    'السندات': ('vouchersTab', 'Vouchers'),
+    'التحويلات': ('vouchersTransfersTab', 'Transfers'),
+    'التسويات': ('vouchersAdjustmentsTab', 'Adjustments'),
+    'سند جديد': ('vouchersNewVoucher', 'New voucher'),
+    'تحويل جديد': ('vouchersNewTransfer', 'New transfer'),
+    'تسوية جديدة': ('vouchersNewAdjustment', 'New adjustment'),
+    'كل الحالات': ('vouchersAllStatuses', 'All statuses'),
+    'المعلقة — في الطريق': ('vouchersPendingInTransit',
+        'Pending — in transit'),
+    'المرحّلة': ('vouchersPosted', 'Posted'),
+    '{1} — {2} تحصيلات بمجموع {3}': (
+        'vouchersGroupHeader',
+        '{1} — {2} collections totaling {3}'),
+    ' — أقدمها {1}': ('vouchersOldestSuffix', ' — oldest {1}'),
+    ' — المتباح تحت السقف {1}': ('vouchersUnderCeilingSuffix',
+        ' — {1} available under the ceiling'),
+    ' — متجاوز السقف بـ{1}': ('vouchersOverCeilingSuffix',
+        ' — over the ceiling by {1}'),
+    'منذ أقل من يوم': ('vouchersAgoUnderDay', 'less than a day ago'),
+    'منذ يوم': ('vouchersAgoOneDay', 'one day ago'),
+    'منذ يومين': ('vouchersAgoTwoDays', 'two days ago'),
+    'منذ {1} أيام': ('vouchersAgoDaysPlural', '{1} days ago'),
+    'منذ {1} يوماً': ('vouchersAgoDays', '{1} days ago'),
+    'شرائح العهدة: {1}': ('vouchersCustodySlices',
+        'Custody slices: {1}'),
+    'اعتماد التحصيل وتسليمه للصندوق؟': (
+        'vouchersApproveTitle',
+        'Approve the collection and hand it to the cashbox?'),
+    '{1} بمبلغ {2} {3}.\nالاعتماد يدخل المبلغ صندوق «{4}» ويُمنح السند رقمه النهائي — ولا رجوع بعده إلا بمستند معاكس.': (
+        'vouchersApproveBody',
+        '{1} with amount {2} {3}.\nApproval moves the amount into cashbox '
+        '"{4}" and grants the voucher its final number — no return '
+        'afterwards except by a reversing document.'),
+    'تركه معلّقاً': ('vouchersLeavePending', 'Leave it pending'),
+    'اعتماد وتسليم': ('vouchersApproveAndHand', 'Approve and hand over'),
+    'اعتمد التحصيل وسُلّم للصندوق': (
+        'vouchersApprovedDone',
+        'Collection approved and handed to the cashbox'),
+    'اعتمد وسُلّم برقم {1}': ('vouchersApprovedNumber',
+        'Approved and handed over with number {1}'),
+    'رفض التحصيل المعلق؟': ('vouchersRejectTitle',
+        'Reject the pending collection?'),
+    '{1} بمبلغ {2} {3}.\nالرفض يُقيد عكس قيد الطريق حرفاً فتعود ذمة العميل كما كانت قبل التعليق — ولا رجوع على المرفض إلا بتحصيل جديد.': (
+        'vouchersRejectBody',
+        '{1} with amount {2} {3}.\nRejection posts the exact reverse of '
+        'the in-transit entry, restoring the customer\'s balance to what '
+        'it was before the hold — and a rejected one can only be followed '
+        'by a new collection.'),
+    'السبب (اختياري)': ('vouchersReasonOptional', 'Reason (optional)'),
+    'رفض وعكس القيد': ('vouchersRejectAndReverse',
+        'Reject and reverse the entry'),
+    'غير معروف': ('vouchersUnknownParty', 'Unknown'),
+    'رُفض التحصيل وعُكس قيد الطريق': (
+        'vouchersRejectedDone',
+        'Collection rejected and the in-transit entry reversed'),
+    'الحالة': ('vouchersStatusLabel', 'Status'),
+    'تحصيلاتي': ('vouchersMyCollections', 'My collections'),
+    'تحصيلات في الطريق — عهدة المندوبين': (
+        'vouchersInTransitTitle',
+        'Collections in transit — agents\' custody'),
+    'لا تحصيلات معلقة الآن': ('vouchersNoPending',
+        'No pending collections now'),
+    'لا سندات بعد — أضف أول سند بزر «سند جديد»': (
+        'vouchersEmptyHint',
+        'No vouchers yet — add the first one with "New voucher"'),
+    'التاريخ': ('vouchersDateLabel', 'Date'),
+    'النوع': ('vouchersTypeLabel', 'Type'),
+    'الجهة': ('vouchersPartyLabel', 'Counterparty'),
+    'الصندوق': ('vouchersCashboxLabel', 'Cashbox'),
+    'البيان': ('vouchersDescriptionLabel', 'Description'),
+    'طباعة السند': ('vouchersPrintVoucher', 'Print voucher'),
+    'اعتماد وتسليم للصندوق': ('vouchersApproveToCashbox',
+        'Approve and hand to cashbox'),
+    'لا تحويلات بعد — أضف أول تحويل بزر «تحويل جديد»': (
+        'vouchersTransfersEmptyHint',
+        'No transfers yet — add the first one with "New transfer"'),
+    'من صندوق': ('vouchersFromCashbox', 'From cashbox'),
+    'إلى صندوق': ('vouchersToCashbox', 'To cashbox'),
+    'طباعة التحويل': ('vouchersPrintTransfer', 'Print transfer'),
+    '{1} · من {2} · إلى {3} · {4}': ('vouchersTransferLine',
+        '{1} · from {2} · to {3} · {4}'),
+    'لا تسويات بعد — أضف أول تسوية بزر «تسوية جديدة»': (
+        'vouchersAdjustmentsEmptyHint',
+        'No adjustments yet — add the first one with "New adjustment"'),
+    'الاتجاه': ('vouchersDirectionLabel', 'Direction'),
+    'السبب': ('vouchersReasonLabel', 'Reason'),
+    'طباعة التسوية': ('vouchersPrintAdjustment', 'Print adjustment'),
+    '{1} · {2} · {3} · السبب: {4} · {5}': (
+        'vouchersAdjustmentLine', '{1} · {2} · {3} · reason: {4} · {5}'),
+    'بلا ذمة بعد': ('vouchersNoBalance', 'No outstanding balance yet'),
+    'لنا {1}': ('vouchersWeAreOwed', 'they owe us {1}'),
+    'نحن ندن له بـ{1}': ('vouchersWeOwe', 'we owe them {1}'),
+    '{1} — متبقٍ {2} ({3})': ('vouchersPartyBalanceLine',
+        '{1} — remaining {2} ({3})'),
+    'نوع السند': ('vouchersTypeOfVoucher', 'Voucher type'),
+    'الجهة (طرفية أو بغير طرف)': ('vouchersPartyKind',
+        'Counterparty (party or non-party)'),
+    'طرفي': ('vouchersPartyKindParty', 'Party'),
+    'بغير طرف — حساب مباشر': ('vouchersPartyKindDirect',
+        'Non-party — direct account'),
+    'العميل (القبض على ذمم العملاء)': (
+        'vouchersPartyCustomer', 'Customer (collecting on customer '
+        'receivables)'),
+    'المورد (الدفع من ذمم الموردين)': (
+        'vouchersPartySupplier', 'Supplier (paying from supplier '
+        'payables)'),
+    'الحساب المباشر (311 ضخ — 321 مسحوبات — 54x مصروف)': (
+        'vouchersDirectAccount',
+        'Direct account (311 deposits — 321 drawings — 54x expenses)'),
+    'الصندوق — وعمله سند العملة': ('vouchersCashboxCurrencyNote',
+        'Cashbox — its voucher works in its currency'),
+    'الرصيد الآن: {1} {2}': ('vouchersBalanceNow',
+        'Current balance: {1} {2}'),
+    'التاريخ (YYYY-MM-DD)': ('vouchersDateHint', 'Date (YYYY-MM-DD)'),
+    'المبلغ بوحدة صغرى': ('vouchersAmountMinor', 'Amount in minor unit'),
+    'تعادل {1} {2} بالأساسية': ('vouchersEqualsInBase',
+        'equals {1} {2} in base'),
+    'رصيد حسابه الجاري: {1}': ('vouchersCurrentAccountBalance',
+        'Running account balance: {1}'),
+    'لقطة الصرف مكبرة ×1,000,000 (مثال: 15000000 = 15)': (
+        'vouchersRateSnapshotHint',
+        'Exchange snapshot scaled ×1,000,000 (example: 15000000 = 15)'),
+    'اقتراح المطابقة آلياً بالأقدمية': (
+        'vouchersAutoMatchHint', 'Automatic matching by age'),
+    'لا فواتير مفتوحة لهذا الطرف بعملة الصندوق — المبلغ كله «رصيد مقدَّم»': (
+        'vouchersNoOpenInvoices',
+        'No open invoices for this party in the cashbox currency — the '
+        'whole amount is an "advance balance"'),
+    'المطبَّق بوحدة صغرى': ('vouchersAppliedMinor',
+        'Applied in minor unit'),
+    'المطبَّق {1} — الفائض (رصيد مقدَّم) {2}': (
+        'vouchersAppliedAndSurplus',
+        'Applied {1} — surplus (advance balance) {2}'),
+    'الوصف (اختياري)': ('vouchersNoteOptional', 'Description (optional)'),
+    'بدور «{1}»: يُحفظ التحصيل معلّقاً في «تحصيلات في الطريق» — يُقيد لحظة الحفظ على حساب الطريق وتصفو ذمة العميل، ولا يدخل الصندوق النقدي ولا يُمنح رقمه إلا باعتماده وتسليمه من صاحب الصلاحية.': (
+        'vouchersAgentRoleNote',
+        'In the "{1}" role: the collection is saved pending in '
+        '"collections in transit" — posted at save time to the '
+        'in-transit account and clearing the customer\'s balance, and it '
+        'neither enters cash nor gets its number until approved and '
+        'handed over by the authorized owner.'),
+    'سقف العهدة {1} — المتباح لتحصيل جديد {2}': (
+        'vouchersCustodyCeiling',
+        'Custody ceiling {1} — available for a new collection {2}'),
+    'عهدتك الحالية {1} فوق السقف {2} — سلّم تحصيلاتك أولاً': (
+        'vouchersCustodyOverCeiling',
+        'Your current custody {1} is over the ceiling {2} — hand over '
+        'your collections first'),
+    'حفظ وإرسال للاعتماد': ('vouchersSaveForApproval',
+        'Save and send for approval'),
+    'حفظ وترحيل': ('vouchersSaveAndPost', 'Save and post'),
+    'تحويل بين صناديق': ('vouchersTransferTitle', 'Transfer between '
+        'cashboxes'),
+    'من صندوق (المرسل)': ('vouchersFromCashboxSender',
+        'From cashbox (sender)'),
+    'إلى صندوق (المستلم)': ('vouchersToCashboxReceiver',
+        'To cashbox (receiver)'),
+    'تسوية صندوق': ('vouchersAdjustmentTitle', 'Cashbox adjustment'),
+    'اتجاه الفرق (عجزاً أو زيادةً — على 57)': (
+        'vouchersDifferenceDirection',
+        'Difference direction (shortage or surplus — to 57)'),
+    'قيمة الفرق بوحدة صغرى': ('vouchersDifferenceMinor',
+        'Difference value in minor unit'),
+    'سبب الفرق (إلزامي — يوثق بالمستند)': (
+        'vouchersDifferenceReason',
+        'Difference reason (mandatory — documented with the document)'),
 }

@@ -16,6 +16,7 @@ import 'hijri_display.dart';
 import 'session.dart';
 import 'dq_log.dart';
 import 'date_picker.dart';
+import 'l10n/app_strings.dart';
 
 /// تصفية صفوف التوزيع الحية (س202 — علّة الدفع الجزئي الموثقة): كانت
 /// المسودة تُرسل كل صفوف المطابقة المعروضة بما فيها غير الممسوسة
@@ -51,14 +52,14 @@ Future<void> _printVoucherDoc(
       headerPairs: headerPairs,
       columns: const [],
       rows: const [],
-      footerPairs: [('المبلغ', amountLabel)],
+      footerPairs: [(S.vouchersAmountLabel, amountLabel)],
       format: resolvePageFormat(docKind: 'voucher'),
     );
     if (!context.mounted) return;
     await sharePdfBytes(bytes, '$title.pdf');
   } catch (e) {
     messenger.showSnackBar(
-      SnackBar(content: Text('تعذر توليد الطباعة — $e${dqTag(e)}')),
+      SnackBar(content: Text(S.vouchersPrintGenFailed(e, dqTag(e)))),
     );
   }
 }
@@ -72,7 +73,7 @@ Widget _voucherPrintTrailing({
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
-          tooltip: 'طباعة / PDF',
+          tooltip: S.vouchersPrintOrPdf,
           icon: const Icon(Icons.picture_as_pdf_outlined),
           onPressed: onPrint,
         ),
@@ -140,13 +141,13 @@ class _VouchersScreenState extends State<VouchersScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('السندات'),
+        title: const Text(S.vouchersTab),
         bottom: TabBar(
           controller: _tabs,
           tabs: const [
-            Tab(text: 'السندات'),
-            Tab(text: 'التحويلات'),
-            Tab(text: 'التسويات'),
+            Tab(text: S.vouchersTab),
+            Tab(text: S.vouchersTransfersTab),
+            Tab(text: S.vouchersAdjustmentsTab),
           ],
         ),
       ),
@@ -157,9 +158,9 @@ class _VouchersScreenState extends State<VouchersScreen>
           onPressed: _openCreate,
           icon: const Icon(Icons.add_circle_outline),
           label: Text(switch (_tabs.index) {
-            0 => 'سند جديد',
-            1 => 'تحويل جديد',
-            _ => 'تسوية جديدة',
+            0 => S.vouchersNewVoucher,
+            1 => S.vouchersNewTransfer,
+            _ => S.vouchersNewAdjustment,
           }),
         ),
       ),
@@ -249,9 +250,9 @@ class _VouchersTabState extends State<_VouchersTab>
   String? _state;
 
   static final List<(String?, String)> _stateChoices = [
-    (null, 'كل الحالات'),
-    ('held', 'المعلقة — في الطريق'),
-    ('posted', 'المرحّلة'),
+    (null, S.vouchersAllStatuses),
+    ('held', S.vouchersPendingInTransit),
+    ('posted', S.vouchersPosted),
   ];
 
   /// س104: جلسة صاحب القائمة — المعتمدون وحدهم يرون زرَي الاعتماد
@@ -276,15 +277,14 @@ class _VouchersTabState extends State<_VouchersTab>
   /// وُجد، والتجاوز يُعرض صادقاً (قد يخفض المالك السقف دون معلّقات
   /// قائمة فيظهر ما فوقه بلسان الواقع لا صمتاً).
   String _custodyLine(HeldCollectionCustodyRow c, int cap) {
-    final buf = StringBuffer('${c.userName} — ${c.count} تحصيلات بمجموع '
-        '${formatMinorAmount(c.totalBaseMinor)}');
+    final buf = StringBuffer(S.vouchersGroupHeader(c.userName, c.count, formatMinorAmount(c.totalBaseMinor)));
     final age = _custodyAgeText(c.oldestSubmittedAtMs);
-    if (age != null) buf.write(' — أقدمها $age');
+    if (age != null) buf.write(S.vouchersOldestSuffix(age));
     if (cap > 0) {
       final remaining = cap - c.totalBaseMinor;
       buf.write(remaining >= 0
-          ? ' — المتباح تحت السقف ${formatMinorAmount(remaining)}'
-          : ' — متجاوز السقف بـ${formatMinorAmount(-remaining)}');
+          ? S.vouchersUnderCeilingSuffix(formatMinorAmount(remaining))
+          : S.vouchersOverCeilingSuffix(formatMinorAmount(-remaining)));
     }
     return buf.toString();
   }
@@ -296,11 +296,11 @@ class _VouchersTabState extends State<_VouchersTab>
     final days = DateTime.now()
         .difference(DateTime.fromMillisecondsSinceEpoch(submittedAtMs))
         .inDays;
-    if (days <= 0) return 'منذ أقل من يوم';
-    if (days == 1) return 'منذ يوم';
-    if (days == 2) return 'منذ يومين';
-    if (days <= 10) return 'منذ $days أيام';
-    return 'منذ $days يوماً';
+    if (days <= 0) return S.vouchersAgoUnderDay;
+    if (days == 1) return S.vouchersAgoOneDay;
+    if (days == 2) return S.vouchersAgoTwoDays;
+    if (days <= 10) return S.vouchersAgoDaysPlural(days);
+    return S.vouchersAgoDays(days);
   }
 
   /// س162: سطر شرائح العهدة — مدخلات المانِح توزع بالدالة النقية
@@ -323,8 +323,7 @@ class _VouchersTabState extends State<_VouchersTab>
     if (mine.isEmpty) return null;
     final slices = custodyAgeSliceDistribution(mine);
     if (slices.isEmpty) return null;
-    return 'شرائح العهدة: '
-        '${slices.map((s) => '${s.$1}: ${s.$2} (${formatMinorAmount(s.$3)})').join(' · ')}';
+    return S.vouchersCustodySlices(slices.map((s) => '${s.$1}: ${s.$2} (${formatMinorAmount(s.$3)})').join(' · '));
   }
 
   Future<List<VoucherListRow>>? _rows;
@@ -392,21 +391,18 @@ class _VouchersTabState extends State<_VouchersTab>
     final proceed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('اعتماد التحصيل وتسليمه للصندوق؟'),
+        title: const Text(S.vouchersApproveTitle),
         content: Text(
-          '${row.displayLabel} بمبلغ '
-          '${formatMinorAmount(row.amountDocMinor)} ${row.currencyCode}.\n'
-          'الاعتماد يدخل المبلغ صندوق «${row.boxName}» ويُمنح السند رقمه '
-          'النهائي — ولا رجوع بعده إلا بمستند معاكس.',
+          S.vouchersApproveBody(row.displayLabel, formatMinorAmount(row.amountDocMinor), row.currencyCode, row.boxName),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('تركه معلّقاً'),
+            child: const Text(S.vouchersLeavePending),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('اعتماد وتسليم'),
+            child: const Text(S.vouchersApproveAndHand),
           ),
         ],
       ),
@@ -424,8 +420,8 @@ class _VouchersTabState extends State<_VouchersTab>
       final posted = await widget.db.voucherById(row.id);
       messenger.showSnackBar(SnackBar(
         content: Text(posted == null || posted.number.isEmpty
-            ? 'اعتمد التحصيل وسُلّم للصندوق'
-            : 'اعتمد وسُلّم برقم ${posted.number}'),
+            ? S.vouchersApprovedDone
+            : S.vouchersApprovedNumber(posted.number)),
       ));
       _reload();
     } on VoucherValidationException catch (e) {
@@ -453,33 +449,30 @@ class _VouchersTabState extends State<_VouchersTab>
     final result = await showDialog<(bool, String)>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('رفض التحصيل المعلق؟'),
+        title: const Text(S.vouchersRejectTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${row.displayLabel} بمبلغ '
-              '${formatMinorAmount(row.amountDocMinor)} ${row.currencyCode}.\n'
-              'الرفض يُقيد عكس قيد الطريق حرفاً فتعود ذمة العميل كما كانت '
-              'قبل التعليق — ولا رجوع على المرفض إلا بتحصيل جديد.',
+              S.vouchersRejectBody(row.displayLabel, formatMinorAmount(row.amountDocMinor), row.currencyCode),
             ),
             const SizedBox(height: 8),
             TextField(
               controller: reasonController,
-              decoration: const InputDecoration(labelText: 'السبب (اختياري)'),
+              decoration: const InputDecoration(labelText: S.vouchersReasonOptional),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop((false, '')),
-            child: const Text('تركه معلّقاً'),
+            child: const Text(S.vouchersLeavePending),
           ),
           FilledButton(
             onPressed: () =>
                 Navigator.of(ctx).pop((true, reasonController.text.trim())),
-            child: const Text('رفض وعكس القيد'),
+            child: const Text(S.vouchersRejectAndReverse),
           ),
         ],
       ),
@@ -492,12 +485,12 @@ class _VouchersTabState extends State<_VouchersTab>
       await widget.db.rejectHeldVoucher(
         row.id,
         userId: session?.user.id ?? 0,
-        userName: session?.user.name ?? 'غير معروف',
+        userName: session?.user.name ?? S.vouchersUnknownParty,
         roleName: session?.role.name ?? '—',
         reason: reason.isEmpty ? null : reason,
       );
       messenger.showSnackBar(
-          const SnackBar(content: Text('رُفض التحصيل وعُكس قيد الطريق')));
+          const SnackBar(content: Text(S.vouchersRejectedDone)));
       _reload();
     } on VoucherValidationException catch (e) {
       await dqLog(widget.db, e, context: 'voucher.reject');
@@ -533,7 +526,7 @@ class _VouchersTabState extends State<_VouchersTab>
               Expanded(
                 child: DropdownButtonFormField<String>(
                   initialValue: _state,
-                  decoration: const InputDecoration(labelText: 'الحالة'),
+                  decoration: const InputDecoration(labelText: S.vouchersStatusLabel),
                   items: [
                     for (final (value, label) in _stateChoices)
                       DropdownMenuItem<String>(
@@ -550,7 +543,7 @@ class _VouchersTabState extends State<_VouchersTab>
               // والغائب مطابق القائم حرفاً (حارس انحدار س104).
               FilterChip(
                 selected: _mineOnly,
-                label: const Text('تحصيلاتي'),
+                label: const Text(S.vouchersMyCollections),
                 onSelected: (v) => setState(() {
                   _mineOnly = v;
                   _reload();
@@ -587,11 +580,11 @@ class _VouchersTabState extends State<_VouchersTab>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('تحصيلات في الطريق — عهدة المندوبين',
+                      Text(S.vouchersInTransitTitle,
                           style: Theme.of(context).textTheme.titleSmall),
                       const SizedBox(height: 4),
                       if (custody.isEmpty)
-                        Text('لا تحصيلات معلقة الآن',
+                        Text(S.vouchersNoPending,
                             style: Theme.of(context).textTheme.bodySmall)
                       else
                         for (final c in custody) ...[
@@ -624,7 +617,7 @@ class _VouchersTabState extends State<_VouchersTab>
             builder: (context, snapshot) => _tabList<VoucherListRow>(
               context,
               snapshot,
-              'لا سندات بعد — أضف أول سند بزر «سند جديد»',
+              S.vouchersEmptyHint,
               (row) {
                 // س208: النمط الموحد — بطاقة بقائمة سياق س207 بفعاليات
                 // المضيف القائمة حصراً (الطباعة القائمة D-016) ونسخ
@@ -634,14 +627,14 @@ class _VouchersTabState extends State<_VouchersTab>
                       context,
                       title: row.displayLabel,
                       headerPairs: [
-                        ('التاريخ', row.voucherDate),
-                        ('النوع', VoucherKind.fromStorage(row.kind).label),
-                        ('الحالة', row.stateLabel),
-                        ('الجهة', row.counterpartLabel),
-                        ('الصندوق', row.boxName),
+                        (S.vouchersDateLabel, row.voucherDate),
+                        (S.vouchersTypeLabel, VoucherKind.fromStorage(row.kind).label),
+                        (S.vouchersStatusLabel, row.stateLabel),
+                        (S.vouchersPartyLabel, row.counterpartLabel),
+                        (S.vouchersCashboxLabel, row.boxName),
                         if (row.narration != null &&
                             row.narration!.isNotEmpty)
-                          ('البيان', row.narration!),
+                          (S.vouchersDescriptionLabel, row.narration!),
                       ],
                       amountLabel:
                           '${formatMinorAmount(row.amountDocMinor)} '
@@ -652,7 +645,7 @@ class _VouchersTabState extends State<_VouchersTab>
                   child: RecordContextMenu(
                     actions: [
                       RecordContextAction(
-                        label: 'طباعة السند',
+                        label: S.vouchersPrintVoucher,
                         icon: Icons.print_outlined,
                         onSelected: onPrint,
                       ),
@@ -679,12 +672,12 @@ class _VouchersTabState extends State<_VouchersTab>
                           // يرى أدوات الاعتماد أصلاً.
                           if (row.state == 'held' && _canApprove) ...[
                             IconButton(
-                              tooltip: 'اعتماد وتسليم للصندوق',
+                              tooltip: S.vouchersApproveToCashbox,
                               icon: const Icon(Icons.task_alt_outlined),
                               onPressed: () => _approve(row),
                             ),
                             IconButton(
-                              tooltip: 'رفض وعكس القيد',
+                              tooltip: S.vouchersRejectAndReverse,
                               icon: const Icon(Icons.cancel_outlined),
                               onPressed: () => _reject(row),
                             ),
@@ -778,7 +771,7 @@ class _TransfersTabState extends State<_TransfersTab>
             builder: (context, snapshot) => _tabList<BoxTransferListRow>(
               context,
               snapshot,
-              'لا تحويلات بعد — أضف أول تحويل بزر «تحويل جديد»',
+              S.vouchersTransfersEmptyHint,
               (row) {
                 // س208: النمط الموحد — بطاقة بقائمة سياق س207 وأيقونة
                 // الاتجاه وسطر معلومات مقصوص (نمط الطلبات).
@@ -787,10 +780,10 @@ class _TransfersTabState extends State<_TransfersTab>
                       context,
                       title: row.displayLabel,
                       headerPairs: [
-                        ('التاريخ', row.transferDate),
-                        ('الحالة', row.stateLabel),
-                        ('من صندوق', row.fromBoxName),
-                        ('إلى صندوق', row.toBoxName),
+                        (S.vouchersDateLabel, row.transferDate),
+                        (S.vouchersStatusLabel, row.stateLabel),
+                        (S.vouchersFromCashbox, row.fromBoxName),
+                        (S.vouchersToCashbox, row.toBoxName),
                       ],
                       amountLabel:
                           '${formatMinorAmount(row.amountDocMinor)} '
@@ -801,7 +794,7 @@ class _TransfersTabState extends State<_TransfersTab>
                   child: RecordContextMenu(
                     actions: [
                       RecordContextAction(
-                        label: 'طباعة التحويل',
+                        label: S.vouchersPrintTransfer,
                         icon: Icons.print_outlined,
                         onSelected: onPrint,
                       ),
@@ -810,10 +803,7 @@ class _TransfersTabState extends State<_TransfersTab>
                     child: ListTile(
                       leading: const Icon(Icons.swap_horiz_outlined),
                       title: Text(row.displayLabel),
-                      subtitle: Text('${row.transferDate}'
-                          ' · من ${row.fromBoxName}'
-                          ' · إلى ${row.toBoxName}'
-                          ' · ${row.stateLabel}',
+                      subtitle: Text(S.vouchersTransferLine(row.transferDate, row.fromBoxName, row.toBoxName, row.stateLabel),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis),
                       trailing: _voucherPrintTrailing(
@@ -902,7 +892,7 @@ class _AdjustmentsTabState extends State<_AdjustmentsTab>
             builder: (context, snapshot) => _tabList<CashAdjustmentListRow>(
               context,
               snapshot,
-              'لا تسويات بعد — أضف أول تسوية بزر «تسوية جديدة»',
+              S.vouchersAdjustmentsEmptyHint,
               (row) {
                 // س208: النمط الموحد — بطاقة بقائمة سياق س207 وأيقونة
                 // الاتجاه وسطر معلومات مقصوص (نمط الطلبات).
@@ -911,11 +901,11 @@ class _AdjustmentsTabState extends State<_AdjustmentsTab>
                       context,
                       title: row.displayLabel,
                       headerPairs: [
-                        ('التاريخ', row.adjustmentDate),
-                        ('الحالة', row.stateLabel),
-                        ('الصندوق', row.boxName),
-                        ('الاتجاه', row.directionLabel),
-                        ('السبب', row.reason),
+                        (S.vouchersDateLabel, row.adjustmentDate),
+                        (S.vouchersStatusLabel, row.stateLabel),
+                        (S.vouchersCashboxLabel, row.boxName),
+                        (S.vouchersDirectionLabel, row.directionLabel),
+                        (S.vouchersReasonLabel, row.reason),
                       ],
                       amountLabel:
                           '${formatMinorAmount(row.amountDocMinor)} '
@@ -926,7 +916,7 @@ class _AdjustmentsTabState extends State<_AdjustmentsTab>
                   child: RecordContextMenu(
                     actions: [
                       RecordContextAction(
-                        label: 'طباعة التسوية',
+                        label: S.vouchersPrintAdjustment,
                         icon: Icons.print_outlined,
                         onSelected: onPrint,
                       ),
@@ -935,11 +925,7 @@ class _AdjustmentsTabState extends State<_AdjustmentsTab>
                     child: ListTile(
                       leading: const Icon(Icons.balance_outlined),
                       title: Text(row.displayLabel),
-                      subtitle: Text('${row.adjustmentDate}'
-                          ' · ${row.boxName}'
-                          ' · ${row.directionLabel}'
-                          ' · السبب: ${row.reason}'
-                          ' · ${row.stateLabel}',
+                      subtitle: Text(S.vouchersAdjustmentLine(row.adjustmentDate, row.boxName, row.directionLabel, row.reason, row.stateLabel),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis),
                       trailing: _voucherPrintTrailing(
@@ -1165,12 +1151,12 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
   /// والطرف بلا ذمة صف «بلا ذمة بعد» (الصفر يخرج من التقرير أصلاً).
   String _partyBalanceText(int partyId) {
     final row = _partyBalances[partyId];
-    if (row == null) return 'بلا ذمة بعد';
+    if (row == null) return S.vouchersNoBalance;
     return switch (row.direction) {
       PartyBalanceDirection.theyOweUs =>
-        'لنا ${formatMinorAmount(row.amountMinor)}',
+        S.vouchersWeAreOwed(formatMinorAmount(row.amountMinor)),
       PartyBalanceDirection.weOweThem =>
-        'نحن ندن له بـ${formatMinorAmount(row.amountMinor)}',
+        S.vouchersWeOwe(formatMinorAmount(row.amountMinor)),
     };
   }
 
@@ -1205,8 +1191,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
           _AllocationUi(
             invoiceId: c.invoiceId,
             label:
-                '${c.number} — متبقٍ ${formatMinorAmount(c.remainingDocMinor)}'
-                ' (${displayDate(c.dateText)})',
+                S.vouchersPartyBalanceLine(c.number, formatMinorAmount(c.remainingDocMinor), displayDate(c.dateText)),
             remainingDocMinor: c.remainingDocMinor,
           ),
       ];
@@ -1364,7 +1349,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
   Widget build(BuildContext context) {
     if (!_loaded) {
       return Scaffold(
-        appBar: AppBar(title: Text('سند جديد')),
+        appBar: AppBar(title: Text(S.vouchersNewVoucher)),
         body: Center(child: CircularProgressIndicator()),
       );
     }
@@ -1372,7 +1357,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
     final box = _box;
     final unapplied = _amountValue - _appliedTotal;
     return Scaffold(
-      appBar: AppBar(title: const Text('سند جديد')),
+      appBar: AppBar(title: const Text(S.vouchersNewVoucher)),
       body: _busy
           ? const Center(child: CircularProgressIndicator())
           // م06 التكيفي لويندوز (س205): العريض يتوسّط بعرضه الأقصى
@@ -1407,7 +1392,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                 if (!_holdsForApproval)
                   DropdownButtonFormField<String>(
                     initialValue: _kind.storageValue,
-                    decoration: const InputDecoration(labelText: 'نوع السند'),
+                    decoration: const InputDecoration(labelText: S.vouchersTypeOfVoucher),
                     items: [
                       for (final k in VoucherKind.values)
                         DropdownMenuItem<String>(
@@ -1423,11 +1408,11 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                   DropdownButtonFormField<bool>(
                     initialValue: _partyVoucher,
                     decoration: const InputDecoration(
-                        labelText: 'الجهة (طرفية أو بغير طرف)'),
+                        labelText: S.vouchersPartyKind),
                     items: const [
-                      DropdownMenuItem<bool>(value: true, child: Text('طرفي')),
+                      DropdownMenuItem<bool>(value: true, child: Text(S.vouchersPartyKindParty)),
                       DropdownMenuItem<bool>(
-                          value: false, child: Text('بغير طرف — حساب مباشر')),
+                          value: false, child: Text(S.vouchersPartyKindDirect)),
                     ],
                     onChanged: (value) =>
                         setState(() => _partyVoucher = value ?? true),
@@ -1437,9 +1422,8 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                     initialValue: _partyId,
                     decoration: InputDecoration(
                         labelText: _kind.isReceipt
-                            ? 'العميل (القبض على ذمم العملاء)'
-                            : 'المورد (الدفع من ذمم الموردين)'
-                                ''),
+                            ? S.vouchersPartyCustomer
+                            : S.vouchersPartySupplier),
                     items: [
                       for (final p in _sideParties)
                         DropdownMenuItem<int>(
@@ -1457,7 +1441,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                     initialValue: _directAccountId,
                     decoration: const InputDecoration(
                         labelText:
-                            'الحساب المباشر (311 ضخ — 321 مسحوبات — 54x مصروف)'),
+                            S.vouchersDirectAccount),
                     items: [
                       for (final a in directChoices)
                         DropdownMenuItem<int>(
@@ -1469,7 +1453,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                 DropdownButtonFormField<int>(
                   initialValue: _boxId,
                   decoration: const InputDecoration(
-                      labelText: 'الصندوق — وعمله سند العملة'),
+                      labelText: S.vouchersCashboxCurrencyNote),
                   items: [
                     for (final b in _boxes)
                       DropdownMenuItem<int>(
@@ -1490,7 +1474,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                       // بنفس سطر الفاتورة النقدية (س-105/D-106) — بلفظ
                       // المالك «رصيد الصندوق في السندات غير موجود»،
                       // ويتجدد مع تبديل الصندوق (القائمة محملة بأرصدتها).
-                      'الرصيد الآن: ${formatMinorAmount(_box!.balanceBaseMinor)} $kBaseCurrencySymbol',
+                      S.vouchersBalanceNow(formatMinorAmount(_box!.balanceBaseMinor), kBaseCurrencySymbol),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
@@ -1498,7 +1482,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                   controller: _date,
                   keyboardType: TextInputType.datetime,
                   decoration: InputDecoration(
-                      labelText: 'التاريخ (YYYY-MM-DD)',
+                      labelText: S.vouchersDateHint,
                       suffixIcon: calendarPickerSuffix(context, _date)),
                 ),
                 TextField(
@@ -1514,7 +1498,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                   // المطابقات أيضاً.
                   onChanged: (_) => setState(() {}),
                   decoration:
-                      const InputDecoration(labelText: 'المبلغ بوحدة صغرى'),
+                      const InputDecoration(labelText: S.vouchersAmountMinor),
                 ),
                 // س204 (م01 مرحلته الأولى — معاينات «تعادل»): المكافئ
                 // بالأساسية لحظة الكتابة حين الصندوق بغير العملة
@@ -1528,8 +1512,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                   Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(
-                      'تعادل ${groupDigits(convertToBaseMinor(_amountValue, _fxValue))} '
-                      '$kBaseCurrencySymbol بالأساسية',
+                      S.vouchersEqualsInBase(groupDigits(convertToBaseMinor(_amountValue, _fxValue)), kBaseCurrencySymbol),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
@@ -1537,7 +1520,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                   Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(
-                      'رصيد حسابه الجاري: ${_partyBalanceText(_partyId!)}',
+                      S.vouchersCurrentAccountBalance(_partyBalanceText(_partyId!)),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
@@ -1551,7 +1534,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                     onChanged: (_) => setState(() {}),
                     decoration: const InputDecoration(
                         labelText:
-                            'لقطة الصرف مكبرة ×1,000,000 (مثال: 15000000 = 15)'),
+                            S.vouchersRateSnapshotHint),
                   ),
                 if (_partyVoucher) ...[
                   Align(
@@ -1559,14 +1542,14 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                     child: TextButton.icon(
                       onPressed: _proposeAutomatically,
                       icon: const Icon(Icons.auto_awesome),
-                      label: const Text('اقتراح المطابقة آلياً بالأقدمية'),
+                      label: const Text(S.vouchersAutoMatchHint),
                     ),
                   ),
                   if (_allocations.isEmpty && _partyId != null)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 8),
                       child: Text(
-                          'لا فواتير مفتوحة لهذا الطرف بعملة الصندوق — المبلغ كله «رصيد مقدَّم»'),
+                          S.vouchersNoOpenInvoices),
                     ),
                   for (final a in _allocations)
                     ListTile(
@@ -1577,7 +1560,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                         keyboardType: TextInputType.number,
                         inputFormatters: [ThousandsSeparatorInputFormatter()],
                         decoration: const InputDecoration(
-                            labelText: 'المطبَّق بوحدة صغرى'),
+                            labelText: S.vouchersAppliedMinor),
                       ),
                     ),
                   if (_allocations.isNotEmpty)
@@ -1586,8 +1569,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                       child: Padding(
                         padding: const EdgeInsets.all(12),
                         child: Text(
-                          'المطبَّق ${formatMinorAmount(_appliedTotal)}'
-                          ' — الفائض (رصيد مقدَّم) ${formatMinorAmount(unapplied < 0 ? 0 : unapplied)}',
+                          S.vouchersAppliedAndSurplus(formatMinorAmount(_appliedTotal), formatMinorAmount(unapplied < 0 ? 0 : unapplied)),
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                       ),
@@ -1596,7 +1578,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                 TextField(
                   controller: _narration,
                   decoration:
-                      const InputDecoration(labelText: 'الوصف (اختياري)'),
+                      const InputDecoration(labelText: S.vouchersNoteOptional),
                 ),
                 const SizedBox(height: 8),
                 // س104: لسان الدور قبل الحفظ — بلسان الحقيقة المحاسبية:
@@ -1612,10 +1594,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'بدور «${_session!.role.name}»: يُحفظ التحصيل معلّقاً '
-                            'في «تحصيلات في الطريق» — يُقيد لحظة الحفظ على حساب '
-                            'الطريق وتصفو ذمة العميل، ولا يدخل الصندوق النقدي '
-                            'ولا يُمنح رقمه إلا باعتماده وتسليمه من صاحب الصلاحية.',
+                            S.vouchersAgentRoleNote(_session!.role.name),
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                           // س105: لسان المتباح تحت السقف قبل أن يفصل
@@ -1625,13 +1604,8 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                             const SizedBox(height: 4),
                             Text(
                               _custodyCap > _custodyUsed
-                                  ? 'سقف العهدة ${formatMinorAmount(_custodyCap)} — '
-                                      'المتباح لتحصيل جديد '
-                                      '${formatMinorAmount(_custodyCap - _custodyUsed)}'
-                                  : 'عهدتك الحالية '
-                                      '${formatMinorAmount(_custodyUsed)} فوق '
-                                      'السقف ${formatMinorAmount(_custodyCap)} — '
-                                      'سلّم تحصيلاتك أولاً',
+                                  ? S.vouchersCustodyCeiling(formatMinorAmount(_custodyCap), formatMinorAmount(_custodyCap - _custodyUsed))
+                                  : S.vouchersCustodyOverCeiling(formatMinorAmount(_custodyUsed), formatMinorAmount(_custodyCap)),
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
                           ],
@@ -1644,12 +1618,12 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                 if (_holdsForApproval)
                   FilledButton(
                     onPressed: () => _save(post: false),
-                    child: const Text('حفظ وإرسال للاعتماد'),
+                    child: const Text(S.vouchersSaveForApproval),
                   )
                 else
                   FilledButton(
                     onPressed: () => _save(post: true),
-                    child: const Text('حفظ وترحيل'),
+                    child: const Text(S.vouchersSaveAndPost),
                   ),
               ],
             ),
@@ -1802,12 +1776,12 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
   Widget build(BuildContext context) {
     if (!_loaded) {
       return Scaffold(
-        appBar: AppBar(title: Text('تحويل بين صناديق')),
+        appBar: AppBar(title: Text(S.vouchersTransferTitle)),
         body: Center(child: CircularProgressIndicator()),
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('تحويل بين صناديق')),
+      appBar: AppBar(title: const Text(S.vouchersTransferTitle)),
       body: _busy
           ? const Center(child: CircularProgressIndicator())
           // م06 التكيفي لويندوز (س205): العريض يتوسّط بعرضه الأقصى
@@ -1839,7 +1813,7 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
                 DropdownButtonFormField<int>(
                   initialValue: _fromBoxId,
                   decoration:
-                      const InputDecoration(labelText: 'من صندوق (المرسل)'),
+                      const InputDecoration(labelText: S.vouchersFromCashboxSender),
                   items: [
                     for (final b in _boxes)
                       DropdownMenuItem<int>(
@@ -1854,14 +1828,14 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
                     child: Text(
                       // س-122 (D-117): رصيد الصندوقين قبل التحويل —
                       // إضافة المستشار المعتمدة ببوابة دفعة (9).
-                      'الرصيد الآن: ${formatMinorAmount(_fromBox!.balanceBaseMinor)} $kBaseCurrencySymbol',
+                      S.vouchersBalanceNow(formatMinorAmount(_fromBox!.balanceBaseMinor), kBaseCurrencySymbol),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
                 DropdownButtonFormField<int>(
                   initialValue: _toBoxId,
                   decoration:
-                      const InputDecoration(labelText: 'إلى صندوق (المستلم)'),
+                      const InputDecoration(labelText: S.vouchersToCashboxReceiver),
                   items: [
                     for (final b in _boxes)
                       DropdownMenuItem<int>(
@@ -1876,7 +1850,7 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
                     child: Text(
                       // س-122 (D-117): رصيد المستلم قبل التحويل —
                       // موازن سطر المرسل أعلاه.
-                      'الرصيد الآن: ${formatMinorAmount(_toBox!.balanceBaseMinor)} $kBaseCurrencySymbol',
+                      S.vouchersBalanceNow(formatMinorAmount(_toBox!.balanceBaseMinor), kBaseCurrencySymbol),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
@@ -1884,7 +1858,7 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
                   controller: _date,
                   keyboardType: TextInputType.datetime,
                   decoration: InputDecoration(
-                      labelText: 'التاريخ (YYYY-MM-DD)',
+                      labelText: S.vouchersDateHint,
                       suffixIcon: calendarPickerSuffix(context, _date)),
                 ),
                 TextField(
@@ -1892,7 +1866,7 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
                   keyboardType: TextInputType.number,
                   inputFormatters: [ThousandsSeparatorInputFormatter()],
                   decoration:
-                      const InputDecoration(labelText: 'المبلغ بوحدة صغرى'),
+                      const InputDecoration(labelText: S.vouchersAmountMinor),
                 ),
                 if (_fromBox != null && !_currencyOf(_fromBox!).isBase)
                   TextField(
@@ -1901,17 +1875,17 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
                     inputFormatters: [ThousandsSeparatorInputFormatter()],
                     decoration: const InputDecoration(
                         labelText:
-                            'لقطة الصرف مكبرة ×1,000,000 (مثال: 15000000 = 15)'),
+                            S.vouchersRateSnapshotHint),
                   ),
                 TextField(
                   controller: _narration,
                   decoration:
-                      const InputDecoration(labelText: 'الوصف (اختياري)'),
+                      const InputDecoration(labelText: S.vouchersNoteOptional),
                 ),
                 const SizedBox(height: 8),
                 FilledButton(
                   onPressed: _save,
-                  child: const Text('حفظ وترحيل'),
+                  child: const Text(S.vouchersSaveAndPost),
                 ),
               ],
             ),
@@ -2025,12 +1999,12 @@ class _AdjustmentEditScreenState extends State<AdjustmentEditScreen> {
   Widget build(BuildContext context) {
     if (!_loaded) {
       return Scaffold(
-        appBar: AppBar(title: Text('تسوية صندوق')),
+        appBar: AppBar(title: Text(S.vouchersAdjustmentTitle)),
         body: Center(child: CircularProgressIndicator()),
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('تسوية صندوق')),
+      appBar: AppBar(title: const Text(S.vouchersAdjustmentTitle)),
       body: _busy
           ? const Center(child: CircularProgressIndicator())
           // م06 التكيفي لويندوز (س205): العريض يتوسّط بعرضه الأقصى
@@ -2061,7 +2035,7 @@ class _AdjustmentEditScreenState extends State<AdjustmentEditScreen> {
                   ),
                 DropdownButtonFormField<int>(
                   initialValue: _boxId,
-                  decoration: const InputDecoration(labelText: 'الصندوق'),
+                  decoration: const InputDecoration(labelText: S.vouchersCashboxLabel),
                   items: [
                     for (final b in _boxes)
                       DropdownMenuItem<int>(
@@ -2073,7 +2047,7 @@ class _AdjustmentEditScreenState extends State<AdjustmentEditScreen> {
                 DropdownButtonFormField<String>(
                   initialValue: _direction.storageValue,
                   decoration: const InputDecoration(
-                      labelText: 'اتجاه الفرق (عجزاً أو زيادةً — على 57)'),
+                      labelText: S.vouchersDifferenceDirection),
                   items: [
                     for (final d in CashAdjustmentDirection.values)
                       DropdownMenuItem<String>(
@@ -2088,7 +2062,7 @@ class _AdjustmentEditScreenState extends State<AdjustmentEditScreen> {
                   controller: _date,
                   keyboardType: TextInputType.datetime,
                   decoration: InputDecoration(
-                      labelText: 'التاريخ (YYYY-MM-DD)',
+                      labelText: S.vouchersDateHint,
                       suffixIcon: calendarPickerSuffix(context, _date)),
                 ),
                 TextField(
@@ -2096,18 +2070,18 @@ class _AdjustmentEditScreenState extends State<AdjustmentEditScreen> {
                   keyboardType: TextInputType.number,
                   inputFormatters: [ThousandsSeparatorInputFormatter()],
                   decoration:
-                      const InputDecoration(labelText: 'قيمة الفرق بوحدة صغرى'),
+                      const InputDecoration(labelText: S.vouchersDifferenceMinor),
                 ),
                 TextField(
                   controller: _reason,
                   maxLines: 2,
                   decoration: const InputDecoration(
-                      labelText: 'سبب الفرق (إلزامي — يوثق بالمستند)'),
+                      labelText: S.vouchersDifferenceReason),
                 ),
                 const SizedBox(height: 8),
                 FilledButton(
                   onPressed: _save,
-                  child: const Text('حفظ وترحيل'),
+                  child: const Text(S.vouchersSaveAndPost),
                 ),
               ],
             ),

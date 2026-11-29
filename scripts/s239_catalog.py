@@ -38,11 +38,10 @@ def member_src(name, value):
 def append_section(path, title, values, tag):
     src = io.open(path, encoding="utf-8").read()
     marker = "===== %s =====" % tag
-    if marker in src:
-        # القسم موجود: احذفه وأعد كتابته (تجديد نظيف بلا مضاعفة).
-        src = re.sub(
-            r"\n  // ===== %s =====.*?(?=\n}\n?\Z)" % re.escape(tag),
-            "", src, flags=re.S)
+    # القسم التراكمي: أي قسم س239 سابق يُحذف ويعاد كتابته كاملاً
+    # (القيم بالخريطة التراكمية — لا مضاعفة أبداً).
+    src = re.sub(r"\n  // ===== س239 \(د-2.*?(?=\n}\n?\Z)",
+                 "", src, flags=re.S)
     block = ["\n  // ===== %s =====" % marker]
     for (name, value) in values:
         block.append(member_src(name, value))
@@ -61,7 +60,7 @@ def main():
     items = sorted(KEY_MAP.items(), key=lambda kv: kv[1][0])
     ar_vals = [(name, template) for template, (name, _en) in items]
     en_vals = [(name, en) for _t, (name, en) in items]
-    tag = "س239 (د-2 — D-242/1): مسح شاشة الطلبات"
+    tag = "س239 (د-2 — D-242/1): مسح شاشات المرحلة — الطلبات فما بعدها"
     append_section(AR, tag, ar_vals, tag)
     append_section(EN, tag, en_vals, tag)
 
