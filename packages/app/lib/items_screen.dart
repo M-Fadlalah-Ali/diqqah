@@ -78,7 +78,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
           // الدفعة 27 (F-032/D-026): إدارة مجموعات التعبئة — قوالب
           // غير حصرية والمستخدم يعرّف وحداته ومستوياته الأعلى.
           IconButton(
-            tooltip: S.itemsPackGroups,
+            tooltip: S.unitGroupsTitle,
             icon: const Icon(Icons.layers_outlined),
             onPressed: () {
               Navigator.push(

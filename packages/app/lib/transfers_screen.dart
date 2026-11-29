@@ -10,6 +10,7 @@ import 'list_display.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'dq_log.dart';
 import 'date_picker.dart';
+import 'l10n/app_strings.dart';
 
 /// شاشة التحويل بين مستودعين — س-18/F-045 (الدفعة 24 أولى م2).
 ///
@@ -125,21 +126,21 @@ class _TransfersScreenState extends State<TransfersScreen> {
     final item = _items.firstWhere((i) => i.id == itemId);
     final qty = int.tryParse(_qty.text.trim()) ?? 0;
     if (item.kind != 'good') {
-      setState(() => _error = 'الصنف خدمة بلا مخزون — التحويل بضاعة حصراً');
+      setState(() => _error = S.transfersServiceRejected);
       return;
     }
     if (_lines.any((l) => l.itemId == item.id)) {
       setState(() =>
-          _error = 'الصنف مكرر — الصنف الواحد سطراً واحداً فاجمع الكميتين');
+          _error = S.stockDocsItemDuplicated);
       return;
     }
     if (qty <= 0) {
-      setState(() => _error = 'الكمية يجب أن تكون موجبة بالوحدة الأساسية');
+      setState(() => _error = S.transfersQtyPositive);
       return;
     }
     if (_fromId == _toId && _fromId != null) {
       setState(() =>
-          _error = 'التحويل من المستودع إلى نفسه مرفوض — مستودعان مختلفان');
+          _error = S.transfersSameWarehouse);
       return;
     }
     int qtyBase = qty;
@@ -194,7 +195,7 @@ class _TransfersScreenState extends State<TransfersScreen> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           duration: const Duration(seconds: 5),
           content: Text(
-              'رُحّل التحويل $head — ورصيد الطرفين تحدث فوراً'),
+              S.transfersPostedDone(head)),
         ));
       }
       await _reload();
@@ -217,7 +218,7 @@ class _TransfersScreenState extends State<TransfersScreen> {
     final canPost =
         _fromId != null && _toId != null && _fromId != _toId && !_busy;
     return Scaffold(
-      appBar: AppBar(title: const Text('تحويل بين مستودعين')),
+      appBar: AppBar(title:       Text(S.transfersTitle)),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
             diqqahAdaptiveHorizontalMargin(context),
@@ -243,7 +244,7 @@ class _TransfersScreenState extends State<TransfersScreen> {
                 child: DropdownButtonFormField<int>(
                   initialValue: _fromId,
                   decoration:
-                      const InputDecoration(labelText: 'من مستودع'),
+                            InputDecoration(labelText: S.stockDocsFromWarehouse),
                   items: [
                     for (final w in _warehouses)
                       DropdownMenuItem<int>(value: w.id, child: Text(w.name)),
@@ -264,7 +265,7 @@ class _TransfersScreenState extends State<TransfersScreen> {
                 child: DropdownButtonFormField<int>(
                   initialValue: _toId,
                   decoration:
-                      const InputDecoration(labelText: 'إلى مستودع'),
+                            InputDecoration(labelText: S.stockDocsToWarehouse),
                   items: [
                     for (final w in _warehouses)
                       DropdownMenuItem<int>(value: w.id, child: Text(w.name)),
@@ -283,16 +284,16 @@ class _TransfersScreenState extends State<TransfersScreen> {
             controller: _date,
             keyboardType: TextInputType.datetime,
             decoration: InputDecoration(
-                labelText: 'التاريخ (YYYY-MM-DD)',
+                labelText: S.currenciesDateHint,
                 suffixIcon: calendarPickerSuffix(context, _date)),
           ),
           const SizedBox(height: 12),
-          Text('أضف أصناف التحويل (بالوحدة الأساسية)',
+          Text(S.transfersAddItemsHint,
               style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 8),
           DropdownButtonFormField<int>(
             initialValue: _pickerItemId,
-            decoration: const InputDecoration(labelText: 'الصنف'),
+            decoration:       InputDecoration(labelText: S.printItemCol),
             items: [
               for (final item in _items)
                 DropdownMenuItem<int>(
@@ -308,11 +309,11 @@ class _TransfersScreenState extends State<TransfersScreen> {
           if (_pickedLevels.isNotEmpty) ...[
             DropdownButtonFormField<int?>(
               initialValue: _pickedLevelId,
-              decoration: const InputDecoration(
-                  labelText: 'الوحدة', helperText: 'الأساسية أو مستوى مجموعة الصنف'),
+              decoration:       InputDecoration(
+                  labelText: S.stockDocsUnitCol, helperText: S.stockDocsUnitHint),
               items: [
-                const DropdownMenuItem<int?>(
-                    value: null, child: Text('الأساسية')),
+                      DropdownMenuItem<int?>(
+                    value: null, child: Text(S.stockCountBaseUnit)),
                 for (final l in _pickedLevels)
                   DropdownMenuItem<int?>(
                       value: l.id, child: Text('${l.name} ×${l.factor}')),
@@ -320,8 +321,7 @@ class _TransfersScreenState extends State<TransfersScreen> {
               onChanged: (v) => setState(() => _pickedLevelId = v),
             ),
             if (_pickedLevelId != null && _qty.text.trim().isNotEmpty)
-              Text('المكافئ بالأساسية: '
-                  '${(int.tryParse(_qty.text.trim()) ?? 0) * _pickedLevels.firstWhere((l) => l.id == _pickedLevelId).factor}'),
+              Text(S.stockCountBaseEquivalent((int.tryParse(_qty.text.trim()) ?? 0) * _pickedLevels.firstWhere((l) => l.id == _pickedLevelId).factor)),
           ],
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -331,16 +331,16 @@ class _TransfersScreenState extends State<TransfersScreen> {
                 child: TextField(
                   controller: _qty,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                      labelText: 'الكمية',
-                      helperText: 'المتاح بالمصدر يظهر بجانب السطر'),
+                  decoration:       InputDecoration(
+                      labelText: S.printQtyCol,
+                      helperText: S.transfersAvailableHint),
                 ),
               ),
               const SizedBox(width: 8),
               OutlinedButton.icon(
                 onPressed: _pickerItemId == null ? null : _addLine,
                 icon: const Icon(Icons.add),
-                label: const Text('أضف السطر'),
+                label:       Text(S.stockDocsAddLine),
               ),
             ],
           ),
@@ -352,10 +352,9 @@ class _TransfersScreenState extends State<TransfersScreen> {
                 child: ListTile(
                   title: Text(
                       '${_itemLabel(_lines[i].itemId)} × ${_lines[i].qtyBase}'),
-                  subtitle: Text('المتاح بالمصدر: '
-                      '${_availByItem[_lines[i].itemId] ?? 0}'),
+                  subtitle: Text(S.transfersAvailableOf(_availByItem[_lines[i].itemId] ?? 0)),
                   trailing: IconButton(
-                    tooltip: 'إزالة السطر',
+                    tooltip: S.stockDocsRemoveLine,
                     icon: const Icon(Icons.remove_circle_outline),
                     onPressed: () => setState(() => _lines.removeAt(i)),
                   ),
@@ -366,10 +365,10 @@ class _TransfersScreenState extends State<TransfersScreen> {
           FilledButton.icon(
             onPressed: canPost && _lines.isNotEmpty ? _post : null,
             icon: const Icon(Icons.check),
-            label: const Text('حفظ وترحيل'),
+            label:       Text(S.vouchersSaveAndPost),
           ),
           const Divider(height: 24),
-          Text('آخر التحويلات',
+          Text(S.transfersRecentList,
               style: Theme.of(context).textTheme.titleMedium),
           // س223 (المتبقي من د5): الحد المتدرج الموحد بدل السقف الصلب
           // take(10) — القراءة كاملة والحد بناء واجهة حصراً فالأقدم
@@ -380,11 +379,10 @@ class _TransfersScreenState extends State<TransfersScreen> {
               dense: true,
               leading: const Icon(Icons.swap_horiz),
               title: Text(
-                  '${transfer.number} — ${transfer.fromName ?? '؟'} ← '
-                  '${transfer.toName ?? '؟'}'),
+                  '${transfer.number} — ${transfer.fromName ?? S.stockCountQuestionAlone} ← '
+                  '${transfer.toName ?? S.stockCountQuestionAlone}'),
               subtitle: Text(
-                  '${transfer.transferDate} — ${transfer.lineCount} صنف — '
-                  'القيمة ${formatMinorAmount(transfer.totalValueMinor)}'),
+                  S.transfersRowSummary(transfer.transferDate, transfer.lineCount, formatMinorAmount(transfer.totalValueMinor))),
             ),
           if (_transfers.length > _displayLimit)
             listDisplayExpandButton(
@@ -402,6 +400,6 @@ class _TransfersScreenState extends State<TransfersScreen> {
     for (final item in _items) {
       if (item.id == itemId) return itemDisplayLabel(item.name, item.sku);
     }
-    return 'صنف #$itemId';
+    return S.stockDocsItemNumber(itemId);
   }
 }

@@ -301,7 +301,7 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
                               TransfersScreen(db: widget.db)))
                     .then((_) => _reload()),
                   icon: const Icon(Icons.swap_horiz),
-                  label:       Text(S.warehousesTransferTitle),
+                  label:       Text(S.transfersTitle),
                 ),
                 const SizedBox(height: 8),
                 FilledButton.icon(

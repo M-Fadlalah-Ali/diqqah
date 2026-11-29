@@ -25,6 +25,7 @@ import 'package:share_plus/share_plus.dart';
 
 import 'adaptive.dart';
 import 'settings_screen.dart' show diqqahVersionLine, kAppVersion,
+import 'l10n/app_strings.dart';
     kBuildNumber;
 
 /// شاشة التشخيص — قراءة لا إجراء.
@@ -37,17 +38,17 @@ class DiagnosticsScreen extends StatelessWidget {
     String versionText,
     List<Map<String, Object?>> errors,
   ) async {
-    final buf = StringBuffer('تشخيص دِقَّة\n');
-    buf.writeln('الإصدار: $versionText');
-    buf.writeln('إصدار المخطط: ${DiqqahDatabase.schemaVersionValue}');
+    final buf = StringBuffer(S.diagnosticsTitle);
+    buf.writeln(S.diagnosticsVersionOf(versionText));
+    buf.writeln(S.diagnosticsSchemaOf(DiqqahDatabase.schemaVersionValue));
     final deviceId = await db.deviceId();
-    buf.writeln('معرف الجهاز: $deviceId');
+    buf.writeln(S.diagnosticsDeviceIdOf(deviceId));
     buf.writeln(await _p3StatusLine());
-    buf.writeln('عدد سجلات الأخطاء: ${await db.errorLogCount()}');
+    buf.writeln(S.diagnosticsErrorCountOf(await db.errorLogCount()));
     buf.writeln();
-    buf.writeln('آخر الأخطاء (الأحدث أولاً):');
+    buf.writeln(S.diagnosticsRecentErrorsPrefix);
     if (errors.isEmpty) {
-      buf.writeln('  (لا سجلات)');
+      buf.writeln(S.diagnosticsNoRecordsInline);
     }
     for (final e in errors.take(20)) {
       final at = DateTime.fromMillisecondsSinceEpoch(
@@ -72,32 +73,31 @@ class DiagnosticsScreen extends StatelessWidget {
         ).get())
         .length;
     if (guards != 4) {
-      return 'تشفير السجلات (p3): غير مفعّل — الحواجز $guards/4';
+      return S.diagnosticsLogCryptoOffBarriers(guards);
     }
     final saltRow = await (db.select(db.appMeta)
           ..where((t) =>
               t.key.equals(DiqqahDatabase.p3LogSaltMetaKey)))
         .getSingleOrNull();
     if (saltRow == null || saltRow.value.isEmpty) {
-      return 'تشفير السجلات (p3): غير مفعّل — الملح غائب';
+      return S.diagnosticsLogCryptoOffSalt;
     }
     final sealed = await db.customSelect(
           "SELECT COUNT(*) c FROM events WHERE payload LIKE 'dq3log1:%'",
         ).getSingleOrNull();
     final sealedCount = sealed?.data['c'] as int? ?? 0;
-    return 'تشفير السجلات (p3): مفعّل — الحواجز 4/4 والملح قائم '
-        'ومختوم $sealedCount حدثاً';
+    return S.diagnosticsLogCryptoOn(sealedCount);
   }
 
   @override
   Widget build(BuildContext context) {
     final versionText = diqqahVersionLine(kAppVersion, kBuildNumber).isEmpty
-        ? 'نسخة تطوير (بلا حقن إصدار)'
+        ? S.diagnosticsDevBuild
         : diqqahVersionLine(kAppVersion, kBuildNumber);
 
     return Scaffold(
       key: const ValueKey('diagnostics_screen'),
-      appBar: AppBar(title: const Text('التشخيص')),
+      appBar: AppBar(title:       Text(S.diagnosticsTab)),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
             diqqahAdaptiveHorizontalMargin(context, baseMargin: 16),
@@ -113,22 +113,22 @@ class DiagnosticsScreen extends StatelessWidget {
                 key: const ValueKey('diagnostics_system'),
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('النظام',
+                        Text(S.diagnosticsSystemTab,
                       style: TextStyle(
                           fontSize: 16, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
-                  Text('الإصدار: $versionText'),
-                  Text('إصدار المخطط: ${DiqqahDatabase.schemaVersionValue}'),
+                  Text(S.diagnosticsVersionOf(versionText)),
+                  Text(S.diagnosticsSchemaOf(DiqqahDatabase.schemaVersionValue)),
                   FutureBuilder<String>(
                     future: db.deviceId(),
                     builder: (context, snap) => Text(
-                        'معرف الجهاز: ${snap.data ?? '…'}'),
+                        S.diagnosticsDeviceIdOf(snap.data ?? '…')),
                   ),
                   FutureBuilder<String>(
                     key: const ValueKey('diagnostics_p3_status'),
                     future: _p3StatusLine(),
                     builder: (context, snap) =>
-                        Text(snap.data ?? 'تشفير السجلات (p3): …'),
+                        Text(snap.data ?? S.diagnosticsLogCryptoLoading),
                   ),
                 ],
               ),
@@ -143,7 +143,7 @@ class DiagnosticsScreen extends StatelessWidget {
                 key: const ValueKey('diagnostics_errors'),
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text('آخر الأخطاء',
+                        Text(S.diagnosticsErrorsTab,
                       style: TextStyle(
                           fontSize: 16, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
@@ -152,14 +152,13 @@ class DiagnosticsScreen extends StatelessWidget {
                     builder: (context, snap) {
                       final rows = snap.data ?? const [];
                       if (rows.isEmpty) {
-                        return const Text(
-                            'لا سجلات — لا خطأ مسجلاً بعد (سجل append-only '
-                            'لا يحذف ولا يفرَّغ).');
+                        return       Text(
+                            S.diagnosticsNoErrors);
                       }
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('عدد السجلات الكلي: ظهور آخر 50 من ${rows.length}'),
+                          Text(S.diagnosticsRecordCount(rows.length)),
                           const SizedBox(height: 8),
                           for (final r in rows)
                             Padding(
@@ -173,7 +172,7 @@ class DiagnosticsScreen extends StatelessWidget {
                                         fontWeight: FontWeight.w600),
                                   ),
                                   Text(
-                                    '${r['context'] == null ? '' : 'السياق: ${r['context']} — '}'
+                                    '${r['context'] == null ? '' : S.diagnosticsContextPrefix(r['context'])}'
                                     '${DateTime.fromMillisecondsSinceEpoch(r['created_at'] as int? ?? 0)}',
                                     style: Theme.of(context)
                                         .textTheme
@@ -199,13 +198,12 @@ class DiagnosticsScreen extends StatelessWidget {
                 key: const ValueKey('diagnostics_registry'),
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('مرجع الرموز DQ-xxxx',
+                        Text(S.diagnosticsCodesReference,
                       style: TextStyle(
                           fontSize: 16, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 4),
                   Text(
-                    'كل رمز برسالة رفض يعني مدخلاً بالمرجع أدناه — '
-                    'و${diqqahUnclassifiedError.code} فاصلة ما ليس بالسجل.',
+                    S.diagnosticsCodesNote(diqqahUnclassifiedError.code),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 8),
@@ -235,7 +233,7 @@ class DiagnosticsScreen extends StatelessWidget {
               await _share(versionText, rows);
             },
             icon: const Icon(Icons.share),
-            label: const Text('مشاركة التشخيص'),
+            label:       Text(S.diagnosticsShareAction),
           ),
         ],
       ),

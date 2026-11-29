@@ -41,6 +41,11 @@ def append_section(path, title, values, tag):
     # ويعاد كتابته كاملاً — القيم بالخريطة التراكمية، لا مضاعفة أبداً.
     src = re.sub(r"\n  // (?:===== )+س239 \(د-2.*?(?=\n}\n?\Z)",
                  "", src, flags=re.S)
+    # تخطّ الأعضاء المعرفة أصلاً خارج قسم س239 (القوالب الأصلية
+    # المشتركة كس232): تُدار بأسمائها الأصلية ولا تكرر أبداً.
+    pre = set(re.findall(
+        r"(?:static const String|static String)\s+([A-Za-z0-9_]+)", src))
+    values = [(n, v) for (n, v) in values if n not in pre]
     block = ["\n  // ===== %s =====" % tag]
     for (name, value) in values:
         block.append(member_src(name, value))

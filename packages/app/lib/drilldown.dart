@@ -337,7 +337,7 @@ class _AccountStatementScreenState extends State<AccountStatementScreen> {
                   context,
                   title: S.drillStatementOf(account.code, account.name),
                   columns:       [
-                    S.vouchersDateLabel,
+                    S.dateLabel,
                     S.drillEntryLabel,
                     S.vouchersDescriptionLabel,
                     S.drillDebitLabel,
@@ -508,7 +508,7 @@ class _PartyStatementScreenState extends State<PartyStatementScreen> {
                   context,
                   title: S.drillPartyStatementOf(widget.partyName),
                   columns:       [
-                    S.vouchersDateLabel,
+                    S.dateLabel,
                     S.drillEntryLabel,
                     S.drillAccountLabel,
                     S.drillDebitLabel,
@@ -612,7 +612,7 @@ class _ItemStockMovesScreenState extends State<ItemStockMovesScreen> {
                   context,
                   title: S.drillItemMovementOf(widget.itemLabel),
                   columns:       [
-                    S.vouchersDateLabel,
+                    S.dateLabel,
                     S.drillDocumentLabel,
                     S.vouchersTypeLabel,
                     S.printQtyCol,

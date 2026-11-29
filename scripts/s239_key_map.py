@@ -2305,4 +2305,122 @@ KEY_MAP = {
     '{1} — {2} — {3} مكوّن — القيمة {4}': (
         'assemblyRowSummary',
         '{1} — {2} — {3} component(s) — value {4}'),
+    '{1} — {2} — {3} مكوّن — القيمة {4}': (
+        'assemblyRowSummary',
+        '{1} — {2} — {3} component(s) — value {4}'),
+    'أرصدة الأطراف': ('receivablesTitle', 'Party balances'),
+    'أعمار الذمم': ('receivablesAging', 'Balance aging'),
+    'مدينة — هم يدينون لنا': (
+        'receivablesDebitNote', 'Debit — they owe us'),
+    'دائنة — نحن مدينون لهم': (
+        'receivablesCreditNote', 'Credit — we owe them'),
+    'لا ذمم — كل الحسابات مصفاة': (
+        'receivablesAllSettled',
+        'No balances — every account is settled'),
+    'لا أرصدة بهذا الفلتر': (
+        'receivablesNoneInFilter', 'No balances under this filter'),
+    'الصافي: هم يدينون لنا {1}': (
+        'receivablesNetTheyOwe', 'Net: they owe us {1}'),
+    'الصافي: نحن مدينون لهم {1}': (
+        'receivablesNetWeOwe', 'Net: we owe them {1}'),
+    'الصافي: مصفاة — لا ذمة': (
+        'receivablesNetSettled', 'Net: settled — no balance'),
+    'كشف حساب — {1}': ('receivablesStatementOf',
+        'Statement — {1}'),
+    'سند جديد': ('receivablesNewVoucher', 'New voucher'),
+    'المدين: {1} — الدائن: {2}': (
+        'receivablesDebitCreditLine', 'Debit: {1} — Credit: {2}'),
+    'لا قيود مرحّلة على الطرف': (
+        'receivablesNoEntries', 'No posted entries on the party'),
+    'مدين {1}\nدائن {2}\nالصافي التراكمي: {3}': (
+        'receivablesTotalsBlock',
+        'Debit {1}\nCredit {2}\nRunning net: {3}'),
+    'فوهج الأعمار: ': ('receivablesAgingLensPrefix',
+        'Aging lens: '),
+    'الإجمالي: {1}': ('receivablesTotalOf', 'Total: {1}'),
+    'لا أعمار — لا فواتير آجلة مستحقة': (
+        'receivablesNoAging',
+        'No aging — no due deferred invoices'),
+    'مجموع الفوهة': ('receivablesLensTotal', 'Lens total'),
+    'الكل': ('allLabel', 'All'),
+    'الطرف': ('partyLabel', 'Party'),
+    'التاريخ': ('dateLabel', 'Date'),
+    'الكل': ('allLabel', 'All'),
+    'الطرف': ('partyLabel', 'Party'),
+    'التاريخ': ('dateLabel', 'Date'),
+    'مدينة': ('receivablesDebitBadge', 'Debit'),
+    'دائنة': ('receivablesCreditBadge', 'Credit'),
+    'تشخيص دِقَّة\n': ('diagnosticsTitle', 'Diqqah diagnostics\n'),
+    'الإصدار: {1}': ('diagnosticsVersionOf', 'Version: {1}'),
+    'إصدار المخطط: {1}': ('diagnosticsSchemaOf', 'Schema version: {1}'),
+    'معرف الجهاز: {1}': ('diagnosticsDeviceIdOf', 'Device id: {1}'),
+    'عدد سجلات الأخطاء: {1}': (
+        'diagnosticsErrorCountOf', 'Error log count: {1}'),
+    'آخر الأخطاء (الأحدث أولاً):': (
+        'diagnosticsRecentErrorsPrefix',
+        'Latest errors (newest first):'),
+    '  (لا سجلات)': ('diagnosticsNoRecordsInline', '  (no records)'),
+    'تشفير السجلات (p3): غير مفعّل — الحواجز {1}/4': (
+        'diagnosticsLogCryptoOffBarriers',
+        'Log encryption (p3): off — barriers {1}/4'),
+    'تشفير السجلات (p3): غير مفعّل — الملح غائب': (
+        'diagnosticsLogCryptoOffSalt',
+        'Log encryption (p3): off — salt missing'),
+    'تشفير السجلات (p3): مفعّل — الحواجز 4/4 والملح قائم ومختوم {1} حدثاً': (
+        'diagnosticsLogCryptoOn',
+        'Log encryption (p3): on — barriers 4/4 with salt standing and '
+        'sealed over {1} event(s)'),
+    'نسخة تطوير (بلا حقن إصدار)': (
+        'diagnosticsDevBuild', 'Development build (no version '
+        'injection)'),
+    'التشخيص': ('diagnosticsTab', 'Diagnostics'),
+    'النظام': ('diagnosticsSystemTab', 'System'),
+    'تشفير السجلات (p3): …': (
+        'diagnosticsLogCryptoLoading', 'Log encryption (p3): …'),
+    'آخر الأخطاء': ('diagnosticsErrorsTab', 'Latest errors'),
+    'لا سجلات — لا خطأ مسجلاً بعد (سجل append-only لا يحذف ولا يفرَّغ).': (
+        'diagnosticsNoErrors',
+        'No records — no logged error yet (an append-only log that is '
+        'never deleted or emptied).'),
+    'عدد السجلات الكلي: ظهور آخر 50 من {1}': (
+        'diagnosticsRecordCount',
+        'Total record count: showing the last 50 of {1}'),
+    'السياق: {1} — ': ('diagnosticsContextPrefix', 'Context: {1} — '),
+    'مرجع الرموز DQ-xxxx': (
+        'diagnosticsCodesReference', 'DQ-xxxx codes reference'),
+    'كل رمز برسالة رفض يعني مدخلاً بالمرجع أدناه — و{1} فاصلة ما ليس بالسجل.': (
+        'diagnosticsCodesNote',
+        'Every code with a rejection message has an entry in the '
+        'reference below — and {1} is what separates what is not in '
+        'the record.'),
+    'مشاركة التشخيص': ('diagnosticsShareAction',
+        'Share diagnostics'),
+    'الصنف خدمة بلا مخزون — التحويل بضاعة حصراً': (
+        'transfersServiceRejected',
+        'The item is a service with no stock — transfer is for goods '
+        'only'),
+    'الكمية يجب أن تكون موجبة بالوحدة الأساسية': (
+        'transfersQtyPositive',
+        'The quantity must be positive in the base unit'),
+    'التحويل من المستودع إلى نفسه مرفوض — مستودعان مختلفان': (
+        'transfersSameWarehouse',
+        'Transfer from a warehouse to itself is rejected — two '
+        'different warehouses'),
+    'رُحّل التحويل {1} — ورصيد الطرفين تحدث فوراً': (
+        'transfersPostedDone',
+        'Transfer {1} posted — and both parties\' balances update '
+        'immediately'),
+    'تحويل بين مستودعين': ('transfersTitle',
+        'Transfer between two warehouses'),
+    'أضف أصناف التحويل (بالوحدة الأساسية)': (
+        'transfersAddItemsHint',
+        'Add the transfer items (in the base unit)'),
+    'المتاح بالمصدر يظهر بجانب السطر': (
+        'transfersAvailableHint',
+        'Source availability appears beside the line'),
+    'المتاح بالمصدر: {1}': (
+        'transfersAvailableOf', 'Available at source: {1}'),
+    'آخر التحويلات': ('transfersRecentList', 'Recent transfers'),
+    '{1} — {2} صنف — القيمة {3}': (
+        'transfersRowSummary', '{1} — {2} item(s) — value {3}'),
 }

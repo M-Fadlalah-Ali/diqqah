@@ -45,7 +45,7 @@ def git_old_value(name):
             r"static (?:const String|String) %s(?:\(.*?\))? (=|=>) '(.*?)';"
             % re.escape(name), blob)
         if m:
-            v = m.group(1)
+            v = m.group(2)
             # فك إفلاتات التوليد (\n → سطر, \$ → $, '' → ')
             v = v.replace("\\n", "\n").replace("\\$", "$").replace(
                 "\\'", "'").replace('\\\\', '\\')

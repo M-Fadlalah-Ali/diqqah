@@ -33,6 +33,7 @@ import 'aging_prefs.dart';
 import 'vouchers_screen.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'app_theme.dart';
+import 'l10n/app_strings.dart';
 
 class ReceivablesScreen extends StatelessWidget {
   final DiqqahDatabase db;
@@ -45,11 +46,11 @@ class ReceivablesScreen extends StatelessWidget {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('الذمم'),
-          bottom: const TabBar(
+          title:       Text(S.homePayablesNav),
+          bottom:       TabBar(
             tabs: [
-              Tab(text: 'أرصدة الأطراف'),
-              Tab(text: 'أعمار الذمم'),
+              Tab(text: S.receivablesTitle),
+              Tab(text: S.receivablesAging),
             ],
           ),
         ),
@@ -89,8 +90,8 @@ class _BalancesTabState extends State<_BalancesTab>
   bool get wantKeepAlive => true;
 
   String _directionLabel(PartyBalanceDirection d) => d == PartyBalanceDirection.theyOweUs
-      ? 'مدينة — هم يدينون لنا'
-      : 'دائنة — نحن مدينون لهم';
+      ? S.receivablesDebitNote
+      : S.receivablesCreditNote;
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +107,7 @@ class _BalancesTabState extends State<_BalancesTab>
         }
         final all = snapshot.data!;
         if (all.isEmpty) {
-          return const Center(child: Text('لا ذمم — كل الحسابات مصفاة'));
+          return       Center(child: Text(S.receivablesAllSettled));
         }
         // الترتيب الافتراضي بلفظ المالك: المدينة ثم الدائنة — وكل
         // مجموعة بأسمائها (المصدر واحد فالعرض واحد مع تقرير التقارير).
@@ -131,17 +132,17 @@ class _BalancesTabState extends State<_BalancesTab>
                 spacing: 8,
                 children: [
                   ChoiceChip(
-                    label: const Text('الكل'),
+                    label:       Text(S.allLabel),
                     selected: _kind == null,
                     onSelected: (_) => setState(() => _kind = null),
                   ),
                   ChoiceChip(
-                    label: const Text('مدينة'),
+                    label:       Text(S.receivablesDebitBadge),
                     selected: _kind == true,
                     onSelected: (_) => setState(() => _kind = true),
                   ),
                   ChoiceChip(
-                    label: const Text('دائنة'),
+                    label:       Text(S.receivablesCreditBadge),
                     selected: _kind == false,
                     onSelected: (_) => setState(() => _kind = false),
                   ),
@@ -150,7 +151,7 @@ class _BalancesTabState extends State<_BalancesTab>
             ),
             Expanded(
               child: rows.isEmpty
-                  ? const Center(child: Text('لا أرصدة بهذا الفلتر'))
+                  ?       Center(child: Text(S.receivablesNoneInFilter))
                   : ListView(
                       children: [
                         for (final r in rows)
@@ -207,17 +208,17 @@ class PartyStatementPage extends StatelessWidget {
   });
 
   String _closingLabel(int net) {
-    if (net > 0) return 'الصافي: هم يدينون لنا ${formatMinorAmount(net)}';
+    if (net > 0) return S.receivablesNetTheyOwe(formatMinorAmount(net));
     if (net < 0) {
-      return 'الصافي: نحن مدينون لهم ${formatMinorAmount(-net)}';
+      return S.receivablesNetWeOwe(formatMinorAmount(-net));
     }
-    return 'الصافي: مصفاة — لا ذمة';
+    return S.receivablesNetSettled;
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('كشف حساب — $partyName')),
+      appBar: AppBar(title: Text(S.receivablesStatementOf(partyName))),
       floatingActionButton: FloatingActionButton.extended(
         // س203: «+» كشف حساب الطرف — سند جديد بطرف الكشف معبّأً
         // من أول لحظة (عميل يفتح القبض ومورد الصرف) بضغطة أقل،
@@ -231,7 +232,7 @@ class PartyStatementPage extends StatelessWidget {
           ),
         ),
         icon: const Icon(Icons.add_circle_outline),
-        label: const Text('سند جديد'),
+        label:       Text(S.receivablesNewVoucher),
       ),
       body: DiqqahAdaptiveCenter(child: FutureBuilder<PartyStatementReport>(
         future: db.partyStatementReport(partyId),
@@ -252,8 +253,7 @@ class PartyStatementPage extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('المدين: ${formatMinorAmount(r.totalDebitMinor)}'
-                          ' — الدائن: ${formatMinorAmount(r.totalCreditMinor)}'),
+                      Text(S.receivablesDebitCreditLine(formatMinorAmount(r.totalDebitMinor), formatMinorAmount(r.totalCreditMinor))),
                       const SizedBox(height: 4),
                       Text(
                         _closingLabel(r.closingNetDebitMinor),
@@ -265,7 +265,7 @@ class PartyStatementPage extends StatelessWidget {
               ),
               Expanded(
                 child: r.entries.isEmpty
-                    ? const Center(child: Text('لا قيود مرحّلة على الطرف'))
+                    ?       Center(child: Text(S.receivablesNoEntries))
                     : ListView(
                         children: [
                           for (final e in r.entries)
@@ -279,10 +279,7 @@ class PartyStatementPage extends StatelessWidget {
                               trailing: SizedBox(
                                 width: 170,
                                 child: Text(
-                                  'مدين ${formatMinorAmount(e.debitMinor)}\n'
-                                  'دائن ${formatMinorAmount(e.creditMinor)}\n'
-                                  'الصافي التراكمي: '
-                                  '${formatMinorAmount(e.runningNetDebitMinor)}',
+                                  S.receivablesTotalsBlock(formatMinorAmount(e.debitMinor), formatMinorAmount(e.creditMinor), formatMinorAmount(e.runningNetDebitMinor)),
                                   textAlign: TextAlign.right,
                                   style: const TextStyle(
                                       fontWeight: FontWeight.bold,
@@ -333,7 +330,7 @@ class _AgingTab extends StatelessWidget {
                   padding: const EdgeInsets.all(8),
                   child: Row(
                     children: [
-                      const Text('فوهج الأعمار: '),
+                            Text(S.receivablesAgingLensPrefix),
                       DropdownButton<int>(
                         value: index,
                         items: [
@@ -352,7 +349,7 @@ class _AgingTab extends StatelessWidget {
                       ),
                       const Spacer(),
                       Text(
-                        'الإجمالي: ${formatMinorAmount(r.totalMinor)}',
+                        S.receivablesTotalOf(formatMinorAmount(r.totalMinor)),
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ],
@@ -360,15 +357,15 @@ class _AgingTab extends StatelessWidget {
                 ),
                 Expanded(
                   child: r.parties.isEmpty
-                      ? const Center(
-                          child: Text('لا أعمار — لا فواتير آجلة مستحقة'))
+                      ?       Center(
+                          child: Text(S.receivablesNoAging))
                       : ListView(
                           children: [
                             // ترويسة الفوهج — بطول الفوهج + 2 دائماً
                             // (الفوهج + تجاوز آخر فوهة + الإجمالي).
                             ListTile(
                               dense: true,
-                              title: const Text('الطرف',
+                              title:       Text(S.partyLabel,
                                   style:
                                       TextStyle(fontWeight: FontWeight.bold)),
                               subtitle: Text(
@@ -382,7 +379,7 @@ class _AgingTab extends StatelessWidget {
                                 dense: true,
                                 title: Text(p.partyName),
                                 subtitle: Text(
-                                  p.theyOweUs ? 'مدينة' : 'دائنة',
+                                  p.theyOweUs ? S.receivablesDebitBadge : S.receivablesCreditBadge,
                                   style: const TextStyle(fontSize: 11),
                                 ),
                                 trailing: Text(
@@ -395,7 +392,7 @@ class _AgingTab extends StatelessWidget {
                             const Divider(height: 1),
                             ListTile(
                               dense: true,
-                              title: const Text('مجموع الفوهة',
+                              title:       Text(S.receivablesLensTotal,
                                   style:
                                       TextStyle(fontWeight: FontWeight.bold)),
                               subtitle: Text(r.bucketLabels.join(' · ')),

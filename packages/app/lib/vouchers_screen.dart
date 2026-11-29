@@ -158,7 +158,7 @@ class _VouchersScreenState extends State<VouchersScreen>
           onPressed: _openCreate,
           icon: const Icon(Icons.add_circle_outline),
           label: Text(switch (_tabs.index) {
-            0 => S.vouchersNewVoucher,
+            0 => S.receivablesNewVoucher,
             1 => S.vouchersNewTransfer,
             _ => S.vouchersNewAdjustment,
           }),
@@ -627,7 +627,7 @@ class _VouchersTabState extends State<_VouchersTab>
                       context,
                       title: row.displayLabel,
                       headerPairs: [
-                        (S.vouchersDateLabel, row.voucherDate),
+                        (S.dateLabel, row.voucherDate),
                         (S.vouchersTypeLabel, VoucherKind.fromStorage(row.kind).label),
                         (S.vouchersStatusLabel, row.stateLabel),
                         (S.vouchersPartyLabel, row.counterpartLabel),
@@ -780,7 +780,7 @@ class _TransfersTabState extends State<_TransfersTab>
                       context,
                       title: row.displayLabel,
                       headerPairs: [
-                        (S.vouchersDateLabel, row.transferDate),
+                        (S.dateLabel, row.transferDate),
                         (S.vouchersStatusLabel, row.stateLabel),
                         (S.vouchersFromCashbox, row.fromBoxName),
                         (S.vouchersToCashbox, row.toBoxName),
@@ -901,7 +901,7 @@ class _AdjustmentsTabState extends State<_AdjustmentsTab>
                       context,
                       title: row.displayLabel,
                       headerPairs: [
-                        (S.vouchersDateLabel, row.adjustmentDate),
+                        (S.dateLabel, row.adjustmentDate),
                         (S.vouchersStatusLabel, row.stateLabel),
                         (S.vouchersCashboxLabel, row.boxName),
                         (S.printOrientation, row.directionLabel),
@@ -1349,7 +1349,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
   Widget build(BuildContext context) {
     if (!_loaded) {
       return Scaffold(
-        appBar: AppBar(title: Text(S.vouchersNewVoucher)),
+        appBar: AppBar(title: Text(S.receivablesNewVoucher)),
         body: Center(child: CircularProgressIndicator()),
       );
     }
@@ -1357,7 +1357,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
     final box = _box;
     final unapplied = _amountValue - _appliedTotal;
     return Scaffold(
-      appBar: AppBar(title:       Text(S.vouchersNewVoucher)),
+      appBar: AppBar(title:       Text(S.receivablesNewVoucher)),
       body: _busy
           ? const Center(child: CircularProgressIndicator())
           // م06 التكيفي لويندوز (س205): العريض يتوسّط بعرضه الأقصى

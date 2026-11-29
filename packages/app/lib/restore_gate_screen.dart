@@ -578,7 +578,7 @@ class _RestoreGateScreenState extends State<RestoreGateScreen> {
                     controller: _password,
                     obscureText: true,
                     decoration:       InputDecoration(
-                        labelText: S.restorePasswordField),
+                        labelText: S.firstRunPasswordField),
                     onSubmitted: (_) => _tryLogin(),
                   ),
                 ],

@@ -174,8 +174,8 @@ Future<Uint8List> buildOrderPdf({
   final dir = orderDirectionLabelOf(head.direction);
   final title = head.number.isEmpty ? S.ordersDraft(dir) : S.ordersDocAndNumber(dir, head.number);
   final headerPairs = <(String, String)>[
-    (S.ordersPartyLabel, head.partyName ?? '—'),
-    (S.vouchersDateLabel, head.orderDate),
+    (S.partyLabel, head.partyName ?? '—'),
+    (S.dateLabel, head.orderDate),
     if (head.expectedDate != null && head.expectedDate!.isNotEmpty)
       (S.ordersExpectedDelivery, head.expectedDate!),
     (S.vouchersStatusLabel, orderStateLabelOf(head.state)),
@@ -1631,8 +1631,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           ),
                         ]),
                         const SizedBox(height: 8),
-                        _infoRow(S.ordersPartyLabel, head.partyName ?? '—'),
-                        _infoRow(S.vouchersDateLabel, head.orderDate),
+                        _infoRow(S.partyLabel, head.partyName ?? '—'),
+                        _infoRow(S.dateLabel, head.orderDate),
                         if (head.expectedDate != null &&
                             head.expectedDate!.isNotEmpty)
                           _infoRow(S.ordersExpectedDelivery, head.expectedDate!),
