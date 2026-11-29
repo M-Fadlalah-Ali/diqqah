@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'dq_log.dart';
+import 'l10n/app_strings.dart';
 
 /// شاشة المستخدمين — س211 (D-216) دفعة 1 من خطة الجلسة المعتمدة:
 /// إنشاء المستخدمين وحالتهم — **المفتاح المفقود** الذي يسكن كل نقاش
@@ -87,7 +88,7 @@ class _UsersScreenState extends State<UsersScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text('مستخدم جديد'),
+          title:       Text(S.usersNewTitle),
           content: SizedBox(
             width: 420,
             child: ListView(
@@ -95,26 +96,26 @@ class _UsersScreenState extends State<UsersScreen> {
               children: [
                 TextField(
                   controller: name,
-                  decoration: const InputDecoration(
-                    labelText: 'الاسم الظاهر',
+                  decoration:       InputDecoration(
+                    labelText: S.usersDisplayName,
                     border: OutlineInputBorder(),
                   ),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: login,
-                  decoration: const InputDecoration(
-                    labelText: 'اسم الدخول',
+                  decoration:       InputDecoration(
+                    labelText: S.usersLoginName,
                     border: OutlineInputBorder(),
-                    helperText: 'فريد — التكرار يُرفض',
+                    helperText: S.rolesNameHint,
                   ),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: password,
                   obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'كلمة المرور الأولية',
+                  decoration:       InputDecoration(
+                    labelText: S.usersInitialPassword,
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -122,16 +123,14 @@ class _UsersScreenState extends State<UsersScreen> {
                 TextField(
                   controller: confirm,
                   obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'تأكيد كلمة المرور',
+                  decoration:       InputDecoration(
+                    labelText: S.usersConfirmPassword,
                     border: OutlineInputBorder(),
                   ),
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'يُولد بلا أي صلاحية بدور «$kBareUserRoleName» ويُلزَم '
-                  'بتغيير كلمة مروره عند أول جلسة — وتعيين دوره لاحقاً من '
-                  'شاشة «الصلاحيات».',
+                  S.usersNewRoleNote(kBareUserRoleName),
                   style: Theme.of(dialogContext).textTheme.bodySmall,
                 ),
               ],
@@ -140,11 +139,11 @@ class _UsersScreenState extends State<UsersScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('إلغاء'),
+              child:       Text(S.stockCountCancelShort),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('إنشاء المستخدم'),
+              child:       Text(S.usersCreateAction),
             ),
           ],
         ),
@@ -158,13 +157,13 @@ class _UsersScreenState extends State<UsersScreen> {
         password.text.isEmpty) {
       if (!mounted) return;
       setState(() => _errors = <String>[
-            'الاسم واسم الدخول والكلمة إلزامية — لا فراغات',
+            S.usersFieldsRequired,
           ]);
       return;
     }
     if (password.text != confirm.text) {
       if (!mounted) return;
-      setState(() => _errors = <String>['التأكيد لا يطابق الكلمة']);
+      setState(() => _errors = <String>[S.usersConfirmMismatch]);
       return;
     }
     try {
@@ -183,12 +182,12 @@ class _UsersScreenState extends State<UsersScreen> {
       await _reload();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('أُنشئ المستخدم: $trimmedName')),
+        SnackBar(content: Text(S.usersCreatedDone(trimmedName))),
       );
     } catch (e) {
       await dqLog(widget.db, e, context: 'users.create');
       if (!mounted) return;
-      setState(() => _errors = <String>['رفض الإنشاء: $e${dqTag(e)}']);
+      setState(() => _errors = <String>[S.usersCreateRejected(e, dqTag(e))]);
     }
   }
 
@@ -201,14 +200,14 @@ class _UsersScreenState extends State<UsersScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(user.isActive
-            ? 'عُطّل المستخدم: ${user.name}'
-            : 'فُعّل المستخدم: ${user.name}')),
+            ? S.usersDisabledDone(user.name)
+            : S.usersEnabledDone(user.name))),
       );
     } catch (e) {
       await dqLog(widget.db, e, context: 'users.toggle');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('رفض التعطيل: $e${dqTag(e)}')),
+        SnackBar(content: Text(S.usersDisableRejected(e, dqTag(e)))),
       );
     }
   }
@@ -219,10 +218,10 @@ class _UsersScreenState extends State<UsersScreen> {
     final roles = _roles;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('المستخدمون'),
+        title:       Text(S.rolesUsersTab),
         actions: [
           IconButton(
-            tooltip: 'مستخدم جديد',
+            tooltip: S.usersNewTitle,
             icon: const Icon(Icons.person_add_alt_outlined),
             onPressed: _canCreate ? () => _createUserDialog() : null,
           ),
@@ -236,11 +235,7 @@ class _UsersScreenState extends State<UsersScreen> {
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Text(
-                  'المستخدم الجديد يُولد بلا أي صلاحية بدور '
-                  '«$kBareUserRoleName» ويُلزَم بتغيير كلمة مروره عند أول '
-                  'جلسة — وتعيين الأدوار من شاشة «الصلاحيات». الجلسة '
-                  'الحالية لا تُعطَّل بيدها، وآخر مستخدم نشط لا يُعطَّل، '
-                  'ومستخدم كامل الوحدات لا يُمس بيدٍ غير كاملة الوحدات.',
+                  S.usersIntroNote(kBareUserRoleName),
                   style: Theme.of(context).textTheme.bodyMedium),
             ),
           ),
@@ -248,19 +243,16 @@ class _UsersScreenState extends State<UsersScreen> {
           if (users == null || roles == null)
             const Center(child: CircularProgressIndicator())
           else if (users.isEmpty)
-            const ListTile(title: Text('لا مستخدمين بعد'))
+                  ListTile(title: Text(S.rolesNoUsers))
           else
             for (final user in users)
               ListTile(
                 leading: const Icon(Icons.person_outline),
                 title: Text(user.name),
                 subtitle: Text(
-                    'دخوله: ${user.login}'
-                    ' · دور: ${_roleName(roles, user.roleId)}'
-                    '${user.isActive ? '' : ' — معطل'}'
-                    '${user.mustChangePassword ? ' — يُلزَم بتغيير كلمته' : ''}'),
+                    S.usersRowLine(user.login, _roleName(roles, user.roleId), user.isActive ? '' : S.rolesDisabledSuffix, user.mustChangePassword ? S.usersMustChangeSuffix : '')),
                 trailing: IconButton(
-                  tooltip: user.isActive ? 'تعطيل المستخدم' : 'تفعيل المستخدم',
+                  tooltip: user.isActive ? S.usersDisableAction : S.usersEnableAction,
                   icon: Icon(user.isActive
                       ? Icons.block_outlined
                       : Icons.check_circle_outline),
@@ -276,6 +268,6 @@ class _UsersScreenState extends State<UsersScreen> {
     for (final role in roles ?? const <Role>[]) {
       if (role.id == roleId) return role.name;
     }
-    return 'دور #$roleId';
+    return S.rolesRoleNumber(roleId);
   }
 }

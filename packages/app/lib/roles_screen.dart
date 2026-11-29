@@ -5,6 +5,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'adaptive.dart';
 import 'context_menu.dart';
 import 'dq_log.dart';
+import 'l10n/app_strings.dart';
 
 /// شاشة الصلاحيات — الكتابة الكاملة (F-080، دفعة إغلاق النواة س37).
 ///
@@ -61,7 +62,7 @@ class _RolesScreenState extends State<RolesScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          title: Text(role == null ? 'دور جديد' : 'أذونات الدور «${role.name}»'),
+          title: Text(role == null ? S.rolesNewTitle : S.rolesPermissionsOf(role.name)),
           content: SizedBox(
             width: 420,
             child: ListView(
@@ -70,10 +71,10 @@ class _RolesScreenState extends State<RolesScreen> {
                 if (role == null)
                   TextField(
                     controller: nameController,
-                    decoration: const InputDecoration(
-                      labelText: 'اسم الدور',
+                    decoration:       InputDecoration(
+                      labelText: S.rolesNameField,
                       border: OutlineInputBorder(),
-                      helperText: 'فريد — التكرار يُرفض',
+                      helperText: S.rolesNameHint,
                     ),
                   ),
                 if (role == null) const SizedBox(height: 8),
@@ -92,7 +93,7 @@ class _RolesScreenState extends State<RolesScreen> {
                 // فمربعاتها معطلة عندها (لا فعل على النجمة).
                 if (subGateKeys.isNotEmpty) ...[
                   const Divider(height: 24),
-                  Text('بوابات خاصة',
+                  Text(S.rolesSpecialGates,
                       style: Theme.of(dialogContext).textTheme.titleSmall),
                   for (final key in subGateKeys)
                     CheckboxListTile(
@@ -115,11 +116,11 @@ class _RolesScreenState extends State<RolesScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('إلغاء'),
+              child:       Text(S.stockCountCancelShort),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(role == null ? 'إنشاء الدور' : 'حفظ الأذونات'),
+              child: Text(role == null ? S.rolesCreateAction : S.rolesSavePermissions),
             ),
           ],
         ),
@@ -143,7 +144,7 @@ class _RolesScreenState extends State<RolesScreen> {
     } catch (e) {
       await dqLog(widget.db, e, context: 'roles.dialog');
       if (!mounted) return;
-      setState(() => _errors = <String>['رفض الإنشاء: $e${dqTag(e)}']);
+      setState(() => _errors = <String>[S.rolesCreateRejected(e, dqTag(e))]);
     }
   }
 
@@ -154,7 +155,7 @@ class _RolesScreenState extends State<RolesScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          title: Text('دور المستخدم «${user.name}»'),
+          title: Text(S.rolesUserRoleOf(user.name)),
           content: DropdownButton<int>(
             isExpanded: true,
             value: chosen,
@@ -167,11 +168,11 @@ class _RolesScreenState extends State<RolesScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('إلغاء'),
+              child:       Text(S.stockCountCancelShort),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('تعيين'),
+              child:       Text(S.rolesAssignAction),
             ),
           ],
         ),
@@ -188,10 +189,10 @@ class _RolesScreenState extends State<RolesScreen> {
     final users = _users;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('الصلاحيات'),
+        title:       Text(S.rolesTitle),
         actions: [
           IconButton(
-            tooltip: 'دور جديد',
+            tooltip: S.rolesNewTitle,
             icon: const Icon(Icons.add),
             onPressed: () => _permissionsDialog(),
           ),
@@ -209,27 +210,19 @@ class _RolesScreenState extends State<RolesScreen> {
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Text(
-                  'الأدوار النمطية مزروعة بأذوناتها الافتراضية: '
-                  'مدير الكل، ومحاسب المحاسبة كلها '
-                  'مع بوابة ترحيل مسودات الآخرين والقوائم المالية، '
-                  'وأمين مستودع الأصناف وتقارير المخزون حصراً '
-                  '(س227: القوائم المالية ببوابتها الفرعية)، '
-                  'وبائع ومندوب الأطراف والفواتير والسندات '
-                  'وفواتيرهما بيدِهما والبوابة تُمنح لمن شئت من '
-                  'الأدوار حتى البائع. عدّل ما شئت — والفرض على '
-                  'الرئيسية لصاحب الجلسة فور إغلاقها.',
+                  S.rolesSeededNote,
                   style: Theme.of(context).textTheme.bodyMedium),
             ),
           ),
           if (_errors != null) Text(_errors!.join('\n')),
-          Text('الأدوار', style: Theme.of(context).textTheme.titleMedium),
+          Text(S.rolesTab, style: Theme.of(context).textTheme.titleMedium),
           if (roles == null)
             const Center(child: CircularProgressIndicator())
           else if (roles.isEmpty)
             // س208: الحالة الفارغة بلسان فعل — الزر موجود بالشريط العلوي.
-            const Padding(
+                  Padding(
               padding: EdgeInsets.all(12),
-              child: Text('لا أدوار بعد — أضف أول دور بزر «دور جديد»'),
+              child: Text(S.rolesEmptyHint),
             )
           else
             for (final role in roles)
@@ -240,7 +233,7 @@ class _RolesScreenState extends State<RolesScreen> {
                 child: RecordContextMenu(
                   actions: [
                     RecordContextAction(
-                      label: 'أذونات الدور',
+                      label: S.rolesPermissionsTitle,
                       icon: Icons.edit_outlined,
                       onSelected: () => _permissionsDialog(role: role),
                     ),
@@ -250,13 +243,11 @@ class _RolesScreenState extends State<RolesScreen> {
                     leading: const Icon(Icons.shield_outlined),
                     title: Text(role.name),
                     subtitle: Text(
-                        '${_users?.where((u) => u.roleId == role.id).length ?? 0} '
-                        'مستخدم · الأذونات: '
-                        '${RolePermissions(role.permissions).summary}',
+                        S.rolesRowSummary(_users?.where((u) => u.roleId == role.id).length ?? 0, RolePermissions(role.permissions).summary),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis),
                     trailing: IconButton(
-                      tooltip: 'تعديل الأذونات',
+                      tooltip: S.rolesEditPermissions,
                       icon: const Icon(Icons.edit_outlined),
                       onPressed: () => _permissionsDialog(role: role),
                     ),
@@ -264,12 +255,12 @@ class _RolesScreenState extends State<RolesScreen> {
                 ),
               ),
           const Divider(),
-          Text('المستخدمون',
+          Text(S.rolesUsersTab,
               style: Theme.of(context).textTheme.titleMedium),
           if (users == null)
             const Center(child: CircularProgressIndicator())
           else if (users.isEmpty)
-            const ListTile(title: Text('لا مستخدمين بعد'))
+                  ListTile(title: Text(S.rolesNoUsers))
           else
             for (final user in users)
               // س208: النمط الموحد — بطاقة بقائمة سياق س207 بفعاليات
@@ -281,7 +272,7 @@ class _RolesScreenState extends State<RolesScreen> {
                   actions: [
                     if (roles != null && roles.isNotEmpty)
                       RecordContextAction(
-                        label: 'تغيير الدور',
+                        label: S.rolesChangeRole,
                         icon: Icons.manage_accounts_outlined,
                         onSelected: () => _assignRoleDialog(user, roles),
                       ),
@@ -291,13 +282,11 @@ class _RolesScreenState extends State<RolesScreen> {
                     leading: const Icon(Icons.person_outline),
                     title: Text(user.name),
                     subtitle: Text(
-                        'دخوله: ${user.login}'
-                        ' · دور: ${_roleName(roles, user.roleId)}'
-                        '${user.isActive ? '' : ' — معطل'}',
+                        S.rolesUserLine(user.login, _roleName(roles, user.roleId), user.isActive ? '' : S.rolesDisabledSuffix),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis),
                     trailing: IconButton(
-                      tooltip: 'تغيير الدور',
+                      tooltip: S.rolesChangeRole,
                       icon: const Icon(Icons.manage_accounts_outlined),
                       onPressed: roles == null || roles.isEmpty
                           ? null
@@ -315,6 +304,6 @@ class _RolesScreenState extends State<RolesScreen> {
     for (final role in roles ?? const <Role>[]) {
       if (role.id == roleId) return role.name;
     }
-    return 'دور #$roleId';
+    return S.rolesRoleNumber(roleId);
   }
 }

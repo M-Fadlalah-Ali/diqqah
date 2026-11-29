@@ -1897,4 +1897,89 @@ KEY_MAP = {
     ' — ⚠ انكسار علاقة السعر بالكمية': (
         'priceUpdateQtyBreakSuffix',
         ' — ⚠ price-to-quantity relation broken'),
+    ' — ⚠ انكسار علاقة السعر بالكمية': (
+        'priceUpdateQtyBreakSuffix',
+        ' — ⚠ price-to-quantity relation broken'),
+    'دور جديد': ('rolesNewTitle', 'New role'),
+    'أذونات الدور «{1}»': ('rolesPermissionsOf',
+        'Permissions of role "{1}"'),
+    'اسم الدور': ('rolesNameField', 'Role name'),
+    'فريد — التكرار يُرفض': ('rolesNameHint',
+        'Unique — duplicates are rejected'),
+    'بوابات خاصة': ('rolesSpecialGates', 'Special gates'),
+    'إنشاء الدور': ('rolesCreateAction', 'Create role'),
+    'حفظ الأذونات': ('rolesSavePermissions', 'Save permissions'),
+    'رفض الإنشاء: {1}{2}': ('rolesCreateRejected',
+        'Creation rejected: {1}{2}'),
+    'دور المستخدم «{1}»': ('rolesUserRoleOf', 'Role of user "{1}"'),
+    'تعيين': ('rolesAssignAction', 'Assign'),
+    'الصلاحيات': ('rolesTitle', 'Permissions'),
+    'الأدوار النمطية مزروعة بأذوناتها الافتراضية: مدير الكل، ومحاسب المحاسبة كلها مع بوابة ترحيل مسودات الآخرين والقوائم المالية، وأمين مستودع الأصناف وتقارير المخزون حصراً (س227: القوائم المالية ببوابتها الفرعية)، وبائع ومندوب الأطراف والفواتير والسندات وفواتيرهما بيدِهما والبوابة تُمنح لمن شئت من الأدوار حتى البائع. عدّل ما شئت — والفرض على الرئيسية لصاحب الجلسة فور إغلاقها.': (
+        'rolesSeededNote',
+        'The standard roles are seeded with their default permissions: '
+        'manager with everything, accountant with all of accounting '
+        'plus the gate for posting others\' drafts and the financial '
+        'lists, storekeeper with items and stock reports only (S227: '
+        'financial lists with their sub-gate), and seller and agent '
+        'with parties, invoices, vouchers, and their own invoices, '
+        'and the gate is granted to any role you wish even the '
+        'seller. Edit as you wish — and enforcement on the main list '
+        'applies to the session owner as soon as it closes.'),
+    'الأدوار': ('rolesTab', 'Roles'),
+    'لا أدوار بعد — أضف أول دور بزر «دور جديد»': (
+        'rolesEmptyHint',
+        'No roles yet — add the first one with "New role"'),
+    'أذونات الدور': ('rolesPermissionsTitle', 'Role permissions'),
+    '{1} مستخدم · الأذونات: {2}': ('rolesRowSummary',
+        '{1} user(s) · permissions: {2}'),
+    'تعديل الأذونات': ('rolesEditPermissions', 'Edit permissions'),
+    'المستخدمون': ('rolesUsersTab', 'Users'),
+    'لا مستخدمين بعد': ('rolesNoUsers', 'No users yet'),
+    'تغيير الدور': ('rolesChangeRole', 'Change role'),
+    'دخوله: {1} · دور: {2}{3}': ('rolesUserLine',
+        'login: {1} · role: {2}{3}'),
+    ' — معطل': ('rolesDisabledSuffix', ' — disabled'),
+    'دور #{1}': ('rolesRoleNumber', 'Role #{1}'),
+    'دور #{1}': ('rolesRoleNumber', 'Role #{1}'),
+    'مستخدم جديد': ('usersNewTitle', 'New user'),
+    'الاسم الظاهر': ('usersDisplayName', 'Display name'),
+    'اسم الدخول': ('usersLoginName', 'Login name'),
+    'كلمة المرور الأولية': ('usersInitialPassword',
+        'Initial password'),
+    'تأكيد كلمة المرور': ('usersConfirmPassword',
+        'Confirm password'),
+    'يُولد بلا أي صلاحية بدور «{1}» ويُلزَم بتغيير كلمة مروره عند أول جلسة — وتعيين دوره لاحقاً من شاشة «الصلاحيات».': (
+        'usersNewRoleNote',
+        'Born with no permission in role "{1}" and required to change '
+        'the password at first session — and the role is assigned '
+        'later from the "Permissions" screen.'),
+    'إنشاء المستخدم': ('usersCreateAction', 'Create user'),
+    'الاسم واسم الدخول والكلمة إلزامية — لا فراغات': (
+        'usersFieldsRequired',
+        'Name, login, and password are mandatory — no emptiness'),
+    'التأكيد لا يطابق الكلمة': (
+        'usersConfirmMismatch', 'The confirmation does not match the '
+        'password'),
+    'أُنشئ المستخدم: {1}': ('usersCreatedDone', 'User created: {1}'),
+    'رفض الإنشاء: {1}{2}': ('usersCreateRejected',
+        'Creation rejected: {1}{2}'),
+    'عُطّل المستخدم: {1}': ('usersDisabledDone',
+        'User disabled: {1}'),
+    'فُعّل المستخدم: {1}': ('usersEnabledDone', 'User enabled: {1}'),
+    'رفض التعطيل: {1}{2}': ('usersDisableRejected',
+        'Disabling rejected: {1}{2}'),
+    'المستخدم الجديد يُولد بلا أي صلاحية بدور «{1}» ويُلزَم بتغيير كلمة مروره عند أول جلسة — وتعيين الأدوار من شاشة «الصلاحيات». الجلسة الحالية لا تُعطَّل بيدها، وآخر مستخدم نشط لا يُعطَّل، ومستخدم كامل الوحدات لا يُمس بيدٍ غير كاملة الوحدات.': (
+        'usersIntroNote',
+        'A new user is born with no permission in role "{1}" and is '
+        'required to change the password at first session — and roles '
+        'are assigned from the "Permissions" screen. The current '
+        'session is not disabled by its own hand, the last active user '
+        'is not disabled, and a user with full units is not touched by '
+        'a hand without full units.'),
+    'دخوله: {1} · دور: {2}{3}{4}': ('usersRowLine',
+        'login: {1} · role: {2}{3}{4}'),
+    ' — يُلزَم بتغيير كلمته': (
+        'usersMustChangeSuffix', ' — required to change the password'),
+    'تعطيل المستخدم': ('usersDisableAction', 'Disable user'),
+    'تفعيل المستخدم': ('usersEnableAction', 'Enable user'),
 }
