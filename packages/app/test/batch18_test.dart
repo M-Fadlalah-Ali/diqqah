@@ -7,6 +7,7 @@ import 'package:diqqah_app/invoices_screen.dart';
 
 import 'seed_cycle.dart';
 import 'test_guard.dart';
+import 'boot_gate.dart';
 
 /// اختبارات دفعة (18) معلَّلة بس202 — عزل إدخال الفواتير بالضغط الصريح
 /// (س-163/D-161 على معاينة س-162/D-160 المعتمدة بلفظ المالك
@@ -27,12 +28,13 @@ void main() {
   testWidgets('س202: بلاطتا الفواتير بالرئيسية وورقة الإدخال بجهتها — '
       'وزر البيع بالورقة يفتح النموذج بنوعه المثبت بلا مبدّل نوع '
       '(س-163 بلسان س202)', (tester) async {
-    final db = DiqqahDatabase.inMemorySyncClose();
+    final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
     addTearDown(db.close);
-    await db.createManager(name: 'المالك', login: 'owner', passwordHash: 's:h');
+    await createManagerWithPassword(db);
 
     await tester.pumpWidget(DiqqahApp(db: db));
     await tester.pumpAndSettle();
+    await unlockGate(tester);
 
     // بلاطتا الجهة أول الشبكة ولا بطاقة أنواع ولا زر سجل بالرئيسية (س202)
     expect(find.text('المبيعات'), findsOneWidget);
@@ -66,13 +68,14 @@ void main() {
     testWidgets('س202: بلاطة المبيعات ← ورقة جهتها ← نموذج بيع نقدي ← '
       'حفظ وترحيل — الفاتورة مخزونة بيعاً بتسلسل نوعها ومدفوعة (س-03/س-06)',
       (tester) async {
-    final db = DiqqahDatabase.inMemorySyncClose();
+    final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
     addTearDown(db.close);
     await seedKnownCycle(db);
-    await db.createManager(name: 'المالك', login: 'owner', passwordHash: 's:h');
+    await createManagerWithPassword(db);
 
     await tester.pumpWidget(DiqqahApp(db: db));
     await tester.pumpAndSettle();
+    await unlockGate(tester);
 
     // الدخول من بلاطة المبيعات ثم ورقة جهتها (س202) — لا نموذج موحد بانتقاء نوع
     await tester.tap(find.text('المبيعات'));

@@ -198,7 +198,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       // البوابة بلسانها العربي قبل الدخول، والمبدّل باسمَي اللغتين.
-      expect(find.text('بوابة الجهاز'), findsOneWidget);
+      expect(find.byKey(const ValueKey('gate_login_field')), findsOneWidget);
       expect(find.text('العربية'), findsOneWidget);
       expect(find.text('English'), findsOneWidget);
 
@@ -209,7 +209,9 @@ void main() {
       // المفتاح العام (لغة الجهاز المعتمدة قبل أي مستخدم).
       expect(await db.uiLanguageGlobal(), 'en');
       // والبوابة ذاتها انقلبت — نصوصها المستخرجة إلى الفهرس تتبع.
-      expect(find.text('Device gate'), findsOneWidget,
+      // (س240/D-243: العنوان البارز ألغاه الدمج — المسبار سطر الجلسة
+      // الظاهر بلسان الفهرس: 'Device gate' صار 'Sign in'.)
+      expect(find.text('Sign in'), findsOneWidget,
           reason: 'بوابة الجهاز صفر نص مضمن فتتبع لغتها الفهرس حرفاً');
 
       // عودة سريعة للعربية للنظافة.

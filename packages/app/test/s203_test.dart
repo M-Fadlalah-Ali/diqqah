@@ -13,6 +13,7 @@ import 'package:diqqah_app/vouchers_screen.dart';
 
 import 'seed_cycle.dart';
 import 'test_guard.dart';
+import 'boot_gate.dart';
 
 /// اختبارات س203 (بأمر المالك «تابع إلى ب60»):
 /// م0: تلميحات البلاطات بلا «متاحة الآن».
@@ -68,13 +69,13 @@ void main() {
   group('س203 م0: تلميحات البلاطات بلا «متاحة الآن» — بأمر المالك '
       '«يظهر في شرح الأيقونة عبارة متاحة الآن ولا داعي لها»', () {
     testWidgets('التلميحات الثمانية عشر خالية من البادئة', (tester) async {
-      final db = DiqqahDatabase.inMemorySyncClose();
+      final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
       addTearDown(db.close);
-      await db.createManager(
-          name: 'المالك', login: 'owner', passwordHash: 's:h');
+      await createManagerWithPassword(db);
 
       await tester.pumpWidget(DiqqahApp(db: db));
       await tester.pumpAndSettle();
+      await unlockGate(tester);
 
       final tips = tester
           .widgetList<Tooltip>(find.byType(Tooltip))
@@ -100,13 +101,13 @@ void main() {
   group('س203 م2: صندوق الوصول السريع — حد أربعة بضغطة مطولة', () {
     testWidgets('التثبيت والإلغاء والحد والتخزين المحلي', (tester) async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
-      final db = DiqqahDatabase.inMemorySyncClose();
+      final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
       addTearDown(db.close);
-      await db.createManager(
-          name: 'المالك', login: 'owner', passwordHash: 's:h');
+      await createManagerWithPassword(db);
 
       await tester.pumpWidget(DiqqahApp(db: db));
       await tester.pumpAndSettle();
+      await unlockGate(tester);
 
       // الفارغ إرشاد لا صندوق ميت (F-162 روحاً) — ولا Wrap ثانٍ
       // حتى يُثبت (عرف Scrollable الواحد والشبكة.Wrap الواحدة)
@@ -189,14 +190,14 @@ void main() {
   group('س203 م3: «+» كشف حساب الطرف يفتح السند بطرفه معبّأً', () {
     testWidgets('العميل يفتح القبض بطرفه معبأً وبمطابقاته الحية',
         (tester) async {
-      final db = DiqqahDatabase.inMemorySyncClose();
+      final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
       addTearDown(db.close);
       await seedKnownCycle(db);
-      await db.createManager(
-          name: 'المالك', login: 'owner', passwordHash: 's:h');
+      await createManagerWithPassword(db);
 
       await tester.pumpWidget(DiqqahApp(db: db));
       await tester.pumpAndSettle();
+      await unlockGate(tester);
 
       final custId = await partyIdOf(db, 'customer');
       final navigator =
@@ -231,14 +232,14 @@ void main() {
 
     testWidgets('المورد يقلب النوع للصرف فلا نموذج فانتقائي ينكسر',
         (tester) async {
-      final db = DiqqahDatabase.inMemorySyncClose();
+      final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
       addTearDown(db.close);
       await seedKnownCycle(db);
-      await db.createManager(
-          name: 'المالك', login: 'owner', passwordHash: 's:h');
+      await createManagerWithPassword(db);
 
       await tester.pumpWidget(DiqqahApp(db: db));
       await tester.pumpAndSettle();
+      await unlockGate(tester);
 
       final supId = await partyIdOf(db, 'supplier');
       final navigator =
@@ -269,7 +270,7 @@ void main() {
 
   group('س203 م4: بيانات المنشأة — app_meta بلا ترحيلة', () {
     test('الغائب null والحفظ والتحديث والفاسد سقوط آمن', () async {
-      final db = DiqqahDatabase.inMemorySyncClose();
+      final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
       addTearDown(db.close);
 
       // الغائب null فتعيد الطباعة ترويستها القائمة حرفاً
@@ -309,13 +310,13 @@ void main() {
 
     testWidgets('بطاقة الإعدادات بنافذتها: الاسم إلزامي والحفظ يُبشّر',
         (tester) async {
-      final db = DiqqahDatabase.inMemorySyncClose();
+      final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
       addTearDown(db.close);
-      await db.createManager(
-          name: 'المالك', login: 'owner', passwordHash: 's:h');
+      await createManagerWithPassword(db);
 
       await tester.pumpWidget(DiqqahApp(db: db));
       await tester.pumpAndSettle();
+      await unlockGate(tester);
 
       final navigator =
           tester.state<NavigatorState>(find.byType(Navigator).first);
@@ -369,14 +370,14 @@ void main() {
   group('س203 م5: «مردود من هذه الفاتورة» من التفصيل', () {
     testWidgets('للمرحّل حصراً ويفتح مردود الأصل بمعرّفه معبّأً حرفاً',
         (tester) async {
-      final db = DiqqahDatabase.inMemorySyncClose();
+      final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
       addTearDown(db.close);
       await seedKnownCycle(db);
-      await db.createManager(
-          name: 'المالك', login: 'owner', passwordHash: 's:h');
+      await createManagerWithPassword(db);
 
       await tester.pumpWidget(DiqqahApp(db: db));
       await tester.pumpAndSettle();
+      await unlockGate(tester);
 
       final saleRow = await db.customSelect(
         "SELECT id FROM invoices WHERE kind = 'sale' "

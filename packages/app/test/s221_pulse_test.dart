@@ -7,6 +7,7 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_app/main.dart';
 import 'package:diqqah_app/follow_ups_screen.dart';
+import 'boot_gate.dart';
 
 /// جذر المستودع: الاختبارات تعمل من packages/app في CI ومحلياً
 /// بعرف الدورة — فالصعود درجتين يصل المستودع (نمط s218/s219).
@@ -78,14 +79,14 @@ void main() {
 
   testWidgets('س221: بطاقة نبض الأصناف تفتح شاشة الأصناف المصدر — '
       'استقلال البطاقات بقرار المالك فلا ميت النقر', (tester) async {
-    final db = DiqqahDatabase.inMemorySyncClose();
+    final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
     addTearDown(db.close);
-    await db.createManager(
-        name: 'المالك', login: 'owner', passwordHash: 's:h');
+    await createManagerWithPassword(db);
     await _seedBelowMinimum(db);
 
     await tester.pumpWidget(DiqqahApp(db: db));
     await tester.pumpAndSettle();
+    await unlockGate(tester);
 
     expect(find.text('أصناف تحت الحد الأدنى'), findsOneWidget,
         reason: 'البطاقة بالوجود (مصنف تحت حد والد اللقطة)');

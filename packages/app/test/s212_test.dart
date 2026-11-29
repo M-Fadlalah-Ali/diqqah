@@ -65,7 +65,9 @@ void main() {
 
     await pumpApp(tester, db);
 
-    expect(find.text('بوابة الجهاز'), findsOneWidget);
+    // س240/D-243: لا شريط عنوان بعد الدمج — اللوجو هو الترويسة (وسم
+    // الوصولية يحمل الاسم) فشاهد البوابة مفتاح اللوجو الدائم.
+    expect(find.byKey(const ValueKey('gate_logo')), findsOneWidget);
     // فلا بيانات ولا وحدات خلف البوابة
     expect(find.text('الأطراف'), findsNothing);
     // س216: الإدخال اليدوي حصراً — حقلا اسم الدخول والكلمة بلا بلاطات
@@ -75,17 +77,26 @@ void main() {
         reason: 'بلاطات U-005 نقضت بس216 — لا تعداد أسماء بالبوابة');
   });
 
-  testWidgets('س212/D-215: الإقلاع على جلسة نشطة (بلا راية) يعود '
-      'بالرئيسية كما كانت — توافق تثبيتات س211', (tester) async {
+  testWidgets('س240/D-244: الإقلاع على جلسة نشطة (بلا راية — موت شاذ) '
+      'يقفل بالبوابة لا الرئيسية — نقض توافق تثبيتات س211 بأمر المالك '
+      '«كل إقلاع بارد يمر عبر شاشة الدخول»', (tester) async {
     final db = newDb();
     addTearDown(db.close);
-    await db.createManager(
+    final managerId = await db.createManager(
         name: 'المالك', login: 'owner', passwordHash: hashOf('owner-pass'));
+    await db.setCurrentUserId(managerId);
+    // جلسة حية والراية غائبة — كما لو ماتت العملية بغتة (قتل النظام
+    // أو انقطاع) وبقيت الراية الغائبة بالقاعدة.
+    await db.openSession();
 
     await pumpApp(tester, db);
 
-    expect(find.text('بوابة الجهاز'), findsNothing);
-    expect(find.text('الأطراف'), findsOneWidget);
+    // البوابة لا الرئيسية: قفل الإقلاع (via: boot) أغلق ثقب الموت الشاذ.
+    expect(find.byKey(const ValueKey('gate_login_field')), findsOneWidget);
+    expect(find.text('الأطراف'), findsNothing);
+    expect(await db.sessionLocked(), isTrue);
+    // والمستأنف باقٍ للبصمة (D-245): قفل الإقلاع لا يمس current_user_id.
+    expect(await db.currentUserId(), managerId);
   });
 
   testWidgets('س216 (نقض بلاطات U-005 بأمر المالك): بوابة الجهاز بلا '
@@ -142,7 +153,7 @@ void main() {
     // — درس الجولة الحاكمة #443)
     await pumpIsolateHops(tester, hops: 2);
 
-    expect(find.text('بوابة الجهاز'), findsNothing);
+    expect(find.byKey(const ValueKey('gate_login_field')), findsNothing);
     expect(find.text('الأطراف'), findsOneWidget);
     expect(await db.sessionLocked(), isFalse,
         reason: 'openSession بعد الحوار أو وجوهه حصراً');
@@ -174,7 +185,7 @@ void main() {
         reason: 'الرسالة العامة حصراً — لا تفرقة كلمة/مستخدم (س216)');
     expect(find.textContaining('كلمة المرور غير صحيحة'), findsNothing,
         reason: 'نص الاستثناء الخام لم يعد يعرض بالبوابة');
-    expect(find.text('بوابة الجهاز'), findsOneWidget);
+    expect(find.byKey(const ValueKey('gate_login_field')), findsOneWidget);
     expect(await db.sessionLocked(), isTrue);
   });
 
@@ -226,7 +237,7 @@ void main() {
 
     // الجلسة بدأت بعد التغيير حصراً والراية أزيلت — والوليد أعري
     // بلا أي وحدة فلا بلاطة له بالشبكة (لسانه شارة الجلسة لا الأطراف)
-    expect(find.text('بوابة الجهاز'), findsNothing);
+    expect(find.byKey(const ValueKey('gate_login_field')), findsNothing);
     expect(find.textContaining('كاشير'), findsWidgets);
     expect(await db.sessionLocked(), isFalse);
     expect(await db.currentUserId(), cashierId);

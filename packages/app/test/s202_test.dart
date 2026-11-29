@@ -9,6 +9,7 @@ import 'package:diqqah_app/vouchers_screen.dart';
 
 import 'seed_cycle.dart';
 import 'test_guard.dart';
+import 'boot_gate.dart';
 
 /// اختبارات س202 (بأمر المالك «قم بتنفيذ المطلوب 1-5»):
 /// م1: تصفية صفوف التوزيع الصفرية — علّة الدفع الجزئي الموثقة (دفع 325
@@ -128,12 +129,13 @@ void main() {
   group('س202 م3: بلاطتا الجهة بالرئيسية والتوجيه بالمفتاح لا بالنص', () {
     testWidgets('بلاطة المشتريات تفتح أرشيفها بجهته — ولا أثر للبطاقة '
         'المسحوبة ولا زر السجل', (tester) async {
-      final db = DiqqahDatabase.inMemorySyncClose();
+      final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
       addTearDown(db.close);
-      await db.createManager(name: 'المالك', login: 'owner', passwordHash: 's:h');
+      await createManagerWithPassword(db);
 
       await tester.pumpWidget(DiqqahApp(db: db));
       await tester.pumpAndSettle();
+      await unlockGate(tester);
 
       expect(find.text('المبيعات'), findsOneWidget);
       expect(find.text('المشتريات'), findsOneWidget);
@@ -157,12 +159,13 @@ void main() {
 
     testWidgets('التسمية المختصرة «الطلبات» تفتح شاشة الأوامر بعنوانها '
         'الكامل — والتوجيه بالمفتاح لا بنص الواجهة', (tester) async {
-      final db = DiqqahDatabase.inMemorySyncClose();
+      final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
       addTearDown(db.close);
-      await db.createManager(name: 'المالك', login: 'owner', passwordHash: 's:h');
+      await createManagerWithPassword(db);
 
       await tester.pumpWidget(DiqqahApp(db: db));
       await tester.pumpAndSettle();
+      await unlockGate(tester);
 
       await tester.scrollUntilVisible(
         find.text('الطلبات'),

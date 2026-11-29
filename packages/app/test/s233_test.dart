@@ -18,9 +18,9 @@ import 'package:diqqah_app/calendar_prefs.dart';
 import 'package:diqqah_app/hijri_display.dart';
 import 'package:diqqah_app/main.dart' show AppGate, DiqqahApp;
 import 'package:diqqah_app/settings_screen.dart';
-import 'package:diqqah_app/splash_screen.dart';
 
 import 'test_guard.dart';
+import 'boot_gate.dart';
 
 void main() {
   installTestTimeoutGuard();
@@ -284,35 +284,35 @@ void main() {
     });
   });
 
-  group('س233/D-233: شاشة البدء ومؤشرا الحالة', () {
-    testWidgets('الحد الأدنى نصف ثانية: لا كشف قبله ولو اكتمل الافتتاح — '
-        'ولو بعد تجاوزه', (tester) async {
+  group('س233/D-233 ثم س240/D-243: وجه التحضير بالبوابة الموحدة وحدّه الأدنى', () {
+    testWidgets('س240/D-243: الحد الأدنى ثانية ونصف — وجه التحضير باقٍ '
+        'قبله ولو اكتمل الافتتاح، والكشف بعده (خلافة س233/D-233)',
+        (tester) async {
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
       await tester.pumpWidget(MaterialApp(
           home: AppGate(
               db: db,
-              splashMinimum: const Duration(milliseconds: 500))));
+              splashMinimum: const Duration(milliseconds: 1500))));
       await tester.pump();
-      // الافتتاح بالذاكرة أسرع من نصف الثانية — الشاشة باقية بعده.
-      expect(find.byType(DiqqahSplash), findsOneWidget);
+      // الافتتاح بالذاكرة أسرع من الحد — وجه التحضير باقٍ بعده:
+      // اللوجو محور الشاشة والدوران بذيلها (س229/س233 بلغة الدمج).
+      expect(find.byKey(const ValueKey('gate_logo')), findsOneWidget);
       expect(
           find.descendant(
-              of: find.byType(DiqqahSplash), matching: find.text('دِقَّة')),
+              of: find.byKey(const ValueKey('gate_logo')),
+              matching: find.text('دِقَّة')),
           findsOneWidget,
-          reason: 'اسم التطبيق بشاشة البدء');
-      expect(
-          find.descendant(
-              of: find.byType(DiqqahSplash),
-              matching: find.byType(CircularProgressIndicator)),
-          findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 250));
-      expect(find.byType(DiqqahSplash), findsOneWidget,
-          reason: 'قبل مرور نصف الثانية لا كشف');
-      await tester.pump(const Duration(milliseconds: 300));
+          reason: 'اسم التطبيق بوجه التحضير');
+      expect(find.byType(CircularProgressIndicator), findsOneWidget,
+          reason: 'دوران شريط التحضير بذيل الشاشة');
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(find.byKey(const ValueKey('gate_login_field')), findsNothing,
+          reason: 'قبل مرور الحد الأدنى لا كشف لحقول الدخول');
+      await tester.pump(const Duration(milliseconds: 800));
       await tester.pump();
-      expect(find.byType(DiqqahSplash), findsNothing,
-          reason: 'بعد مرور الحد الأدنى الكشف حاصل');
+      // بعد الحد: القاعدة الفارغة بلا مدير — شاشة إنشائه لا وجه دخول.
+      expect(find.byKey(const ValueKey('gate_login_field')), findsNothing);
       expect(find.text('إنشاء المدير'), findsOneWidget);
     });
 
@@ -324,18 +324,21 @@ void main() {
           MaterialApp(home: AppGate(db: db, splashMinimum: Duration.zero)));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byType(DiqqahSplash), findsNothing);
+      // شاشة البدء دُمجت بالبوابة (D-243) — والقاعدة الفارغة إلى التهيئة
+      // مباشرة فلا وجه تحضير ولا وجه دخول.
+      expect(find.byKey(const ValueKey('gate_logo')), findsNothing);
       expect(find.text('إنشاء المدير'), findsOneWidget);
     });
 
     testWidgets('مؤشرا الحالة بتذييل الرئيسية: النسخ يعمل بلا مركز — '
         'والمزامنة صامتة بلا دفتر انضمام — والإيقاف يظهر بالرقاقة',
         (tester) async {
-      final db = DiqqahDatabase.inMemorySyncClose();
+      final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
       addTearDown(db.close);
-      await db.createManager(name: 'المالك', login: 'owner', passwordHash: 's:h');
+      await createManagerWithPassword(db);
       await tester.pumpWidget(DiqqahApp(db: db));
       await tester.pumpAndSettle();
+      await unlockGate(tester);
 
       await tester.scrollUntilVisible(
         find.text('النسخ الآلي: يعمل'),

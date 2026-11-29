@@ -25,6 +25,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'seed_cycle.dart';
 import 'test_guard.dart';
+import 'boot_gate.dart';
 
 void main() {
   // المهلة الحارسة 120ث قبل أي تسجيل اختبار — dart_test.yaml لا يسري
@@ -129,12 +130,13 @@ void main() {
 
   testWidgets('س125: بلاطتا الذمم والدفتر مفتوحتان بالهيكلية وفتحهما '
       'يفتح شاشتيهما — نمط D-198 الموثق بضخّات محدودة', (tester) async {
-    final db = DiqqahDatabase.inMemorySyncClose();
+    final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
     addTearDown(db.close);
-    await db.createManager(name: 'المالك', login: 'owner', passwordHash: 's:h');
+    await createManagerWithPassword(db);
 
     await tester.pumpWidget(DiqqahApp(db: db));
     await tester.pumpAndSettle();
+    await unlockGate(tester);
 
     // بلاطة الذمم بالقائمة بعد الطلبات — تمرير حتى الظهور ثم فتحها
     // (نمط D-198: ضخّات محدودة لا pumpAndSettle بعد الفتح).

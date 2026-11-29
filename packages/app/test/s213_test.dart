@@ -11,6 +11,7 @@ import 'package:diqqah_app/device_gate_screen.dart' show DeviceGateScreen;
 import 'package:diqqah_app/settings_screen.dart' show SettingsScreen;
 import 'package:diqqah_app/backup_center.dart' show kAppVersion;
 import 'test_guard.dart';
+import 'boot_gate.dart';
 
 /// س213 — دفعة 3 من خطة الجلسة والمستخدمين (D-217/D-218): الخمول
 /// إعداد جهاز بالمستويات المغلقة والقفل الفوري عند مغادرة التطبيق،
@@ -162,6 +163,8 @@ void main() {
     await db.setCurrentUserId(managerId);
 
     await pumpApp(tester, db);
+    // س240/D-244: كل إقلاع بارد يمر بالبوابة — فالدخول شرط الرئيسية.
+    await unlockGate(tester, password: 'owner-pass');
     expect(find.text('الأطراف'), findsOneWidget);
 
     // inactive: حوار نظام أو انتقال عابر — لا قفل
@@ -169,7 +172,7 @@ void main() {
         AppLifecycleState.inactive);
     await tester.pump();
     await tester.pumpAndSettle();
-    expect(find.text('بوابة الجهاز'), findsNothing);
+    expect(find.byKey(const ValueKey('gate_login_field')), findsNothing);
     expect(await db.sessionLocked(), isFalse);
 
     // hidden داخل نافذة النبض (درس الجولة الموثق بالدفعة: التصوير
@@ -190,8 +193,10 @@ void main() {
     final events = await (db.select(db.events)
           ..where((t) => t.action.equals('session_locked')))
         .get();
-    expect(events, hasLength(1), reason: 'inactive لم يضف قفلاً');
-    final payloadText = await db.openLogText(events.first.payload);
+    // س240/D-244: قفل الإقلاع عند البوابة ثم قفل المغادرة — لا ثالث:
+    // inactive لم يضف قفلاً (دراسة الأحداث بالترتيب — الأخير للمغادرة).
+    expect(events, hasLength(2));
+    final payloadText = await db.openLogText(events.last.payload);
     expect(payloadText, contains('"via":"app_left"'));
   });
 
@@ -205,11 +210,13 @@ void main() {
     await db.setCurrentUserId(managerId);
 
     await pumpApp(tester, db);
+    // س240/D-244: الدخول بالبوابة قبل جلسة الخمول الحية.
+    await unlockGate(tester, password: 'owner-pass');
 
     // 9 دقائق خمول — أقل من العتبة فلا قفل
     await tester.pump(const Duration(minutes: 9));
     await tester.pumpAndSettle();
-    expect(find.text('بوابة الجهاز'), findsNothing);
+    expect(find.byKey(const ValueKey('gate_login_field')), findsNothing);
 
     // نشاط حي: لمسة وحركة عند نقطة محايدة تُلغى (cancel) فلا فعل
     final gesture = await tester.startGesture(const Offset(400, 300));
@@ -220,21 +227,22 @@ void main() {
     // 9 دقائق أخرى — المُنقضى منذ اللمسة 9 دقائق فلا قفل بعدُ
     await tester.pump(const Duration(minutes: 9));
     await tester.pumpAndSettle();
-    expect(find.text('بوابة الجهاز'), findsNothing,
+    expect(find.byKey(const ValueKey('gate_login_field')), findsNothing,
         reason: 'النشاط مدّ العدّ — لا قفل عند 18 دقيقة');
 
     // دقيقتان أخريان — المُنقضى منذ اللمسة 11 دقيقة ≥ 10 فالقفل
     await tester.pump(const Duration(minutes: 2));
     await tester.pumpAndSettle();
 
-    expect(find.text('بوابة الجهاز'), findsOneWidget);
+    expect(find.byKey(const ValueKey('gate_login_field')), findsOneWidget);
     expect(await db.sessionLocked(), isTrue);
     final events = await (db.select(db.events)
           ..where((t) => t.action.equals('session_locked')))
         .get();
-    expect(events, hasLength(1));
+    // س240/D-244: قفل الإقلاع عند البوابة ثم قفل الخمول — لا ثالث.
+    expect(events, hasLength(2));
     final payloadText =
-        await db.openLogText(events.first.payload);
+        await db.openLogText(events.last.payload);
     expect(payloadText, contains('"via":"idle"'));
   });
 
@@ -308,7 +316,7 @@ void main() {
 
     expect(find.text('لم يُكمل التحقق البيومتري — أدخل كلمة المرور'),
         findsOneWidget);
-    expect(find.text('بوابة الجهاز'), findsOneWidget);
+    expect(find.byKey(const ValueKey('gate_login_field')), findsOneWidget);
     expect(await db.sessionLocked(), isTrue);
   });
 

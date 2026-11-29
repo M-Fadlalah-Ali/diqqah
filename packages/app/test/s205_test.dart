@@ -11,6 +11,7 @@ import 'package:diqqah_app/reports_screen.dart';
 
 import 'seed_cycle.dart';
 import 'test_guard.dart';
+import 'boot_gate.dart';
 
 /// اختبارات س205 — الدفعة الثالثة من فحص الواجهات وفق M3 وبقية
 /// الرابعة بأمر المالك الحرفي «تابع في م06 التكيفي ثم بقية الرابعة»:
@@ -107,12 +108,13 @@ void main() {
       tester.view.physicalSize = const Size(1600, 900);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
-      final db = DiqqahDatabase.inMemorySyncClose();
+      final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
       addTearDown(db.close);
-      await db.createManager(name: 'المالك', login: 'owner', passwordHash: 's:h');
+      await createManagerWithPassword(db);
 
       await tester.pumpWidget(DiqqahApp(db: db));
       await tester.pumpAndSettle();
+      await unlockGate(tester);
 
       final rect =
           tester.getRect(find.byKey(const Key('home_modules_grid')));

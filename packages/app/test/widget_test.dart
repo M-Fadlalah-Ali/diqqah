@@ -18,6 +18,7 @@ import 'package:diqqah_app/unit_groups_screen.dart';
 import 'package:diqqah_app/currencies_screen.dart';
 import 'package:diqqah_app/sync_work_screen.dart';
 import 'test_guard.dart';
+import 'boot_gate.dart';
 
 void main() {
   // المهلة الحارسة 120ث قبل أي تسجيل اختبار — dart_test.yaml لا يسري
@@ -90,30 +91,38 @@ void main() {
     expect(await db.deviceId(), hasLength(36));
   });
 
-  testWidgets('قاعدة فيها مدير: الشاشة الهيكلية مباشرة — لا شاشة أولى',
-      (tester) async {
-    final db = DiqqahDatabase.inMemory();
+  testWidgets('س240/D-244: قاعدة فيها مدير — البوابة قبل الهيكلية لا '
+      'شاشة أولى (F-014 باقٍ)، وبالدخول تستيقظ الهيكلية', (tester) async {
+    final db = DiqqahDatabase.inMemory(passwordUpgradeIterations: 60);
     addTearDown(db.close);
-    await db.createManager(name: 'المالك', login: 'owner', passwordHash: 's:h');
+    await createManagerWithPassword(db);
 
     await tester.pumpWidget(DiqqahApp(db: db));
     await tester.pumpAndSettle();
 
+    // لا شاشة أولى (F-014) — وكل إقلاع بارد يمر بشاشة الدخول (D-244)
+    // فلا بيانات (بلاطات الشبكة) قبل البوابة.
     expect(find.text('إنشاء المدير'), findsNothing);
+    expect(find.byKey(const ValueKey('gate_login_field')), findsOneWidget);
+    expect(find.text('الأصناف'), findsNothing);
+
+    await unlockGate(tester);
+
     expect(find.text('دِقَّة'), findsOneWidget); // AppBar الهيكلية
     expect(find.text('الأصناف'), findsOneWidget);
   });
 
   testWidgets('F-016: الأطراف والأصناف والوحدات والمستودعات والتقارير اليومية فُتحت بدفعاتها مع الإعدادات — والبقية معطلة؛\n'
       'وفتح الأطراف يفتح شاشتها والبحث فيها يعمل', (tester) async {
-    final db = DiqqahDatabase.inMemorySyncClose();
+    final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
     // الإغلاق العادي يكفي — القاعدة بنمط inMemorySyncClose (س26) فلا مؤقت
     // يُجدول عند إلغاء تدفق watch عند تفكيك الشجرة، ولا runAsync ولا ضخّات.
     addTearDown(db.close);
-    await db.createManager(name: 'المالك', login: 'owner', passwordHash: 's:h');
+    await createManagerWithPassword(db);
 
     await tester.pumpWidget(DiqqahApp(db: db));
     await tester.pumpAndSettle();
+    await unlockGate(tester);
 
     // س182: بلاطات الشبكة — 19 بلاطة (18 وحدة + الإعدادات — س208: والمستخدمون نهايتها): بلاطتا
     // الفواتير الجهويتان دخلتا الشبكة أولها بكلمته س202
@@ -163,12 +172,13 @@ void main() {
       'باختصار س202) و«العملات» مفتوحتان بالهيكلية '
       'وفتحهما يفتح شاشتيهما — نفس الشاشتين المدخلتين من الأصناف والإعدادات',
       (tester) async {
-    final db = DiqqahDatabase.inMemorySyncClose();
+    final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
     addTearDown(db.close);
-    await db.createManager(name: 'المالك', login: 'owner', passwordHash: 's:h');
+    await createManagerWithPassword(db);
 
     await tester.pumpWidget(DiqqahApp(db: db));
     await tester.pumpAndSettle();
+    await unlockGate(tester);
 
     // بلاطة الوحدات تسمى «الوحدات» بأمر المالك س202 («تصحيح إلى وحدات»)
     // — تمرير حتى الظهور ثم فتحها
@@ -206,12 +216,13 @@ void main() {
       'غير مفعلة في نسخة b55»): بلاطة المزامنة مفتوحة بالهيكلية وتفتح '
       'نافذة العمل الجماعي ذاتها المدخلة من الإعدادات (س175)',
       (tester) async {
-    final db = DiqqahDatabase.inMemorySyncClose();
+    final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
     addTearDown(db.close);
-    await db.createManager(name: 'المالك', login: 'owner', passwordHash: 's:h');
+    await createManagerWithPassword(db);
 
     await tester.pumpWidget(DiqqahApp(db: db));
     await tester.pumpAndSettle();
+    await unlockGate(tester);
 
     // البلاطة قبل الإعدادات آخر القائمة — تمرير حتى الظهور ثم فتحها
     // (نمط اختبار D-198: ضخّات محدودة لا pumpAndSettle بعد الفتح —
@@ -234,12 +245,13 @@ void main() {
 
   testWidgets('دفعة م1 (2): فتح الأصناف من الشاشة الهيكلية يفتح شاشتها — '
       'وفراغها رسالة إرشاد لا صمت', (tester) async {
-    final db = DiqqahDatabase.inMemorySyncClose();
+    final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
     addTearDown(db.close);
-    await db.createManager(name: 'المالك', login: 'owner', passwordHash: 's:h');
+    await createManagerWithPassword(db);
 
     await tester.pumpWidget(DiqqahApp(db: db));
     await tester.pumpAndSettle();
+    await unlockGate(tester);
 
     await tester.scrollUntilVisible(
       find.text('الأصناف'),
@@ -259,12 +271,13 @@ void main() {
   testWidgets('دفعة (6-ج) بأمر المالك «تنفيذها كلها معاً» (س36): الفواتير '
       'والصناديق والصلاحيات تنفتح من الهيكلية بشاشاتها وفراغاتها المرسلة',
       (tester) async {
-    final db = DiqqahDatabase.inMemorySyncClose();
+    final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
     addTearDown(db.close);
-    await db.createManager(name: 'المالك', login: 'owner', passwordHash: 's:h');
+    await createManagerWithPassword(db);
 
     await tester.pumpWidget(DiqqahApp(db: db));
     await tester.pumpAndSettle();
+    await unlockGate(tester);
 
     // الفواتير — بلاطتا المبيعات والمشتريات أول الشبكة (س202 بأمر
     // المالك «التراجع عنه إلى أيقونتين كالبقية») وبطاقة الأنواع سُحبت:

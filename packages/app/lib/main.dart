@@ -32,7 +32,6 @@ import 'print_copies.dart';
 import 'print_image_prefs.dart';
 import 'restore_gate_screen.dart';
 import 'session_guard.dart';
-import 'splash_screen.dart';
 import 'ui_fonts.dart';
 import 'dq_log.dart';
 
@@ -90,7 +89,8 @@ class DiqqahApp extends StatelessWidget {
   /// عدد تكرارات PBKDF2 — حقن للاختبارات، الافتراضي الإنتاجي.
   final int hasherIterations;
 
-  /// س233 (D-233): الحد الأدنى لشاشة البدء — الإنتاج نصف ثانية،
+  /// س233 (D-233) ثم س240 (D-243 بأمر المالك «شاشة أولية 1.5 ثانية»):
+  /// الحد الأدنى لوجه التحضير قبل أي كشف — الإنتاج ثانية ونصف،
   /// واختبارات فشل الافتتاح تحقن الصفر فتصل شاشة الخطأ فوراً.
   final Duration splashMinimum;
 
@@ -99,7 +99,7 @@ class DiqqahApp extends StatelessWidget {
     this.db,
     this.dbPath,
     this.hasherIterations = PasswordHasher.secureIterations,
-    this.splashMinimum = const Duration(milliseconds: 500),
+    this.splashMinimum = const Duration(milliseconds: 1500),
   });
 
   @override
@@ -158,9 +158,9 @@ class DiqqahApp extends StatelessWidget {
                 db: db,
                 dbPath: dbPath,
                 hasherIterations: hasherIterations,
-                // س233 (D-233 — المرحلة أ/4): الحد الأدنى نصف ثانية
-                // بالإنتاج حصراً — والحقن الاختباري (قاعدة محقونة)
-                // يتجاوزه فلا يبطئ اختباراً واحداً.
+                // س240 (D-243): الحد الأدنى ثانية ونصف بالإنتاج
+                // حصراً — والحقن الاختباري (قاعدة محقونة) يتجاوزه
+                // فلا يبطئ اختباراً واحداً.
                 splashMinimum:
                     db == null ? splashMinimum : Duration.zero,
               ),
@@ -179,8 +179,9 @@ class AppGate extends StatefulWidget {
   final String? dbPath;
   final int hasherIterations;
 
-  /// س233 (D-233 — المرحلة أ/4): الحد الأدنى لعرض شاشة البدء قبل أي كشف
-  /// — الإنتاج نصف ثانية (لا وميض انطلاقة)، والاختبارات حقن الصفر.
+  /// س240 (D-243 — بأمر المالك «شاشة أولية 1.5 ثانية»): الحد الأدنى
+  /// لوجه التحضير قبل أي كشف — الإنتاج ثانية ونصف (لا وميض انطلاقة)،
+  /// والاختبارات حقن الصفر أو القاعدة المحقونة فتتجاوزه.
   final Duration splashMinimum;
 
   const AppGate({
@@ -188,7 +189,7 @@ class AppGate extends StatefulWidget {
     this.db,
     this.dbPath,
     this.hasherIterations = PasswordHasher.secureIterations,
-    this.splashMinimum = const Duration(milliseconds: 500),
+    this.splashMinimum = const Duration(milliseconds: 1500),
   });
 
   @override
@@ -349,7 +350,20 @@ class _AppGateState extends State<AppGate> {
       final gatePending = await db.restoreGate();
       // س212 (D-215): حالة الجلسة بعد فحص الاستعادة — الراية بالقاعدة
       // نفسها فقراءتها هنا تحكم وجه الإقلاع كله.
-      final sessionLocked = await db.sessionLocked();
+      var sessionLocked = await db.sessionLocked();
+      // س240 (D-244 بأمر المالك «كل إقلاع بارد يمر عبر شاشة الدخول»):
+      // حالة «نشطة داخل الجلسة» عمرُها عمرُ العملية لا ما بينها —
+      // رايةٌ غائبة عند الإقلاع مع مستخدمين معناها أن العملية السابقة
+      // ماتت وجلستها حية (ثقب الموت الشاذ: قتل النظام أو انقطاع أو
+      // انهيار)، فتُقفل هنا فوراً قبل أي كشف وجه — حدث صدق تدقيقي
+      // («boot») يفرّقه عن أفعال صاحب الجلسة والحارس الآلي، والمستأنف
+      // باقٍ للبصمة (D-245: القفل لا يمس current_user_id) — وبلا
+      // مستخدمين لا قفلَ إقلاعاً: لا جلسة كانت ولا بيانات خلف التهيئة
+      // الأولى فتُعرض شاشة إنشاء المدير بلا حدثٍ دخيل.
+      if (!sessionLocked && hasAnyUser) {
+        await db.lockSession(via: 'boot');
+        sessionLocked = true;
+      }
       // س238 (D-241/2 — المرحلة د-1): حسم اللغة بعد فتح القاعدة وقبل
       // أي كشف — الجاري (جلسة مفتوحة لا مقفلة) بلغته الشخصية، وبلا
       // جارٍ فلغة الجهاز المعتمدة فمحلية الجهاز فالعربية. الفشل لا
@@ -458,11 +472,17 @@ class _AppGateState extends State<AppGate> {
     }
     final hasAnyUser = _hasAnyUser;
     if (hasAnyUser == null) {
-      // س233 (D-233 — المرحلة أ/4): شاشة البدء المتحركة — اسم التطبيق
-      // بحركة نبض هادئة على الانطلاقة الفحمية الموحدة (س229) ولسان
-      // المرحلة المعطِّلة الجارية حصراً (لا نسخ ولا مزامنة هنا: مؤشراهما
-      // الصغيران بتذييل الرئيسية)، وحدُّها الأدنى نصف ثانية بالإنتاج.
-      return DiqqahSplash(stageListenable: _splashStage);
+      // س240 (D-243 — بأمر المالك «الدمج»): شاشة واحدة للبدء والدخول —
+      // التحضير وجهُها الأول (اللوجو محور الشاشة ولسان المرحلة بذيلها)
+      // فإذا اكتمل نزل اللوجو أعلى الشاشة وانكشفت حقولا الدخول تحته
+      // بانتقالة واحدة — البوابةُ العنصرُ ذاته في الخانة ذاتها فحالتها
+      // باقية عبر الكشف فتقود الانتقالة (لا نطة شاشة ثانية).
+      return DeviceGateScreen(
+        db: null,
+        hasherIterations: widget.hasherIterations,
+        onUnlocked: () => _setSessionLocked(false),
+        stageListenable: _splashStage,
+      );
     }
     final db = _db!;
     final dbPath = _dbPath ?? widget.dbPath ?? 'diqqah.db';
@@ -485,11 +505,15 @@ class _AppGateState extends State<AppGate> {
     }
     // س212 (D-215): الجلسة مقفلة — بوابة الجهاز هي الوجه حصراً
     // (ق-ن1-أ نفسه ترتيباً: بوابة الاستعادة أولاً إن كانت معلقة).
+    // س240 (D-244): وكل إقلاع بارد مقفلٌ حصراً (قفل الإقلاع أعلاه)
+    // فالبوابة وجهُ كل افتتاح — والشاشة ذاتها التي تحضّرت ينكشف وجهها
+    // الثاني بانتقالة الدمج (D-243): العنصر ذاته فلا نطة.
     if (_sessionLocked) {
       return DeviceGateScreen(
         db: db,
         hasherIterations: widget.hasherIterations,
         onUnlocked: () => _setSessionLocked(false),
+        stageListenable: _splashStage,
       );
     }
     if (!_vaultRecoveryPromptTried) {

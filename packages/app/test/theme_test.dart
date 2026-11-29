@@ -11,6 +11,7 @@ import 'package:diqqah_app/invoices_screen.dart';
 import 'package:diqqah_app/settings_screen.dart';
 import 'package:diqqah_app/vouchers_screen.dart';
 import 'test_guard.dart';
+import 'boot_gate.dart';
 
 /// س182 (م05/م02 — بأمر المالك): اختبارات نظام الألوان نهاري/ليلي/نظامي
 /// بالألوان الستة المعتمدة، وبطاقة المظهر بالإعدادات، وزر التقويم
@@ -69,12 +70,13 @@ void main() {
       appThemeMode.value = kThemeModeSystem;
       addTearDown(() => appThemeMode.value = kThemeModeSystem);
 
-      final db = DiqqahDatabase.inMemorySyncClose();
+      final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
       addTearDown(db.close);
-      await db.createManager(name: 'المالك', login: 'owner', passwordHash: 's:h');
+      await createManagerWithPassword(db);
 
       await tester.pumpWidget(DiqqahApp(db: db));
       await tester.pumpAndSettle();
+      await unlockGate(tester);
 
       // س191: تنقّل حتمي بلا نقرة الرئيسية — دفع مسار الإعدادات عبر
       // الـNavigator الحي مباشرة: هشاشة نقر البلاطة عقب السحب موثقة
@@ -156,12 +158,13 @@ void main() {
   group('س182 (م02): منتقي التاريخ بحقول التاريخ', () {
     testWidgets('شريط مدى السندات يحمل زر التقويم لكل حقل تاريخ',
         (tester) async {
-      final db = DiqqahDatabase.inMemorySyncClose();
+      final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
       addTearDown(db.close);
-      await db.createManager(name: 'المالك', login: 'owner', passwordHash: 's:h');
+      await createManagerWithPassword(db);
 
       await tester.pumpWidget(DiqqahApp(db: db));
       await tester.pumpAndSettle();
+      await unlockGate(tester);
 
       // فتح السندات من شبكة الهيكلية (س182: بلاطة لا بند قائمة)
       await tester.scrollUntilVisible(

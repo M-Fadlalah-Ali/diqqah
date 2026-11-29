@@ -14,6 +14,7 @@ import 'package:diqqah_app/settings_screen.dart'
     show diqqahVersionLine, kAppVersion, kBuildNumber;
 
 import 'test_guard.dart';
+import 'boot_gate.dart';
 
 /// اختبارات س209 — الدفعة 3 «قانون عرض سطح المكتب والرئيسية الست
 /// طبقات» (بند 6 من بنود المالك العشرة «قواعد الصناعة» — وُقفت س207
@@ -66,13 +67,14 @@ void main() {
     testWidgets('نبض العمل من اللقطة والشبكة بطاقات والتذييل بمفتاحه',
         (tester) async {
       _bigView(tester);
-      final db = DiqqahDatabase.inMemorySyncClose();
+      final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
       addTearDown(db.close);
-      await db.createManager(name: 'المالك', login: 'owner', passwordHash: 's:h');
+      await createManagerWithPassword(db);
       await _seedBelowMinimum(db);
 
       await tester.pumpWidget(DiqqahApp(db: db));
       await tester.pumpAndSettle();
+      await unlockGate(tester);
 
       // الطبقة 3 — نبض العمل: حاضرة بالوجود (متابعة الصنف تحت الحد)
       // ولسانها الجامع والتفصيلي وعدّاد الواحد من اللقطة.
@@ -111,12 +113,13 @@ void main() {
   group('س209: الضيّق كما كان حرفاً (800 — حد التوسيط ذاته)', () {
     testWidgets('بلاطاتها الأيقونية القائمة ولا نبض نظيفاً ولا بطاقة',
         (tester) async {
-      final db = DiqqahDatabase.inMemorySyncClose();
+      final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
       addTearDown(db.close);
-      await db.createManager(name: 'المالك', login: 'owner', passwordHash: 's:h');
+      await createManagerWithPassword(db);
 
       await tester.pumpWidget(DiqqahApp(db: db));
       await tester.pumpAndSettle();
+      await unlockGate(tester);
 
       // الطبقة 3 بالوجود لا بالوعد: قاعدة نظيفة تحمل متابعة بداية
       // السنة غير المصدقة فالبطاقة الجامعة ظاهرة — والتفصيلية
@@ -146,13 +149,14 @@ void main() {
 
     testWidgets('نبض الضيّق بالوجود: عدّاد اللقطة يظهر ببطاقته',
         (tester) async {
-      final db = DiqqahDatabase.inMemorySyncClose();
+      final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
       addTearDown(db.close);
-      await db.createManager(name: 'المالك', login: 'owner', passwordHash: 's:h');
+      await createManagerWithPassword(db);
       await _seedBelowMinimum(db);
 
       await tester.pumpWidget(DiqqahApp(db: db));
       await tester.pumpAndSettle();
+      await unlockGate(tester);
 
       // المصنف تحت الحد نبضه ظاهر حتى على الضيّق — بالوجود لا
       // بالوعد، ولافتة المتابعات أُزيلت بعقد س221 (نبض العمل
