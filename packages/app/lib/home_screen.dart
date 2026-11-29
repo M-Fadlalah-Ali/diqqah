@@ -87,7 +87,7 @@ List<HomeAlert> homeAlerts({
   if (health != null && health.hasFailure) {
     alerts.add(HomeAlert(
       priority: 0,
-      message: S.homeBackupFailed(health.failureMessage),
+      message: S.homeBackupFailedWithDetails(health.failureMessage),
       color: cs.errorContainer,
       onColor: cs.onErrorContainer,
       actionLabel: S.homeDetailsAction,
@@ -259,7 +259,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// فُتحت بدفعة 6-ج نفسها (F-196..F-198).
   /// **س178 (تفعيل المزامنة)**: آخر المعطلات خرج من مفرغه بكلمة المالك
   /// «لا زالت بلاطة المزامنة غير مفعلة في نسخة b55» — فلا معطلات بعد.
-  static const List<(String, String, String, bool)> _modules = [
+  static final List<(String, String, String, bool)> _modules = [
     // س202: الفواتير بلاطتا جهتها أول الشبكة — المبيعات ثم المشتريات —
     // على موضع بطاقة دفعة (18) ذاته لأنها أكثر ما يستعمله صاحب المنشأة،
     // وبصلاحية «الفواتير» ذاتها (مفتاحا البلاطتين يحسمان إليها).
@@ -304,7 +304,7 @@ class _HomeScreenState extends State<HomeScreen> {
     ('boxes', S.homeCashboxesNav, S.homeCashboxesNavDesc, true),
     ('ledger', S.homeLedgerNav,
         S.homeLedgerNavDesc, true),
-    ('currencies', S.homeCurrenciesNav,
+    ('currencies', S.currenciesTab,
         S.homeCurrenciesNavDesc, true),
     ('roles', S.homeRolesNav, S.homeRolesNavDesc, true),
     ('reports', S.homeReportsNav, S.homeReportsNavDesc, true),
@@ -779,7 +779,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     value: 'lock', child: Text(S.homeLockSession)),
                 PopupMenuItem(
                     value: 'switch', child: Text(S.homeSwitchUser)),
-                PopupMenuItem(value: 'logout', child: Text(S.homeSignOut)),
+                PopupMenuItem(value: 'logout', child: Text(S.drillOutbound)),
               ],
               child: Padding(
                 padding:
