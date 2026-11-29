@@ -1291,4 +1291,91 @@ KEY_MAP = {
         'The currency has {1} standing reference(s) — disabling is for '
         'the unused only'),
     'عملة غير سليمة': ('currenciesInvalid', 'Invalid currency'),
+    'العمل الجماعي والمزامنة': ('syncTitle', 'Group work and sync'),
+    'رمز الانضمام وسجل الأجهزة والأرشفة السحابية الدورية — نافذة العضوية م-32/م-33 والأرشفة م-31.': (
+        'syncIntro',
+        'The join code, device log, and periodic cloud archiving — '
+        'membership windows M-32/M-33 and archiving M-31.'),
+    'رمز انضمام جديد: {1} — صالح 24 ساعة واستهلاك واحد': (
+        'syncNewCode', 'New join code: {1} — valid 24 hours, single use'),
+    'إبطال الجهاز «{1}»': ('syncRevokeTitle', 'Revoke device "{1}"'),
+    'السبب (اختياري)': ('syncRevokeReason', 'Reason (optional)'),
+    'نصك يوثق بالسجل — الإبطال فوري وتاريخ الجهاز يبقى بلا حذف': (
+        'syncRevokeReasonHint',
+        'Your text is logged — revocation is immediate and the device '
+        'history stays undeleted'),
+    'إبطال': ('syncRevokeAction', 'Revoke'),
+    'هذا الجهاز': ('syncThisDevice', 'This device'),
+    'المعرف: {1}': ('syncDeviceId', 'Id: {1}'),
+    'بادئة الترقيم: {1}': ('syncNumberingPrefix',
+        'Numbering prefix: {1}'),
+    'الدور: {1}': ('syncRoleOf', 'Role: {1}'),
+    'مدير — كل الوحدات': ('syncRoleManager', 'Manager — all units'),
+    'بلا إصدار رموز': ('syncNoCodeIssuance', 'No code issuance'),
+    'المزوّد: لا مزوّد مضبوطاً بعد — المهايئ جاهز والضبط عند أول خادم حي بتصديق مكتوب': (
+        'syncNoProvider',
+        'Provider: none configured yet — the adapter is ready and '
+        'configuration happens at the first live server with written '
+        'authorization'),
+    'رمز الانضمام': ('syncJoinCodeSection', 'Join code'),
+    'إصدار رمز': ('syncIssueCode', 'Issue code'),
+    'المدير يولده من جهاز موثوق — استهلاك واحد وصلاحية 24 ساعة بنمط XXXX-XXXX بلا ملتبس (لا 0/O ولا 1/I/L).': (
+        'syncIssueCodeNote',
+        'The manager generates it from a trusted device — single use '
+        'and 24-hour validity in XXXX-XXXX form with no confusables (no '
+        '0/O and no 1/I/L).'),
+    'كتاب الرموز فاسد بلا تشغيل: {1}': (
+        'syncCodesStoreBroken',
+        'The codes store is corrupt and will not run: {1}'),
+    'لا رموز مصدرة بعد.': ('syncNoCodesYet', 'No codes issued yet.'),
+    'أُصدر {1} — ينتهي {2}': ('syncIssuedExpires',
+        'Issued {1} — expires {2}'),
+    'مستهلك{1}': ('syncConsumedBy', 'consumed{1}'),
+    ' من {1}': ('syncByOf', ' by {1}'),
+    'منتهي': ('syncExpired', 'Expired'),
+    'بانتظار الاستهلاك': ('syncAwaitingUse', 'Awaiting use'),
+    'سجل الأجهزة': ('syncDeviceLog', 'Device log'),
+    'الإبطال فوري قلبَ حالة لا حذف — تاريخ كل جهاز يبقى إلى الأبد، وإعادة الثقة قرار مدير صريح، وخيار «مسح عند أول اتصال» على المُبطَل حصراً.': (
+        'syncRevokeNote',
+        'Revocation flips state immediately without deletion — every '
+        'device history stays forever, re-trusting is an explicit manager '
+        'decision, and the "wipe on first connect" option is on revoked '
+        'devices only.'),
+    'سجل الأجهزة فاسد بلا تشغيل: {1}': (
+        'syncDevicesStoreBroken',
+        'The devices store is corrupt and will not run: {1}'),
+    'لا أجهزة مسجلة بعد.': ('syncNoDevicesYet',
+        'No devices registered yet.'),
+    'انضم {1}': ('syncJoinedAt', 'joined {1}'),
+    'بادئة {1}': ('syncPrefixOf', 'prefix {1}'),
+    'أُبطل {1}{2}': ('syncRevokedAt', 'revoked {1}{2}'),
+    'مسح عند أول اتصال مفعّل': ('syncWipeOnConnectOn',
+        'Wipe on first connect enabled'),
+    'نشط': ('syncDeviceActive', 'Active'),
+    'مُبطَل': ('syncDeviceRevoked', 'Revoked'),
+    'إعادة ثقة': ('syncReTrust', 'Re-trust'),
+    'مسح عند أول اتصال': ('syncWipeOnConnect', 'Wipe on first connect'),
+    'الأرشفة السحابية الدورية': ('syncCloudArchiving',
+        'Periodic cloud archiving'),
+    'نسخة كاملة مشفرة ترفع آلياً يومياً عند توفر الاتصال مع الاحتفاظ بآخر 30 نسخة — والحذف بعد نجاح الجديدة وتحققها فلا فجوة سحابية، وكل ما يصعد يفتحه بوابة الاستعادة القائمة ذاتها.': (
+        'syncArchivingNote',
+        'A full encrypted snapshot uploads automatically daily when '
+        'connectivity exists, keeping the last 30 — deletion happens '
+        'after the new one succeeds and is verified so there is no '
+        'cloud gap, and whatever ascends is opened by the same existing '
+        'restore gate.'),
+    'آخر نجاح: لا أرشفة بعد': (
+        'syncLastSuccessNone', 'Last success: no archiving yet'),
+    'آخر نجاح: {1}': ('syncLastSuccessOf', 'Last success: {1}'),
+    'آخر محاولة: {1}': ('syncLastAttemptOf', 'Last attempt: {1}'),
+    'آخر خطأ: {1}': ('syncLastErrorOf', 'Last error: {1}'),
+    'الاستحقاق: بانتظار الاتصال — غيابه تأجيل موثق نص F-137 لا رفض ولا صمت': (
+        'syncDueWaiting',
+        'Due: waiting for connectivity — its absence is a documented '
+        'deferral per F-137, not rejection or silence'),
+    'الرفع الفعلي يتطلب مزوّد مزامنة مضبوطاً — بلا زر يزعم رفعاً لا يحدث (حد د6 الصادق).': (
+        'syncUploadNeedsProvider',
+        'Actual upload requires a configured sync provider — no button '
+        'claiming an upload that does not happen (the honest D-6 '
+        'limit).'),
 }

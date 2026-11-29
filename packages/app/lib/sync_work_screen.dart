@@ -30,6 +30,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'adaptive.dart';
 import 'session.dart';
+import 'l10n/app_strings.dart';
 
 /// حالة الأرشفة السحابية المحفوظة — قراءة دفاعية: الفاسد يعود فارغاً
 /// قابل لإعادة البناء (حالة عرض لا سجل حماية).
@@ -85,10 +86,9 @@ class SyncWorkCard extends StatelessWidget {
       child: ListTile(
         key: const ValueKey('settings_sync_work'),
         leading: const Icon(Icons.devices_other_outlined),
-        title: const Text('العمل الجماعي والمزامنة'),
-        subtitle: const Text(
-            'رمز الانضمام وسجل الأجهزة والأرشفة السحابية الدورية — '
-            'نافذة العضوية م-32/م-33 والأرشفة م-31.'),
+        title:       Text(S.syncTitle),
+        subtitle:       Text(
+            S.syncIntro),
         trailing: const Icon(Icons.chevron_right),
         onTap: () {
           Navigator.of(context).push(
@@ -244,8 +244,7 @@ class _SyncWorkScreenState extends State<SyncWorkScreen> {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(
-            content: Text('رمز انضمام جديد: ${formatJoinCode(record.code)} '
-                '— صالح 24 ساعة واستهلاك واحد'),
+            content: Text(S.syncNewCode(formatJoinCode(record.code))),
             duration: const Duration(seconds: 5),
           ));
       }
@@ -260,23 +259,22 @@ class _SyncWorkScreenState extends State<SyncWorkScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('إبطال الجهاز «${record.deviceId}»'),
+        title: Text(S.syncRevokeTitle(record.deviceId)),
         content: TextField(
           controller: reasonCtrl,
-          decoration: const InputDecoration(
-            labelText: 'السبب (اختياري)',
-            helperText: 'نصك يوثق بالسجل — الإبطال فوري وتاريخ الجهاز '
-                'يبقى بلا حذف',
+          decoration:       InputDecoration(
+            labelText: S.syncRevokeReason,
+            helperText: S.syncRevokeReasonHint,
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('إلغاء'),
+            child:       Text(S.stockCountCancelShort),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('إبطال'),
+            child:       Text(S.syncRevokeAction),
           ),
         ],
       ),
@@ -342,7 +340,7 @@ class _SyncWorkScreenState extends State<SyncWorkScreen> {
   Widget build(BuildContext context) {
     final snap = _snapshot;
     return Scaffold(
-      appBar: AppBar(title: const Text('العمل الجماعي والمزامنة')),
+      appBar: AppBar(title:       Text(S.syncTitle)),
       body: snap == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -370,16 +368,15 @@ class _SyncWorkScreenState extends State<SyncWorkScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('هذا الجهاز',
+            Text(S.syncThisDevice,
                 style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
-            Text('المعرف: ${snap.deviceId}'),
-            if (prefix != null) Text('بادئة الترقيم: $prefix'),
+            Text(S.syncDeviceId(snap.deviceId)),
+            if (prefix != null) Text(S.syncNumberingPrefix(prefix)),
             Text(
-                'الدور: ${snap.isManager ? 'مدير — كل الوحدات' : 'بلا إصدار رموز'}'),
+                S.syncRoleOf(snap.isManager ? S.syncRoleManager : S.syncNoCodeIssuance)),
             const SizedBox(height: 8),
-            Text('المزوّد: لا مزوّد مضبوطاً بعد — المهايئ جاهز '
-                'والضبط عند أول خادم حي بتصديق مكتوب'),
+            Text(S.syncNoProvider),
           ],
         ),
       ),
@@ -400,7 +397,7 @@ class _SyncWorkScreenState extends State<SyncWorkScreen> {
             Row(
               children: [
                 Expanded(
-                  child: Text('رمز الانضمام',
+                  child: Text(S.syncJoinCodeSection,
                       style: Theme.of(context).textTheme.titleMedium),
                 ),
                 if (snap.isManager)
@@ -408,26 +405,25 @@ class _SyncWorkScreenState extends State<SyncWorkScreen> {
                     key: const ValueKey('sync_issue_code'),
                     onPressed: _busy ? null : _issueCode,
                     icon: const Icon(Icons.qr_code_2_outlined),
-                    label: const Text('إصدار رمز'),
+                    label:       Text(S.syncIssueCode),
                   ),
               ],
             ),
             const SizedBox(height: 4),
-            Text('المدير يولده من جهاز موثوق — استهلاك واحد وصلاحية '
-                '24 ساعة بنمط XXXX-XXXX بلا ملتبس (لا 0/O ولا 1/I/L).'),
+            Text(S.syncIssueCodeNote),
             if (snap.bookError != null) ...[
               const SizedBox(height: 8),
               Text(
-                'كتاب الرموز فاسد بلا تشغيل: ${snap.bookError}',
+                S.syncCodesStoreBroken(snap.bookError),
                 key: const ValueKey('sync_book_error'),
                 style: TextStyle(
                     color: Theme.of(context).colorScheme.error),
               ),
             ],
             if (visible.isEmpty)
-              const Padding(
+                    Padding(
                 padding: EdgeInsets.symmetric(vertical: 8),
-                child: Text('لا رموز مصدرة بعد.'),
+                child: Text(S.syncNoCodesYet),
               )
             else
               for (final r in visible)
@@ -437,14 +433,13 @@ class _SyncWorkScreenState extends State<SyncWorkScreen> {
                   leading: const Icon(Icons.pin_outlined),
                   title: Text(formatJoinCode(r.code)),
                   subtitle: Text(
-                      'أُصدر ${fmtUtc(r.issuedAtUtc)} — ينتهي '
-                      '${fmtUtc(r.expiresAtUtc)}'),
+                      S.syncIssuedExpires(fmtUtc(r.issuedAtUtc), fmtUtc(r.expiresAtUtc))),
                   trailing: Text(
                     r.isConsumed
-                        ? 'مستهلك${r.consumedByDeviceId == null ? '' : ' من ${r.consumedByDeviceId}'}'
+                        ? S.syncConsumedBy(r.consumedByDeviceId == null ? '' : S.syncByOf(r.consumedByDeviceId))
                         : (now.isAfter(r.expiresAtUtc)
-                            ? 'منتهي'
-                            : 'بانتظار الاستهلاك'),
+                            ? S.syncExpired
+                            : S.syncAwaitingUse),
                   ),
                 ),
           ],
@@ -461,25 +456,23 @@ class _SyncWorkScreenState extends State<SyncWorkScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('سجل الأجهزة',
+            Text(S.syncDeviceLog,
                 style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 4),
-            const Text('الإبطال فوري قلبَ حالة لا حذف — تاريخ كل جهاز '
-                'يبقى إلى الأبد، وإعادة الثقة قرار مدير صريح، وخيار '
-                '«مسح عند أول اتصال» على المُبطَل حصراً.'),
+                  Text(S.syncRevokeNote),
             if (snap.registryError != null) ...[
               const SizedBox(height: 8),
               Text(
-                'سجل الأجهزة فاسد بلا تشغيل: ${snap.registryError}',
+                S.syncDevicesStoreBroken(snap.registryError),
                 key: const ValueKey('sync_registry_error'),
                 style: TextStyle(
                     color: Theme.of(context).colorScheme.error),
               ),
             ],
             if (devices.isEmpty)
-              const Padding(
+                    Padding(
                 padding: EdgeInsets.symmetric(vertical: 8),
-                child: Text('لا أجهزة مسجلة بعد.'),
+                child: Text(S.syncNoDevicesYet),
               )
             else
               for (final d in devices)
@@ -498,19 +491,18 @@ class _SyncWorkScreenState extends State<SyncWorkScreen> {
                   title: Text(d.deviceId),
                   subtitle: Text([
                     if (d.joinedAtUtc != null)
-                      'انضم ${fmtUtc(d.joinedAtUtc!)}',
-                    if (d.prefix != null) 'بادئة ${d.prefix}',
+                      S.syncJoinedAt(fmtUtc(d.joinedAtUtc!)),
+                    if (d.prefix != null) S.syncPrefixOf(d.prefix),
                     if (d.revokedAtUtc != null)
-                      'أُبطل ${fmtUtc(d.revokedAtUtc!)}'
-                          '${d.revokeReason == null ? '' : ' — ${d.revokeReason}'}',
+                      S.syncRevokedAt(fmtUtc(d.revokedAtUtc!), d.revokeReason == null ? '' : ' — ${d.revokeReason}'),
                     if (d.wipeOnFirstContact)
-                      'مسح عند أول اتصال مفعّل',
+                      S.syncWipeOnConnectOn,
                   ].join(' · ')),
                   trailing: snap.isManager
                       ? _deviceActions(d)
                       : Text(d.status == SyncDeviceStatus.active
-                          ? 'نشط'
-                          : 'مُبطَل'),
+                          ? S.syncDeviceActive
+                          : S.syncDeviceRevoked),
                 ),
           ],
         ),
@@ -526,19 +518,19 @@ class _SyncWorkScreenState extends State<SyncWorkScreen> {
           TextButton(
             key: ValueKey('sync_revoke_${d.deviceId}'),
             onPressed: _busy ? null : () => _revokeDevice(d),
-            child: const Text('إبطال'),
+            child:       Text(S.syncRevokeAction),
           ),
         if (d.status == SyncDeviceStatus.revoked) ...[
           TextButton(
             key: ValueKey('sync_retrust_${d.deviceId}'),
             onPressed: _busy ? null : () => _retrust(d),
-            child: const Text('إعادة ثقة'),
+            child:       Text(S.syncReTrust),
           ),
           if (!d.wipeOnFirstContact)
             TextButton(
               key: ValueKey('sync_wipe_${d.deviceId}'),
               onPressed: _busy ? null : () => _markWipe(d),
-              child: const Text('مسح عند أول اتصال'),
+              child:       Text(S.syncWipeOnConnect),
             ),
         ],
       ],
@@ -553,33 +545,27 @@ class _SyncWorkScreenState extends State<SyncWorkScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('الأرشفة السحابية الدورية',
+            Text(S.syncCloudArchiving,
                 style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 4),
-            const Text('نسخة كاملة مشفرة ترفع آلياً يومياً عند توفر '
-                'الاتصال مع الاحتفاظ بآخر 30 نسخة — والحذف بعد نجاح '
-                // الرمز DQ-1118 للسجل والمرجع لا نص المستخدم (س204 — م03).
-                'الجديدة وتحققها فلا فجوة سحابية، وكل ما يصعد يفتحه '
-                'بوابة الاستعادة القائمة ذاتها.'),
+                  Text(S.syncArchivingNote),
             const SizedBox(height: 8),
             Text(a.lastSuccessUtc == null
-                ? 'آخر نجاح: لا أرشفة بعد'
-                : 'آخر نجاح: ${fmtUtc(a.lastSuccessUtc!)}'),
+                ? S.syncLastSuccessNone
+                : S.syncLastSuccessOf(fmtUtc(a.lastSuccessUtc!))),
             if (a.lastAttemptUtc != null)
-              Text('آخر محاولة: ${fmtUtc(a.lastAttemptUtc!)}'),
+              Text(S.syncLastAttemptOf(fmtUtc(a.lastAttemptUtc!))),
             if (a.lastError != null)
-              Text('آخر خطأ: ${a.lastError}',
+              Text(S.syncLastErrorOf(a.lastError),
                   style: TextStyle(
                       color: Theme.of(context).colorScheme.error)),
             // بلا مزوّد مضبوط فلا اتصال أصلاً — الاستحقاق «بانتظار
             // الاتصال» تأجيل موثق نص F-137 لا رفض ولا صمت ولا «مغطى»
             // زائفاً (الدالة تعيد false بلا اتصال فالفرقان يُفصلان
             // هنا بلسان الحقيقة).
-            const Text('الاستحقاق: بانتظار الاتصال — غيابه تأجيل موثق '
-                'نص F-137 لا رفض ولا صمت'),
+                  Text(S.syncDueWaiting),
             const SizedBox(height: 8),
-            Text('الرفع الفعلي يتطلب مزوّد مزامنة مضبوطاً — بلا زر يزعم '
-                'رفعاً لا يحدث (حد د6 الصادق).',
+            Text(S.syncUploadNeedsProvider,
                 style: Theme.of(context).textTheme.bodySmall),
           ],
         ),
