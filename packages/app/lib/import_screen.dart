@@ -27,6 +27,7 @@ import 'backup_center.dart';
 import 'device_status.dart';
 import 'dq_log.dart';
 import 'date_picker.dart';
+import 'l10n/app_strings.dart';
 
 /// صورة معاينة مجمعة فوق أي خطة — الواجهة لا تفرّع على نوعي الخطة
 /// إلا في عرض الصفوف.
@@ -230,7 +231,7 @@ class _ImportScreenState extends State<ImportScreen> {
       }
       if (savedPath != null) {
         messenger.showSnackBar(
-          SnackBar(content: Text('حُفظ القالب: $savedPath')),
+          SnackBar(content: Text(S.importTemplateSaved(savedPath))),
         );
         return;
       }
@@ -241,11 +242,11 @@ class _ImportScreenState extends State<ImportScreen> {
       // بترميز UTF-8 مع BOM — القالب النصي يحمل BOM أولَه بعرف F-166.
       await file.writeAsString(csv);
       await Share.shareXFiles([XFile(file.path)],
-          text: 'قالب استيراد ${_templateLabel} — دِقَّة');
+          text: S.importTemplateTitle(_templateLabel));
     } catch (e) {
       await dqLog(widget.db, e, context: 'import.template');
       messenger.showSnackBar(
-        SnackBar(content: Text('تعذر إخراج القالب — $e${dqTag(e)}')),
+        SnackBar(content: Text(S.importTemplateWriteFailed(e, dqTag(e)))),
       );
     }
   }
@@ -304,7 +305,7 @@ class _ImportScreenState extends State<ImportScreen> {
     } catch (e) {
       await dqLog(widget.db, e, context: 'import.pick');
       messenger.showSnackBar(
-        SnackBar(content: Text('تعذر فتح منتقي الملفات — $e${dqTag(e)}')),
+        SnackBar(content: Text(S.importPickerFailed(e, dqTag(e)))),
       );
       if (mounted) {
         setState(() => _busy = false);
@@ -331,7 +332,7 @@ class _ImportScreenState extends State<ImportScreen> {
     } catch (e) {
       await dqLog(widget.db, e, context: 'import.parse');
       messenger.showSnackBar(
-        SnackBar(content: Text('تعذر تحليل الملف — $e${dqTag(e)}')),
+        SnackBar(content: Text(S.importParseFailed(e, dqTag(e)))),
       );
       if (mounted) setState(() => _busy = false);
     }
@@ -356,7 +357,7 @@ class _ImportScreenState extends State<ImportScreen> {
           '${r.code} — ${r.name} — '
               '${PartyKind.fromStorage(r.kindStorage).label} — '
               '${r.currencyCode} — '
-              '${r.creditLimitRaw ?? 'بلا سقف'}',
+              '${r.creditLimitRaw ?? S.importNoCeiling}',
       ],
       newCount: plan.newCount,
       existingCount: plan.existingCount,
@@ -381,9 +382,7 @@ class _ImportScreenState extends State<ImportScreen> {
       differences: plan.differences,
       previewLines: [
         for (final r in parse.rows.take(20))
-          '${r.sku} — ${r.name} — ${r.unit} — ${r.priceCurrencyCode} — '
-              'شراء ${r.purchasePriceRaw ?? '—'} — '
-              'بيع ${r.salePriceRaw ?? '—'}',
+          S.importItemRow(r.sku, r.name, r.unit, r.priceCurrencyCode, r.purchasePriceRaw ?? '—', r.salePriceRaw ?? '—'),
       ],
       newCount: plan.newCount,
       existingCount: plan.existingCount,
@@ -412,9 +411,9 @@ class _ImportScreenState extends State<ImportScreen> {
       previewLines: [
         for (final r in parse.rows.take(20))
           '${r.code} — ${r.name} — '
-              '${r.kindStorage == 'customer' ? 'عميل' : 'مورد'} — '
+              '${r.kindStorage == 'customer' ? S.importPartyCustomer : S.importPartySupplier} — '
               '${r.balanceRaw} ${r.currencyCode}'
-              '${r.fxRateRaw == null ? '' : ' (سعر ${r.fxRateRaw})'}',
+              '${r.fxRateRaw == null ? '' : S.importPriceSuffix(r.fxRateRaw)}',
       ],
       newCount: plan.partyCreates.length,
       existingCount:
@@ -447,10 +446,10 @@ class _ImportScreenState extends State<ImportScreen> {
       differences: plan.differences,
       previewLines: [
         for (final r in parse.rows.take(20))
-          '${r.section == 'parties' ? 'ذمم' : (r.section == 'inventory' ? 'مخزون' : 'نقد')} — '
+          '${r.section == 'parties' ? S.importBalancesTab : (r.section == 'inventory' ? S.importStockTab : S.importCashTab)} — '
               '${r.code} ${r.name.isEmpty ? '' : '— ${r.name}'} — '
               '${r.valueRaw} ${r.currencyCode}'
-              '${r.qtyRaw == null ? '' : ' (كمية ${r.qtyRaw})'}'
+              '${r.qtyRaw == null ? '' : S.importQtySuffix(r.qtyRaw)}'
               '${r.unit == null ? '' : ' ${r.unit}'}',
       ],
       newCount: plan.partyCreates.length + plan.itemCreates.length,
@@ -506,7 +505,7 @@ class _ImportScreenState extends State<ImportScreen> {
         for (final r in parse.rows.take(20))
           '${r.code} — ${r.name} — ${r.qtyRaw} ${r.unit} — '
               '${r.valueRaw} ${r.currencyCode}'
-              '${r.fxRateRaw == null ? '' : ' (سعر ${r.fxRateRaw})'}',
+              '${r.fxRateRaw == null ? '' : S.importPriceSuffix(r.fxRateRaw)}',
       ],
       newCount: plan.itemCreates.length,
       existingCount:
@@ -535,18 +534,17 @@ class _ImportScreenState extends State<ImportScreen> {
       final proceed = await showDialog<bool>(
         context: context,
         builder: (_) => AlertDialog(
-          title: const Text('نافذة التراجع مفتوحة'),
+          title: const Text(S.importUndoWindowOpen),
           content: const Text(
-              'الاستيراد كتابة ستغلق نافذة التراجع عن الاستعادة — '
-              'فلا زر تراجع بعده. متابعة الاستيراد؟'),
+              S.importUndoWindowCloseWarning),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('تراجع'),
+              child: const Text(S.importBackOut),
             ),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('متابعة الاستيراد'),
+              child: const Text(S.importProceed),
             ),
           ],
         ),
@@ -564,9 +562,7 @@ class _ImportScreenState extends State<ImportScreen> {
         setState(() => _busy = false);
         messenger.showSnackBar(const SnackBar(
           // الرمز DQ-1107 للسجل والمرجع لا نص المستخدم (س204 — م03).
-          content: Text('لا اعتماد بلا نسخة حدثية — '
-              'إنشاء النسخة قبل الاستيراد فشل. راجع مجلد النسخ '
-              'ثم أعد المحاولة.'),
+          content: Text(S.importEventSnapshotFailed),
         ));
         return;
       }
@@ -604,15 +600,14 @@ class _ImportScreenState extends State<ImportScreen> {
       if (!mounted) return;
       setState(() => _busy = false);
       messenger.showSnackBar(SnackBar(
-        content: Text('فشل تنفيذ الاستيراد ولم يُكتب شيء — '
-            '$e\nأعِد المعاينة ثم اعتمد من جديد.${dqTag(e)}'),
+        content: Text(S.importExecutionFailed(e, dqTag(e))),
       ));
     } catch (e) {
       await dqLog(widget.db, e, context: 'import.approve');
       if (!mounted) return;
       setState(() => _busy = false);
       messenger.showSnackBar(SnackBar(
-        content: Text('تعذر الاستيراد — $e${dqTag(e)}'),
+        content: Text(S.importFailed(e, dqTag(e))),
       ));
     } finally {
       BackupCenter.instance?.resume();
@@ -667,18 +662,13 @@ class _ImportScreenState extends State<ImportScreen> {
     await showDialog<void>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('أُتمّ استيراد الأرصدة الافتتاحية'),
+        title: const Text(S.importOpeningDone),
         content: Text(
-            '${result.moveNumber == null ? '' : 'قيد رقم ${result.moveNumber} — '}'
-            '${result.receiptNumber == null ? '' : 'إذن إدخال رقم ${result.receiptNumber} — '}'
-            'أطراف: ${result.partiesCreated} — أصناف: '
-            '${result.itemsCreated} — وحدات: ${result.unitsCreated} — '
-            'صناديق: ${result.boxesCreated}\n'
-            'وسُجّل حدث الاستيراد والنسخة الحدثية باسمه.'),
+            S.importOpeningSummary(result.moveNumber == null ? '' : S.importJournalEntryPrefix(result.moveNumber), result.receiptNumber == null ? '' : S.importDepositPermitPrefix(result.receiptNumber), result.partiesCreated, result.itemsCreated, result.unitsCreated, result.boxesCreated)),
         actions: [
           FilledButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('ميزان المراجعة'),
+            child: const Text(S.importTrialBalance),
           ),
         ],
       ),
@@ -690,15 +680,13 @@ class _ImportScreenState extends State<ImportScreen> {
       await showDialog<void>(
         context: context,
         builder: (_) => AlertDialog(
-          title: const Text('ميزان المراجعة بعد الافتتاحي'),
+          title: const Text(S.importTrialBalanceAfter),
           content: Text(
-              'مجموع المدين: ${formatMinorHuman(tb.totalDebitMinor, 2)}\n'
-              'مجموع الدائن: ${formatMinorHuman(tb.totalCreditMinor, 2)}\n'
-              '${tb.isBalanced ? 'الميزان متوازن — بالمحرك وبهذا العرض معاً.' : 'الميزان غير متوازن — راجع الدفتر فوراً.'}'),
+              S.importBalanceTotals(formatMinorHuman(tb.totalDebitMinor, 2), formatMinorHuman(tb.totalCreditMinor, 2), tb.isBalanced ? S.importBalancedOk : S.importUnbalanced)),
           actions: [
             FilledButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('حسناً'),
+              child: const Text(S.importOkAction),
             ),
           ],
         ),
@@ -707,7 +695,7 @@ class _ImportScreenState extends State<ImportScreen> {
       await dqLog(widget.db, e, context: 'import.trial_balance');
       messenger.showSnackBar(
           SnackBar(
-              content: Text('تعذر عرض ميزان المراجعة — $e${dqTag(e)}')));
+              content: Text(S.importTrialBalanceFailed(e, dqTag(e)))));
     }
   }
 
@@ -722,15 +710,13 @@ class _ImportScreenState extends State<ImportScreen> {
     await showDialog<void>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('أُتمّ الاستيراد'),
+        title: const Text(S.importDone),
         content: Text(
-            'جديد: ${result.created} — محْدَث: ${result.updated} — '
-            'متخطى: ${result.skipped}\n'
-            'وسُجّل حدث الاستيراد والنسخة الحدثية باسمه.'),
+            S.importDoneSummary(result.created, result.updated, result.skipped)),
         actions: [
           FilledButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('حسناً'),
+            child: const Text(S.importOkAction),
           ),
         ],
       ),
@@ -751,7 +737,7 @@ class _ImportScreenState extends State<ImportScreen> {
     } catch (e) {
       await dqLog(widget.db, e, context: 'import.export');
       messenger.showSnackBar(
-        SnackBar(content: Text('تعذر إخراج التقرير — $e${dqTag(e)}')),
+        SnackBar(content: Text(S.importReportWriteFailed(e, dqTag(e)))),
       );
     }
   }
@@ -760,7 +746,7 @@ class _ImportScreenState extends State<ImportScreen> {
   Widget build(BuildContext context) {
     final preview = _preview;
     return Scaffold(
-      appBar: AppBar(title: const Text('استيراد البيانات')),
+      appBar: AppBar(title: const Text(S.importTitle)),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
             diqqahAdaptiveHorizontalMargin(context, baseMargin: 16),
@@ -769,8 +755,7 @@ class _ImportScreenState extends State<ImportScreen> {
             16),
         children: [
           const Text(
-            'استيراد بيانات الانتقال على القوالب المعتمدة — '
-            'CSV بترميز UTF-8، وكل-أو-لا شيء، وقبله نسخة حدثية تلقائية.',
+            S.importIntro,
           ),
           // س142 (§25.10 — التشطيب): ما لا يُستورد يُقال صراحة بالواجهة
           // لا يُترك اكتشافاً — والمؤجلات بأسمائها لا صمتاً.
@@ -781,14 +766,11 @@ class _ImportScreenState extends State<ImportScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('ما لا يُستورد بهذا المسار (صراحة كاملة)'),
+                  Text(S.importNotImportedHeading),
                   SizedBox(height: 4),
-                  Text('• دليل الحسابات: إعداد ثابت يدوياً من شاشة الدفتر '
-                      'لا كوداً.'),
-                  Text('• تاريخ الحركات الكامل: هذا استيراد أرصدة لا ترحيل '
-                      'تاريخي — الأرصدة أول المدة حصراً.'),
-                  Text('• المؤجل بقراره: ربط الأعمدة اليدوي وصيغة xlsx '
-                      'والمعالجات الخاصة.'),
+                  Text(S.importNoChartNote),
+                  Text(S.importNoHistoryNote),
+                  Text(S.importDeferredNote),
                 ],
               ),
             ),
@@ -800,9 +782,7 @@ class _ImportScreenState extends State<ImportScreen> {
             Card(
               child: const Padding(
                 padding: EdgeInsets.all(12),
-                child: Text('اصطلاح الإشارات: سالب رصيد العميل رصيد دائن '
-                    'وسالب رصيد المورد مدين — مشروع بتحذير مراجعة '
-                    'بالعاينة لا رفض، والصفر لا يُستورد.'),
+                child: Text(S.importSignConvention),
               ),
             ),
           ],
@@ -811,27 +791,27 @@ class _ImportScreenState extends State<ImportScreen> {
             segments: const [
               ButtonSegment(
                 value: ImportTemplateId.parties,
-                label: Text('الأطراف'),
+                label: Text(S.importPartiesTab),
                 icon: Icon(Icons.people),
               ),
               ButtonSegment(
                 value: ImportTemplateId.items,
-                label: Text('الأصناف'),
+                label: Text(S.importItemsTab),
                 icon: Icon(Icons.inventory_2),
               ),
               ButtonSegment(
                 value: ImportTemplateId.partyBalances,
-                label: Text('أرصدة الذمم'),
+                label: Text(S.importPayableBalances),
                 icon: Icon(Icons.account_balance_wallet),
               ),
               ButtonSegment(
                 value: ImportTemplateId.openingFull,
-                label: Text('الافتتاحي الكامل'),
+                label: Text(S.importFullOpening),
                 icon: Icon(Icons.balance),
               ),
               ButtonSegment(
                 value: ImportTemplateId.openingQty,
-                label: Text('كميات المخزون'),
+                label: Text(S.importStockQuantities),
                 icon: Icon(Icons.warehouse),
               ),
             ],
@@ -849,11 +829,10 @@ class _ImportScreenState extends State<ImportScreen> {
             TextField(
               controller: _openingDateController,
               decoration: InputDecoration(
-                labelText: 'تاريخ القيد الافتتاحي (YYYY-MM-DD)',
+                labelText: S.importOpeningDateHint,
                 suffixIcon: calendarPickerSuffix(
                     context, _openingDateController),
-                helperText: 'افتراضه بداية أقدم فترة مفتوحة — والافتتاحي '
-                    'أول مستند مرحّل فأسبق من كل مرحّل.',
+                helperText: S.importOpeningDateNote,
                 errorText: _openingDateErrors.isEmpty
                     ? null
                     : '(${_openingDateErrors.first.dqCode}) '
@@ -869,7 +848,7 @@ class _ImportScreenState extends State<ImportScreen> {
                 child: OutlinedButton.icon(
                   onPressed: _busy ? null : _downloadTemplate,
                   icon: const Icon(Icons.download),
-                  label: const Text('تنزيل قالب فارغ'),
+                  label: const Text(S.importDownloadBlank),
                 ),
               ),
               const SizedBox(width: 8),
@@ -877,7 +856,7 @@ class _ImportScreenState extends State<ImportScreen> {
                 child: FilledButton.icon(
                   onPressed: _busy ? null : _pickFile,
                   icon: const Icon(Icons.upload_file),
-                  label: const Text('اختيار ملف CSV'),
+                  label: const Text(S.importPickCsv),
                 ),
               ),
             ],
@@ -894,8 +873,7 @@ class _ImportScreenState extends State<ImportScreen> {
                 color: Theme.of(context).colorScheme.tertiaryContainer,
                 child: const Padding(
                   padding: EdgeInsets.all(12),
-                  child: Text('اكتُشف فاصل منقوطة، قُرئ به — '
-                      'وسيُسجل بحدث الاستيراد.'),
+                  child: Text(S.importSemicolonNote),
                 ),
               ),
             if (preview.overSoftLimit)
@@ -903,32 +881,30 @@ class _ImportScreenState extends State<ImportScreen> {
                 color: Theme.of(context).colorScheme.errorContainer,
                 child: const Padding(
                   padding: EdgeInsets.all(12),
-                  child: Text('الملف كبير — قد يستغرق الاستيراد وقتاً '
-                      'فلا تغلق الشاشة حتى ينتهي.'),
+                  child: Text(S.importLargeFileNote),
                 ),
               ),
             const SizedBox(height: 8),
-            Text('الملف: ${_fileName ?? ''} — '
-                '${preview.totalRows} صف'),
+            Text(S.importFileLine(_fileName ?? '', preview.totalRows)),
             const SizedBox(height: 8),
             Row(
               children: [
-                _counterChip('جديد', preview.newCount,
+                _counterChip(S.importNewBadge, preview.newCount,
                     diqqahLanesOf(context).positive.fg),
                 const SizedBox(width: 8),
-                _counterChip('موجود', preview.existingCount,
+                _counterChip(S.importExistingBadge, preview.existingCount,
                     diqqahLanesOf(context).attention.fg),
                 const SizedBox(width: 8),
-                _counterChip('أخطاء', preview.errorCount,
+                _counterChip(S.importErrorsTab, preview.errorCount,
                     diqqahLanesOf(context).negative.fg),
                 if (preview.unitCreates > 0) ...[
                   const SizedBox(width: 8),
-                  _counterChip('وحدات تُنشأ', preview.unitCreates,
+                  _counterChip(S.importUnitsCreated, preview.unitCreates,
                       diqqahLanesOf(context).positiveOutline.fg),
                 ],
                 if (preview.boxesToOpen > 0) ...[
                   const SizedBox(width: 8),
-                  _counterChip('صناديق تُفتح', preview.boxesToOpen,
+                  _counterChip(S.importCashboxesOpened, preview.boxesToOpen,
                       diqqahLanesOf(context).attentionOutline.fg),
                 ],
               ],
@@ -944,11 +920,11 @@ class _ImportScreenState extends State<ImportScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('تحذيرات مراجعة (لا تمنع الاعتماد)'),
+                      const Text(S.importReviewWarnings),
                       const SizedBox(height: 4),
                       for (final w in preview.warnings.take(6)) Text('• $w'),
                       if (preview.warnings.length > 6)
-                        Text('… و${preview.warnings.length - 6} تحذيراً آخر'),
+                        Text(S.importMoreWarnings(preview.warnings.length - 6)),
                     ],
                   ),
                 ),
@@ -964,30 +940,27 @@ class _ImportScreenState extends State<ImportScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('توازن الافتتاحي (بالأساسية)'),
+                      const Text(S.importOpeningBalanceCheck),
                       const SizedBox(height: 4),
-                      Text('مدين: ${formatMinorHuman(
-                          preview.debitBaseMinor, 2)}'),
-                      Text('دائن: ${formatMinorHuman(
-                          preview.creditBaseMinor, 2)}'),
+                      Text(S.importDebitLine(formatMinorHuman(
+                          preview.debitBaseMinor, 2))),
+                      Text(S.importCreditLine(formatMinorHuman(
+                          preview.creditBaseMinor, 2))),
                       if (preview.templateId ==
                           ImportTemplateId.openingQty)
-                        Text('مقابل الإذن: 43 «إيرادات أخرى» — '
-                            'الافتراضي القابل للتغيير من المفعّل'),
+                        Text(S.importPermitCounter),
                       if (preview.templateId !=
                           ImportTemplateId.openingQty)
-                        Text('مقابل 332: ${formatMinorHuman(
-                            preview.counterpartBaseMinor.abs(), 2)} '
-                            '${preview.counterpartBaseMinor >= 0 ? 'دائناً' : 'مديناً'}'),
+                        Text(S.importVs332(formatMinorHuman(
+                            preview.counterpartBaseMinor.abs(), 2), preview.counterpartBaseMinor >= 0 ? S.importAsCredit : S.importAsDebit)),
                       if (preview.receiptValueBaseMinor > 0)
-                        Text('إذن الإدخال بقيمه: ${formatMinorHuman(
-                            preview.receiptValueBaseMinor, 2)}'),
+                        Text(S.importDepositPermitValues(formatMinorHuman(
+                            preview.receiptValueBaseMinor, 2))),
                       if (preview.currencyTotalsDocMinor.isNotEmpty)
                         const SizedBox(height: 4),
                       for (final e
                           in preview.currencyTotalsDocMinor.entries)
-                        Text('${e.key}: ${formatMinorHuman(e.value, 2)} '
-                            '(بعملة المستند)'),
+                        Text(S.importDocCurrencyLine(e.key, formatMinorHuman(e.value, 2))),
                     ],
                   ),
                 ),
@@ -1002,17 +975,12 @@ class _ImportScreenState extends State<ImportScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('الأخطاء (${preview.errors.length}) — '
-                          'الرفض كلي: لا اعتماد بأي خطأ'),
+                      Text(S.importErrorsHeading(preview.errors.length)),
                       const SizedBox(height: 8),
                       for (final e in preview.errors.take(10))
-                        Text('• صف ${e.row == 0 ? '—' : e.row}'
-                            '${e.column == null ? '' : ' عمود ${e.column}'}'
-                            '${e.value == null || e.value!.isEmpty ? '' : ' «${e.value}»'}'
-                            ' (${e.dqCode}): ${e.description}'),
+                        Text(S.importErrorRow(e.row == 0 ? '—' : e.row, e.column == null ? '' : S.importColumnSuffix(e.column), e.value == null || e.value!.isEmpty ? '' : ' «${e.value}»', e.dqCode, e.description)),
                       if (preview.errors.length > 10)
-                        Text('… و${preview.errors.length - 10} خطأ '
-                            'أخرى بالتقرير'),
+                        Text(S.importMoreErrors(preview.errors.length - 10)),
                     ],
                   ),
                 ),
@@ -1022,10 +990,10 @@ class _ImportScreenState extends State<ImportScreen> {
                 onPressed: () => _exportCsv(
                   'diqqah-import-errors.csv',
                   buildImportErrorReportCsv(preview.errors),
-                  'تقرير أخطاء الاستيراد',
+                  S.importErrorsReport,
                 ),
                 icon: const Icon(Icons.report),
-                label: const Text('تنزيل تقرير الأخطاء (CSV)'),
+                label: const Text(S.importDownloadErrorsCsv),
               ),
             ] else if (preview.isOpening) ...[
               if (preview.differences.isNotEmpty)
@@ -1035,15 +1003,13 @@ class _ImportScreenState extends State<ImportScreen> {
                     onPressed: () => _exportCsv(
                       'diqqah-import-diff.csv',
                       buildImportDiffReportCsv(preview.differences),
-                      'تقرير فروق الافتتاحي',
+                      S.importDifferencesReport,
                     ),
                     icon: const Icon(Icons.difference),
-                    label: Text('تنزيل تقرير الفروق '
-                        '(${preview.differences.length}) — CSV'),
+                    label: Text(S.importDownloadDifferencesCsv(preview.differences.length)),
                   ),
                 ),
-              Text('معاينة أول '
-                  '${preview.previewLines.length} صف:'),
+              Text(S.importPreviewFirstRows(preview.previewLines.length)),
               const SizedBox(height: 4),
               Card(
                 child: Padding(
@@ -1063,8 +1029,7 @@ class _ImportScreenState extends State<ImportScreen> {
                     ? null
                     : _approve,
                 icon: const Icon(Icons.check_circle),
-                label: const Text('اعتماد الأرصدة الافتتاحية '
-                    '(نسخة حدثية ثم معاملة واحدة ثم ميزان المراجعة)'),
+                label: const Text(S.importApproveOpening),
               ),
             ] else ...[
               // سياسة الموجود (§25.3.2) — قبل المعاينة تغيّر الفروق.
@@ -1074,7 +1039,7 @@ class _ImportScreenState extends State<ImportScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('سياسة الموجود'),
+                      const Text(S.importExistingPolicy),
                       // RadioGroup الواجهة الحالية (3.32+) — بلا خصائص
                       // مهجورة (نمط stock_counts_screen القائم).
                       RadioGroup<ImportExistingPolicy>(
@@ -1083,12 +1048,11 @@ class _ImportScreenState extends State<ImportScreen> {
                         child: const Column(
                           children: [
                             RadioListTile<ImportExistingPolicy>(
-                              title: Text('إضافة جديد — الموجود يُتخطى '
-                                  'والجديد يُنشأ (الافتراضي)'),
+                              title: Text(S.importPolicyAddNew),
                               value: ImportExistingPolicy.addNew,
                             ),
                             RadioListTile<ImportExistingPolicy>(
-                              title: Text('تحديث الموجود — وصفيفات فقطفي النسخة الأولى: الاسم والسعر'),
+                              title: Text(S.importPolicyUpdate),
                               value: ImportExistingPolicy.updateExisting,
                             ),
                           ],
@@ -1105,15 +1069,13 @@ class _ImportScreenState extends State<ImportScreen> {
                     onPressed: () => _exportCsv(
                       'diqqah-import-diff.csv',
                       buildImportDiffReportCsv(preview.differences),
-                      'تقرير فروق التحديث',
+                      S.importUpdateDiffsReport,
                     ),
                     icon: const Icon(Icons.difference),
-                    label: Text('تنزيل تقرير الفروق '
-                        '(${preview.differences.length}) — CSV'),
+                    label: Text(S.importDownloadDifferencesCsv(preview.differences.length)),
                   ),
                 ),
-              Text('معاينة أول '
-                  '${preview.previewLines.length} صف:'),
+              Text(S.importPreviewFirstRows(preview.previewLines.length)),
               const SizedBox(height: 4),
               Card(
                 child: Padding(
@@ -1131,8 +1093,7 @@ class _ImportScreenState extends State<ImportScreen> {
               FilledButton.icon(
                 onPressed: _busy ? null : _approve,
                 icon: const Icon(Icons.check_circle),
-                label: const Text('اعتماد الاستيراد '
-                    '(نسخة حدثية ثم معاملة واحدة)'),
+                label: const Text(S.importApproveImport),
               ),
             ],
           ],

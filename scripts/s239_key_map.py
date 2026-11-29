@@ -590,4 +590,189 @@ KEY_MAP = {
         'itemsUnitNameMatchesExisting',
         'The name exactly matches an existing unit: {1} — choose '
         'another name'),
+    'حُفظ القالب: {1}': ('importTemplateSaved', 'Template saved: {1}'),
+    'قالب استيراد {1} — دِقَّة': ('importTemplateTitle',
+        'Import template {1} — Diqqah'),
+    'تعذر إخراج القالب — {1}{2}': ('importTemplateWriteFailed',
+        'Failed to write the template — {1}{2}'),
+    'تعذر فتح منتقي الملفات — {1}{2}': ('importPickerFailed',
+        'Failed to open the file picker — {1}{2}'),
+    'تعذر تحليل الملف — {1}{2}': ('importParseFailed',
+        'Failed to parse the file — {1}{2}'),
+    'بلا سقف': ('importNoCeiling', 'No ceiling'),
+    '{1} — {2} — {3} — {4} — شراء {5} — بيع {6}': (
+        'importItemRow', '{1} — {2} — {3} — {4} — purchase {5} — sale '
+        '{6}'),
+    'عميل': ('importPartyCustomer', 'Customer'),
+    'مورد': ('importPartySupplier', 'Supplier'),
+    ' (سعر {1})': ('importPriceSuffix', ' (price {1})'),
+    'ذمم': ('importBalancesTab', 'Balances'),
+    'مخزون': ('importStockTab', 'Stock'),
+    'نقد': ('importCashTab', 'Cash'),
+    ' (كمية {1})': ('importQtySuffix', ' (qty {1})'),
+    'نافذة التراجع مفتوحة': ('importUndoWindowOpen',
+        'Undo window is open'),
+    'الاستيراد كتابة ستغلق نافذة التراجع عن الاستعادة — فلا زر تراجع بعده. متابعة الاستيراد؟': (
+        'importUndoWindowCloseWarning',
+        'Importing is a write that closes the restore undo window — no '
+        'undo button afterwards. Continue importing?'),
+    'تراجع': ('importBackOut', 'Back out'),
+    'متابعة الاستيراد': ('importProceed', 'Proceed with import'),
+    'لا اعتماد بلا نسخة حدثية — إنشاء النسخة قبل الاستيراد فشل. راجع مجلد النسخ ثم أعد المحاولة.': (
+        'importEventSnapshotFailed',
+        'No approval without an event snapshot — creating the snapshot '
+        'before import failed. Check the backups folder then try again.'),
+    'فشل تنفيذ الاستيراد ولم يُكتب شيء — {1}\nأعِد المعاينة ثم اعتمد من جديد.{2}': (
+        'importExecutionFailed',
+        'Import execution failed and nothing was written — {1}\nRedo the '
+        'preview then approve again.{2}'),
+    'تعذر الاستيراد — {1}{2}': ('importFailed', 'Import failed — '
+        '{1}{2}'),
+    'أُتمّ استيراد الأرصدة الافتتاحية': (
+        'importOpeningDone', 'Opening balances import completed'),
+    '{1}{2}أطراف: {3} — أصناف: {4} — وحدات: {5} — صناديق: {6}\nوسُجّل حدث الاستيراد والنسخة الحدثية باسمه.': (
+        'importOpeningSummary',
+        '{1}{2}parties: {3} — items: {4} — units: {5} — cashboxes: '
+        '{6}\nAnd the import event and its event snapshot were logged '
+        'under its name.'),
+    'قيد رقم {1} — ': ('importJournalEntryPrefix',
+        'Journal entry no. {1} — '),
+    'إذن إدخال رقم {1} — ': ('importDepositPermitPrefix',
+        'Deposit permit no. {1} — '),
+    'ميزان المراجعة': ('importTrialBalance', 'Trial balance'),
+    'ميزان المراجعة بعد الافتتاحي': (
+        'importTrialBalanceAfter', 'Trial balance after the opening'),
+    'مجموع المدين: {1}\nمجموع الدائن: {2}\n{3}': (
+        'importBalanceTotals', 'Total debit: {1}\nTotal credit: {2}\n'
+        '{3}'),
+    'الميزان متوازن — بالمحرك وبهذا العرض معاً.': (
+        'importBalancedOk',
+        'The balance balances — by the engine and in this view alike.'),
+    'الميزان غير متوازن — راجع الدفتر فوراً.': (
+        'importUnbalanced', 'The balance does not balance — review the '
+        'ledger immediately.'),
+    'حسناً': ('importOkAction', 'OK'),
+    'تعذر عرض ميزان المراجعة — {1}{2}': (
+        'importTrialBalanceFailed',
+        'Failed to show the trial balance — {1}{2}'),
+    'أُتمّ الاستيراد': ('importDone', 'Import completed'),
+    'جديد: {1} — محْدَث: {2} — متخطى: {3}\nوسُجّل حدث الاستيراد والنسخة الحدثية باسمه.': (
+        'importDoneSummary',
+        'new: {1} — updated: {2} — skipped: {3}\nAnd the import event '
+        'and its event snapshot were logged under its name.'),
+    'تعذر إخراج التقرير — {1}{2}': ('importReportWriteFailed',
+        'Failed to write the report — {1}{2}'),
+    'استيراد البيانات': ('importTitle', 'Data import'),
+    'استيراد بيانات الانتقال على القوالب المعتمدة — CSV بترميز UTF-8، وكل-أو-لا شيء، وقبله نسخة حدثية تلقائية.': (
+        'importIntro',
+        'Transition data import on approved templates — CSV in UTF-8 '
+        'encoding, all-or-nothing, preceded by an automatic event '
+        'snapshot.'),
+    'ما لا يُستورد بهذا المسار (صراحة كاملة)': (
+        'importNotImportedHeading',
+        'What is not imported through this path (full clarity)'),
+    '• دليل الحسابات: إعداد ثابت يدوياً من شاشة الدفتر لا كوداً.': (
+        'importNoChartNote',
+        '• Chart of accounts: a fixed setup entered manually from the '
+        'ledger screen, not code.'),
+    '• تاريخ الحركات الكامل: هذا استيراد أرصدة لا ترحيل تاريخي — الأرصدة أول المدة حصراً.': (
+        'importNoHistoryNote',
+        '• Full transaction history: this is a balances import, not '
+        'historical posting — balances at the start of the period only.'),
+    '• المؤجل بقراره: ربط الأعمدة اليدوي وصيغة xlsx والمعالجات الخاصة.': (
+        'importDeferredNote',
+        '• Deferred by decision: manual column mapping, the xlsx format, '
+        'and special processors.'),
+    'اصطلاح الإشارات: سالب رصيد العميل رصيد دائن وسالب رصيد المورد مدين — مشروع بتحذير مراجعة بالعاينة لا رفض، والصفر لا يُستورد.': (
+        'importSignConvention',
+        'Sign convention: a negative customer balance is a credit '
+        'balance and a negative supplier balance is a debit — accepted '
+        'with a review warning in the preview rather than rejection, '
+        'and zero is not imported.'),
+    'الأطراف': ('importPartiesTab', 'Parties'),
+    'الأصناف': ('importItemsTab', 'Items'),
+    'أرصدة الذمم': ('importPayableBalances', 'Payable balances'),
+    'الافتتاحي الكامل': ('importFullOpening', 'Full opening'),
+    'كميات المخزون': ('importStockQuantities', 'Stock quantities'),
+    'تاريخ القيد الافتتاحي (YYYY-MM-DD)': (
+        'importOpeningDateHint', 'Opening entry date (YYYY-MM-DD)'),
+    'افتراضه بداية أقدم فترة مفتوحة — والافتتاحي أول مستند مرحّل فأسبق من كل مرحّل.': (
+        'importOpeningDateNote',
+        'Its default is the start of the oldest open period — and the '
+        'opening is the first posted document, earlier than anything '
+        'posted.'),
+    'تنزيل قالب فارغ': ('importDownloadBlank',
+        'Download a blank template'),
+    'اختيار ملف CSV': ('importPickCsv', 'Pick a CSV file'),
+    'اكتُشف فاصل منقوطة، قُرئ به — وسيُسجل بحدث الاستيراد.': (
+        'importSemicolonNote',
+        'A semicolon separator was detected and read with — and will be '
+        'logged with the import event.'),
+    'الملف كبير — قد يستغرق الاستيراد وقتاً فلا تغلق الشاشة حتى ينتهي.': (
+        'importLargeFileNote',
+        'The file is large — the import may take a while, so keep the '
+        'screen open until it finishes.'),
+    'الملف: {1} — {2} صف': ('importFileLine', 'File: {1} — {2} rows'),
+    'جديد': ('importNewBadge', 'New'),
+    'موجود': ('importExistingBadge', 'Existing'),
+    'أخطاء': ('importErrorsTab', 'Errors'),
+    'وحدات تُنشأ': ('importUnitsCreated', 'Units to be created'),
+    'صناديق تُفتح': ('importCashboxesOpened',
+        'Cashboxes to be opened'),
+    'تحذيرات مراجعة (لا تمنع الاعتماد)': (
+        'importReviewWarnings', 'Review warnings (do not block '
+        'approval)'),
+    '… و{1} تحذيراً آخر': ('importMoreWarnings',
+        '… and {1} more warning(s)'),
+    'توازن الافتتاحي (بالأساسية)': (
+        'importOpeningBalanceCheck', 'Opening balance (in base)'),
+    'مدين: {1}': ('importDebitLine', 'Debit: {1}'),
+    'دائن: {1}': ('importCreditLine', 'Credit: {1}'),
+    'مقابل الإذن: 43 «إيرادات أخرى» — الافتراضي القابل للتغيير من المفعّل': (
+        'importPermitCounter',
+        'Against the permit: 43 "Other revenues" — the default, '
+        'changeable by the enabler'),
+    'مقابل 332: {1} {2}': ('importVs332', 'Against 332: {1} {2}'),
+    'دائناً': ('importAsCredit', 'as credit'),
+    'مديناً': ('importAsDebit', 'as debit'),
+    'إذن الإدخال بقيمه: {1}': ('importDepositPermitValues',
+        'Deposit permit with its values: {1}'),
+    '{1}: {2} (بعملة المستند)': ('importDocCurrencyLine',
+        '{1}: {2} (in document currency)'),
+    'الأخطاء ({1}) — الرفض كلي: لا اعتماد بأي خطأ': (
+        'importErrorsHeading',
+        'Errors ({1}) — rejection is total: no approval with any error'),
+    '• صف {1}{2}{3} ({4}): {5}': ('importErrorRow',
+        '• row {1}{2}{3} ({4}): {5}'),
+    ' عمود {1}': ('importColumnSuffix', ' column {1}'),
+    '… و{1} خطأ أخرى بالتقرير': ('importMoreErrors',
+        '… and {1} more error(s) in the report'),
+    'تقرير أخطاء الاستيراد': ('importErrorsReport',
+        'Import errors report'),
+    'تنزيل تقرير الأخطاء (CSV)': ('importDownloadErrorsCsv',
+        'Download errors report (CSV)'),
+    'تقرير فروق الافتتاحي': ('importDifferencesReport',
+        'Opening differences report'),
+    'تنزيل تقرير الفروق ({1}) — CSV': (
+        'importDownloadDifferencesCsv',
+        'Download differences report ({1}) — CSV'),
+    'معاينة أول {1} صف:': ('importPreviewFirstRows',
+        'Preview of the first {1} row(s):'),
+    'اعتماد الأرصدة الافتتاحية (نسخة حدثية ثم معاملة واحدة ثم ميزان المراجعة)': (
+        'importApproveOpening',
+        'Approve opening balances (event snapshot, then a single '
+        'transaction, then the trial balance)'),
+    'سياسة الموجود': ('importExistingPolicy', 'Existing policy'),
+    'إضافة جديد — الموجود يُتخطى والجديد يُنشأ (الافتراضي)': (
+        'importPolicyAddNew',
+        'Add new — existing is skipped and new is created (default)'),
+    'تحديث الموجود — وصفيفات فقطفي النسخة الأولى: الاسم والسعر': (
+        'importPolicyUpdate',
+        'Update existing — with only the fields in the first version: '
+        'name and price'),
+    'تقرير فروق التحديث': ('importUpdateDiffsReport',
+        'Update differences report'),
+    'اعتماد الاستيراد (نسخة حدثية ثم معاملة واحدة)': (
+        'importApproveImport',
+        'Approve import (event snapshot, then a single transaction)'),
 }
