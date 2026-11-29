@@ -220,7 +220,7 @@ class _StorageManagerScreenState extends State<StorageManagerScreen> {
     final sure = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title:       Text(S.storageFinalConfirm),
+        title:       Text(S.backupsFinalConfirm),
         content: Text(
             S.storageDeleteConfirm(_cleanupPlan.length)),
         actions: [
@@ -229,7 +229,7 @@ class _StorageManagerScreenState extends State<StorageManagerScreen> {
               child:       Text(S.storageBackOut)),
           FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child:       Text(S.storageDeleteNow)),
+              child:       Text(S.backupsDeleteNow)),
         ],
       ),
     );

@@ -371,7 +371,7 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
           actions: [
             TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
-                child:       Text(S.stockCountBackAction)),
+                child:       Text(S.priceUpdateBack)),
             FilledButton(
                 onPressed: () => Navigator.of(dialogContext).pop(true),
                 child:       Text(S.stockCountCancelAction)),
@@ -455,7 +455,7 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
   Widget build(BuildContext context) {
     final session = _openSession;
     return Scaffold(
-      appBar: AppBar(title:       Text(S.stockCountTitle)),
+      appBar: AppBar(title:       Text(S.warehousesStockCount)),
       body: _sessions.isEmpty && session == null && _warehouses.isEmpty
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -563,7 +563,7 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
                                     decoration:       InputDecoration(
                                         labelText: S.stockCountCountUnit,
                                         helperText:
-                                            S.stockCountUnitHint,
+                                            S.stockDocsUnitHint,
                                         isDense: true),
                                     items: [
                                             DropdownMenuItem<int?>(
@@ -810,7 +810,7 @@ class _StartSessionDialogState extends State<_StartSessionDialog> {
             if (_scope == StockCountScope.group)
               DropdownButtonFormField<String>(
                 initialValue: _category,
-                decoration:       InputDecoration(labelText: S.stockCountCategoryLabel),
+                decoration:       InputDecoration(labelText: S.priceUpdateCategory),
                 items: [
                   for (final c in _categories)
                     DropdownMenuItem<String>(value: c, child: Text(c)),
@@ -951,7 +951,7 @@ class _FoundItemDialogState extends State<_FoundItemDialog> {
               ),
             DropdownButtonFormField<int>(
               initialValue: _itemId,
-              decoration:       InputDecoration(labelText: S.stockCountItemLabel),
+              decoration:       InputDecoration(labelText: S.printItemCol),
               items: [
                 for (final item in widget.candidates)
                   DropdownMenuItem<int>(
@@ -970,7 +970,7 @@ class _FoundItemDialogState extends State<_FoundItemDialog> {
                 initialValue: _levelId,
                 decoration:       InputDecoration(
                     labelText: S.stockCountCountUnit,
-                    helperText: S.stockCountUnitHint),
+                    helperText: S.stockDocsUnitHint),
                 items: [
                         DropdownMenuItem<int?>(
                       value: null, child: Text(S.stockCountBaseUnit)),

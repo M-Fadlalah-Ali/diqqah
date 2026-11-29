@@ -153,7 +153,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
                     child: Text(
                       all.isEmpty
                           ? S.itemsEmptyHint
-                          : S.itemsNoSearchResults,
+                          : S.partiesNoSearchResults,
                     ),
                   );
                 }
@@ -1065,7 +1065,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                 if (!dialogContext.mounted) return;
                 Navigator.of(dialogContext).pop();
               },
-              child:       Text(S.itemsAddAction),
+              child:       Text(S.currenciesAddAction),
             ),
           ],
         );
@@ -1186,7 +1186,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
               setState(() {}); // المعاينة اللحظية (D-102)
             },
             decoration: InputDecoration(
-              labelText: S.itemsPurchasePrice,
+              labelText: S.priceUpdatePurchasePrice,
               helperText: S.itemsPriceMinorIntHint,
               // D-102: معاينة مفصولة أسفل الحقل — الإدخال يبقى رقماً
               // والفواصل طبقة عرض حتى أثناء الكتابة.
@@ -1206,7 +1206,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
               setState(() {}); // المعاينة اللحظية (D-102)
             },
             decoration: InputDecoration(
-              labelText: S.itemsSalePrice,
+              labelText: S.priceUpdateSalePrice,
               helperText: S.itemsSalePriceNote,
               suffixText: parseGroupedInt(_sale.text) > 0
                   ? S.itemsEqualsInBase(formatMinorAmount(parseGroupedInt(_sale.text)))
@@ -1304,7 +1304,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
             initialValue: S.itemsSyrianPoundBase,
             decoration:       InputDecoration(
               labelText: S.itemsPriceCurrency,
-              helperText: S.itemsPriceCurrencyNote,
+              helperText: S.partiesCurrencyNote,
             ),
           ),
           // ── وصفة المكونات (F-034/F-212، الدفعة 28) — التجميعي حصراً ──
@@ -1485,7 +1485,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
 /// الاسم المطابق، والبقية بصيغها المعتمدة في السيناريوهات.
 String itemErrorText(ItemValidationError error) {
   return switch (error) {
-    ItemNameRequired() => S.itemsNameRequiredMsg,
+    ItemNameRequired() => S.partiesNameRequiredMsg,
     ItemSkuRequired() =>
       S.itemsCodeRequiredMsg,
     ItemSkuTaken(:final duplicateSku, :final existingLabel) =>
@@ -1499,7 +1499,7 @@ String itemErrorText(ItemValidationError error) {
     ItemPriceInvalid() =>
       S.itemsPricePositive,
     ItemNameControlChars() =>
-      S.itemsNameControlChars,
+      S.partiesNameControlChars,
     ItemSkuInvalidFormat(:final sku) =>
       S.itemsCodeCharset(sku),
     UnitNameRequired() => S.itemsUnitNameRequired,

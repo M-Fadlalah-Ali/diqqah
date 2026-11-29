@@ -772,6 +772,7 @@ abstract final class SAr {
   static const String drillHisSales = 'مبيعاته — معزولة على الصنف';
   static const String drillHisStatement = 'كشف حسابه';
   static const String drillHisVouchers = 'سنداته';
+  static const String drillInbound = 'دخول';
   static String drillInvoicesOf(Object? p1) => 'فواتير ${p1}';
   static const String drillItemCardEdit = 'بطاقة الصنف — فتح للتعديل';
   static const String drillItemMovement = 'حركة المادة';
@@ -1268,7 +1269,7 @@ abstract final class SAr {
   static const String restoreExternalFile = 'ملف خارجي';
   static String restoreFailed(Object? p1, Object? p2) => 'تعذرت الاستعادة — ${p1}${p2}';
   static const String restoreGateTitle = 'بوابة الاستعادة';
-  static const String restoreLoginAction = 'دخول';
+  static const String restoreLoginAction = 'تسجيل الدخول';
   static const String restoreLoginExhausted = 'استُنفدت محاولات الدخول الخمس بعد الاستعادة.\nاختر نسخة أخرى للاستعادة، أو أعد المحاولة لاحقاً.';
   static const String restoreNoActiveManager = 'لا مدير نشط في النسخة المستاعدة — استخدم «اختيار نسخة أخرى» أو «إعادة المحاولة لاحقاً» بعد تفعيل مدير بأداة خارجية.';
   static const String restoreNoDocuments = 'لا مستندات';

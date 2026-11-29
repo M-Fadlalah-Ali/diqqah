@@ -278,11 +278,11 @@ class _HomeScreenState extends State<HomeScreen> {
         S.homeUnitsNavDesc, true),
     // الدفعة 24 (أولى م2 — س77/D-185): المستودعات خرجت من مفرغها —
     // الإدارة والتحويل بين المستودعات (س-18) بشاشتها (س-18/05 §3.3).
-    ('warehouses', S.homeWarehousesNav, S.homeWarehousesNavDesc, true),
+    ('warehouses', S.warehousesTitle, S.homeWarehousesNavDesc, true),
     ('vouchers', S.homeVouchersNav, S.homeVouchersNavDesc, true),
     // س-139/D-133 (دفعة 12): شاشة متابعة أسطر البيع غير المستلمة —
     // بصلاحية مستقلة افتراضها للمدير حصراً وقابلة للتفويض.
-    ('delivery', S.homeDeliveryNav, S.homeDeliveryNavDesc, true),
+    ('delivery', S.deliveryTitleShort, S.homeDeliveryNavDesc, true),
     // س123 (تفعيل الطلبات — الدفعة الثانية): البلاطة خرجت من مفرغها
     // بأمر المالك «أريد تفعيل طلبات البيع والشراء» — الأساس س121
     // (ترحيلة v27 والمجال والتخزين وحرسا التحويل) والواجهة س123
@@ -306,7 +306,7 @@ class _HomeScreenState extends State<HomeScreen> {
         S.homeLedgerNavDesc, true),
     ('currencies', S.currenciesTab,
         S.homeCurrenciesNavDesc, true),
-    ('roles', S.homeRolesNav, S.homeRolesNavDesc, true),
+    ('roles', S.rolesTitle, S.homeRolesNavDesc, true),
     ('reports', S.homeReportsNav, S.homeReportsNavDesc, true),
     // س141 (د-7/§25.9 — الوحدة الثامنة عشرة): المتابعات — تجميع عرض فوق
     // المصادر، والشارة الحمراء على الرئيسية حتى تُعالج.
@@ -324,7 +324,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // س211 (D-216): وحدة «المستخدمون» — إنشاء المستخدمين وحالتهم
     // (المفتاح المفقود للتبديل) — نهاية القائمة عرف D-098 فلا تُزيح
     // بنداً ولا ميزانية سحب، وبوابتاها الفرعيتان تفصلان اليدَين.
-    ('users', S.homeUsersNav,
+    ('users', S.rolesUsersTab,
         S.homeUsersNavDesc, true),
   ];
 

@@ -180,7 +180,7 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
           actions: [
             TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
-                child:       Text(S.currenciesBackOut)),
+                child:       Text(S.storageBackOut)),
             FilledButton(
               onPressed: selected == null
                   ? null
@@ -250,10 +250,10 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
         actions: [
           TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child:       Text(S.currenciesBackOut)),
+              child:       Text(S.storageBackOut)),
           FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child:       Text(S.currenciesDisableAction)),
+              child:       Text(S.warehousesDisableAction)),
         ],
       ),
     );
@@ -380,7 +380,7 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
                             trailing: c.isBase
                                 ? null
                                 : IconButton(
-                                    tooltip: S.currenciesDisableAction,
+                                    tooltip: S.warehousesDisableAction,
                                     icon: const Icon(
                                         Icons.toggle_off_outlined),
                                     onPressed: () => _deactivate(c),

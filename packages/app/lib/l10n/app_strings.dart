@@ -754,6 +754,7 @@ abstract final class S {
   static String get drillHisSales => _code == 'en' ? SEn.drillHisSales : SAr.drillHisSales;
   static String get drillHisStatement => _code == 'en' ? SEn.drillHisStatement : SAr.drillHisStatement;
   static String get drillHisVouchers => _code == 'en' ? SEn.drillHisVouchers : SAr.drillHisVouchers;
+  static String get drillInbound => _code == 'en' ? SEn.drillInbound : SAr.drillInbound;
   static String drillInvoicesOf(Object? p1) => _code == 'en' ? SEn.drillInvoicesOf(p1) : SAr.drillInvoicesOf(p1);
   static String get drillItemCardEdit => _code == 'en' ? SEn.drillItemCardEdit : SAr.drillItemCardEdit;
   static String get drillItemMovement => _code == 'en' ? SEn.drillItemMovement : SAr.drillItemMovement;

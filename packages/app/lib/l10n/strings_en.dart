@@ -765,6 +765,7 @@ abstract final class SEn {
   static const String drillHisSales = 'its sales — isolated to the item';
   static const String drillHisStatement = 'its statement';
   static const String drillHisVouchers = 'its vouchers';
+  static const String drillInbound = 'In';
   static String drillInvoicesOf(Object? p1) => 'Invoices of ${p1}';
   static const String drillItemCardEdit = 'Item card — open for editing';
   static const String drillItemMovement = 'Item movement';

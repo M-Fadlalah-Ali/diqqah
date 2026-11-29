@@ -50,7 +50,7 @@ Future<bool> runRestoreFlow(
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child:       Text(S.restoreBackOut)),
+            child:       Text(S.storageBackOut)),
         FilledButton(
             onPressed: () => Navigator.pop(context, true),
             child:       Text(S.restoreAction)),
@@ -148,7 +148,7 @@ Future<bool> runRestoreFlow(
           actions: [
             FilledButton(
                 onPressed: () => Navigator.pop(context),
-                child:       Text(S.restoreContinueAction)),
+                child:       Text(S.storageProceed)),
           ],
         ),
       );
@@ -682,7 +682,7 @@ class _RestoreSummaryDialog extends StatelessWidget {
       actions: [
         FilledButton(
           onPressed: onDone,
-          child:       Text(S.restoreContinueAction),
+          child:       Text(S.storageProceed),
         ),
       ],
     );

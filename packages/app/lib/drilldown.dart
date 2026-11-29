@@ -10,8 +10,8 @@ import 'parties_screen.dart' show PartyEditScreen;
 import 'print_service.dart';
 import 'dq_log.dart';
 import 'reports_screen.dart'
-import 'l10n/app_strings.dart';
     show MovementView, InventoryView, formatMinorAmount;
+import 'l10n/app_strings.dart';
 
 // ═══════════════════════════════════════════════════════════════════
 // دفعة (13) الروابط التفرعية (س-143..س-147/D-135..D-137)
@@ -261,7 +261,7 @@ Future<void> printDrilldownDoc(
     await sharePdfBytes(bytes, '$title.pdf');
   } catch (e) {
     messenger.showSnackBar(
-      SnackBar(content: Text(S.vouchersPrintGenFailed(e, dqTag(e)))),
+      SnackBar(content: Text(S.printGenFailed(e, dqTag(e)))),
     );
   }
 }
@@ -615,7 +615,7 @@ class _ItemStockMovesScreenState extends State<ItemStockMovesScreen> {
                     S.vouchersDateLabel,
                     S.drillDocumentLabel,
                     S.vouchersTypeLabel,
-                    S.ordersQtyLabel,
+                    S.printQtyCol,
                     S.stockCountWarehouseLabel,
                     S.drillValueLabel
                   ],

@@ -534,13 +534,13 @@ class _ImportScreenState extends State<ImportScreen> {
       final proceed = await showDialog<bool>(
         context: context,
         builder: (_) => AlertDialog(
-          title:       Text(S.importUndoWindowOpen),
+          title:       Text(S.backupsUndoWindowOpen),
           content:       Text(
               S.importUndoWindowCloseWarning),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child:       Text(S.importBackOut),
+              child:       Text(S.storageBackOut),
             ),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(true),

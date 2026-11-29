@@ -196,9 +196,9 @@ Future<Uint8List> buildOrderPdf({
     headerPairs: headerPairs,
     columns:       [
       S.ordersUnitAbbr,
-      S.stockCountItemLabel,
-      S.ordersUnitLabel,
-      S.ordersQtyLabel,
+      S.printItemCol,
+      S.stockDocsUnitCol,
+      S.printQtyCol,
       S.ordersRefPriceLabel,
       S.ordersLineValue,
     ],
@@ -355,7 +355,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   initialValue: _direction,
                   isExpanded: true,
                   decoration:
-                            InputDecoration(labelText: S.vouchersDirectionLabel),
+                            InputDecoration(labelText: S.printOrientation),
                   items: [
                     for (final (v, label) in _directionChoices)
                       DropdownMenuItem<OrderDirection?>(
@@ -850,7 +850,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
           DropdownButtonFormField<int>(
             initialValue: line.itemId,
             isExpanded: true,
-            decoration:       InputDecoration(labelText: S.stockCountItemLabel),
+            decoration:       InputDecoration(labelText: S.printItemCol),
             items: [
               for (final it in _items)
                 DropdownMenuItem<int>(
@@ -870,7 +870,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
               child: DropdownButtonFormField<int?>(
                 initialValue: line.unitLevelId,
                 isExpanded: true,
-                decoration:       InputDecoration(labelText: S.ordersUnitLabel),
+                decoration:       InputDecoration(labelText: S.stockDocsUnitCol),
                 items: [
                   DropdownMenuItem<int?>(
                     value: null,
@@ -896,7 +896,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                 focusNode: line.qtyFocus,
                 keyboardType: TextInputType.number,
                 inputFormatters: [ThousandsSeparatorInputFormatter()],
-                decoration:       InputDecoration(labelText: S.ordersQtyLabel),
+                decoration:       InputDecoration(labelText: S.printQtyCol),
                 onChanged: (_) => setState(() {}),
               ),
             ),
@@ -937,7 +937,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                     ? null
                     : () => _removeLine(index),
                 icon: const Icon(Icons.delete_outline),
-                label:       Text(S.ordersDeleteAction),
+                label:       Text(S.backupsDeleteAction),
               ),
             ]),
           ),
@@ -1207,7 +1207,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child:       Text(S.stockCountBackAction),
+            child:       Text(S.priceUpdateBack),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
@@ -1228,7 +1228,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       await dqLog(widget.db, e, context: 'order.confirm');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(orderValidationErrorsText(e).join(S.ordersJoinSemicolon) +
+        content: Text(orderValidationErrorsText(e).join(S.periodsJoinSemicolon) +
             dqTag(e)),
       ));
     } catch (e) {
@@ -1255,7 +1255,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child:       Text(S.stockCountBackAction),
+            child:       Text(S.priceUpdateBack),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -1279,7 +1279,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content:
-              Text(orderValidationErrorsText(e).join(S.ordersJoinSemicolon) + dqTag(e))));
+              Text(orderValidationErrorsText(e).join(S.periodsJoinSemicolon) + dqTag(e))));
     } catch (e) {
       await dqLog(widget.db, e, context: 'order.cancel');
       if (!mounted) return;
@@ -1304,7 +1304,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child:       Text(S.stockCountBackAction),
+            child:       Text(S.priceUpdateBack),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
@@ -1325,7 +1325,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content:
-              Text(orderValidationErrorsText(e).join(S.ordersJoinSemicolon) + dqTag(e))));
+              Text(orderValidationErrorsText(e).join(S.periodsJoinSemicolon) + dqTag(e))));
     } catch (e) {
       await dqLog(widget.db, e, context: 'order.close');
       if (!mounted) return;
@@ -1350,13 +1350,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child:       Text(S.stockCountBackAction),
+            child:       Text(S.priceUpdateBack),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
                 backgroundColor: Theme.of(ctx).colorScheme.error),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child:       Text(S.ordersDeleteAction),
+            child:       Text(S.backupsDeleteAction),
           ),
         ],
       ),
@@ -1372,7 +1372,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content:
-              Text(orderValidationErrorsText(e).join(S.ordersJoinSemicolon) + dqTag(e))));
+              Text(orderValidationErrorsText(e).join(S.periodsJoinSemicolon) + dqTag(e))));
     } catch (e) {
       await dqLog(widget.db, e, context: 'order.delete');
       if (!mounted) return;
@@ -1447,7 +1447,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child:       Text(S.stockCountBackAction),
+              child:       Text(S.priceUpdateBack),
             ),
             FilledButton(
               onPressed: () => Navigator.of(ctx).pop(true),
@@ -1479,7 +1479,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       setState(() => _busy = false);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content:
-              Text(orderValidationErrorsText(e).join(S.ordersJoinSemicolon) + dqTag(e))));
+              Text(orderValidationErrorsText(e).join(S.periodsJoinSemicolon) + dqTag(e))));
     } catch (e) {
       await dqLog(widget.db, e, context: 'order.convert');
       if (!mounted) return;
@@ -1641,7 +1641,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         _infoRow(S.ordersLinesCount, '${_lines.length}'),
                         if (head.narration != null &&
                             head.narration!.isNotEmpty)
-                          _infoRow(S.ordersNoteLabel, head.narration!),
+                          _infoRow(S.deliveryNoteCol, head.narration!),
                         if (isTerminal)
                           Padding(
                             padding: const EdgeInsets.only(top: 8),

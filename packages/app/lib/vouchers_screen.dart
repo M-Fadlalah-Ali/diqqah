@@ -52,14 +52,14 @@ Future<void> _printVoucherDoc(
       headerPairs: headerPairs,
       columns: const [],
       rows: const [],
-      footerPairs: [(S.vouchersAmountLabel, amountLabel)],
+      footerPairs: [(S.printAmountCol, amountLabel)],
       format: resolvePageFormat(docKind: 'voucher'),
     );
     if (!context.mounted) return;
     await sharePdfBytes(bytes, '$title.pdf');
   } catch (e) {
     messenger.showSnackBar(
-      SnackBar(content: Text(S.vouchersPrintGenFailed(e, dqTag(e)))),
+      SnackBar(content: Text(S.printGenFailed(e, dqTag(e)))),
     );
   }
 }
@@ -460,7 +460,7 @@ class _VouchersTabState extends State<_VouchersTab>
             const SizedBox(height: 8),
             TextField(
               controller: reasonController,
-              decoration:       InputDecoration(labelText: S.vouchersReasonOptional),
+              decoration:       InputDecoration(labelText: S.syncRevokeReason),
             ),
           ],
         ),
@@ -904,7 +904,7 @@ class _AdjustmentsTabState extends State<_AdjustmentsTab>
                         (S.vouchersDateLabel, row.adjustmentDate),
                         (S.vouchersStatusLabel, row.stateLabel),
                         (S.vouchersCashboxLabel, row.boxName),
-                        (S.vouchersDirectionLabel, row.directionLabel),
+                        (S.printOrientation, row.directionLabel),
                         (S.vouchersReasonLabel, row.reason),
                       ],
                       amountLabel:
@@ -1482,7 +1482,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                   controller: _date,
                   keyboardType: TextInputType.datetime,
                   decoration: InputDecoration(
-                      labelText: S.vouchersDateHint,
+                      labelText: S.currenciesDateHint,
                       suffixIcon: calendarPickerSuffix(context, _date)),
                 ),
                 TextField(
@@ -1858,7 +1858,7 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
                   controller: _date,
                   keyboardType: TextInputType.datetime,
                   decoration: InputDecoration(
-                      labelText: S.vouchersDateHint,
+                      labelText: S.currenciesDateHint,
                       suffixIcon: calendarPickerSuffix(context, _date)),
                 ),
                 TextField(
@@ -2062,7 +2062,7 @@ class _AdjustmentEditScreenState extends State<AdjustmentEditScreen> {
                   controller: _date,
                   keyboardType: TextInputType.datetime,
                   decoration: InputDecoration(
-                      labelText: S.vouchersDateHint,
+                      labelText: S.currenciesDateHint,
                       suffixIcon: calendarPickerSuffix(context, _date)),
                 ),
                 TextField(

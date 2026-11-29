@@ -144,7 +144,7 @@ class _RolesScreenState extends State<RolesScreen> {
     } catch (e) {
       await dqLog(widget.db, e, context: 'roles.dialog');
       if (!mounted) return;
-      setState(() => _errors = <String>[S.rolesCreateRejected(e, dqTag(e))]);
+      setState(() => _errors = <String>[S.usersCreateRejected(e, dqTag(e))]);
     }
   }
 
