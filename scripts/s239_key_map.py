@@ -1007,4 +1007,174 @@ KEY_MAP = {
     'نبض العمل': ('homePulseTitle', 'Business pulse'),
     'معطلة — متاح في {1}': ('homeNavDisabledUntil',
         'Disabled — available in {1}'),
+    'الصنف: {1}': ('drillItemOf', 'Item: {1}'),
+    'بطاقة الصنف — فتح للتعديل': ('drillItemCardEdit',
+        'Item card — open for editing'),
+    'حركة المادة': ('drillItemMovement', 'Item movement'),
+    'مبيعاته — معزولة على الصنف': ('drillHisSales',
+        'its sales — isolated to the item'),
+    'مشترياته — معزولة على الصنف': ('drillHisPurchases',
+        'its purchases — isolated to the item'),
+    'رصيده في المخزون': ('drillItsStockBalance', 'its stock balance'),
+    'الطرف: {1}': ('drillPartyOf', 'Party: {1}'),
+    'بطاقة الطرف — فتح للتعديل': ('drillPartyCardEdit',
+        'Party card — open for editing'),
+    'فواتيره': ('drillHisInvoices', 'its invoices'),
+    'سنداته': ('drillHisVouchers', 'its vouchers'),
+    'كشف حسابه': ('drillHisStatement', 'its statement'),
+    'كشف حساب': ('drillStatementTitle', 'Statement'),
+    'مجموع المدين {1} — مجموع الدائن {2}': ('drillTotalsLine',
+        'Total debit {1} — total credit {2}'),
+    'الرصيد النهائي {1}': ('drillClosingBalanceOf',
+        'Closing balance {1}'),
+    'كشف حساب {1} {2}': ('drillStatementOf', 'Statement {1} {2}'),
+    'القيد': ('drillEntryLabel', 'Entry'),
+    'مدين': ('drillDebitLabel', 'Debit'),
+    'دائن': ('drillCreditLabel', 'Credit'),
+    'الرصيد': ('drillBalanceLabel', 'Balance'),
+    'مجموع المدين': ('drillTotalDebit', 'Total debit'),
+    'مجموع الدائن': ('drillTotalCredit', 'Total credit'),
+    'الرصيد النهائي': ('drillClosingBalance', 'Closing balance'),
+    'لا قيود على هذا الحساب': ('drillNoEntriesAccount',
+        'No entries on this account'),
+    'مدين {1} · دائن {2}': ('drillDebitCreditLine',
+        'debit {1} · credit {2}'),
+    'الرصيد {1}': ('drillBalanceOf', 'Balance {1}'),
+    'كشف حساب الطرف': ('drillPartyStatementTitle',
+        'Party statement'),
+    'الصافي النهائي {1} — موجب: هم يدينون لنا وسالب: نحن مدينون لهم': (
+        'drillNetFinalNote',
+        'Final net {1} — positive: they owe us, negative: we owe them'),
+    'تجاوز حد الائتمان': ('drillCreditLimitExceeded',
+        'Credit limit exceeded'),
+    'الصافي {1} يتجاوز الحد المسموح {2} بفائض {3} — التنبيه إرشاد لا منع': (
+        'drillNetOverLimit',
+        'Net {1} exceeds the allowed limit {2} by a surplus of {3} — the '
+        'alert is guidance, not a block'),
+    'كشف حساب الطرف {1}': ('drillPartyStatementOf',
+        'Statement of party {1}'),
+    'الحساب': ('drillAccountLabel', 'Account'),
+    'الصافي': ('drillNetLabel', 'Net'),
+    'الصافي النهائي (مدين − دائن)': ('drillNetFinalFormula',
+        'Final net (debit − credit)'),
+    'لا قيود على هذا الطرف': ('drillNoEntriesParty',
+        'No entries on this party'),
+    '{1} · {2} · حساب {3}': ('drillRowSummary',
+        '{1} · {2} · account {3}'),
+    'الصافي {1}': ('drillNetOf', 'Net {1}'),
+    'حركة المادة {1}': ('drillItemMovementOf', 'Item movement {1}'),
+    'المستند': ('drillDocumentLabel', 'Document'),
+    'القيمة': ('drillValueLabel', 'Value'),
+    'دخول': ('drillInbound', 'In'),
+    'خروج': ('drillOutbound', 'Out'),
+    'لا حركة لهذا الصنف': ('drillNoMovementItem',
+        'No movement for this item'),
+    'فواتير {1}': ('drillInvoicesOf', 'Invoices of {1}'),
+    'لا فواتير لهذا الطرف': ('drillNoInvoicesParty',
+        'No invoices for this party'),
+    'سندات {1}': ('drillVouchersOf', 'Vouchers of {1}'),
+    'لا سندات لهذا الطرف': ('drillNoVouchersParty',
+        'No vouchers for this party'),
+    'إقفال الفترة {1} → {2}': ('periodsCloseConfirm',
+        'Close period {1} → {2}'),
+    'لا مسودات مفتوحة في هذه الفترة — الإقفال يجمد كل ما فيها إلى الأبد.': (
+        'periodsNoOpenDrafts',
+        'No open drafts in this period — closing freezes everything in '
+        'it forever.'),
+    'في الفترة {1} مسودة غير محسومة:': ('periodsUndecidedDraft',
+        'In period {1} an undecided draft:'),
+    'أكّد تركها معلقة لا تُرحَّل حتى الفك': (
+        'periodsLeavePendingHint',
+        'Confirm leaving it pending, unposted until reopening'),
+    'أُقفلت الفترة {1} → {2} — وما فيها مثبّت لا حركة تعود إليه': (
+        'periodsClosedDone',
+        'Period {1} → {2} closed — everything in it is fixed with no '
+        'movement returning to it'),
+    '؛ ': ('periodsJoinSemicolon', '; '),
+    'إقفال الفترة': ('periodsCloseTitle', 'Close period'),
+    'فك إقفال الفترة {1} → {2}': ('periodsReopenConfirm',
+        'Reopen period {1} → {2}'),
+    'سبب الفك (إلزامي)': ('periodsReopenReason', 'Reopening reason '
+        '(mandatory)'),
+    'يوثق في سجل الأحداث بلقطة «لماذا فُتح»': (
+        'periodsReopenReasonHint',
+        'Documented in the event log with a "why it was reopened" '
+        'snapshot'),
+    'فك الإقفال طارئ بسبب نصي إلزامي — اكتب سبب الفك ولا يفتح بلا سبب': (
+        'periodsReopenNote',
+        'Reopening is an emergency act with a mandatory textual reason — '
+        'write the reopening reason; it does not open without one'),
+    'فُتحت الفترة {1} → {2} — والسبب موثق في سجل الأحداث': (
+        'periodsReopenedDone',
+        'Period {1} → {2} reopened — and the reason is documented in the '
+        'event log'),
+    'فتح الفترة': ('periodsReopenTitle', 'Reopen period'),
+    'الفترات والإقفال': ('periodsTitle', 'Periods and closing'),
+    'الإقفال السنوي': ('periodsYearlyClose', 'Yearly closing'),
+    'الإقفال صلاحية مدير حصراً — والفك طارئ لأن سببه نصي إلزامي يوثق في السجل. المسودات المعلقة فوق المقفلة لا تُرحَّل حتى الفك.': (
+        'periodsPermissionsNote',
+        'Closing is a manager-only permission — and reopening is an '
+        'emergency act because its reason is a mandatory text documented '
+        'in the log. Drafts pending above a closed period are not posted '
+        'until reopening.'),
+    'فترة {1} → {2}': ('periodsRange', 'period {1} → {2}'),
+    'مفتوحة': ('periodsOpenBadge', 'Open'),
+    'مقفلة': ('periodsClosedBadge', 'Closed'),
+    'إقفال': ('periodsCloseAction', 'Close'),
+    'فك الإقفال': ('periodsReopenAction', 'Reopen'),
+    'تعذرت النسخة الحدثية قبل الإقفال — الإقفال يمضي ومركز النسخ سجل العطل بشارة حمراء': (
+        'periodsSnapshotFailedNote',
+        'The event snapshot before closing failed — closing proceeds and '
+        'the backup center logs the failure with a red badge'),
+    'أُقفلت السنة {1} — صافيها {2} {3} وحدة صغرى، وقيودها {4} إغلاقية و{5}، والبذرة {6} بفتراتها المفتوحة. السنة المقفلة لا ترحيل فيها أبداً': (
+        'periodsYearClosedDone',
+        'Year {1} closed — its net {2} {3} in minor units, its entries '
+        '{4} closing and {5}, and the seed {6} with its open periods. A '
+        'closed year never takes posting'),
+    'ربح': ('periodsProfitWord', 'Profit'),
+    'خسارة': ('periodsLossWord', 'Loss'),
+    'بلا افتتاحية': ('periodsNoOpening', 'No opening'),
+    'افتتاحية': ('periodsHasOpening', 'Opening'),
+    'نسخة سنوية دائمة': ('periodsYearlySnapshot', 'Permanent yearly '
+        'snapshot'),
+    'أُنشئت النسخة السنوية للسنة {1} (بيانات مع المرفقات) ولا تُحذف آلياً أبداً.\nانقلها الآن خارج الجهاز من شاشة كتالوج النسخ — هي النسخة الأرشيفية الوحيدة للسنة المقفلة.': (
+        'periodsYearlySnapshotDone',
+        'The yearly snapshot for year {1} was created (data with '
+        'attachments) and is never auto-deleted.\nMove it off the device '
+        'now from the backups catalog screen — it is the only archival '
+        'snapshot of the closed year.'),
+    'تم': ('periodsDoneAction', 'Done'),
+    'سنة {1} ({2} → {3})': ('periodsYearRange',
+        'year {1} ({2} → {3})'),
+    'الحالة: مقفلة — الإقفال مرة واحدة': (
+        'periodsStateClosedOnce', 'State: closed — closing happens once'),
+    'الحالة: مفتوحة · الفترات: {1} منها {2} مفتوحة': (
+        'periodsStateOpen', 'State: open · periods: {1} of which {2} '
+        'open'),
+    'الميزان متوازن ✓': ('periodsBalancedOk',
+        'The balance balances ✓'),
+    'الميزان غير متوازن — راجع فوراً!': (
+        'periodsUnbalanced', 'The balance does not balance — review '
+        'immediately!'),
+    'مدين {1} · دائن {2}': ('periodsDebitCreditLine',
+        'debit {1} · credit {2}'),
+    'النتيجة قبلية': ('periodsResultIsPreliminary',
+        'The result is preliminary'),
+    'ربح {1} وحدة صغرى — ينتقل 332 مديناً / 331 دائناً': (
+        'periodsProfitPosting', 'Profit {1} in minor units — transfers '
+        '332 as debit / 331 as credit'),
+    'خسارة {1} وحدة صغرى — بالعكس 331 مديناً / 332 دائناً': (
+        'periodsLossPosting', 'Loss {1} in minor units — the reverse, '
+        '331 as debit / 332 as credit'),
+    'الإيرادات {1} · المصروفات {2} · أسطر الإغلاق {3} · الافتتاحية {4} سطراً': (
+        'periodsYearSummary',
+        'Revenues {1} · expenses {2} · closing lines {3} · opening {4} '
+        'line(s)'),
+    'أكّد الإقفال السنوي — قيودُ الإغلاق تُرحَّل بتاريخ نهاية السنة وتُبذر السنة التالية بافتتاحيتها، والسنة المقفلة لا ترحيل فيها أبداً': (
+        'periodsYearlyCloseConfirm',
+        'Confirm the yearly closing — closing entries are posted at the '
+        'year-end date and the next year is seeded with its opening, and '
+        'a closed year never takes posting'),
+    'ترحيل الإقفال السنوي': ('periodsYearlyCloseAction',
+        'Post the yearly closing'),
 }

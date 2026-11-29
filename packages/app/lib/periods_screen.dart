@@ -8,6 +8,7 @@ import 'auto_backup_prefs.dart';
 import 'backup_center.dart';
 import 'dq_log.dart';
 import 'app_theme.dart';
+import 'l10n/app_strings.dart';
 
 /// شاشة الفترات والإقفال — س-85 من دفعة (6-ب): الإقفال يعرض قائمة مسودات
 /// الفترة لطلب الحسم بتأكيد صريح (س-20: «ترحيلها أو تركها معلقة لا تُرحَّل
@@ -57,17 +58,17 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
           title: Text(
-              'إقفال الفترة ${period.startDateText} → ${period.endDateText}'),
+              S.periodsCloseConfirm(period.startDateText, period.endDateText)),
           content: SizedBox(
             width: double.maxFinite,
             child: ListView(
               shrinkWrap: true,
               children: [
                 if (drafts.isEmpty)
-                  const Text(
-                      'لا مسودات مفتوحة في هذه الفترة — الإقفال يجمد كل ما فيها إلى الأبد.')
+                        Text(
+                      S.periodsNoOpenDrafts)
                 else ...[
-                  Text('في الفترة ${drafts.length} مسودة غير محسومة:'),
+                  Text(S.periodsUndecidedDraft(drafts.length)),
                   for (final draft in drafts)
                     ListTile(
                       dense: true,
@@ -78,7 +79,7 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
                     value: confirmed,
                     onChanged: (value) =>
                         setDialogState(() => confirmed = value ?? false),
-                    title: const Text('أكّد تركها معلقة لا تُرحَّل حتى الفك'),
+                    title:       Text(S.periodsLeavePendingHint),
                   ),
                 ],
                 if (error != null)
@@ -96,7 +97,7 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('إلغاء'),
+              child:       Text(S.stockCountCancelShort),
             ),
             FilledButton(
               onPressed: (drafts.isEmpty || confirmed)
@@ -112,19 +113,18 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
                         if (!mounted) return;
                         setState(() {
                           _notice =
-                              'أُقفلت الفترة ${period.startDateText} → '
-                              '${period.endDateText} — وما فيها مثبّت لا حركة تعود إليه';
+                              S.periodsClosedDone(period.startDateText, period.endDateText);
                         });
                         _reload();
                       } on PeriodClosingException catch (e) {
                         await dqLog(widget.db, e, context: 'period.close');
                         setDialogState(() => error =
-                            '${e.errors.map(describePeriodClosingValidationError).join('؛ ')}'
+                            '${e.errors.map(describePeriodClosingValidationError).join(S.periodsJoinSemicolon)}'
                             '${dqTag(e)}');
                       }
                     }
                   : null,
-              child: const Text('إقفال الفترة'),
+              child:       Text(S.periodsCloseTitle),
             ),
           ],
         ),
@@ -141,17 +141,17 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
           title: Text(
-              'فك إقفال الفترة ${period.startDateText} → ${period.endDateText}'),
+              S.periodsReopenConfirm(period.startDateText, period.endDateText)),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: reasonController,
                 maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'سبب الفك (إلزامي)',
+                decoration:       InputDecoration(
+                  labelText: S.periodsReopenReason,
                   helperText:
-                      'يوثق في سجل الأحداث بلقطة «لماذا فُتح»',
+                      S.periodsReopenReasonHint,
                 ),
               ),
               if (error != null)
@@ -168,14 +168,14 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('إلغاء'),
+              child:       Text(S.stockCountCancelShort),
             ),
             FilledButton(
               onPressed: () async {
                 final reason = reasonController.text.trim();
                 if (reason.isEmpty) {
                   setDialogState(() => error =
-                      'فك الإقفال طارئ بسبب نصي إلزامي — اكتب سبب الفك ولا يفتح بلا سبب');
+                      S.periodsReopenNote);
                   return;
                 }
                 try {
@@ -184,18 +184,17 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
                   Navigator.pop(dialogContext);
                   if (!mounted) return;
                   setState(() {
-                    _notice = 'فُتحت الفترة ${period.startDateText} → '
-                        '${period.endDateText} — والسبب موثق في سجل الأحداث';
+                    _notice = S.periodsReopenedDone(period.startDateText, period.endDateText);
                   });
                   _reload();
                 } on PeriodClosingException catch (e) {
                   await dqLog(widget.db, e, context: 'period.open');
                   setDialogState(() => error =
-                      '${e.errors.map(describePeriodClosingValidationError).join('؛ ')}'
+                      '${e.errors.map(describePeriodClosingValidationError).join(S.periodsJoinSemicolon)}'
                       '${dqTag(e)}');
                 }
               },
-              child: const Text('فتح الفترة'),
+              child:       Text(S.periodsReopenTitle),
             ),
           ],
         ),
@@ -206,7 +205,7 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('الفترات والإقفال'), actions: [
+      appBar: AppBar(title:       Text(S.periodsTitle), actions: [
         // الدفعة 32 (تاسعة م2): الإقفال السنوي — س-21/F-077/D-068:
         // شاشة نهاية السنة بالمعاينة والتأكيد الصريح.
         TextButton.icon(
@@ -217,7 +216,7 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
             ),
           ),
           icon: const Icon(Icons.event_available_outlined),
-          label: const Text('الإقفال السنوي'),
+          label:       Text(S.periodsYearlyClose),
         ),
       ]),
       body: DiqqahAdaptiveCenter(child: Column(
@@ -227,8 +226,7 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Text(
-                'الإقفال صلاحية مدير حصراً — والفك طارئ لأن سببه نصي '
-                'إلزامي يوثق في السجل. المسودات المعلقة فوق المقفلة لا تُرحَّل حتى الفك.',
+                S.periodsPermissionsNote,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
@@ -257,19 +255,19 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
                     for (final period in periods)
                       ListTile(
                         title: Text(
-                            'فترة ${period.startDateText} → ${period.endDateText}'),
+                            S.periodsRange(period.startDateText, period.endDateText)),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(period.isOpen ? 'مفتوحة' : 'مقفلة'),
+                            Text(period.isOpen ? S.periodsOpenBadge : S.periodsClosedBadge),
                             const SizedBox(width: 8),
                             TextButton(
                               onPressed: () => period.isOpen
                                   ? _closePeriod(period)
                                   : _openPeriod(period),
                               child: Text(period.isOpen
-                                  ? 'إقفال'
-                                  : 'فك الإقفال'),
+                                  ? S.periodsCloseAction
+                                  : S.periodsReopenAction),
                             ),
                           ],
                         ),
@@ -349,10 +347,9 @@ class _YearCloseScreenState extends State<YearCloseScreen> {
         final event = await center.createYearCloseEventBackup();
         if (event == null && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+                  SnackBar(
                 content: Text(
-                    'تعذرت النسخة الحدثية قبل الإقفال — الإقفال يمضي '
-                    'ومركز النسخ سجل العطل بشارة حمراء')),
+                    S.periodsSnapshotFailedNote)),
           );
         }
       }
@@ -363,13 +360,7 @@ class _YearCloseScreenState extends State<YearCloseScreen> {
         _notice = null;
         _confirmed = false;
         _resultSummary =
-            'أُقفلت السنة ${result.yearName} — صافيها '
-            '${result.netResultMinor >= 0 ? 'ربح' : 'خسارة'} '
-            '${result.netResultMinor.abs()} وحدة صغرى، وقيودها '
-            '${result.closingMoveIds.length} إغلاقية و'
-            '${result.openingMoveId == null ? 'بلا افتتاحية' : 'افتتاحية'}، '
-            'والبذرة ${result.nextYearName} بفتراتها المفتوحة. '
-            'السنة المقفلة لا ترحيل فيها أبداً';
+            S.periodsYearClosedDone(result.yearName, result.netResultMinor >= 0 ? S.periodsProfitWord : S.periodsLossWord, result.netResultMinor.abs(), result.closingMoveIds.length, result.openingMoveId == null ? S.periodsNoOpening : S.periodsHasOpening, result.nextYearName);
       });
       _reload();
       // السنوية بعد نجاح الإقفال حصراً — أرشيف السنة بمقعدها الأخير.
@@ -382,15 +373,13 @@ class _YearCloseScreenState extends State<YearCloseScreen> {
           await showDialog<void>(
             context: context,
             builder: (_) => AlertDialog(
-              title: const Text('نسخة سنوية دائمة'),
+              title:       Text(S.periodsYearlySnapshot),
               content: Text(
-                  'أُنشئت النسخة السنوية للسنة ${result.yearName} '
-                  '(بيانات مع المرفقات) ولا تُحذف آلياً أبداً.\n''انقلها الآن خارج الجهاز من شاشة كتالوج النسخ — هي '
-                  'النسخة الأرشيفية الوحيدة للسنة المقفلة.'),
+                  S.periodsYearlySnapshotDone(result.yearName)),
               actions: [
                 FilledButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('تم')),
+                    child:       Text(S.periodsDoneAction)),
               ],
             ),
           );
@@ -401,7 +390,7 @@ class _YearCloseScreenState extends State<YearCloseScreen> {
       if (!mounted) return;
       setState(() {
         _notice =
-            '${e.errors.map(describeYearCloseValidationError).join('؛ ')}'
+            '${e.errors.map(describeYearCloseValidationError).join(S.periodsJoinSemicolon)}'
             '${dqTag(e)}';
       });
       _reload();
@@ -414,7 +403,7 @@ class _YearCloseScreenState extends State<YearCloseScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('الإقفال السنوي')),
+      appBar: AppBar(title:       Text(S.periodsYearlyClose)),
       body: _resultSummary != null
           ? ListView(
               padding: EdgeInsets.fromLTRB(
@@ -450,18 +439,14 @@ class _YearCloseScreenState extends State<YearCloseScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('سنة ${preview.yearName} '
-                                '(${preview.startDateText} → '
-                                '${preview.endDateText})',
+                            Text(S.periodsYearRange(preview.yearName, preview.startDateText, preview.endDateText),
                                 style: Theme.of(context)
                                     .textTheme
                                     .titleMedium),
                             const SizedBox(height: 4),
                             Text(preview.yearClosed
-                                ? 'الحالة: مقفلة — الإقفال مرة واحدة'
-                                : 'الحالة: مفتوحة · الفترات: '
-                                    '${preview.periodsCount} منها '
-                                    '${preview.openPeriodsCount} مفتوحة'),
+                                ? S.periodsStateClosedOnce
+                                : S.periodsStateOpen(preview.periodsCount, preview.openPeriodsCount)),
                           ],
                         ),
                       ),
@@ -477,9 +462,9 @@ class _YearCloseScreenState extends State<YearCloseScreen> {
                               : diqqahLanesOf(context).negative.fg,
                         ),
                         title: Text(balanced
-                            ? 'الميزان متوازن ✓'
-                            : 'الميزان غير متوازن — راجع فوراً!'),
-                        subtitle: Text('مدين $debitTotal · دائن $creditTotal'),
+                            ? S.periodsBalancedOk
+                            : S.periodsUnbalanced),
+                        subtitle: Text(S.periodsDebitCreditLine(debitTotal, creditTotal)),
                       ),
                     ),
                     Card(
@@ -488,20 +473,15 @@ class _YearCloseScreenState extends State<YearCloseScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('النتيجة قبلية',
+                            Text(S.periodsResultIsPreliminary,
                                 style:
                                     Theme.of(context).textTheme.titleMedium),
                             const SizedBox(height: 4),
                             Text(plan.netResultMinor >= 0
-                                ? 'ربح ${plan.netResultMinor} وحدة صغرى — '
-                                    'ينتقل 332 مديناً / 331 دائناً'
-                                : 'خسارة ${plan.netResultMinor.abs()} وحدة '
-                                    'صغرى — بالعكس 331 مديناً / 332 دائناً'),
+                                ? S.periodsProfitPosting(plan.netResultMinor)
+                                : S.periodsLossPosting(plan.netResultMinor.abs())),
                             const SizedBox(height: 4),
-                            Text('الإيرادات ${plan.incomeTotalMinor} · '
-                                'المصروفات ${plan.expenseTotalMinor} · '
-                                'أسطر الإغلاق ${plan.incomeLines.length + plan.expenseLines.length} '
-                                '· الافتتاحية ${plan.openingLines.length} سطراً'),
+                            Text(S.periodsYearSummary(plan.incomeTotalMinor, plan.expenseTotalMinor, plan.incomeLines.length + plan.expenseLines.length, plan.openingLines.length)),
                           ],
                         ),
                       ),
@@ -540,16 +520,14 @@ class _YearCloseScreenState extends State<YearCloseScreen> {
                           ? (value) =>
                               setState(() => _confirmed = value ?? false)
                           : null,
-                      title: const Text(
-                          'أكّد الإقفال السنوي — قيودُ الإغلاق تُرحَّل '
-                          'بتاريخ نهاية السنة وتُبذر السنة التالية '
-                          'بافتتاحيتها، والسنة المقفلة لا ترحيل فيها أبداً'),
+                      title:       Text(
+                          S.periodsYearlyCloseConfirm),
                     ),
                     FilledButton.icon(
                       onPressed:
                           preview.isReady && _confirmed ? _executeClose : null,
                       icon: const Icon(Icons.event_available),
-                      label: const Text('ترحيل الإقفال السنوي'),
+                      label:       Text(S.periodsYearlyCloseAction),
                     ),
                   ],
                 );

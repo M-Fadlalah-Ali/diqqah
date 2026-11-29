@@ -10,6 +10,7 @@ import 'parties_screen.dart' show PartyEditScreen;
 import 'print_service.dart';
 import 'dq_log.dart';
 import 'reports_screen.dart'
+import 'l10n/app_strings.dart';
     show MovementView, InventoryView, formatMinorAmount;
 
 // ═══════════════════════════════════════════════════════════════════
@@ -41,13 +42,13 @@ Future<void> showItemSheet(
         children: [
           Padding(
             padding: const EdgeInsets.all(12),
-            child: Text('الصنف: $itemLabel',
+            child: Text(S.drillItemOf(itemLabel),
                 style: Theme.of(sheetContext).textTheme.titleMedium),
           ),
           const Divider(height: 1),
           ListTile(
             leading: const Icon(Icons.edit_outlined),
-            title: const Text('بطاقة الصنف — فتح للتعديل'),
+            title:       Text(S.drillItemCardEdit),
             onTap: () async {
               Navigator.of(sheetContext).pop();
               final rows = await db.select(db.items).get();
@@ -64,7 +65,7 @@ Future<void> showItemSheet(
           ),
           ListTile(
             leading: const Icon(Icons.swap_vert_outlined),
-            title: const Text('حركة المادة'),
+            title:       Text(S.drillItemMovement),
             onTap: () {
               Navigator.of(sheetContext).pop();
               Navigator.of(sheetContext).push(
@@ -77,7 +78,7 @@ Future<void> showItemSheet(
           ),
           ListTile(
             leading: const Icon(Icons.trending_up),
-            title: const Text('مبيعاته — معزولة على الصنف'),
+            title:       Text(S.drillHisSales),
             onTap: () {
               Navigator.of(sheetContext).pop();
               Navigator.of(sheetContext).push(
@@ -94,7 +95,7 @@ Future<void> showItemSheet(
           ),
           ListTile(
             leading: const Icon(Icons.shopping_cart_outlined),
-            title: const Text('مشترياته — معزولة على الصنف'),
+            title:       Text(S.drillHisPurchases),
             onTap: () {
               Navigator.of(sheetContext).pop();
               Navigator.of(sheetContext).push(
@@ -111,7 +112,7 @@ Future<void> showItemSheet(
           ),
           ListTile(
             leading: const Icon(Icons.inventory_2_outlined),
-            title: const Text('رصيده في المخزون'),
+            title:       Text(S.drillItsStockBalance),
             onTap: () {
               Navigator.of(sheetContext).pop();
               Navigator.of(sheetContext).push(
@@ -147,13 +148,13 @@ Future<void> showPartySheet(
         children: [
           Padding(
             padding: const EdgeInsets.all(12),
-            child: Text('الطرف: $partyName',
+            child: Text(S.drillPartyOf(partyName),
                 style: Theme.of(sheetContext).textTheme.titleMedium),
           ),
           const Divider(height: 1),
           ListTile(
             leading: const Icon(Icons.edit_outlined),
-            title: const Text('بطاقة الطرف — فتح للتعديل'),
+            title:       Text(S.drillPartyCardEdit),
             onTap: () async {
               Navigator.of(sheetContext).pop();
               final rows = await db.select(db.parties).get();
@@ -170,7 +171,7 @@ Future<void> showPartySheet(
           ),
           ListTile(
             leading: const Icon(Icons.receipt_long_outlined),
-            title: const Text('فواتيره'),
+            title:       Text(S.drillHisInvoices),
             onTap: () {
               Navigator.of(sheetContext).pop();
               Navigator.of(sheetContext).push(
@@ -183,7 +184,7 @@ Future<void> showPartySheet(
           ),
           ListTile(
             leading: const Icon(Icons.request_quote_outlined),
-            title: const Text('سنداته'),
+            title:       Text(S.drillHisVouchers),
             onTap: () {
               Navigator.of(sheetContext).pop();
               Navigator.of(sheetContext).push(
@@ -196,7 +197,7 @@ Future<void> showPartySheet(
           ),
           ListTile(
             leading: const Icon(Icons.receipt),
-            title: const Text('كشف حسابه'),
+            title:       Text(S.drillHisStatement),
             onTap: () {
               Navigator.of(sheetContext).pop();
               Navigator.of(sheetContext).push(
@@ -229,7 +230,7 @@ class DrilldownActionsBar extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: onPrint,
               icon: const Icon(Icons.picture_as_pdf_outlined),
-              label: const Text('طباعة / PDF'),
+              label:       Text(S.vouchersPrintOrPdf),
             ),
           ],
         ),
@@ -260,7 +261,7 @@ Future<void> printDrilldownDoc(
     await sharePdfBytes(bytes, '$title.pdf');
   } catch (e) {
     messenger.showSnackBar(
-      SnackBar(content: Text('تعذر توليد الطباعة — $e${dqTag(e)}')),
+      SnackBar(content: Text(S.vouchersPrintGenFailed(e, dqTag(e)))),
     );
   }
 }
@@ -294,7 +295,7 @@ class _AccountStatementScreenState extends State<AccountStatementScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('كشف حساب')),
+      appBar: AppBar(title:       Text(S.drillStatementTitle)),
       body: DiqqahAdaptiveCenter(child: FutureBuilder<AccountStatementReport>(
         future: _data,
         builder: (context, snapshot) {
@@ -319,15 +320,11 @@ class _AccountStatementScreenState extends State<AccountStatementScreen> {
                               Theme.of(context).textTheme.titleMedium),
                       const SizedBox(height: 4),
                       Text(
-                        'مجموع المدين '
-                        '${formatMinorAmount(report.totalDebitMinor)}'
-                        ' — مجموع الدائن '
-                        '${formatMinorAmount(report.totalCreditMinor)}',
+                        S.drillTotalsLine(formatMinorAmount(report.totalDebitMinor), formatMinorAmount(report.totalCreditMinor)),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'الرصيد النهائي '
-                        '${formatMinorAmount(report.closingBalanceMinor)}',
+                        S.drillClosingBalanceOf(formatMinorAmount(report.closingBalanceMinor)),
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
                     ],
@@ -338,14 +335,14 @@ class _AccountStatementScreenState extends State<AccountStatementScreen> {
                 onPrint: () => printDrilldownDoc(
                   db: widget.db,
                   context,
-                  title: 'كشف حساب ${account.code} ${account.name}',
-                  columns: const [
-                    'التاريخ',
-                    'القيد',
-                    'البيان',
-                    'مدين',
-                    'دائن',
-                    'الرصيد'
+                  title: S.drillStatementOf(account.code, account.name),
+                  columns:       [
+                    S.vouchersDateLabel,
+                    S.drillEntryLabel,
+                    S.vouchersDescriptionLabel,
+                    S.drillDebitLabel,
+                    S.drillCreditLabel,
+                    S.drillBalanceLabel
                   ],
                   rows: [
                     for (final e in report.entries)
@@ -360,15 +357,15 @@ class _AccountStatementScreenState extends State<AccountStatementScreen> {
                   ],
                   footer: [
                     (
-                      'مجموع المدين',
+                      S.drillTotalDebit,
                       formatMinorAmount(report.totalDebitMinor),
                     ),
                     (
-                      'مجموع الدائن',
+                      S.drillTotalCredit,
                       formatMinorAmount(report.totalCreditMinor),
                     ),
                     (
-                      'الرصيد النهائي',
+                      S.drillClosingBalance,
                       formatMinorAmount(report.closingBalanceMinor),
                     ),
                   ],
@@ -376,7 +373,7 @@ class _AccountStatementScreenState extends State<AccountStatementScreen> {
               ),
               Expanded(
                 child: report.entries.isEmpty
-                    ? const Center(child: Text('لا قيود على هذا الحساب'))
+                    ?       Center(child: Text(S.drillNoEntriesAccount))
                     : ListView(
                         children: [
                           for (final e in report.entries)
@@ -386,10 +383,9 @@ class _AccountStatementScreenState extends State<AccountStatementScreen> {
                                   '${e.moveDate} · ${e.moveNumber}'
                                   '${e.narration == null ? '' : ' · ${e.narration}'}'),
                               subtitle: Text(
-                                  'مدين ${formatMinorAmount(e.debitMinor)}'
-                                  ' · دائن ${formatMinorAmount(e.creditMinor)}'),
+                                  S.periodsDebitCreditLine(formatMinorAmount(e.debitMinor), formatMinorAmount(e.creditMinor))),
                               trailing: Text(
-                                  'الرصيد ${formatMinorAmount(e.runningBalanceMinor)}'),
+                                  S.drillBalanceOf(formatMinorAmount(e.runningBalanceMinor))),
                             ),
                         ],
                       ),
@@ -438,7 +434,7 @@ class _PartyStatementScreenState extends State<PartyStatementScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('كشف حساب الطرف')),
+      appBar: AppBar(title:       Text(S.drillPartyStatementTitle)),
       body: DiqqahAdaptiveCenter(child: FutureBuilder<(PartyStatementReport, Party?)>(
         future: _data,
         builder: (context, snapshot) {
@@ -465,9 +461,7 @@ class _PartyStatementScreenState extends State<PartyStatementScreen> {
                               Theme.of(context).textTheme.titleMedium),
                       const SizedBox(height: 4),
                       Text(
-                        'الصافي النهائي '
-                        '${formatMinorAmount(report.closingNetDebitMinor)}'
-                        ' — موجب: هم يدينون لنا وسالب: نحن مدينون لهم',
+                        S.drillNetFinalNote(formatMinorAmount(report.closingNetDebitMinor)),
                         textAlign: TextAlign.center,
                       ),
                     ],
@@ -487,7 +481,7 @@ class _PartyStatementScreenState extends State<PartyStatementScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'تجاوز حد الائتمان',
+                          S.drillCreditLimitExceeded,
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             color: Theme.of(context)
@@ -497,12 +491,7 @@ class _PartyStatementScreenState extends State<PartyStatementScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'الصافي '
-                          '${formatMinorAmount(report.closingNetDebitMinor)} '
-                          'يتجاوز الحد المسموح '
-                          '${formatMinorAmount(limit)} بفائض '
-                          '${formatMinorAmount(report.closingNetDebitMinor - limit)} '
-                          '— التنبيه إرشاد لا منع',
+                          S.drillNetOverLimit(formatMinorAmount(report.closingNetDebitMinor), formatMinorAmount(limit), formatMinorAmount(report.closingNetDebitMinor - limit)),
                           style: TextStyle(
                             color: Theme.of(context)
                                 .colorScheme
@@ -517,14 +506,14 @@ class _PartyStatementScreenState extends State<PartyStatementScreen> {
                 onPrint: () => printDrilldownDoc(
                   db: widget.db,
                   context,
-                  title: 'كشف حساب الطرف ${widget.partyName}',
-                  columns: const [
-                    'التاريخ',
-                    'القيد',
-                    'الحساب',
-                    'مدين',
-                    'دائن',
-                    'الصافي'
+                  title: S.drillPartyStatementOf(widget.partyName),
+                  columns:       [
+                    S.vouchersDateLabel,
+                    S.drillEntryLabel,
+                    S.drillAccountLabel,
+                    S.drillDebitLabel,
+                    S.drillCreditLabel,
+                    S.drillNetLabel
                   ],
                   rows: [
                     for (final e in report.entries)
@@ -539,7 +528,7 @@ class _PartyStatementScreenState extends State<PartyStatementScreen> {
                   ],
                   footer: [
                     (
-                      'الصافي النهائي (مدين − دائن)',
+                      S.drillNetFinalFormula,
                       formatMinorAmount(report.closingNetDebitMinor),
                     ),
                   ],
@@ -547,19 +536,18 @@ class _PartyStatementScreenState extends State<PartyStatementScreen> {
               ),
               Expanded(
                 child: report.entries.isEmpty
-                    ? const Center(child: Text('لا قيود على هذا الطرف'))
+                    ?       Center(child: Text(S.drillNoEntriesParty))
                     : ListView(
                         children: [
                           for (final e in report.entries)
                             ListTile(
                               dense: true,
                               title: Text(
-                                  '${e.moveDate} · ${e.moveNumber} · حساب ${e.accountCode}'),
+                                  S.drillRowSummary(e.moveDate, e.moveNumber, e.accountCode)),
                               subtitle: Text(
-                                  'مدين ${formatMinorAmount(e.debitMinor)}'
-                                  ' · دائن ${formatMinorAmount(e.creditMinor)}'),
+                                  S.periodsDebitCreditLine(formatMinorAmount(e.debitMinor), formatMinorAmount(e.creditMinor))),
                               trailing: Text(
-                                  'الصافي ${formatMinorAmount(e.runningNetDebitMinor)}'),
+                                  S.drillNetOf(formatMinorAmount(e.runningNetDebitMinor))),
                             ),
                         ],
                       ),
@@ -600,7 +588,7 @@ class _ItemStockMovesScreenState extends State<ItemStockMovesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('حركة المادة')),
+      appBar: AppBar(title:       Text(S.drillItemMovement)),
       body: DiqqahAdaptiveCenter(child: FutureBuilder<List<ItemStockMoveRow>>(
         future: _data,
         builder: (context, snapshot) {
@@ -622,14 +610,14 @@ class _ItemStockMovesScreenState extends State<ItemStockMovesScreen> {
                 onPrint: () => printDrilldownDoc(
                   db: widget.db,
                   context,
-                  title: 'حركة المادة ${widget.itemLabel}',
-                  columns: const [
-                    'التاريخ',
-                    'المستند',
-                    'النوع',
-                    'الكمية',
-                    'المستودع',
-                    'القيمة'
+                  title: S.drillItemMovementOf(widget.itemLabel),
+                  columns:       [
+                    S.vouchersDateLabel,
+                    S.drillDocumentLabel,
+                    S.vouchersTypeLabel,
+                    S.ordersQtyLabel,
+                    S.stockCountWarehouseLabel,
+                    S.drillValueLabel
                   ],
                   rows: [
                     for (final r in rows)
@@ -638,7 +626,7 @@ class _ItemStockMovesScreenState extends State<ItemStockMovesScreen> {
                         // الميلادي حين يُفعَّل الخيار — عرض لا إدخال.
                         displayDate(r.dateText),
                         r.docLabel ?? '—',
-                        r.isIn ? 'دخول' : 'خروج',
+                        r.isIn ? S.drillInbound : S.drillOutbound,
                         '${r.qtyBase}',
                         r.warehouseName ?? '—',
                         formatMinorAmount(r.valueBaseMinor),
@@ -648,7 +636,7 @@ class _ItemStockMovesScreenState extends State<ItemStockMovesScreen> {
               ),
               Expanded(
                 child: rows.isEmpty
-                    ? const Center(child: Text('لا حركة لهذا الصنف'))
+                    ?       Center(child: Text(S.drillNoMovementItem))
                     : ListView(
                         children: [
                           for (final r in rows)
@@ -658,7 +646,7 @@ class _ItemStockMovesScreenState extends State<ItemStockMovesScreen> {
                                   '${displayDate(r.dateText)}'
                                   ' · ${r.docLabel ?? '—'}'),
                               subtitle: Text(
-                                  '${r.isIn ? 'دخول' : 'خروج'} ${r.qtyBase}'
+                                  '${r.isIn ? S.drillInbound : S.drillOutbound} ${r.qtyBase}'
                                   ' · ${r.warehouseName ?? '—'}'),
                               trailing: Text(
                                   formatMinorAmount(r.valueBaseMinor)),
@@ -693,7 +681,7 @@ class PartyInvoicesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('فواتير $partyName')),
+      appBar: AppBar(title: Text(S.drillInvoicesOf(partyName))),
       body: DiqqahAdaptiveCenter(child: FutureBuilder<List<InvoiceListRow>>(
         future: db.invoicesListReport(partyId: partyId),
         builder: (context, snapshot) {
@@ -705,7 +693,7 @@ class PartyInvoicesScreen extends StatelessWidget {
           }
           final rows = snapshot.data!;
           if (rows.isEmpty) {
-            return const Center(child: Text('لا فواتير لهذا الطرف'));
+            return       Center(child: Text(S.drillNoInvoicesParty));
           }
           return ListView(
             children: [
@@ -749,7 +737,7 @@ class PartyVouchersScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('سندات $partyName')),
+      appBar: AppBar(title: Text(S.drillVouchersOf(partyName))),
       body: DiqqahAdaptiveCenter(child: FutureBuilder<List<VoucherListRow>>(
         future: db.vouchersListReport(partyId: partyId),
         builder: (context, snapshot) {
@@ -761,7 +749,7 @@ class PartyVouchersScreen extends StatelessWidget {
           }
           final rows = snapshot.data!;
           if (rows.isEmpty) {
-            return const Center(child: Text('لا سندات لهذا الطرف'));
+            return       Center(child: Text(S.drillNoVouchersParty));
           }
           return ListView(
             children: [
