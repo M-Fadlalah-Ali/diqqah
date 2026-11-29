@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -158,26 +157,5 @@ class SessionIdleGuard {
       onPointerPanZoomUpdate: (_) => instance.noteActivity(),
       child: child,
     );
-  }
-}
-
-/// س213: FLAG_SECURE على أندرويد — قانون لا خيار (بلا مفتاح إعداد):
-/// لقطات الشاشة ومعاينة المستخدمة الأخيرة لبيانات محاسبية لا تُعرض
-/// خارج التطبيق (سلوك تطبيقات البنوك الموثق بنقاش المالك). القناة
-/// الأصلية `diqqah/security` بنمط قناة البطارية (`diqqah/device_status`)
-/// — أندرويد حصراً والويندوز بلا قناة أصلاً فيتخطى الشرط سائغاً،
-/// وفشل القناة (الاختبارات بلا منصة) مبتلعٌ فلا يُسقط الإقلاع أبداً
-/// (إقلاع التطبيق أقدس من راية).
-Future<void> applyAndroidFlagSecure() async {
-  if (!Platform.isAndroid) return;
-  try {
-    const channel = MethodChannel('diqqah/security');
-    await channel.invokeMethod<void>('setSecure', <String, Object?>{
-      'secure': true,
-    });
-  } on MissingPluginException {
-    // الاختبارات والبيئات بلا قناة — الراية حاضرة بالإنتاج حصراً.
-  } catch (_) {
-    // أي فشل آخر لا يمنع الافتتاح — الحماية تجرب عند الإقلاع التالي.
   }
 }

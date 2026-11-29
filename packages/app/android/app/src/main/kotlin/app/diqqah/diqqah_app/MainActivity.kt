@@ -2,7 +2,6 @@ package app.diqqah.diqqah_app
 
 import android.content.Context
 import android.os.BatteryManager
-import android.view.WindowManager
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -12,13 +11,13 @@ import io.flutter.plugin.common.MethodChannel
 /// كي لا يعطل أي شيء عند غياب الخدمة. ويندوز بلا قناة أصلاً فيتخطى
 /// شرط السارية سائغاً بلفظ القرار «لا تُعطّل النسخ أبداً».
 ///
-/// س213 (دفعة 3 من خطة الجلسة والمستخدمين): قناة الأمان
-/// `diqqah/security` — راية FLAG_SECURE قانوناً لا خياراً (سلوك
-/// تطبيقات البنوك): لقطات الشاشة ومعاينة المستخدمة الأخيرة لبيانات
-/// محاسبية لا تُعرض خارج التطبيق. والغلاف try كامل ففشل الراية لا
-/// يُسقط الافتتاح أبداً. والقاعدة `FlutterFragmentActivity` شرطُ
-/// البيومتري local_auth (BiometricPrompt يعمل فوق Fragment) —
-/// التبديل من FlutterActivity بعقد الحزمة ذاته لا تغيير سلوك آخر.
+/// س213: القاعدة `FlutterFragmentActivity` شرطُ البيومتري
+/// local_auth (BiometricPrompt يعمل فوق Fragment) — التبديل من
+/// FlutterActivity بعقد الحزمة ذاته لا تغيير سلوك آخر.
+///
+/// س241 (D-248): قناة راية الشاشة `diqqah/security` حُذفت كلها
+/// بأمر المالك «السماح بلقطة الشاشة» — لا FLAG_SECURE بعد اليوم،
+/// وقناة `diqqah/security/pbkdf2` أدناه (س221) بمعزل عنها باقية.
 class MainActivity : FlutterFragmentActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -36,31 +35,6 @@ class MainActivity : FlutterFragmentActivity() {
                         if (level >= 0) result.success(level) else result.success(null)
                     } catch (e: Exception) {
                         result.success(null)
-                    }
-                }
-                else -> result.notImplemented()
-            }
-        }
-        MethodChannel(
-            flutterEngine.dartExecutor.binaryMessenger,
-            "diqqah/security"
-        ).setMethodCallHandler { call, result ->
-            when (call.method) {
-                "setSecure" -> {
-                    try {
-                        val secure = (call.arguments as? Map<*, *>)
-                            ?.get("secure") as? Boolean ?: true
-                        if (secure) {
-                            window.setFlags(
-                                WindowManager.LayoutParams.FLAG_SECURE,
-                                WindowManager.LayoutParams.FLAG_SECURE)
-                        } else {
-                            window.clearFlags(
-                                WindowManager.LayoutParams.FLAG_SECURE)
-                        }
-                        result.success(true)
-                    } catch (e: Exception) {
-                        result.success(false)
                     }
                 }
                 else -> result.notImplemented()
