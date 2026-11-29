@@ -109,9 +109,6 @@ String intWordsEn(int n) {
   return parts.join(' ');
 }
 
-String _withNoun(int n, String sg, String pl) =>
-    '$n ${n == 1 ? sg : pl}';
-
 /// صيغة العدد مع معدوده الإنجليزي — «one pound» و«two pounds»،
 /// والمعدود لا يكسر قاعدة الإنجليزية (الواحد مفرد والبقية جمع).
 String _amountWithNoun(int n, String sg, String pl) =>
