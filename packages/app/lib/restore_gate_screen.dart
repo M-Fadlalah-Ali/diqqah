@@ -22,6 +22,7 @@ import 'item_images.dart';
 import 'session.dart';
 import 'dq_log.dart';
 import 'app_theme.dart';
+import 'l10n/app_strings.dart';
 
 /// تنفيذ الاستعادة المشترك (الإعدادات/الكتالوج/البوابة المقفلة/التراجع) —
 /// تأكيد مزدوج ثم التهيئة والفحص والاستبدال الذري بترتيب F-013/F-154
@@ -43,19 +44,16 @@ Future<bool> runRestoreFlow(
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (_) => AlertDialog(
-      title: const Text('تأكيد الاستعادة'),
+      title:       Text(S.restoreConfirmTitle),
       content: Text(
-          'سيُستبدل ملف القاعدة الحالي كاملاً بنسخة '
-          '${p.basename(backupPath)}.\n'
-          'تُلتقط لقطة رجوع آلية قبل الاستبدال، والجلسة الحالية تُمسح '
-          'ويُطلب دخول بمدير من النسخة المستعادة.'),
+          S.restoreConfirmBody(p.basename(backupPath))),
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('تراجع')),
+            child:       Text(S.restoreBackOut)),
         FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('استعادة')),
+            child:       Text(S.restoreAction)),
       ],
     ),
   );
@@ -144,14 +142,13 @@ Future<bool> runRestoreFlow(
       await showDialog<void>(
         context: context,
         builder: (_) => AlertDialog(
-          title: const Text('تمت الاستعادة'),
-          content: const Text(
-              'استُبدلت القاعدة بنسخة ناجحة التحقق.\n'
-              'سيُطلب الآن دخول بمدير من النسخة المستعادة.'),
+          title:       Text(S.restoreDone),
+          content:       Text(
+              S.restoreDoneBody),
           actions: [
             FilledButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('متابعة')),
+                child:       Text(S.restoreContinueAction)),
           ],
         ),
       );
@@ -173,7 +170,7 @@ Future<bool> runRestoreFlow(
   } catch (e) {
     if (context.mounted) {
       messenger.showSnackBar(
-          SnackBar(content: Text('تعذرت الاستعادة — $e${dqTag(e)}')));
+          SnackBar(content: Text(S.restoreFailed(e, dqTag(e)))));
     }
     return false;
   } finally {
@@ -191,20 +188,18 @@ Future<String?> _promptRestoreSecret(BuildContext context) {
   return showDialog<String>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('سر فك النسخة'),
+      title:       Text(S.restoreUnlockSecret),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text(
-              'هذه النسخة من جهاز آخر أو مقفلة بكلمة مرور — أدخل رمز '
-              'الاسترداد المطبوع عند أول تشغيل (أو كلمة المرور '
-              'للمقفلة) ثم أعد المحاولة.'),
+                Text(
+              S.restoreSecretHint),
           const SizedBox(height: 12),
           TextField(
             controller: controller,
             autofocus: true,
-            decoration: const InputDecoration(
-              labelText: 'رمز الاسترداد أو كلمة المرور',
+            decoration:       InputDecoration(
+              labelText: S.restoreSecretField,
               border: OutlineInputBorder(),
             ),
             onSubmitted: (v) => Navigator.of(context).pop(v),
@@ -214,11 +209,11 @@ Future<String?> _promptRestoreSecret(BuildContext context) {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('إلغاء'),
+          child:       Text(S.stockCountCancelShort),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(controller.text),
-          child: const Text('فك النسخة'),
+          child:       Text(S.restoreUnlockAction),
         ),
       ],
     ),
@@ -344,7 +339,7 @@ class _RestoreGateScreenState extends State<RestoreGateScreen> {
     if (gate == null || gate.locked || _busy) return;
     final userId = _selectedUserId;
     if (userId == null || _password.text.isEmpty) {
-      setState(() => _notice = 'اختر مديراً وادخل كلمة المرور');
+      setState(() => _notice = S.restorePickManager);
       return;
     }
     setState(() {
@@ -362,9 +357,8 @@ class _RestoreGateScreenState extends State<RestoreGateScreen> {
         setState(() {
           _busy = false;
           _notice = attempts >= 5
-              ? 'استُنفدت المحاولات الخمس — البوابة مقفلة'
-              : 'كلمة المرور غير صحيحة أو المستخدم معطل '
-                  '(محاولة $attempts من 5)';
+              ? S.restoreAttemptsExhausted
+              : S.restoreWrongPassword(attempts);
           _gate = reloaded;
         });
         return;
@@ -375,7 +369,7 @@ class _RestoreGateScreenState extends State<RestoreGateScreen> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _notice = 'تعذر التحقق — $e${dqTag(e)}';
+          _notice = S.restoreVerifyFailed(e, dqTag(e));
         });
       }
     }
@@ -494,7 +488,7 @@ class _RestoreGateScreenState extends State<RestoreGateScreen> {
       await dqLog(widget.db, e, context: 'restore.pick');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('تعذر فتح المنتقي — $e${dqTag(e)}')));
+            SnackBar(content: Text(S.restorePickerFailed(e, dqTag(e)))));
       }
     }
   }
@@ -506,7 +500,7 @@ class _RestoreGateScreenState extends State<RestoreGateScreen> {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('بوابة الاستعادة'),
+        title:       Text(S.restoreGateTitle),
         automaticallyImplyLeading: false,
       ),
       body: Center(
@@ -521,10 +515,8 @@ class _RestoreGateScreenState extends State<RestoreGateScreen> {
                   padding: const EdgeInsets.all(16),
                   child: Text(
                     locked
-                        ? 'استُنفدت محاولات الدخول الخمس بعد الاستعادة.\n'
-                            'اختر نسخة أخرى للاستعادة، أو أعد المحاولة لاحقاً.'
-                        : 'استُعيدت القاعدة من نسخة احتياطية.\n'
-                            'ادخل بمدير نشط من النسخة المستعادة للمتابعة.',
+                        ? S.restoreLoginExhausted
+                        : S.restoreRestoredLoginHint,
                     style: TextStyle(color: cs.onErrorContainer),
                   ),
                 ),
@@ -542,21 +534,18 @@ class _RestoreGateScreenState extends State<RestoreGateScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Text('نافذة التراجع عن الاستعادة مفتوحة',
+                              Text(S.restoreUndoWindowOpen,
                             style: TextStyle(
                                 fontWeight: FontWeight.bold)),
                         const SizedBox(height: 4),
                         Text(
-                            'الاستعادة الأخيرة كانت من '
-                            '${_gate?.source.isEmpty ?? true ? 'ملف خارجي' : p.basename(_gate!.source)}.\n'
-                            'لقطة ما قبل الاستعادة ${_rollbackSnapshotName ?? ''} '
-                            'مثبتة — التراجع متاح حتى أول عملية كتابة.',
+                            S.restoreUndoWindowBody(_gate?.source.isEmpty ?? true ? S.restoreExternalFile : p.basename(_gate!.source), _rollbackSnapshotName ?? ''),
                             style: const TextStyle(fontSize: 12)),
                         const SizedBox(height: 8),
                         OutlinedButton.icon(
                           onPressed: _busy ? null : _rollback,
                           icon: const Icon(Icons.undo),
-                          label: const Text('تراجع عن الاستعادة'),
+                          label:       Text(S.restoreUndoAction),
                         ),
                       ],
                     ),
@@ -566,18 +555,16 @@ class _RestoreGateScreenState extends State<RestoreGateScreen> {
               ],
               if (!locked) ...[
                 if (_managers.isEmpty)
-                  const Padding(
+                        Padding(
                     padding: EdgeInsets.symmetric(vertical: 8),
                     child: Text(
-                        'لا مدير نشط في النسخة المستاعدة — استخدم '
-                        '«اختيار نسخة أخرى» أو «إعادة المحاولة لاحقاً» '
-                        'بعد تفعيل مدير بأداة خارجية.'),
+                        S.restoreNoActiveManager),
                   )
                 else ...[
                   DropdownButtonFormField<int>(
                     initialValue: _selectedUserId,
-                    decoration: const InputDecoration(
-                        labelText: 'المستخدم (مدير النسخة)'),
+                    decoration:       InputDecoration(
+                        labelText: S.restoreUserField),
                     items: [
                       for (final (u, _) in _managers)
                         DropdownMenuItem(
@@ -590,8 +577,8 @@ class _RestoreGateScreenState extends State<RestoreGateScreen> {
                   TextField(
                     controller: _password,
                     obscureText: true,
-                    decoration: const InputDecoration(
-                        labelText: 'كلمة المرور'),
+                    decoration:       InputDecoration(
+                        labelText: S.restorePasswordField),
                     onSubmitted: (_) => _tryLogin(),
                   ),
                 ],
@@ -603,19 +590,19 @@ class _RestoreGateScreenState extends State<RestoreGateScreen> {
                           width: 20,
                           height: 20,
                           child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Text('دخول'),
+                      :       Text(S.restoreLoginAction),
                 ),
               ] else ...[
                 FilledButton.icon(
                   onPressed: _pickAnotherBackup,
                   icon: const Icon(Icons.restore),
-                  label: const Text('استعادة نسخة أخرى'),
+                  label:       Text(S.restoreOtherSnapshot),
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
                   onPressed: _retryLater,
                   icon: const Icon(Icons.lock_open),
-                  label: const Text('إعادة المحاولة لاحقاً'),
+                  label:       Text(S.restoreRetryLater),
                 ),
               ],
               if (_notice != null)
@@ -628,7 +615,7 @@ class _RestoreGateScreenState extends State<RestoreGateScreen> {
               OutlinedButton.icon(
                 onPressed: _pickAnotherBackup,
                 icon: const Icon(Icons.folder_open),
-                label: const Text('اختيار نسخة أخرى'),
+                label:       Text(S.restorePickOther),
               ),
             ],
           ),
@@ -666,9 +653,9 @@ class _RestoreSummaryDialog extends StatelessWidget {
         ? diqqahLanesOf(context).positive.fg
         : cs.error;
     final badgeLabel =
-        integrity == 'ok' ? 'سلامة القاعدة: سليمة' : 'سلامة القاعدة: غير مؤكدة';
+        integrity == 'ok' ? S.restoreDbIntegrityOk : S.restoreDbIntegrityUnknown;
     return AlertDialog(
-      title: const Text('تمت الاستعادة بنجاح'),
+      title:       Text(S.restoreSucceeded),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -682,17 +669,12 @@ class _RestoreSummaryDialog extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'آخر مستند: ${facts.lastDocumentDateText ?? 'لا مستندات'}\n'
-            'عدد المستخدمين: ${facts.usersCount}\n'
-            'إجمالي الفواتير: ${facts.invoicesCount}',
+            S.restoreSnapshotStats(facts.lastDocumentDateText ?? S.restoreNoDocuments, facts.usersCount, facts.invoicesCount),
           ),
           if (canSeeDetails) ...[
             const Divider(),
             Text(
-              'تاريخ النسخة: ${backupAt?.toIso8601String() ?? 'غير معروف'}\n'
-              'مصدر النسخة: ${sourceName ?? 'غير معروف'}\n'
-              'جهاز المصدر: ${deviceName ?? 'غير مسمّى'}\n'
-              'إصدار المخطط: ${DiqqahDatabase.schemaVersionValue}',
+              S.restoreSnapshotMeta(backupAt?.toIso8601String() ?? S.vouchersUnknownParty, sourceName ?? S.vouchersUnknownParty, deviceName ?? S.restoreUnnamed, DiqqahDatabase.schemaVersionValue),
             ),
           ],
         ],
@@ -700,7 +682,7 @@ class _RestoreSummaryDialog extends StatelessWidget {
       actions: [
         FilledButton(
           onPressed: onDone,
-          child: const Text('متابعة'),
+          child:       Text(S.restoreContinueAction),
         ),
       ],
     );

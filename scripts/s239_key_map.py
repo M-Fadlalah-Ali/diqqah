@@ -1378,4 +1378,87 @@ KEY_MAP = {
         'Actual upload requires a configured sync provider — no button '
         'claiming an upload that does not happen (the honest D-6 '
         'limit).'),
+    'تأكيد الاستعادة': ('restoreConfirmTitle', 'Confirm the restore'),
+    'سيُستبدل ملف القاعدة الحالي كاملاً بنسخة {1}.\nتُلتقط لقطة رجوع آلية قبل الاستبدال، والجلسة الحالية تُمسح ويُطلب دخول بمدير من النسخة المستعادة.': (
+        'restoreConfirmBody',
+        'The current database file will be fully replaced with snapshot '
+        '{1}.\nAn automatic rollback snapshot is taken before '
+        'replacement, the current session is cleared, and a manager '
+        'login from the restored snapshot is required.'),
+    'تراجع': ('restoreBackOut', 'Back out'),
+    'استعادة': ('restoreAction', 'Restore'),
+    'تمت الاستعادة': ('restoreDone', 'Restore completed'),
+    'استُبدلت القاعدة بنسخة ناجحة التحقق.\nسيُطلب الآن دخول بمدير من النسخة المستعادة.': (
+        'restoreDoneBody',
+        'The database was replaced with a verified snapshot.\nA '
+        'manager login from the restored snapshot is now required.'),
+    'متابعة': ('restoreContinueAction', 'Continue'),
+    'تعذرت الاستعادة — {1}{2}': ('restoreFailed',
+        'Restore failed — {1}{2}'),
+    'سر فك النسخة': ('restoreUnlockSecret', 'Snapshot unlock secret'),
+    'هذه النسخة من جهاز آخر أو مقفلة بكلمة مرور — أدخل رمز الاسترداد المطبوع عند أول تشغيل (أو كلمة المرور للمقفلة) ثم أعد المحاولة.': (
+        'restoreSecretHint',
+        'This snapshot is from another device or locked with a '
+        'password — enter the recovery code printed at first run (or '
+        'the password for a locked one) then retry.'),
+    'رمز الاسترداد أو كلمة المرور': ('restoreSecretField',
+        'Recovery code or password'),
+    'فك النسخة': ('restoreUnlockAction', 'Unlock snapshot'),
+    'اختر مديراً وادخل كلمة المرور': ('restorePickManager',
+        'Pick a manager and enter the password'),
+    'استُنفدت المحاولات الخمس — البوابة مقفلة': (
+        'restoreAttemptsExhausted',
+        'The five attempts are used up — the gate is locked'),
+    'كلمة المرور غير صحيحة أو المستخدم معطل (محاولة {1} من 5)': (
+        'restoreWrongPassword',
+        'Wrong password or the user is disabled (attempt {1} of 5)'),
+    'تعذر التحقق — {1}{2}': ('restoreVerifyFailed',
+        'Verification failed — {1}{2}'),
+    'تعذر فتح المنتقي — {1}{2}': ('restorePickerFailed',
+        'Failed to open the picker — {1}{2}'),
+    'بوابة الاستعادة': ('restoreGateTitle', 'Restore gate'),
+    'استُنفدت محاولات الدخول الخمس بعد الاستعادة.\nاختر نسخة أخرى للاستعادة، أو أعد المحاولة لاحقاً.': (
+        'restoreLoginExhausted',
+        'The five login attempts after restore are used up.\nPick '
+        'another snapshot to restore, or retry later.'),
+    'استُعيدت القاعدة من نسخة احتياطية.\nادخل بمدير نشط من النسخة المستعادة للمتابعة.': (
+        'restoreRestoredLoginHint',
+        'The database was restored from a backup.\nLog in with an '
+        'active manager from the restored snapshot to continue.'),
+    'نافذة التراجع عن الاستعادة مفتوحة': (
+        'restoreUndoWindowOpen', 'The restore undo window is open'),
+    'الاستعادة الأخيرة كانت من {1}.\nلقطة ما قبل الاستعادة {2} مثبتة — التراجع متاح حتى أول عملية كتابة.': (
+        'restoreUndoWindowBody',
+        'The last restore was from {1}.\nThe pre-restore snapshot {2} '
+        'is pinned — undo is available until the first write.'),
+    'ملف خارجي': ('restoreExternalFile', 'External file'),
+    'تراجع عن الاستعادة': ('restoreUndoAction', 'Undo the restore'),
+    'لا مدير نشط في النسخة المستاعدة — استخدم «اختيار نسخة أخرى» أو «إعادة المحاولة لاحقاً» بعد تفعيل مدير بأداة خارجية.': (
+        'restoreNoActiveManager',
+        'No active manager in the restored snapshot — use "pick another '
+        'snapshot" or "retry later" after activating a manager with an '
+        'external tool.'),
+    'المستخدم (مدير النسخة)': ('restoreUserField',
+        'User (snapshot manager)'),
+    'كلمة المرور': ('restorePasswordField', 'Password'),
+    'دخول': ('restoreLoginAction', 'Log in'),
+    'استعادة نسخة أخرى': ('restoreOtherSnapshot',
+        'Restore another snapshot'),
+    'إعادة المحاولة لاحقاً': ('restoreRetryLater', 'Retry later'),
+    'اختيار نسخة أخرى': ('restorePickOther', 'Pick another snapshot'),
+    'سلامة القاعدة: سليمة': ('restoreDbIntegrityOk',
+        'Database integrity: sound'),
+    'سلامة القاعدة: غير مؤكدة': ('restoreDbIntegrityUnknown',
+        'Database integrity: unverified'),
+    'تمت الاستعادة بنجاح': ('restoreSucceeded', 'Restored '
+        'successfully'),
+    'آخر مستند: {1}\nعدد المستخدمين: {2}\nإجمالي الفواتير: {3}': (
+        'restoreSnapshotStats',
+        'Last document: {1}\nUsers: {2}\nTotal invoices: {3}'),
+    'لا مستندات': ('restoreNoDocuments', 'No documents'),
+    'تاريخ النسخة: {1}\nمصدر النسخة: {2}\nجهاز المصدر: {3}\nإصدار المخطط: {4}': (
+        'restoreSnapshotMeta',
+        'Snapshot date: {1}\nSnapshot source: {2}\nSource device: '
+        '{3}\nSchema version: {4}'),
+    'غير مسمّى': ('restoreUnnamed', 'Unnamed'),
 }
