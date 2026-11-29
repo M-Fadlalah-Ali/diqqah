@@ -7,6 +7,7 @@ import 'invoices_screen.dart' show InvoiceDetailScreen;
 import 'print_service.dart';
 import 'delivery_summary.dart';
 import 'dq_log.dart';
+import 'l10n/app_strings.dart';
 
 /// شاشة «متابعة التسليم» — س-139/D-133 (دفعة 12) بلفظ المالك «٣. في
 /// الهيكلية» وحسمه لسؤال النافذة: شاشة قائمة دائمة لا حوار عابر.
@@ -70,7 +71,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
     } catch (e) {
       await dqLog(widget.db, e, context: 'delivery.deliver');
       messenger.showSnackBar(
-        SnackBar(content: Text('تعذر تحديث علم التسليم — $e${dqTag(e)}')),
+        SnackBar(content: Text(S.deliveryFlagFailed(e, dqTag(e)))),
       );
     }
   }
@@ -83,24 +84,24 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
     final saved = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('ملاحظة التسليم — ${row.itemName}'),
+        title: Text(S.deliveryNoteTitle(row.itemName)),
         content: TextField(
           controller: controller,
           autofocus: true,
           maxLines: 3,
-          decoration: const InputDecoration(
-            labelText: 'المواصفات الخاصة أو وعد التسليم',
+          decoration:       InputDecoration(
+            labelText: S.deliveryNoteHint,
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('إلغاء'),
+            child:       Text(S.stockCountCancelShort),
           ),
           FilledButton(
             onPressed: () =>
                 Navigator.of(dialogContext).pop(controller.text),
-            child: const Text('حفظ'),
+            child:       Text(S.itemsSaveAction),
           ),
         ],
       ),
@@ -114,7 +115,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
     } catch (e) {
       await dqLog(widget.db, e, context: 'delivery.note');
       messenger.showSnackBar(
-        SnackBar(content: Text('تعذر حفظ الملاحظة — $e${dqTag(e)}')),
+        SnackBar(content: Text(S.deliverySaveFailed(e, dqTag(e)))),
       );
     }
   }
@@ -138,16 +139,16 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
     try {
       final bytes = await buildDocumentPdf(
         db: widget.db,
-        title: 'متابعة التسليم — الأسطر غير المستلمة',
+        title: S.deliveryTitle,
         headerPairs: const [],
-        columns: const [
-          'الصنف',
-          'الكمية',
-          'الفاتورة',
-          'التاريخ',
-          'الطرف',
-          'المورد المسؤول',
-          'الملاحظة',
+        columns:       [
+          S.printItemCol,
+          S.printQtyCol,
+          S.deliveryInvoiceCol,
+          S.vouchersDateLabel,
+          S.ordersPartyLabel,
+          S.deliverySupplierCol,
+          S.deliveryNoteCol,
         ],
         rows: [
           for (final row in rows)
@@ -157,7 +158,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
               row.invoiceNumber,
               row.invoiceDate,
               row.partyName ?? '—',
-              row.supplierName ?? 'بلا مورد',
+              row.supplierName ?? S.deliveryNoSupplier,
               // س-153/D-151: الملاحظة بصف المتابعة المطبوع.
               row.deliveryNote ?? '—',
             ],
@@ -167,20 +168,20 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
           // بوحداتها أو الأسطر بعددها.
           if (_basis == DeliveryBasis.quantities)
             (
-              'إجمالي الكميات غير المستلمة',
+              S.deliveryUndeliveredQtyTotal,
               groupedQuantitiesText(quantitiesByUnit(
                   [for (final r in rows) (r.qtyBase, r.unitName)])),
             )
           else
-            ('عدد الأسطر غير المستلمة', '${rows.length}'),
+            (S.deliveryUndeliveredLinesCount, '${rows.length}'),
         ],
         format: resolvePageFormat(docKind: 'report'),
       );
-      await sharePdfBytes(bytes, 'متابعة التسليم.pdf');
+      await sharePdfBytes(bytes, S.deliveryPdfName);
     } catch (e) {
       await dqLog(widget.db, e, context: 'delivery.print');
       messenger.showSnackBar(
-        SnackBar(content: Text('تعذر توليد الطباعة — $e${dqTag(e)}')),
+        SnackBar(content: Text(S.printGenFailed(e, dqTag(e)))),
       );
     }
   }
@@ -203,7 +204,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('متابعة التسليم')),
+      appBar: AppBar(title:       Text(S.deliveryTitleShort)),
       body: DiqqahAdaptiveCenter(child: FutureBuilder<List<UndeliveredLineRow>>(
         future: _rows,
         builder: (context, snapshot) {
@@ -229,8 +230,8 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                     Expanded(
                       child: TextField(
                         controller: _search,
-                        decoration: const InputDecoration(
-                          labelText: 'بحث بالصنف أو الطرف',
+                        decoration:       InputDecoration(
+                          labelText: S.deliverySearchHint,
                           prefixIcon: Icon(Icons.search),
                         ),
                         onChanged: (_) => setState(() {}),
@@ -241,10 +242,10 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                       child: DropdownButtonFormField<int>(
                         initialValue: _supplierFilter,
                         decoration:
-                            const InputDecoration(labelText: 'حسب المورد'),
+                                  InputDecoration(labelText: S.deliveryBySupplier),
                         items: [
-                          const DropdownMenuItem<int>(
-                              value: null, child: Text('كل الموردين')),
+                                DropdownMenuItem<int>(
+                              value: null, child: Text(S.deliveryAllSuppliers)),
                           for (final entry in suppliers.entries)
                             DropdownMenuItem<int>(
                                 value: entry.key,
@@ -267,7 +268,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                     child: Row(
                       children: [
                         Text(
-                          'غير مستلم: ${deliveryHeaderCount(basis: _basis, filteredLines: rows.length, allLines: all.length, filteredQtyByUnit: quantitiesByUnit([for (final r in rows) (r.qtyBase, r.unitName)]))}',
+                          S.deliveryUndeliveredOf(deliveryHeaderCount(basis: _basis, filteredLines: rows.length, allLines: all.length, filteredQtyByUnit: quantitiesByUnit([for (final r in rows) (r.qtyBase, r.unitName)]))),
                         ),
                         DropdownButton<DeliveryBasis>(
                           value: _basis,
@@ -277,7 +278,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                               DropdownMenuItem(
                                   value: b,
                                   child:
-                                      Text('حسب ${deliveryBasisLabel(b)}')),
+                                      Text(S.deliveryByOf(deliveryBasisLabel(b)))),
                           ],
                           onChanged: (b) {
                             if (b != null) setState(() => _basis = b);
@@ -292,7 +293,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                         onPressed:
                             rows.isEmpty ? null : () => _print(rows),
                         icon: const Icon(Icons.picture_as_pdf_outlined),
-                        label: const Text('طباعة / PDF'),
+                        label:       Text(S.vouchersPrintOrPdf),
                       ),
                     ],
                   ),
@@ -300,11 +301,11 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
               ),
               Expanded(
                 child: rows.isEmpty
-                    ? const Center(
+                    ?       Center(
                         child: Padding(
                         padding: EdgeInsets.all(24),
                         child: Text(
-                            'لا أسطر غير مستلمة — كل البيع سُلِّم',
+                            S.deliveryAllDelivered,
                             textAlign: TextAlign.center),
                       ))
                     : ListView(
@@ -314,25 +315,20 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                               title: Text(
                                   '${row.itemSku} ${row.itemName} × ${row.qtyBase} ${row.unitName}'),
                               subtitle: Text(
-                                  '${row.invoiceNumber} · ${row.invoiceDate}'
-                                  ' · ${row.partyName ?? 'بلا طرف'}'
-                                  ' · المورد: ${row.supplierName ?? 'بلا مورد'}'
-                                  // س-153/D-151: الملاحظة بصف المتابعة
-                                  // حين وُجدت — فلا صمت ولا ضجيج.
-                                  '${row.deliveryNote == null || row.deliveryNote!.isEmpty ? '' : ' · ملاحظة: ${row.deliveryNote}'}'),
+                                  S.deliveryRowSummary(row.invoiceNumber, row.invoiceDate, row.partyName ?? S.deliveryNoParty, row.supplierName ?? S.deliveryNoSupplier, row.deliveryNote == null || row.deliveryNote!.isEmpty ? '' : S.deliveryNoteSuffix(row.deliveryNote))),
                               trailing: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   // س-153/D-151: تحرير خانة الملاحظة
                                   // القصيرة على السطر غير المستلم.
                                   IconButton(
-                                    tooltip: 'ملاحظة التسليم',
+                                    tooltip: S.deliveryNoteAction,
                                     icon: const Icon(Icons.edit_note),
                                     onPressed: () => _editNote(row),
                                   ),
                                   FilledButton.tonal(
                                     onPressed: () => _markDelivered(row),
-                                    child: const Text('سُلِّم'),
+                                    child:       Text(S.deliveryDeliveredBadge),
                                   ),
                                 ],
                               ),

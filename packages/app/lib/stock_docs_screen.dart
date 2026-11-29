@@ -11,6 +11,7 @@ import 'empty_state.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'dq_log.dart';
 import 'date_picker.dart';
+import 'l10n/app_strings.dart';
 
 /// شاشة إذني المخزون — إدخال وإخراج (F-209/F-210، الدفعة 26 أولى م2
 /// س85/D-189).
@@ -70,7 +71,7 @@ class _StockDocScreenState extends State<StockDocScreen> {
 
   bool get _isReceipt => widget.direction == StockDocDirection.receipt;
 
-  String get _title => _isReceipt ? 'إذن إدخال المخزون' : 'إذن إخراج المخزون';
+  String get _title => _isReceipt ? S.stockDocsInPermit : S.stockDocsOutPermit;
 
   /// حساب المقابل الافتراضي بالكود المعتمد (03 §4): 43 للإدخال
   /// و596 للإخراج — قابل التغيير من الحسابات المفعلة حصراً.
@@ -167,16 +168,16 @@ class _StockDocScreenState extends State<StockDocScreen> {
     final qty = int.tryParse(_qty.text.trim()) ?? 0;
     if (item.kind != 'good') {
       setState(() =>
-          _error = 'الصنف خدمة بلا مخزون — إذنا المخزون بضاعة حصراً');
+          _error = S.stockDocsServiceRejected);
       return;
     }
     if (_lines.any((l) => l.itemId == item.id)) {
       setState(() =>
-          _error = 'الصنف مكرر — الصنف الواحد سطراً واحداً فاجمع الكميتين');
+          _error = S.stockDocsItemDuplicated);
       return;
     }
     if (qty <= 0) {
-      setState(() => _error = 'الكمية يجب أن تكون موجبة');
+      setState(() => _error = S.stockDocsQtyPositive);
       return;
     }
     // س113: الإدخال بالتعبئة — الكمية المدخلة بوحدة المستوى والأساسية
@@ -244,8 +245,8 @@ class _StockDocScreenState extends State<StockDocScreen> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           duration: const Duration(seconds: 5),
           content: Text(_isReceipt
-              ? 'رُحّل $_title $head — والرصيد والقيد قيّدا فوراً'
-              : 'رُحّل $_title $head — والرصيد نقص والقيد قيّد فوراً'),
+              ? S.stockDocsPostedIn(_title, head)
+              : S.stockDocsPostedOut(_title, head)),
         ));
       }
       await _reload();
@@ -291,7 +292,7 @@ class _StockDocScreenState extends State<StockDocScreen> {
           DropdownButtonFormField<int>(
             initialValue: _warehouseId,
             decoration: InputDecoration(
-                labelText: _isReceipt ? 'إلى مستودع' : 'من مستودع'),
+                labelText: _isReceipt ? S.stockDocsToWarehouse : S.stockDocsFromWarehouse),
             items: [
               for (final w in _warehouses)
                 DropdownMenuItem<int>(value: w.id, child: Text(w.name)),
@@ -309,7 +310,7 @@ class _StockDocScreenState extends State<StockDocScreen> {
             controller: _date,
             keyboardType: TextInputType.datetime,
             decoration: InputDecoration(
-                labelText: 'التاريخ (YYYY-MM-DD)',
+                labelText: S.currenciesDateHint,
                 suffixIcon: calendarPickerSuffix(context, _date)),
           ),
           const SizedBox(height: 8),
@@ -317,10 +318,10 @@ class _StockDocScreenState extends State<StockDocScreen> {
             controller: _reason,
             maxLines: 2,
             decoration: InputDecoration(
-              labelText: 'السبب (إلزامي)',
+              labelText: S.stockDocsReasonField,
               helperText: _isReceipt
-                  ? 'هدية مورد، بضاعة وجدت، تصحيح إدخال…'
-                  : 'تالف، استهلاك داخلي، هدية…',
+                  ? S.stockDocsInReasonHint
+                  : S.stockDocsOutReasonHint,
             ),
           ),
           const SizedBox(height: 8),
@@ -328,8 +329,8 @@ class _StockDocScreenState extends State<StockDocScreen> {
             initialValue: _counterAccountId,
             decoration: InputDecoration(
               labelText: _isReceipt
-                  ? 'الحساب المقابل (افتراضه 43 إيرادات أخرى)'
-                  : 'الحساب المقابل (افتراضه 596 خسائر التلف والأضرار)',
+                  ? S.stockDocsInCounterAccount
+                  : S.stockDocsOutCounterAccount,
             ),
             items: [
               for (final a in _accounts)
@@ -341,12 +342,12 @@ class _StockDocScreenState extends State<StockDocScreen> {
             }),
           ),
           const SizedBox(height: 12),
-          Text('أضف أصناف الإذن (بالوحدة الأساسية)',
+          Text(S.stockDocsAddItemsHint,
               style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 8),
           DropdownButtonFormField<int>(
             initialValue: _pickerItemId,
-            decoration: const InputDecoration(labelText: 'الصنف'),
+            decoration:       InputDecoration(labelText: S.printItemCol),
             items: [
               for (final item in _items)
                 DropdownMenuItem<int>(
@@ -364,11 +365,11 @@ class _StockDocScreenState extends State<StockDocScreen> {
           if (_pickedLevels.isNotEmpty) ...[
             DropdownButtonFormField<int?>(
               initialValue: _pickedLevelId,
-              decoration: const InputDecoration(
-                  labelText: 'الوحدة', helperText: 'الأساسية أو مستوى مجموعة الصنف'),
+              decoration:       InputDecoration(
+                  labelText: S.stockDocsUnitCol, helperText: S.stockDocsUnitHint),
               items: [
-                const DropdownMenuItem<int?>(
-                    value: null, child: Text('الأساسية')),
+                      DropdownMenuItem<int?>(
+                    value: null, child: Text(S.stockCountBaseUnit)),
                 for (final l in _pickedLevels)
                   DropdownMenuItem<int?>(
                       value: l.id, child: Text('${l.name} ×${l.factor}')),
@@ -376,8 +377,7 @@ class _StockDocScreenState extends State<StockDocScreen> {
               onChanged: (v) => setState(() => _pickedLevelId = v),
             ),
             if (_pickedLevelId != null && _qty.text.trim().isNotEmpty)
-              Text('المكافئ بالأساسية: '
-                  '${(int.tryParse(_qty.text.trim()) ?? 0) * _pickedLevels.firstWhere((l) => l.id == _pickedLevelId).factor}'),
+              Text(S.stockCountBaseEquivalent((int.tryParse(_qty.text.trim()) ?? 0) * _pickedLevels.firstWhere((l) => l.id == _pickedLevelId).factor)),
           ],
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -387,16 +387,16 @@ class _StockDocScreenState extends State<StockDocScreen> {
                 child: TextField(
                   controller: _qty,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                      labelText: 'الكمية',
-                      helperText: 'المتاح بالمستودع يظهر بجانب السطر'),
+                  decoration:       InputDecoration(
+                      labelText: S.printQtyCol,
+                      helperText: S.stockDocsAvailableHint),
                 ),
               ),
               const SizedBox(width: 8),
               OutlinedButton.icon(
                 onPressed: _pickerItemId == null ? null : _addLine,
                 icon: const Icon(Icons.add),
-                label: const Text('أضف السطر'),
+                label:       Text(S.stockDocsAddLine),
               ),
             ],
           ),
@@ -408,12 +408,10 @@ class _StockDocScreenState extends State<StockDocScreen> {
                 child: ListTile(
                   title: Text(_lines[i].unitLevelId == null
                       ? '${_itemLabel(_lines[i].itemId)} × ${_lines[i].qtyBase}'
-                      : '${_itemLabel(_lines[i].itemId)} × '
-                          '${_lines[i].qtyDoc} (بالمستوى) = ${_lines[i].qtyBase}'),
-                  subtitle: Text('المتاح بالمستودع: '
-                      '${_availByItem[_lines[i].itemId] ?? 0}'),
+                      : S.stockDocsLevelMath(_itemLabel(_lines[i].itemId), _lines[i].qtyDoc, _lines[i].qtyBase)),
+                  subtitle: Text(S.stockDocsAvailableOf(_availByItem[_lines[i].itemId] ?? 0)),
                   trailing: IconButton(
-                    tooltip: 'إزالة السطر',
+                    tooltip: S.stockDocsRemoveLine,
                     icon: const Icon(Icons.remove_circle_outline),
                     onPressed: () => setState(() => _lines.removeAt(i)),
                   ),
@@ -424,10 +422,10 @@ class _StockDocScreenState extends State<StockDocScreen> {
           FilledButton.icon(
             onPressed: canPost && _lines.isNotEmpty ? _post : null,
             icon: const Icon(Icons.check),
-            label: const Text('حفظ وترحيل'),
+            label:       Text(S.vouchersSaveAndPost),
           ),
           const Divider(height: 24),
-          Text(_isReceipt ? 'آخر إذون الإدخال' : 'آخر إذون الإخراج',
+          Text(_isReceipt ? S.stockDocsLastInPermits : S.stockDocsLastOutPermits,
               style: Theme.of(context).textTheme.titleMedium),
           // س225 (خ6): الفراغ بحالته الحية بدل صمت قائمة خاوية،
           // ولسان جديد صادق بلا اختبار يعلق عليه.
@@ -436,7 +434,7 @@ class _StockDocScreenState extends State<StockDocScreen> {
               icon: _isReceipt
                   ? Icons.archive_outlined
                   : Icons.unarchive_outlined,
-              message: 'لا إذون بعد — أول إذن يظهر هنا بعد «حفظ وترحيل»',
+              message: S.stockDocsNoPermits,
             ),
           // س223 (المتبقي من د5): الحد المتدرج الموحد بدل السقف الصلب
           // take(10) — القراءة كاملة والحد بناء واجهة حصراً فالأقدم
@@ -447,12 +445,9 @@ class _StockDocScreenState extends State<StockDocScreen> {
               leading: Icon(_isReceipt
                   ? Icons.archive_outlined
                   : Icons.unarchive_outlined),
-              title: Text('${doc.number} — ${doc.warehouseName ?? '؟'}'),
+              title: Text('${doc.number} — ${doc.warehouseName ?? S.stockCountQuestionAlone}'),
               subtitle: Text(
-                  '${doc.dateText} — ${doc.lineCount} صنف — الكمية '
-                  '${doc.totalQtyBase} — القيمة '
-                  '${formatMinorAmount(doc.totalValueMinor)} — السبب: '
-                  '${doc.reason}'),
+                  S.stockDocsPermitSummary(doc.dateText, doc.lineCount, doc.totalQtyBase, formatMinorAmount(doc.totalValueMinor), doc.reason)),
             ),
           if (_docs.length > _displayLimit)
             listDisplayExpandButton(
@@ -470,6 +465,6 @@ class _StockDocScreenState extends State<StockDocScreen> {
     for (final item in _items) {
       if (item.id == itemId) return itemDisplayLabel(item.name, item.sku);
     }
-    return 'صنف #$itemId';
+    return S.stockDocsItemNumber(itemId);
   }
 }

@@ -1982,4 +1982,108 @@ KEY_MAP = {
         'usersMustChangeSuffix', ' — required to change the password'),
     'تعطيل المستخدم': ('usersDisableAction', 'Disable user'),
     'تفعيل المستخدم': ('usersEnableAction', 'Enable user'),
+    'تفعيل المستخدم': ('usersEnableAction', 'Enable user'),
+    'إذن إدخال المخزون': ('stockDocsInPermit', 'Stock-in permit'),
+    'إذن إخراج المخزون': ('stockDocsOutPermit', 'Stock-out permit'),
+    'الصنف خدمة بلا مخزون — إذنا المخزون بضاعة حصراً': (
+        'stockDocsServiceRejected',
+        'The item is a service with no stock — stock permits are for '
+        'goods only'),
+    'الصنف مكرر — الصنف الواحد سطراً واحداً فاجمع الكميتين': (
+        'stockDocsItemDuplicated',
+        'The item is repeated — one item per line, so combine the two '
+        'quantities'),
+    'الكمية يجب أن تكون موجبة': (
+        'stockDocsQtyPositive', 'The quantity must be positive'),
+    'رُحّل {1} {2} — والرصيد والقيد قيّدا فوراً': (
+        'stockDocsPostedIn', '{1} {2} posted — balance and entry '
+        'recorded immediately'),
+    'رُحّل {1} {2} — والرصيد نقص والقيد قيّد فوراً': (
+        'stockDocsPostedOut', '{1} {2} posted — the balance decreased '
+        'and the entry was recorded immediately'),
+    'إلى مستودع': ('stockDocsToWarehouse', 'To warehouse'),
+    'من مستودع': ('stockDocsFromWarehouse', 'From warehouse'),
+    'السبب (إلزامي)': ('stockDocsReasonField',
+        'Reason (mandatory)'),
+    'هدية مورد، بضاعة وجدت، تصحيح إدخال…': (
+        'stockDocsInReasonHint',
+        'supplier gift, found goods, entry correction…'),
+    'تالف، استهلاك داخلي، هدية…': (
+        'stockDocsOutReasonHint',
+        'damaged, internal use, gift…'),
+    'الحساب المقابل (افتراضه 43 إيرادات أخرى)': (
+        'stockDocsInCounterAccount',
+        'Counter account (defaults to 43 other revenues)'),
+    'الحساب المقابل (افتراضه 596 خسائر التلف والأضرار)': (
+        'stockDocsOutCounterAccount',
+        'Counter account (defaults to 596 damage and loss)'),
+    'أضف أصناف الإذن (بالوحدة الأساسية)': (
+        'stockDocsAddItemsHint',
+        'Add the permit items (in the base unit)'),
+    'الوحدة': ('stockDocsUnitCol', 'Unit'),
+    'الأساسية أو مستوى مجموعة الصنف': (
+        'stockDocsUnitHint', 'The base or the item\'s group level'),
+    'المتاح بالمستودع يظهر بجانب السطر': (
+        'stockDocsAvailableHint',
+        'Warehouse availability appears beside the line'),
+    'أضف السطر': ('stockDocsAddLine', 'Add line'),
+    '{1} × {2} (بالمستوى) = {3}': (
+        'stockDocsLevelMath', '{1} × {2} (at level) = {3}'),
+    'المتاح بالمستودع: {1}': (
+        'stockDocsAvailableOf', 'Available in warehouse: {1}'),
+    'إزالة السطر': ('stockDocsRemoveLine', 'Remove line'),
+    'آخر إذون الإدخال': ('stockDocsLastInPermits',
+        'Latest stock-in permits'),
+    'آخر إذون الإخراج': ('stockDocsLastOutPermits',
+        'Latest stock-out permits'),
+    'لا إذون بعد — أول إذن يظهر هنا بعد «حفظ وترحيل»': (
+        'stockDocsNoPermits',
+        'No permits yet — the first appears here after "Save and '
+        'post"'),
+    '{1} — {2} صنف — الكمية {3} — القيمة {4} — السبب: {5}': (
+        'stockDocsPermitSummary',
+        '{1} — {2} item(s) — quantity {3} — value {4} — reason: {5}'),
+    'صنف #{1}': ('stockDocsItemNumber', 'Item #{1}'),
+    'صنف #{1}': ('stockDocsItemNumber', 'Item #{1}'),
+    'تعذر تحديث علم التسليم — {1}{2}': (
+        'deliveryFlagFailed',
+        'Failed to update the delivery flag — {1}{2}'),
+    'ملاحظة التسليم — {1}': ('deliveryNoteTitle',
+        'Delivery note — {1}'),
+    'المواصفات الخاصة أو وعد التسليم': (
+        'deliveryNoteHint', 'Special specifications or the delivery '
+        'promise'),
+    'تعذر حفظ الملاحظة — {1}{2}': ('deliverySaveFailed',
+        'Failed to save the note — {1}{2}'),
+    'متابعة التسليم — الأسطر غير المستلمة': (
+        'deliveryTitle', 'Delivery follow-up — undelivered lines'),
+    'الفاتورة': ('deliveryInvoiceCol', 'Invoice'),
+    'المورد المسؤول': ('deliverySupplierCol',
+        'Responsible supplier'),
+    'الملاحظة': ('deliveryNoteCol', 'Note'),
+    'بلا مورد': ('deliveryNoSupplier', 'No supplier'),
+    'إجمالي الكميات غير المستلمة': (
+        'deliveryUndeliveredQtyTotal',
+        'Total undelivered quantity'),
+    'عدد الأسطر غير المستلمة': (
+        'deliveryUndeliveredLinesCount', 'Undelivered lines count'),
+    'متابعة التسليم.pdf': ('deliveryPdfName',
+        'delivery-follow-up.pdf'),
+    'متابعة التسليم': ('deliveryTitleShort', 'Delivery follow-up'),
+    'بحث بالصنف أو الطرف': ('deliverySearchHint',
+        'Search by item or party'),
+    'حسب المورد': ('deliveryBySupplier', 'By supplier'),
+    'كل الموردين': ('deliveryAllSuppliers', 'All suppliers'),
+    'غير مستلم: {1}': ('deliveryUndeliveredOf',
+        'Undelivered: {1}'),
+    'حسب {1}': ('deliveryByOf', 'By {1}'),
+    'لا أسطر غير مستلمة — كل البيع سُلِّم': (
+        'deliveryAllDelivered',
+        'No undelivered lines — all sales delivered'),
+    '{1} · {2} · {3} · المورد: {4}{5}': ('deliveryRowSummary',
+        '{1} · {2} · {3} · supplier: {4}{5}'),
+    'بلا طرف': ('deliveryNoParty', 'No party'),
+    ' · ملاحظة: {1}': ('deliveryNoteSuffix', ' · note: {1}'),
+    'ملاحظة التسليم': ('deliveryNoteAction', 'Delivery note'),
+    'سُلِّم': ('deliveryDeliveredBadge', 'Delivered'),
 }
