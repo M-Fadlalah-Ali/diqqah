@@ -11,15 +11,15 @@ import 'package:diqqah_app/backup_center.dart' show kAppVersion;
 import 'package:diqqah_app/settings_screen.dart' show diqqahVersionLine;
 
 void main() {
-  test('س215 (القيمة انتقلت بس232): الترميم الموحد 0.290.0+90 — pubspec '
+  test('س215 (القيمة انتقلت بس232): الترميم الموحد 0.291.0+91 — pubspec '
       'وكتالوج الإصدار معاً حرفاً (حارس ⑤ — والتثبيت الصلب انتقل إليه '
       'من s213 بنمط انتقاله)', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
     final line = pubspec
         .split('\n')
         .firstWhere((l) => l.startsWith('version:'));
-    expect(line, 'version: 0.290.0+90');
-    expect(kAppVersion, '0.290.0+90');
+    expect(line, 'version: 0.291.0+91');
+    expect(kAppVersion, '0.291.0+91');
   });
 
   test('س215: سطر العرض بالبادئة المُشعرة — بنمط نسخ الإصدار الموثقة '
