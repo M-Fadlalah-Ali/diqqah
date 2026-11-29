@@ -18,13 +18,14 @@ import 'app_theme.dart';
 import 'restore_gate_screen.dart' show runRestoreFlow;
 import 'session.dart';
 import 'dq_log.dart';
+import 'l10n/app_strings.dart';
 
 /// شارة لافتة النافذة المفتوحة بالكتالوج.
-const String _rollbackBannerTitle = 'نافذة التراجع مفتوحة';
+      String _rollbackBannerTitle = S.backupsUndoWindowOpen;
 
 /// رسالة انتهاء النافذة — لفظ §25.7 الموثق حرفاً.
-const String _rollbackClosedMessage =
-    'لا تراجع بعد الآن — تصحيح أو استعادة واعية';
+      String _rollbackClosedMessage =
+    S.backupsNoMoreUndo;
 
 class BackupsCatalogScreen extends StatefulWidget {
   final DiqqahDatabase db;
@@ -107,8 +108,8 @@ class _BackupsCatalogScreenState extends State<BackupsCatalogScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(outcome.ok
-            ? 'التحقق ناجح (${outcome.state == BackupVerifyState.full ? 'كامل' : 'سريع'})'
-            : 'فشل التحقق: ${outcome.reason ?? ''}')));
+            ? S.backupsVerifyOk(outcome.state == BackupVerifyState.full ? S.backupsVerifyFull : S.backupsVerifyQuick)
+            : S.backupsVerifyFailed(outcome.reason ?? ''))));
   }
 
   String _pathOf(BackupCatalogEntry e) => p.join(
@@ -121,8 +122,8 @@ class _BackupsCatalogScreenState extends State<BackupsCatalogScreen> {
     final session = await loadSession(widget.db);
     if (session == null || !session.permissions.isAll) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('الاستعادة لمدير حصراً (حرس المجال)')));
+        ScaffoldMessenger.of(context).showSnackBar(      SnackBar(
+            content: Text(S.backupsRestoreManagerOnly)));
       }
       return;
     }
@@ -140,13 +141,13 @@ class _BackupsCatalogScreenState extends State<BackupsCatalogScreen> {
       await Share.shareXFiles(
         [XFile(_pathOf(entry))],
         subject: entry.fileName,
-        text: 'نسخة احتياطية دِقَّة',
+        text: S.backupsDiqqahSnapshot,
       );
     } catch (e) {
       await dqLog(widget.db, e, context: 'backups.export');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('تعذر إخراج النسخة — $e${dqTag(e)}')));
+            content: Text(S.backupsExportFailed(e, dqTag(e)))));
       }
     }
   }
@@ -155,8 +156,8 @@ class _BackupsCatalogScreenState extends State<BackupsCatalogScreen> {
     final session = await loadSession(widget.db);
     if (session == null || !session.permissions.isAll) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('حذف النسخ لمدير حصراً (حرس المجال)')));
+        ScaffoldMessenger.of(context).showSnackBar(      SnackBar(
+            content: Text(S.backupsDeleteManagerOnly)));
       }
       return;
     }
@@ -164,9 +165,9 @@ class _BackupsCatalogScreenState extends State<BackupsCatalogScreen> {
     // التطبيق مطلقاً — الحرس هنا قبل الحائط الصلب بالمخزن.
     if (_floorNames().contains(entry.fileName)) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        ScaffoldMessenger.of(context).showSnackBar(      SnackBar(
             content: Text(
-                'آخر نسخة من نوعها محمية بالأرضية النظامية — لا تُحذف من داخل التطبيق')));
+                S.backupsFloorProtected)));
       }
       return;
     }
@@ -174,18 +175,17 @@ class _BackupsCatalogScreenState extends State<BackupsCatalogScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('حذف نسخة احتياطية'),
+        title:       Text(S.backupsDeleteTitle),
         content: Text(entry.kind == BackupScheduleKind.annual
-            ? 'هذه نسخة سنوية دائمة — حذفها بقرارك المباشر وحده.\n'
-                'صدرها خارج الجهاز قبل الحذف إن لم تفعل.'
-            : 'سيُحذف ملف ${entry.fileName} نهائياً.'),
+            ? S.backupsYearlyDeleteWarning
+            : S.backupsDeleteFile(entry.fileName)),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('تراجع')),
+              child:       Text(S.storageBackOut)),
           FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('حذف')),
+              child:       Text(S.backupsDeleteAction)),
         ],
       ),
     );
@@ -194,17 +194,16 @@ class _BackupsCatalogScreenState extends State<BackupsCatalogScreen> {
     final finalConfirmed = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('تأكيد نهائي'),
-        content: const Text(
-            'الحذف نهائي لا يُرجع — لا نسخة بعده ولا استعادة له.\n'
-            'تأكيد الحذف نهائياً؟'),
+        title:       Text(S.backupsFinalConfirm),
+        content:       Text(
+            S.backupsDeleteConfirmBody),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('تراجع')),
+              child:       Text(S.storageBackOut)),
           FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('نعم، احذف الآن')),
+              child:       Text(S.backupsDeleteNow)),
         ],
       ),
     );
@@ -228,8 +227,8 @@ class _BackupsCatalogScreenState extends State<BackupsCatalogScreen> {
     final session = await loadSession(widget.db);
     if (session == null || !session.permissions.isAll) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('الاستعادة لمدير حصراً (حرس المجال)')));
+        ScaffoldMessenger.of(context).showSnackBar(      SnackBar(
+            content: Text(S.backupsRestoreManagerOnly)));
       }
       return;
     }
@@ -249,7 +248,7 @@ class _BackupsCatalogScreenState extends State<BackupsCatalogScreen> {
   Widget build(BuildContext context) {
     final window = _window;
     return Scaffold(
-      appBar: AppBar(title: const Text('كتالوج النسخ الاحتياطي')),
+      appBar: AppBar(title:       Text(S.backupsTitle)),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
@@ -280,7 +279,7 @@ class _BackupsCatalogScreenState extends State<BackupsCatalogScreen> {
                   if (_snapshots.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.all(12),
-                      child: Text('لقطات الحدث القائمة (تُعرض ولا تُدار)',
+                      child: Text(S.backupsEventSnapshotsNote,
                           style: Theme.of(context).textTheme.titleSmall),
                     ),
                   for (final s in _snapshots) _snapshotTile(s),
@@ -305,15 +304,14 @@ class _BackupsCatalogScreenState extends State<BackupsCatalogScreen> {
               Text(_rollbackBannerTitle,
                   style: const TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(height: 4),
-              const Text(
-                  'متاحة حتى أول عملية كتابة — الزر يستعيد لقطة ما قبل '
-                  'الاستعادة بمسار الاستعادة ذاته (تأكيد مزدوج وبوابة مدير).',
+                    Text(
+                  S.backupsUndoNote,
                   style: TextStyle(fontSize: 12)),
               const SizedBox(height: 8),
               FilledButton.icon(
                 onPressed: _rollbackLastRestore,
                 icon: const Icon(Icons.undo),
-                label: const Text('تراجع عن آخر استعادة'),
+                label:       Text(S.backupsUndoLastRestore),
               ),
             ],
           ),
@@ -325,10 +323,10 @@ class _BackupsCatalogScreenState extends State<BackupsCatalogScreen> {
   Widget _entryTile(BackupCatalogEntry e) {
     final floor = _floorNames().contains(e.fileName);
     final verifyLabel = switch (e.verifyState) {
-      BackupVerifyState.full => 'تحقق كامل',
-      BackupVerifyState.quick => 'تحقق سريع',
-      BackupVerifyState.failed => 'فشل تحقق',
-      BackupVerifyState.none => 'بلا تحقق',
+      BackupVerifyState.full => S.backupsFullVerify,
+      BackupVerifyState.quick => S.backupsQuickVerify,
+      BackupVerifyState.failed => S.backupsVerifyFailedBadge,
+      BackupVerifyState.none => S.backupsUnverifiedBadge,
     };
     // أزقة دِقَّة الدلالية (س186): كامل إيجابي وسريع انتباه وفاشل سلبي
     // وبلا تحقق محايد — لا درجات خام.
@@ -348,11 +346,11 @@ class _BackupsCatalogScreenState extends State<BackupsCatalogScreen> {
       title: Text('${e.kind.label} — ${e.fileName}'),
       subtitle: Text(
           '${_formatUtc(e.atUtc)} • ${(e.sizeBytes / 1024).toStringAsFixed(0)}KB'
-          '${e.includesImages ? ' • مع المرفقات' : ''}'
-          '${e.deviceTag.isNotEmpty ? ' • جهاز ${e.deviceTag}' : ''}'
+          '${e.includesImages ? S.backupsWithAttachmentsSuffix : ''}'
+          '${e.deviceTag.isNotEmpty ? S.backupsDeviceSuffix(e.deviceTag) : ''}'
           ' • $verifyLabel'
           '${e.appVersion != null && e.appVersion!.isNotEmpty ? ' • ${e.appVersion}' : ''}'
-          '${floor ? ' • آخر نسخة من نوعها — محمية (الأرضية النظامية)' : ''}'),
+          '${floor ? S.backupsFloorSuffix : ''}'),
       isThreeLine: true,
       onTap: () => _showActions(e),
     );
@@ -371,7 +369,7 @@ class _BackupsCatalogScreenState extends State<BackupsCatalogScreen> {
       title: Text('${s.typeLabel} — ${s.fileName}'),
       subtitle: Text(
           '${_formatUtc(s.modifiedUtc)} • ${(s.sizeBytes / 1024).toStringAsFixed(0)}KB'
-          '${pinned ? ' — مثبتة (نافذة التراجع مفتوحة)' : ' — لقطة قائمة تُستعاد من مسارها'}'),
+          '${pinned ? S.backupsPinnedSuffix : S.backupsStandingSuffix}'),
     );
   }
 
@@ -385,7 +383,7 @@ class _BackupsCatalogScreenState extends State<BackupsCatalogScreen> {
           children: [
             ListTile(
               leading: const Icon(Icons.fact_check),
-              title: const Text('تحقق'),
+              title:       Text(S.backupsVerifyAction),
               onTap: () {
                 Navigator.pop(sheet);
                 _verify(e);
@@ -393,7 +391,7 @@ class _BackupsCatalogScreenState extends State<BackupsCatalogScreen> {
             ),
             ListTile(
               leading: const Icon(Icons.restore),
-              title: const Text('استعادة (مدير)'),
+              title:       Text(S.backupsRestoreManagerAction),
               onTap: () {
                 Navigator.pop(sheet);
                 _restore(e);
@@ -401,7 +399,7 @@ class _BackupsCatalogScreenState extends State<BackupsCatalogScreen> {
             ),
             ListTile(
               leading: const Icon(Icons.share),
-              title: const Text('تصدير خارج الجهاز'),
+              title:       Text(S.backupsExportAction),
               onTap: () {
                 Navigator.pop(sheet);
                 _export(e);
@@ -411,15 +409,15 @@ class _BackupsCatalogScreenState extends State<BackupsCatalogScreen> {
               ListTile(
                 enabled: false,
                 leading: const Icon(Icons.push_pin),
-                title: const Text(
-                    'آخر نسخة من نوعها — محمية (الأرضية النظامية)'),
-                subtitle: const Text(
-                    'لا تُحذف من داخل التطبيق مطلقاً — د-4'),
+                title:       Text(
+                    S.backupsFloorNote),
+                subtitle:       Text(
+                    S.backupsNeverDeletedNote),
               )
             else
               ListTile(
                 leading: const Icon(Icons.delete_outline),
-                title: const Text('حذف (مدير)'),
+                title:       Text(S.backupsDeleteManagerAction),
                 onTap: () {
                   Navigator.pop(sheet);
                   _delete(e);
@@ -427,7 +425,7 @@ class _BackupsCatalogScreenState extends State<BackupsCatalogScreen> {
               ),
             ListTile(
               leading: const Icon(Icons.close),
-              title: const Text('إغلاق'),
+              title:       Text(S.homeCloseAction),
               onTap: () => Navigator.pop(sheet),
             ),
           ],

@@ -650,6 +650,43 @@ abstract final class SEn {
       'same device, and whoever has not chosen gets their device locale '
       'then Arabic.';
   // ===== س239 (د-2 — D-242/1): مسح شاشات المرحلة — الطلبات فما بعدها =====
+  static const String backupsDeleteAction = 'Delete';
+  static const String backupsDeleteConfirmBody = 'Deletion is final and irreversible — no snapshot afterwards and no restoring it.\nConfirm the final deletion?';
+  static String backupsDeleteFile(Object? p1) => 'The file ${p1} will be deleted for good.';
+  static const String backupsDeleteManagerAction = 'Delete (manager)';
+  static const String backupsDeleteManagerOnly = 'Snapshot deletion is manager-only (domain guard)';
+  static const String backupsDeleteNow = 'Yes, delete now';
+  static const String backupsDeleteTitle = 'Delete a backup snapshot';
+  static String backupsDeviceSuffix(Object? p1) => ' • device ${p1}';
+  static const String backupsDiqqahSnapshot = 'Diqqah backup snapshot';
+  static const String backupsEventSnapshotsNote = 'Standing event snapshots (displayed, not managed)';
+  static const String backupsExportAction = 'Export off the device';
+  static String backupsExportFailed(Object? p1, Object? p2) => 'Failed to write out the snapshot — ${p1}${p2}';
+  static const String backupsFinalConfirm = 'Final confirmation';
+  static const String backupsFloorNote = 'Last of its kind — protected (system floor)';
+  static const String backupsFloorProtected = 'The last of its kind is protected by the system floor — not deleted from inside the app';
+  static const String backupsFloorSuffix = ' • last of its kind — protected (system floor)';
+  static const String backupsFullVerify = 'Full verify';
+  static const String backupsNeverDeletedNote = 'Never deleted from inside the app — D-4';
+  static const String backupsNoMoreUndo = 'No more undo now — a deliberate correction or restore';
+  static const String backupsPinnedSuffix = ' — pinned (undo window open)';
+  static const String backupsQuickVerify = 'Quick verify';
+  static const String backupsRestoreManagerAction = 'Restore (manager)';
+  static const String backupsRestoreManagerOnly = 'Restore is manager-only (domain guard)';
+  static const String backupsStandingSuffix = ' — a standing snapshot restored through its own path';
+  static const String backupsTitle = 'Backup snapshots catalog';
+  static const String backupsUndoLastRestore = 'Undo the last restore';
+  static const String backupsUndoNote = 'Available until the first write — the button restores the pre-restore snapshot through the same restore path (double confirmation and a manager gate).';
+  static const String backupsUndoWindowOpen = 'The undo window is open';
+  static const String backupsUnverifiedBadge = 'Unverified';
+  static const String backupsVerifyAction = 'Verify';
+  static String backupsVerifyFailed(Object? p1) => 'Verification failed: ${p1}';
+  static const String backupsVerifyFailedBadge = 'Verify failed';
+  static const String backupsVerifyFull = 'Full';
+  static String backupsVerifyOk(Object? p1) => 'Verification passed (${p1})';
+  static const String backupsVerifyQuick = 'Quick';
+  static const String backupsWithAttachmentsSuffix = ' • with attachments';
+  static const String backupsYearlyDeleteWarning = 'This is a permanent yearly snapshot — deleting it is by your direct decision alone.\nExport it off the device before deletion if you have not.';
   static const String currenciesAddAction = 'Add';
   static const String currenciesAddCurrency = 'Add currency';
   static String currenciesAddedDone(Object? p1, Object? p2) => 'Currency ${p1} added — ${p2}';
@@ -659,7 +696,6 @@ abstract final class SEn {
   static String currenciesCodeInvalid(Object? p1) => 'The currency code is three Latin letters A-Z only (example: EUR) — and the input \"${p1}\" is invalid';
   static const String currenciesDateHint = 'Date (YYYY-MM-DD)';
   static String currenciesDateInvalid(Object? p1) => 'The date as a valid YYYY-MM-DD — and the input \"${p1}\" is invalid';
-  static const String currenciesDisableAction = 'Disable';
   static const String currenciesDisableBody = 'Disabling is for unused currencies only — and a currency with any reference (invoice, voucher, cashbox, party, entry, or item price) refuses disabling with its message. And disabling is never deletion.';
   static String currenciesDisableTitle(Object? p1) => 'Disable currency ${p1}?';
   static String currenciesDisabledDone(Object? p1) => 'Currency ${p1} disabled';
@@ -797,7 +833,6 @@ abstract final class SEn {
   static const String homeViewAction = 'View';
   static const String homeVouchersNav = 'Vouchers';
   static const String homeVouchersNavDesc = 'Receipt, payment, transfer, and adjustment';
-  static const String homeWarehousesNav = 'Warehouses';
   static const String homeWarehousesNavDesc = 'Management and transfer between warehouses';
   static const String importApproveImport = 'Approve import (event snapshot, then a single transaction)';
   static const String importApproveOpening = 'Approve opening balances (event snapshot, then a single transaction, then the trial balance)';
@@ -877,7 +912,6 @@ abstract final class SEn {
   static String importTrialBalanceFailed(Object? p1, Object? p2) => 'Failed to show the trial balance — ${p1}${p2}';
   static const String importUnbalanced = 'The balance does not balance — review the ledger immediately.';
   static const String importUndoWindowCloseWarning = 'Importing is a write that closes the restore undo window — no undo button afterwards. Continue importing?';
-  static const String importUndoWindowOpen = 'Undo window is open';
   static const String importUnitsCreated = 'Units to be created';
   static const String importUpdateDiffsReport = 'Update differences report';
   static String importVs332(Object? p1, Object? p2) => 'Against 332: ${p1} ${p2}';
@@ -1001,7 +1035,6 @@ abstract final class SEn {
   static const String ordersConvertTitle = 'Convert the order to an invoice';
   static const String ordersCustomerLabel = 'Customer';
   static const String ordersDateHint = 'Order date (YYYY-MM-DD)';
-  static const String ordersDeleteAction = 'Delete';
   static const String ordersDeleteDraftAction = 'Delete draft';
   static const String ordersDeleteDraftBody = 'A draft is an undeclared commitment so deleting it leaves no trace — and a numbered order is never deleted (deletion is for drafts only).';
   static const String ordersDeleteDraftTitle = 'Delete the draft?';
@@ -1244,7 +1277,6 @@ abstract final class SEn {
   static const String stockCountSurplusWord = 'Surplus';
   static String stockCountSystemQty(Object? p1) => 'In system: ${p1}';
   static String stockCountSystemVsCounted(Object? p1, Object? p2, Object? p3, Object? p4) => 'System ${p1} / counted ${p2} — ${p3} valued at ${p4}';
-  static const String stockCountTitle = 'Stock counting';
   static String stockCountUncountedRows(Object? p1) => '${p1} row(s) uncounted — posting is rejected (no partial settlement)';
   static const String stockCountUnitHint = 'The base or the item\'s group level';
   static const String stockCountWarehouseLabel = 'Warehouse';
@@ -1257,9 +1289,7 @@ abstract final class SEn {
   static const String storageDatabaseNote = 'The single database file with its sidecars (wal/shm)';
   static const String storageDatabaseSection = 'Database';
   static String storageDeleteConfirm(Object? p1) => 'Deletion is final and irreversible — delete ${p1} snapshot(s) for good? The floor stays whatever happens.';
-  static const String storageDeleteNow = 'Yes, delete now';
   static String storageDeletedSkipped(Object? p1, Object? p2) => '${p1} deleted and ${p2} skipped (floor)';
-  static const String storageFinalConfirm = 'Final confirmation';
   static const String storageFloorNote = 'The system floor: the last snapshot of each type is never deleted from inside the app — and everything else is a manager deletion with double confirmation. The event log is append-only and excluded from deletion in v1.';
   static String storageLogsRow(Object? p1, Object? p2, Object? p3) => 'events: ${p1} (${p2}) — errors: ${p3}';
   static const String storageLogsSection = 'Logs';
@@ -1410,5 +1440,33 @@ abstract final class SEn {
   static const String vouchersUnknownParty = 'Unknown';
   static String vouchersWeAreOwed(Object? p1) => 'they owe us ${p1}';
   static String vouchersWeOwe(Object? p1) => 'we owe them ${p1}';
+  static const String warehousesActiveNote = 'Active — appears in input choices';
+  static const String warehousesConsolidate = 'Consolidate';
+  static const String warehousesCreateAction = 'Create';
+  static String warehousesCreatedDone(Object? p1) => 'Warehouse \"${p1}\" created';
+  static const String warehousesDisableAction = 'Disable';
+  static String warehousesDisableBody(Object? p1) => 'Warehouse \"${p1}\" will be disabled and disappear from input choices — and disabling is safe only with a zero balance, and never a deletion';
+  static const String warehousesDisableTitle = 'Disable the warehouse?';
+  static String warehousesDisabledDone(Object? p1) => 'Warehouse \"${p1}\" disabled';
+  static const String warehousesDisabledNote = 'Disabled — does not appear in input choices';
+  static String warehousesEnabledDone(Object? p1) => 'Warehouse \"${p1}\" enabled';
+  static const String warehousesIdPositive = 'Warehouse id must be positive';
+  static const String warehousesNameField = 'Warehouse name';
+  static const String warehousesNewNameField = 'New name';
+  static const String warehousesNewTitle = 'New warehouse';
+  static const String warehousesNoTransfers = 'No transfers yet — start with a transfer between two warehouses';
+  static String warehousesQtyValueLine(Object? p1, Object? p2) => 'Quantity ${p1} — value ${p2}';
+  static const String warehousesRenameAction = 'Rename';
+  static String warehousesRenameTitle(Object? p1) => 'Rename \"${p1}\"';
+  static String warehousesRenamedDone(Object? p1) => 'Warehouse renamed to \"${p1}\"';
+  static const String warehousesStockCount = 'Stock counting';
+  static const String warehousesStockInPermit = 'Stock-in permit';
+  static const String warehousesStockOutPermit = 'Stock-out permit';
+  static const String warehousesTitle = 'Warehouses';
+  static const String warehousesTransferDetails = 'Transfer details';
+  static String warehousesTransferOf(Object? p1) => 'Transfer ${p1}';
+  static String warehousesTransferSummary(Object? p1, Object? p2, Object? p3, Object? p4) => '${p1} — ${p2} item(s) — quantity ${p3} — value ${p4}';
+  static const String warehousesTransferTitle = 'Transfer between warehouses';
+  static const String warehousesTransfersLog = 'Transfers log';
 
 }

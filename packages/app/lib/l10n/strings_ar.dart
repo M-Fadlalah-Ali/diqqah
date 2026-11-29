@@ -657,6 +657,43 @@ abstract final class SAr {
       '(يمين/يسار) تلقائياً. اختيارك هنا لك حصراً: لكل مستخدم لغته على '
       'الجهاز نفسه، ومن لم يختر فبلغته محلية جهازه ثم العربية.';
   // ===== س239 (د-2 — D-242/1): مسح شاشات المرحلة — الطلبات فما بعدها =====
+  static const String backupsDeleteAction = 'حذف';
+  static const String backupsDeleteConfirmBody = 'الحذف نهائي لا يُرجع — لا نسخة بعده ولا استعادة له.\nتأكيد الحذف نهائياً؟';
+  static String backupsDeleteFile(Object? p1) => 'سيُحذف ملف ${p1} نهائياً.';
+  static const String backupsDeleteManagerAction = 'حذف (مدير)';
+  static const String backupsDeleteManagerOnly = 'حذف النسخ لمدير حصراً (حرس المجال)';
+  static const String backupsDeleteNow = 'نعم، احذف الآن';
+  static const String backupsDeleteTitle = 'حذف نسخة احتياطية';
+  static String backupsDeviceSuffix(Object? p1) => ' • جهاز ${p1}';
+  static const String backupsDiqqahSnapshot = 'نسخة احتياطية دِقَّة';
+  static const String backupsEventSnapshotsNote = 'لقطات الحدث القائمة (تُعرض ولا تُدار)';
+  static const String backupsExportAction = 'تصدير خارج الجهاز';
+  static String backupsExportFailed(Object? p1, Object? p2) => 'تعذر إخراج النسخة — ${p1}${p2}';
+  static const String backupsFinalConfirm = 'تأكيد نهائي';
+  static const String backupsFloorNote = 'آخر نسخة من نوعها — محمية (الأرضية النظامية)';
+  static const String backupsFloorProtected = 'آخر نسخة من نوعها محمية بالأرضية النظامية — لا تُحذف من داخل التطبيق';
+  static const String backupsFloorSuffix = ' • آخر نسخة من نوعها — محمية (الأرضية النظامية)';
+  static const String backupsFullVerify = 'تحقق كامل';
+  static const String backupsNeverDeletedNote = 'لا تُحذف من داخل التطبيق مطلقاً — د-4';
+  static const String backupsNoMoreUndo = 'لا تراجع بعد الآن — تصحيح أو استعادة واعية';
+  static const String backupsPinnedSuffix = ' — مثبتة (نافذة التراجع مفتوحة)';
+  static const String backupsQuickVerify = 'تحقق سريع';
+  static const String backupsRestoreManagerAction = 'استعادة (مدير)';
+  static const String backupsRestoreManagerOnly = 'الاستعادة لمدير حصراً (حرس المجال)';
+  static const String backupsStandingSuffix = ' — لقطة قائمة تُستعاد من مسارها';
+  static const String backupsTitle = 'كتالوج النسخ الاحتياطي';
+  static const String backupsUndoLastRestore = 'تراجع عن آخر استعادة';
+  static const String backupsUndoNote = 'متاحة حتى أول عملية كتابة — الزر يستعيد لقطة ما قبل الاستعادة بمسار الاستعادة ذاته (تأكيد مزدوج وبوابة مدير).';
+  static const String backupsUndoWindowOpen = 'نافذة التراجع مفتوحة';
+  static const String backupsUnverifiedBadge = 'بلا تحقق';
+  static const String backupsVerifyAction = 'تحقق';
+  static String backupsVerifyFailed(Object? p1) => 'فشل التحقق: ${p1}';
+  static const String backupsVerifyFailedBadge = 'فشل تحقق';
+  static const String backupsVerifyFull = 'كامل';
+  static String backupsVerifyOk(Object? p1) => 'التحقق ناجح (${p1})';
+  static const String backupsVerifyQuick = 'سريع';
+  static const String backupsWithAttachmentsSuffix = ' • مع المرفقات';
+  static const String backupsYearlyDeleteWarning = 'هذه نسخة سنوية دائمة — حذفها بقرارك المباشر وحده.\nصدرها خارج الجهاز قبل الحذف إن لم تفعل.';
   static const String currenciesAddAction = 'إضافة';
   static const String currenciesAddCurrency = 'إضافة عملة';
   static String currenciesAddedDone(Object? p1, Object? p2) => 'أُضيفت العملة ${p1} — ${p2}';
@@ -666,7 +703,6 @@ abstract final class SAr {
   static String currenciesCodeInvalid(Object? p1) => 'كود العملة ثلاثة أحرف لاتينية A-Z حصراً (مثال: EUR) — والمدخل «${p1}» لا يصح';
   static const String currenciesDateHint = 'التاريخ (YYYY-MM-DD)';
   static String currenciesDateInvalid(Object? p1) => 'التاريخ بصيغة YYYY-MM-DD صالحة — والمدخل «${p1}» لا يصح';
-  static const String currenciesDisableAction = 'تعطيل';
   static const String currenciesDisableBody = 'التعطيل للعملات غير المستخدمة حصراً — والعملة عليها أي مرجع (فاتورة أو سند أو صندوق أو طرف أو قيد أو سعر صنف) ترفض التعطيل برسالته. والتعطيل بلا حذف أبداً.';
   static String currenciesDisableTitle(Object? p1) => 'تعطيل العملة ${p1}؟';
   static String currenciesDisabledDone(Object? p1) => 'عُطّلت العملة ${p1}';
@@ -804,7 +840,6 @@ abstract final class SAr {
   static const String homeViewAction = 'عرض';
   static const String homeVouchersNav = 'السندات';
   static const String homeVouchersNavDesc = 'قبض وصرف وتحويل وتسوية';
-  static const String homeWarehousesNav = 'المستودعات';
   static const String homeWarehousesNavDesc = 'الإدارة والتحويل بين المستودعات';
   static const String importApproveImport = 'اعتماد الاستيراد (نسخة حدثية ثم معاملة واحدة)';
   static const String importApproveOpening = 'اعتماد الأرصدة الافتتاحية (نسخة حدثية ثم معاملة واحدة ثم ميزان المراجعة)';
@@ -884,7 +919,6 @@ abstract final class SAr {
   static String importTrialBalanceFailed(Object? p1, Object? p2) => 'تعذر عرض ميزان المراجعة — ${p1}${p2}';
   static const String importUnbalanced = 'الميزان غير متوازن — راجع الدفتر فوراً.';
   static const String importUndoWindowCloseWarning = 'الاستيراد كتابة ستغلق نافذة التراجع عن الاستعادة — فلا زر تراجع بعده. متابعة الاستيراد؟';
-  static const String importUndoWindowOpen = 'نافذة التراجع مفتوحة';
   static const String importUnitsCreated = 'وحدات تُنشأ';
   static const String importUpdateDiffsReport = 'تقرير فروق التحديث';
   static String importVs332(Object? p1, Object? p2) => 'مقابل 332: ${p1} ${p2}';
@@ -1008,7 +1042,6 @@ abstract final class SAr {
   static const String ordersConvertTitle = 'تحويل الأمر لفاتورة';
   static const String ordersCustomerLabel = 'الزبون';
   static const String ordersDateHint = 'تاريخ الأمر (YYYY-MM-DD)';
-  static const String ordersDeleteAction = 'حذف';
   static const String ordersDeleteDraftAction = 'حذف المسودة';
   static const String ordersDeleteDraftBody = 'المسودة التزام غير معلن فحذفها لا أثر له — والمرقّم لا يُحذف أبدًا (الحذف للمسودة حصراً).';
   static const String ordersDeleteDraftTitle = 'حذف المسودة؟';
@@ -1251,7 +1284,6 @@ abstract final class SAr {
   static const String stockCountSurplusWord = 'زيادة';
   static String stockCountSystemQty(Object? p1) => 'بالنظام: ${p1}';
   static String stockCountSystemVsCounted(Object? p1, Object? p2, Object? p3, Object? p4) => 'النظام ${p1} / المعدود ${p2} — ${p3} بقيمة ${p4}';
-  static const String stockCountTitle = 'جرد المخزون';
   static String stockCountUncountedRows(Object? p1) => 'لم يُعدّ ${p1} سطراً — الترحيل يرفض (لا تسوية جزئية)';
   static const String stockCountUnitHint = 'الأساسية أو مستوى مجموعة الصنف';
   static const String stockCountWarehouseLabel = 'المستودع';
@@ -1264,9 +1296,7 @@ abstract final class SAr {
   static const String storageDatabaseNote = 'ملف القاعدة الوحيد مع جانبياته (wal/shm)';
   static const String storageDatabaseSection = 'قاعدة البيانات';
   static String storageDeleteConfirm(Object? p1) => 'الحذف نهائي لا يُرجع — احذف ${p1} نسخة نهائياً؟ الأرضية باقية مهما حدث.';
-  static const String storageDeleteNow = 'نعم، احذف الآن';
   static String storageDeletedSkipped(Object? p1, Object? p2) => 'حُذفت ${p1} وتخطّي ${p2} (أرضية)';
-  static const String storageFinalConfirm = 'تأكيد نهائي';
   static const String storageFloorNote = 'الأرضية النظامية: آخر نسخة من كل نوع لا تُحذف من داخل التطبيق مطلقاً — وما عداها حذف مدير بتأكيد مزدوج. سجل الأحداث append-only مستثنى من الحذف في v1.';
   static String storageLogsRow(Object? p1, Object? p2, Object? p3) => 'أحداث: ${p1} (${p2}) — أخطاء: ${p3}';
   static const String storageLogsSection = 'السجلات';
@@ -1417,5 +1447,33 @@ abstract final class SAr {
   static const String vouchersUnknownParty = 'غير معروف';
   static String vouchersWeAreOwed(Object? p1) => 'لنا ${p1}';
   static String vouchersWeOwe(Object? p1) => 'نحن ندن له بـ${p1}';
+  static const String warehousesActiveNote = 'نشط — يظهر في اختيارات الإدخال';
+  static const String warehousesConsolidate = 'تجميع';
+  static const String warehousesCreateAction = 'إنشاء';
+  static String warehousesCreatedDone(Object? p1) => 'أُنشئ المستودع «${p1}»';
+  static const String warehousesDisableAction = 'تعطيل';
+  static String warehousesDisableBody(Object? p1) => 'المستودع «${p1}» سيُعطل ويختفي من اختيارات الإدخال — والتعطيل آمن بلا رصيد حصراً وبلا حذف أبداً';
+  static const String warehousesDisableTitle = 'تعطيل المستودع؟';
+  static String warehousesDisabledDone(Object? p1) => 'عُطّل المستودع «${p1}»';
+  static const String warehousesDisabledNote = 'معطل — لا يظهر في اختيارات الإدخال';
+  static String warehousesEnabledDone(Object? p1) => 'فُعّل المستودع «${p1}»';
+  static const String warehousesIdPositive = 'معرف المستودع موجب';
+  static const String warehousesNameField = 'اسم المستودع';
+  static const String warehousesNewNameField = 'الاسم الجديد';
+  static const String warehousesNewTitle = 'مستودع جديد';
+  static const String warehousesNoTransfers = 'لا تحويلات بعد — ابدأ بتحويل بين مستودعين';
+  static String warehousesQtyValueLine(Object? p1, Object? p2) => 'الكمية ${p1} — القيمة ${p2}';
+  static const String warehousesRenameAction = 'إعادة تسمية';
+  static String warehousesRenameTitle(Object? p1) => 'إعادة تسمية «${p1}»';
+  static String warehousesRenamedDone(Object? p1) => 'عُدّل اسم المستودع إلى «${p1}»';
+  static const String warehousesStockCount = 'جرد المخزون';
+  static const String warehousesStockInPermit = 'إذن إدخال مخزون';
+  static const String warehousesStockOutPermit = 'إذن إخراج مخزون';
+  static const String warehousesTitle = 'المستودعات';
+  static const String warehousesTransferDetails = 'تفاصيل التحويل';
+  static String warehousesTransferOf(Object? p1) => 'التحويل ${p1}';
+  static String warehousesTransferSummary(Object? p1, Object? p2, Object? p3, Object? p4) => '${p1} — ${p2} صنف — الكمية ${p3} — القيمة ${p4}';
+  static const String warehousesTransferTitle = 'تحويل بين مستودعين';
+  static const String warehousesTransfersLog = 'سجل التحويلات';
 
 }

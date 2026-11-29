@@ -12,6 +12,7 @@ import 'stock_counts_screen.dart';
 import 'stock_docs_screen.dart';
 import 'transfers_screen.dart';
 import 'dq_log.dart';
+import 'l10n/app_strings.dart';
 
 /// شاشة المستودعات — أولى م2 «تعدد المستودعات والتحويل بينها» (دفعة 24
 /// س77/D-185): القائمة من warehousesOf لحظياً والإدارة بها (إضافة وإعادة
@@ -58,16 +59,16 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
     final created = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('مستودع جديد'),
+        title:       Text(S.warehousesNewTitle),
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: const InputDecoration(labelText: 'اسم المستودع'),
+          decoration:       InputDecoration(labelText: S.warehousesNameField),
         ),
         actions: [
           TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('تراجع')),
+              child:       Text(S.storageBackOut)),
           FilledButton(
             onPressed: () {
               final err = warehouseNameError(controller.text);
@@ -78,7 +79,7 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
               }
               Navigator.of(dialogContext).pop(true);
             },
-            child: const Text('إنشاء'),
+            child:       Text(S.warehousesCreateAction),
           ),
         ],
       ),
@@ -87,9 +88,9 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
     try {
       final id = await widget.db.warehouseCreate(name: controller.text);
       if (!mounted) return;
-      setState(() => _notice = 'أُنشئ المستودع «${controller.text.trim()}»');
+      setState(() => _notice = S.warehousesCreatedDone(controller.text.trim()));
       _reload();
-      assert(id > 0, 'معرف المستودع موجب');
+      assert(id > 0, S.warehousesIdPositive);
     } catch (e) {
       if (!mounted) return;
       await dqLog(widget.db, e, context: 'warehouse.add');
@@ -103,16 +104,16 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('إعادة تسمية «${warehouse.name}»'),
+        title: Text(S.warehousesRenameTitle(warehouse.name)),
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: const InputDecoration(labelText: 'الاسم الجديد'),
+          decoration:       InputDecoration(labelText: S.warehousesNewNameField),
         ),
         actions: [
           TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('تراجع')),
+              child:       Text(S.storageBackOut)),
           FilledButton(
             onPressed: () {
               final err = warehouseNameError(controller.text);
@@ -123,7 +124,7 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
               }
               Navigator.of(dialogContext).pop(true);
             },
-            child: const Text('حفظ'),
+            child:       Text(S.itemsSaveAction),
           ),
         ],
       ),
@@ -134,7 +135,7 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
           id: warehouse.id, name: controller.text);
       if (!mounted) return;
       setState(() =>
-          _notice = 'عُدّل اسم المستودع إلى «${controller.text.trim()}»');
+          _notice = S.warehousesRenamedDone(controller.text.trim()));
       _reload();
     } catch (e) {
       await dqLog(widget.db, e, context: 'warehouse.rename');
@@ -148,18 +149,16 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: Text('تعطيل المستودع؟'),
+          title: Text(S.warehousesDisableTitle),
           content: Text(
-              'المستودع «${warehouse.name}» سيُعطل ويختفي من اختيارات '
-              'الإدخال — والتعطيل آمن بلا رصيد حصراً '
-              'وبلا حذف أبداً'),
+              S.warehousesDisableBody(warehouse.name)),
           actions: [
             TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('تراجع')),
+                child:       Text(S.storageBackOut)),
             FilledButton(
                 onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: const Text('تعطيل')),
+                child:       Text(S.warehousesDisableAction)),
           ],
         ),
       );
@@ -172,8 +171,8 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
       await widget.db.warehouseSetActive(id: warehouse.id, active: active);
       if (!mounted) return;
       setState(() => _notice = active
-          ? 'فُعّل المستودع «${warehouse.name}»'
-          : 'عُطّل المستودع «${warehouse.name}»');
+          ? S.warehousesEnabledDone(warehouse.name)
+          : S.warehousesDisabledDone(warehouse.name));
       _reload();
     } catch (e) {
       if (!mounted) return;
@@ -190,14 +189,14 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('التحويل ${transfer.number}'),
+        title: Text(S.warehousesTransferOf(transfer.number)),
         content: SizedBox(
           width: 320,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                  '${transfer.fromName ?? '؟'} ← ${transfer.toName ?? '؟'}'
+                  '${transfer.fromName ?? S.stockCountQuestionAlone} ← ${transfer.toName ?? S.stockCountQuestionAlone}'
                   ' — ${transfer.transferDate}'),
               const SizedBox(height: 8),
               ...[
@@ -205,9 +204,8 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
                   ListTile(
                     dense: true,
                     title: Text(itemDisplayLabel(
-                        line.itemName ?? '؟', line.sku ?? '')),
-                    subtitle: Text('الكمية ${line.qtyBase} — القيمة '
-                        '${formatMinorAmount(line.valueBaseMinor)}'),
+                        line.itemName ?? S.stockCountQuestionAlone, line.sku ?? '')),
+                    subtitle: Text(S.warehousesQtyValueLine(line.qtyBase, formatMinorAmount(line.valueBaseMinor))),
                   ),
               ],
             ],
@@ -216,7 +214,7 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
         actions: [
           TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('إغلاق')),
+              child:       Text(S.homeCloseAction)),
         ],
       ),
     );
@@ -228,13 +226,13 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
     final transfers = _transfers;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('المستودعات'),
+        title:       Text(S.warehousesTitle),
         // درس CI (س36): زر الإنشاء في AppBar لا FAB
         actions: [
           TextButton.icon(
             onPressed: _openNew,
             icon: const Icon(Icons.add),
-            label: const Text('مستودع جديد'),
+            label:       Text(S.warehousesNewTitle),
           ),
         ],
       ),
@@ -282,7 +280,7 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
                               direction: StockDocDirection.receipt)))
                     .then((_) => _reload()),
                   icon: const Icon(Icons.archive_outlined),
-                  label: const Text('إذن إدخال مخزون'),
+                  label:       Text(S.warehousesStockInPermit),
                 ),
                 const SizedBox(height: 8),
                 FilledButton.icon(
@@ -293,7 +291,7 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
                               direction: StockDocDirection.issue)))
                     .then((_) => _reload()),
                   icon: const Icon(Icons.unarchive_outlined),
-                  label: const Text('إذن إخراج مخزون'),
+                  label:       Text(S.warehousesStockOutPermit),
                 ),
                 const SizedBox(height: 8),
                 FilledButton.icon(
@@ -303,7 +301,7 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
                               TransfersScreen(db: widget.db)))
                     .then((_) => _reload()),
                   icon: const Icon(Icons.swap_horiz),
-                  label: const Text('تحويل بين مستودعين'),
+                  label:       Text(S.warehousesTransferTitle),
                 ),
                 const SizedBox(height: 8),
                 FilledButton.icon(
@@ -313,7 +311,7 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
                               StockCountsScreen(db: widget.db)))
                     .then((_) => _reload()),
                   icon: const Icon(Icons.fact_check_outlined),
-                  label: const Text('جرد المخزون'),
+                  label:       Text(S.warehousesStockCount),
                 ),
                 const SizedBox(height: 8),
                 FilledButton.icon(
@@ -322,7 +320,7 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
                           builder: (_) => AssemblyScreen(db: widget.db)))
                     .then((_) => _reload()),
                   icon: const Icon(Icons.precision_manufacturing_outlined),
-                  label: const Text('تجميع'),
+                  label:       Text(S.warehousesConsolidate),
                 ),
                 const SizedBox(height: 12),
                 ...[
@@ -335,7 +333,7 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
                       child: RecordContextMenu(
                         actions: [
                           RecordContextAction(
-                            label: 'إعادة تسمية',
+                            label: S.warehousesRenameAction,
                             icon: Icons.edit_outlined,
                             onSelected: () => _rename(warehouse),
                           ),
@@ -349,15 +347,15 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
                           ),
                           title: Text(warehouse.name),
                           subtitle: Text(warehouse.isActive
-                              ? 'نشط — يظهر في اختيارات الإدخال'
-                              : 'معطل — لا يظهر في اختيارات الإدخال',
+                              ? S.warehousesActiveNote
+                              : S.warehousesDisabledNote,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis),
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               IconButton(
-                                tooltip: 'إعادة تسمية',
+                                tooltip: S.warehousesRenameAction,
                                 icon: const Icon(Icons.edit_outlined),
                                 onPressed: () => _rename(warehouse),
                               ),
@@ -373,14 +371,14 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
                     ),
                 ],
                 const Divider(height: 24),
-                Text('سجل التحويلات',
+                Text(S.warehousesTransfersLog,
                     style: Theme.of(context).textTheme.titleMedium),
                 if (transfers.isEmpty)
                   // س208: الحالة الفارغة بلسان فعل — زر التحويل فوقها ظاهر.
-                  const Padding(
+                        Padding(
                     padding: EdgeInsets.all(12),
                     child: Text(
-                        'لا تحويلات بعد — ابدأ بتحويل بين مستودعين'),
+                        S.warehousesNoTransfers),
                   ),
                 ...[
                   for (final transfer in transfers)
@@ -391,7 +389,7 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
                       child: RecordContextMenu(
                         actions: [
                           RecordContextAction(
-                            label: 'تفاصيل التحويل',
+                            label: S.warehousesTransferDetails,
                             icon: Icons.description_outlined,
                             onSelected: () =>
                                 _openTransferDetails(transfer),
@@ -404,13 +402,10 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
                           leading: const Icon(Icons.swap_horiz),
                           title: Text(
                               '${transfer.number} — '
-                              '${transfer.fromName ?? '؟'} ← '
-                              '${transfer.toName ?? '؟'}'),
+                              '${transfer.fromName ?? S.stockCountQuestionAlone} ← '
+                              '${transfer.toName ?? S.stockCountQuestionAlone}'),
                           subtitle: Text(
-                              '${transfer.transferDate} — '
-                              '${transfer.lineCount} صنف — الكمية '
-                              '${transfer.totalQtyBase} — القيمة '
-                              '${formatMinorAmount(transfer.totalValueMinor)}',
+                              S.warehousesTransferSummary(transfer.transferDate, transfer.lineCount, transfer.totalQtyBase, formatMinorAmount(transfer.totalValueMinor)),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis),
                         ),

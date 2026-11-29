@@ -1616,4 +1616,140 @@ KEY_MAP = {
         'Example: 2, 1, 1, 1'),
     'استعادة افتراضيات هذا النوع': (
         'printRestoreDefaults', 'Restore this type\'s defaults'),
+    'استعادة افتراضيات هذا النوع': (
+        'printRestoreDefaults', 'Restore this type\'s defaults'),
+    'مستودع جديد': ('warehousesNewTitle', 'New warehouse'),
+    'اسم المستودع': ('warehousesNameField', 'Warehouse name'),
+    'إنشاء': ('warehousesCreateAction', 'Create'),
+    'أُنشئ المستودع «{1}»': (
+        'warehousesCreatedDone', 'Warehouse "{1}" created'),
+    'معرف المستودع موجب': (
+        'warehousesIdPositive', 'Warehouse id must be positive'),
+    'إعادة تسمية «{1}»': ('warehousesRenameTitle', 'Rename "{1}"'),
+    'الاسم الجديد': ('warehousesNewNameField', 'New name'),
+    'عُدّل اسم المستودع إلى «{1}»': (
+        'warehousesRenamedDone', 'Warehouse renamed to "{1}"'),
+    'تعطيل المستودع؟': ('warehousesDisableTitle',
+        'Disable the warehouse?'),
+    'المستودع «{1}» سيُعطل ويختفي من اختيارات الإدخال — والتعطيل آمن بلا رصيد حصراً وبلا حذف أبداً': (
+        'warehousesDisableBody',
+        'Warehouse "{1}" will be disabled and disappear from input '
+        'choices — and disabling is safe only with a zero balance, and '
+        'never a deletion'),
+    'تعطيل': ('warehousesDisableAction', 'Disable'),
+    'فُعّل المستودع «{1}»': (
+        'warehousesEnabledDone', 'Warehouse "{1}" enabled'),
+    'عُطّل المستودع «{1}»': (
+        'warehousesDisabledDone', 'Warehouse "{1}" disabled'),
+    'التحويل {1}': ('warehousesTransferOf', 'Transfer {1}'),
+    'الكمية {1} — القيمة {2}': (
+        'warehousesQtyValueLine', 'Quantity {1} — value {2}'),
+    'المستودعات': ('warehousesTitle', 'Warehouses'),
+    'إذن إدخال مخزون': ('warehousesStockInPermit',
+        'Stock-in permit'),
+    'إذن إخراج مخزون': ('warehousesStockOutPermit',
+        'Stock-out permit'),
+    'تحويل بين مستودعين': ('warehousesTransferTitle',
+        'Transfer between warehouses'),
+    'جرد المخزون': ('warehousesStockCount', 'Stock counting'),
+    'تجميع': ('warehousesConsolidate', 'Consolidate'),
+    'إعادة تسمية': ('warehousesRenameAction', 'Rename'),
+    'نشط — يظهر في اختيارات الإدخال': (
+        'warehousesActiveNote', 'Active — appears in input choices'),
+    'معطل — لا يظهر في اختيارات الإدخال': (
+        'warehousesDisabledNote',
+        'Disabled — does not appear in input choices'),
+    'سجل التحويلات': ('warehousesTransfersLog', 'Transfers log'),
+    'لا تحويلات بعد — ابدأ بتحويل بين مستودعين': (
+        'warehousesNoTransfers',
+        'No transfers yet — start with a transfer between two '
+        'warehouses'),
+    'تفاصيل التحويل': ('warehousesTransferDetails',
+        'Transfer details'),
+    '{1} — {2} صنف — الكمية {3} — القيمة {4}': (
+        'warehousesTransferSummary',
+        '{1} — {2} item(s) — quantity {3} — value {4}'),
+    '{1} — {2} صنف — الكمية {3} — القيمة {4}': (
+        'warehousesTransferSummary',
+        '{1} — {2} item(s) — quantity {3} — value {4}'),
+    'نافذة التراجع مفتوحة': ('backupsUndoWindowOpen',
+        'The undo window is open'),
+    'لا تراجع بعد الآن — تصحيح أو استعادة واعية': (
+        'backupsNoMoreUndo',
+        'No more undo now — a deliberate correction or restore'),
+    'التحقق ناجح ({1})': ('backupsVerifyOk', 'Verification passed '
+        '({1})'),
+    'كامل': ('backupsVerifyFull', 'Full'),
+    'سريع': ('backupsVerifyQuick', 'Quick'),
+    'فشل التحقق: {1}': ('backupsVerifyFailed',
+        'Verification failed: {1}'),
+    'الاستعادة لمدير حصراً (حرس المجال)': (
+        'backupsRestoreManagerOnly',
+        'Restore is manager-only (domain guard)'),
+    'نسخة احتياطية دِقَّة': ('backupsDiqqahSnapshot',
+        'Diqqah backup snapshot'),
+    'تعذر إخراج النسخة — {1}{2}': ('backupsExportFailed',
+        'Failed to write out the snapshot — {1}{2}'),
+    'حذف النسخ لمدير حصراً (حرس المجال)': (
+        'backupsDeleteManagerOnly',
+        'Snapshot deletion is manager-only (domain guard)'),
+    'آخر نسخة من نوعها محمية بالأرضية النظامية — لا تُحذف من داخل التطبيق': (
+        'backupsFloorProtected',
+        'The last of its kind is protected by the system floor — not '
+        'deleted from inside the app'),
+    'حذف نسخة احتياطية': ('backupsDeleteTitle',
+        'Delete a backup snapshot'),
+    'هذه نسخة سنوية دائمة — حذفها بقرارك المباشر وحده.\nصدرها خارج الجهاز قبل الحذف إن لم تفعل.': (
+        'backupsYearlyDeleteWarning',
+        'This is a permanent yearly snapshot — deleting it is by your '
+        'direct decision alone.\nExport it off the device before '
+        'deletion if you have not.'),
+    'سيُحذف ملف {1} نهائياً.': ('backupsDeleteFile',
+        'The file {1} will be deleted for good.'),
+    'حذف': ('backupsDeleteAction', 'Delete'),
+    'تأكيد نهائي': ('backupsFinalConfirm', 'Final confirmation'),
+    'الحذف نهائي لا يُرجع — لا نسخة بعده ولا استعادة له.\nتأكيد الحذف نهائياً؟': (
+        'backupsDeleteConfirmBody',
+        'Deletion is final and irreversible — no snapshot afterwards '
+        'and no restoring it.\nConfirm the final deletion?'),
+    'نعم، احذف الآن': ('backupsDeleteNow', 'Yes, delete now'),
+    'كتالوج النسخ الاحتياطي': ('backupsTitle', 'Backup snapshots '
+        'catalog'),
+    'لقطات الحدث القائمة (تُعرض ولا تُدار)': (
+        'backupsEventSnapshotsNote',
+        'Standing event snapshots (displayed, not managed)'),
+    'متاحة حتى أول عملية كتابة — الزر يستعيد لقطة ما قبل الاستعادة بمسار الاستعادة ذاته (تأكيد مزدوج وبوابة مدير).': (
+        'backupsUndoNote',
+        'Available until the first write — the button restores the '
+        'pre-restore snapshot through the same restore path (double '
+        'confirmation and a manager gate).'),
+    'تراجع عن آخر استعادة': ('backupsUndoLastRestore',
+        'Undo the last restore'),
+    'تحقق كامل': ('backupsFullVerify', 'Full verify'),
+    'تحقق سريع': ('backupsQuickVerify', 'Quick verify'),
+    'فشل تحقق': ('backupsVerifyFailedBadge', 'Verify failed'),
+    'بلا تحقق': ('backupsUnverifiedBadge', 'Unverified'),
+    ' • مع المرفقات': ('backupsWithAttachmentsSuffix',
+        ' • with attachments'),
+    ' • جهاز {1}': ('backupsDeviceSuffix', ' • device {1}'),
+    ' • آخر نسخة من نوعها — محمية (الأرضية النظامية)': (
+        'backupsFloorSuffix',
+        ' • last of its kind — protected (system floor)'),
+    ' — مثبتة (نافذة التراجع مفتوحة)': (
+        'backupsPinnedSuffix', ' — pinned (undo window open)'),
+    ' — لقطة قائمة تُستعاد من مسارها': (
+        'backupsStandingSuffix',
+        ' — a standing snapshot restored through its own path'),
+    'تحقق': ('backupsVerifyAction', 'Verify'),
+    'استعادة (مدير)': ('backupsRestoreManagerAction',
+        'Restore (manager)'),
+    'تصدير خارج الجهاز': ('backupsExportAction',
+        'Export off the device'),
+    'آخر نسخة من نوعها — محمية (الأرضية النظامية)': (
+        'backupsFloorNote',
+        'Last of its kind — protected (system floor)'),
+    'لا تُحذف من داخل التطبيق مطلقاً — د-4': (
+        'backupsNeverDeletedNote',
+        'Never deleted from inside the app — D-4'),
+    'حذف (مدير)': ('backupsDeleteManagerAction', 'Delete (manager)'),
 }
