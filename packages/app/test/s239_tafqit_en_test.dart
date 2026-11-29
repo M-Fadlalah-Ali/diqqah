@@ -38,7 +38,7 @@ void main() {
     test('ليرة سورية بقرشها', () {
       final c = tafqitCurrencyFor(code: 'SYP', minorUnits: 2, name: 'ليرة سورية');
       expect(
-          tafqitAmountWordsEn(totalMinor: 150050, currency: c),
+          tafqitAmountWordsEn(totalMinor: 1550, currency: c),
           'fifteen Syrian pounds and fifty piastres only');
     });
 

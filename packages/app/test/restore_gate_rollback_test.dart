@@ -118,10 +118,10 @@ void main() {
 
     // درس س125 الموثق: القائمة الكسولة فما تحت الخط لا يُبنى — بطاقة
     // التراجع تُنزل زر الدخول فالتمرير الصريح قبل النقر واجب.
-    await tester.scrollUntilVisible(find.text('دخول'), 160,
+    await tester.scrollUntilVisible(find.text('تسجيل الدخول'), 160,
         scrollable: find.byType(Scrollable).first);
     await tester.enterText(find.byType(TextField), password);
-    await tester.tap(find.text('دخول'));
+    await tester.tap(find.text('تسجيل الدخول'));
     // س219: التحقق بعزل الخلفية — استطلاع بنوافذ واقعية حتى زر المتابعة
     // (نمط الملف الموثق — درس CI الجولة 128 ودرس الجولة الحاكمة #443)
     var armed = false;

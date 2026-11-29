@@ -17,6 +17,11 @@
 #     مركّبة — دفعة مستقلة مع فحص أقفال البناء، لا تصويباً أعمى.
 #   - prefer_function_declarations_over_variables (3): مضيفو طباعة
 #     السندات الثلاثة — مع دفعة تفكيك شاشة السندات.
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - windows/**
 include: package:flutter_lints/flutter.yaml
 
 linter:

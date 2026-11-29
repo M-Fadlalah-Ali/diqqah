@@ -54,7 +54,7 @@ void main() {
 
     for (var i = 0; i < 5; i++) {
       await tester.enterText(find.byType(TextField), 'wrong!');
-      await tester.tap(find.text('دخول'));
+      await tester.tap(find.text('تسجيل الدخول'));
       await tester.pump();
       // س219: التحقق بعزل الخلفية — ضخّ أولاً كي يُرسَم الانشغال ثم
       // استطلاع بنوافذ واقعية حتى يعود زر الدخول أو يظهر القفل (نمط
@@ -62,7 +62,7 @@ void main() {
       // يخرج لحظياً قبل رسم الانشغال فالضغطة التالية بلا هدف)
       for (var j = 0;
           j < 60 &&
-              find.text('دخول').evaluate().isEmpty &&
+              find.text('تسجيل الدخول').evaluate().isEmpty &&
               find.textContaining('استُنفدت').evaluate().isEmpty;
           j++) {
         await tester.runAsync(() =>
@@ -88,7 +88,7 @@ void main() {
     await open(tester, db);
 
     await tester.enterText(find.byType(TextField), password);
-    await tester.tap(find.text('دخول'));
+    await tester.tap(find.text('تسجيل الدخول'));
     // س219: التحقق بعزل الخلفية — استطلاع بنوافذ واقعية حتى ملخص النجاح
     // (نمط الملف الموثق — لا pumpAndSettle ولا نافذة واحدة — درس #443)
     var shown = false;
