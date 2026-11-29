@@ -9,6 +9,7 @@ import 'list_display.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'dq_log.dart';
 import 'date_picker.dart';
+import 'l10n/app_strings.dart';
 
 /// شاشة الجرد وتسوياته — س-19/F-046 (الدفعة 25 ثاني م2).
 ///
@@ -146,9 +147,9 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
     if (created != true) return;
     await _reload();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+    ScaffoldMessenger.of(context).showSnackBar(      SnackBar(
       duration: Duration(seconds: 4),
-      content: Text('فُتحت جلسة الجرد — عدّ كل الأسطر ثم رحّلها'),
+      content: Text(S.stockCountSessionOpened),
     ));
   }
 
@@ -182,7 +183,7 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
       final value = int.tryParse(text);
       if (value == null || value < 0) {
         setState(() =>
-            _error = 'عدّة السطر «$text» ليست رقماً صحيحاً — صفر أو أكثر');
+            _error = S.stockCountQtyNotInt(text));
         return;
       }
       final levelId = _levelChoice[entry.key];
@@ -207,7 +208,7 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
       );
     }
     if (counts.isEmpty) {
-      setState(() => _error = 'لا عدّة محفوظة — أدخل عدّ سطراً واحداً على الأقل');
+      setState(() => _error = S.stockCountNothingSaved);
       return;
     }
     setState(() {
@@ -220,8 +221,7 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         duration: const Duration(seconds: 3),
-        content: Text('حُفظت عدّات ${counts.length} سطراً — '
-            'الفرق يُحسم لحظة الترحيل'),
+        content: Text(S.stockCountSaved(counts.length)),
       ));
       await _reload();
     } on StockCountValidationException catch (e) {
@@ -278,7 +278,7 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
         if (countedBase == system) continue;
         diffs.add(_DiffSummary(
           label: itemDisplayLabel(
-              line.itemName ?? '؟', line.sku ?? ''),
+              line.itemName ?? S.stockCountQuestionAlone, line.sku ?? ''),
           system: system,
           counted: countedBase,
         ));
@@ -291,7 +291,7 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: const Text('ترحيل جلسة الجرد'),
+          title:       Text(S.stockCountPostTitle),
           content: SizedBox(
             width: 320,
             child: Column(
@@ -299,15 +299,14 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(uncounted > 0
-                    ? 'لم يُعدّ $uncounted سطراً — الترحيل يرفض (لا تسوية جزئية)'
+                    ? S.stockCountUncountedRows(uncounted)
                     : diffs.isEmpty
-                        ? 'لا فروقات — ترحيل بلا قيد'
-                        : 'ستُسوّى الفروقات التالية ضد الأرصدة الآنية:'),
+                        ? S.stockCountNoDifferences
+                        : S.stockCountSettleIntro),
                 const SizedBox(height: 8),
                 ...[
                   for (final d in diffs)
-                    Text('• ${d.label}: النظام ${d.system} / المعدود '
-                        '${d.counted} — الفرق ${d.counted - d.system}',
+                    Text(S.stockCountDiffRow(d.label, d.system, d.counted, d.counted - d.system),
                         style: Theme.of(dialogContext).textTheme.bodySmall),
                 ],
               ],
@@ -316,10 +315,10 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
           actions: [
             TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('رجوع للتعديل')),
+                child:       Text(S.stockCountBackToEdit)),
             FilledButton(
                 onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: const Text('ترحيل')),
+                child:       Text(S.stockCountPostAction)),
           ],
         ),
       );
@@ -332,8 +331,7 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         duration: const Duration(seconds: 5),
-        content: Text('رُحّلت جلسة الجرد $head — الأرصدة تطابق '
-            'الواقع المعدود والقيد بميزان الدفتر'),
+        content: Text(S.stockCountPostedDone(head)),
       ));
       await _reload();
     } on StockCountValidationException catch (e) {
@@ -365,20 +363,18 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: const Text('إلغاء جلسة الجرد'),
+          title:       Text(S.stockCountCancelTitle),
           content: SizedBox(
             width: 320,
-            child: Text('تُلغى الجلسة $head وتُحذف بعدّاتها بلا أثر — '
-                'فلم يُرحَّل منها شيء، ويستطيع المستودع جلسة جديدة بعد '
-                'الإلغاء. هل تؤكد؟'),
+            child: Text(S.stockCountCancelBody(head)),
           ),
           actions: [
             TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('رجوع')),
+                child:       Text(S.stockCountBackAction)),
             FilledButton(
                 onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: const Text('إلغاء الجلسة')),
+                child:       Text(S.stockCountCancelAction)),
           ],
         ),
       );
@@ -390,7 +386,7 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         duration: const Duration(seconds: 4),
-        content: Text('أُلغيت جلسة الجرد $head — بلا أثر قيدي ولا مخزني'),
+        content: Text(S.stockCountCancelledDone(head)),
       ));
       await _reload();
     } on StockCountValidationException catch (e) {
@@ -413,31 +409,28 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('الجلسة ${session.number}'),
+        title: Text(S.stockCountSessionLabel(session.number)),
         content: SizedBox(
           width: 340,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text('${session.warehouseName} — ${session.countDate} — '
-                  '${session.state == 'posted' ? 'مرحّلة' : 'جارٍ'}'),
+                  '${session.state == 'posted' ? S.stockCountPostedBadge : S.stockCountActiveBadge}'),
               const SizedBox(height: 8),
               ...[
                 for (final line in lines)
                   ListTile(
                     dense: true,
                     title: Text(itemDisplayLabel(
-                        line.itemName ?? '؟', line.sku ?? '')),
+                        line.itemName ?? S.stockCountQuestionAlone, line.sku ?? '')),
                     // س115: لقطة العدّ بالتعبئة ظاهرة بالتفصيل (نمط
                     // بطاقة السطر س113: «3 (بالمستوى) = 36»).
                     subtitle: Text(line.direction == null
                         ? (line.unitLevelId == null
-                            ? 'بلا عدّ بعد'
-                            : 'المعدود ${line.qtyDoc} (بالمستوى) = '
-                                '${line.countedQtyBase}')
-                        : 'النظام ${line.systemQtyBase} / المعدود '
-                            '${line.countedQtyBase} — ${_directionLabel(line.direction!)}'
-                            ' بقيمة ${formatMinorAmount(line.valueBaseMinor)}'),
+                            ? S.stockCountNotCountedYet
+                            : S.stockCountCountedLevelEq(line.qtyDoc, line.countedQtyBase))
+                        : S.stockCountSystemVsCounted(line.systemQtyBase, line.countedQtyBase, _directionLabel(line.direction!), formatMinorAmount(line.valueBaseMinor))),
                   ),
               ],
             ],
@@ -446,23 +439,23 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
         actions: [
           TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('إغلاق')),
+              child:       Text(S.stockCountCloseBadge)),
         ],
       ),
     );
   }
 
   static String _directionLabel(String direction) => switch (direction) {
-        'deficit' => 'عجز',
-        'surplus' => 'زيادة',
-        _ => 'بلا فرق',
+        'deficit' => S.stockCountShortageWord,
+        'surplus' => S.stockCountSurplusWord,
+        _ => S.stockCountNoDifference,
       };
 
   @override
   Widget build(BuildContext context) {
     final session = _openSession;
     return Scaffold(
-      appBar: AppBar(title: const Text('جرد المخزون')),
+      appBar: AppBar(title:       Text(S.stockCountTitle)),
       body: _sessions.isEmpty && session == null && _warehouses.isEmpty
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -489,7 +482,7 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
                   FilledButton.icon(
                     onPressed: _busy ? null : _startSession,
                     icon: const Icon(Icons.fact_check_outlined),
-                    label: const Text('جلسة جرد جديدة'),
+                    label:       Text(S.stockCountNewSession),
                   )
                 else ...[
                   Card(
@@ -499,7 +492,7 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('الجلسة ${session.number} — جارٍ',
+                          Text(S.stockCountSessionActive(session.number),
                               style: Theme.of(context).textTheme.titleMedium),
                           Text('${session.warehouseName} — '
                               '${stockCountScopeLabel(session.scope == 'group'
@@ -511,7 +504,7 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
                       ),
                     ),
                   ),
-                  Text('عدّ كل الأسطر — الصفر يعني «الرف فارغ»',
+                  Text(S.stockCountCountAllHint,
                       style: Theme.of(context).textTheme.titleSmall),
                   const SizedBox(height: 8),
                   for (final line in _lines)
@@ -525,12 +518,12 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
                               Expanded(
                                 flex: 3,
                                 child: Text(itemDisplayLabel(
-                                    line.itemName ?? '؟', line.sku ?? '')),
+                                    line.itemName ?? S.stockCountQuestionAlone, line.sku ?? '')),
                               ),
                               Expanded(
                                 flex: 2,
                                 child: Text(
-                                    'بالنظام: ${_availByItem[line.itemId] ?? 0}',
+                                    S.stockCountSystemQty(_availByItem[line.itemId] ?? 0),
                                     style: Theme.of(context).textTheme.bodySmall),
                               ),
                               Expanded(
@@ -541,8 +534,8 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
                                   // الفرق الحي يُبنى لحظة الكتابة (نمط D-106:
                                   // القراءة الحية بجانب الإدخال)
                                   onChanged: (_) => setState(() {}),
-                                  decoration: const InputDecoration(
-                                      labelText: 'المعدود',
+                                  decoration:       InputDecoration(
+                                      labelText: S.stockCountCountedLabel,
                                       isDense: true),
                                 ),
                               ),
@@ -567,15 +560,15 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
                                   flex: 3,
                                   child: DropdownButtonFormField<int?>(
                                     initialValue: _levelChoice[line.itemId],
-                                    decoration: const InputDecoration(
-                                        labelText: 'وحدة العدّ',
+                                    decoration:       InputDecoration(
+                                        labelText: S.stockCountCountUnit,
                                         helperText:
-                                            'الأساسية أو مستوى مجموعة الصنف',
+                                            S.stockCountUnitHint,
                                         isDense: true),
                                     items: [
-                                      const DropdownMenuItem<int?>(
+                                            DropdownMenuItem<int?>(
                                           value: null,
-                                          child: Text('الأساسية')),
+                                          child: Text(S.stockCountBaseUnit)),
                                       for (final l in _levelsByItem[line.itemId]!)
                                         DropdownMenuItem<int?>(
                                             value: l.id,
@@ -592,8 +585,7 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
                                     child: Text(
                                         _levelChoice[line.itemId] == null
                                             ? ''
-                                            : 'المكافئ بالأساسية: '
-                                                '${_countedBaseOf(line.itemId) ?? '—'}',
+                                            : S.stockCountBaseEquivalent(_countedBaseOf(line.itemId) ?? '—'),
                                         style: Theme.of(context)
                                             .textTheme
                                             .bodySmall),
@@ -613,35 +605,35 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
                       OutlinedButton.icon(
                         onPressed: _busy ? null : _saveCounts,
                         icon: const Icon(Icons.save_outlined),
-                        label: const Text('حفظ العدّ'),
+                        label:       Text(S.stockCountSaveAction),
                       ),
                       OutlinedButton.icon(
                         onPressed: _busy ? null : _addFoundItem,
                         icon: const Icon(Icons.add),
-                        label: const Text('صنف وجدناه'),
+                        label:       Text(S.stockCountItemFound),
                       ),
                       FilledButton.icon(
                         onPressed: _busy ? null : _postSession,
                         icon: const Icon(Icons.check),
-                        label: const Text('ترحيل الجلسة'),
+                        label:       Text(S.stockCountPostSession),
                       ),
                       // س112: إلغاء الجلسة المهجورة — بنافذة قرار صريحة
                       // فالجلسة بلا ترحيل لا أثر لها ولا لأسطرها.
                       OutlinedButton.icon(
                         onPressed: _busy ? null : _cancelSession,
                         icon: const Icon(Icons.cancel_outlined),
-                        label: const Text('إلغاء الجلسة'),
+                        label:       Text(S.stockCountCancelAction),
                       ),
                     ],
                   ),
                 ],
                 const Divider(height: 24),
-                Text('سجل جلسات الجرد',
+                Text(S.stockCountSessionsLog,
                     style: Theme.of(context).textTheme.titleMedium),
                 if (_sessions.isEmpty)
-                  const Padding(
+                        Padding(
                     padding: EdgeInsets.all(8),
-                    child: Text('لا جلسات بعد'),
+                    child: Text(S.stockCountNoSessions),
                   ),
                 // س223 (المتبقي من د5): الحد المتدرج الموحد بدل السقف
                 // الصلب take(10) — القراءة كاملة والحد بناء واجهة حصراً
@@ -654,11 +646,9 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
                         ? Icons.fact_check
                         : Icons.pending_outlined),
                     title: Text('${s.number} — ${s.warehouseName} — '
-                        '${s.state == 'posted' ? 'مرحّلة' : 'جارٍ'}'),
+                        '${s.state == 'posted' ? S.stockCountPostedBadge : S.stockCountActiveBadge}'),
                     subtitle: Text(
-                        '${s.countDate} — ${s.countedCount}/${s.lineCount} '
-                        'معدود — عجز ${s.deficitCount} وزيادة '
-                        '${s.surplusCount}'),
+                        S.stockCountSessionSummary(s.countDate, s.countedCount, s.lineCount, s.deficitCount, s.surplusCount)),
                     onTap: () => _openSessionDetails(s),
                   ),
                 if (_sessions.length > _displayLimit)
@@ -676,11 +666,11 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
   String _liveDiff(int itemId) {
     // س115: الفرق بالمخزونية من المستوى المختار لا من المدخل الخام.
     final countedBase = _countedBaseOf(itemId);
-    if (countedBase == null) return 'بلا عدّ';
+    if (countedBase == null) return S.stockCountNoCount;
     final system = _availByItem[itemId] ?? 0;
     final diff = countedBase - system;
-    if (diff == 0) return 'مطابق';
-    return diff < 0 ? 'عجز ${-diff}' : 'زيادة $diff';
+    if (diff == 0) return S.stockCountMatches;
+    return diff < 0 ? S.stockCountShortageOf(-diff) : S.stockCountSurplusOf(diff);
   }
 }
 
@@ -744,12 +734,12 @@ class _StartSessionDialogState extends State<_StartSessionDialog> {
   Future<void> _create() async {
     final warehouseId = _warehouseId;
     if (warehouseId == null) {
-      setState(() => _error = 'اختر المستودع أولاً');
+      setState(() => _error = S.stockCountPickWarehouseFirst);
       return;
     }
     if (_scope == StockCountScope.group &&
         (_category == null || _category!.trim().isEmpty)) {
-      setState(() => _error = 'نطاق «مجموعة تصنيف» يطلب التصنيف أولاً');
+      setState(() => _error = S.stockCountScopeNeedsCategory);
       return;
     }
     try {
@@ -775,7 +765,7 @@ class _StartSessionDialogState extends State<_StartSessionDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('جلسة جرد جديدة'),
+      title:       Text(S.stockCountNewSession),
       content: SizedBox(
         width: 320,
         child: Column(
@@ -790,7 +780,7 @@ class _StartSessionDialogState extends State<_StartSessionDialog> {
               ),
             DropdownButtonFormField<int>(
               initialValue: _warehouseId,
-              decoration: const InputDecoration(labelText: 'المستودع'),
+              decoration:       InputDecoration(labelText: S.stockCountWarehouseLabel),
               items: [
                 for (final w in widget.warehouses)
                   DropdownMenuItem<int>(value: w.id, child: Text(w.name)),
@@ -804,14 +794,14 @@ class _StartSessionDialogState extends State<_StartSessionDialog> {
                 _scope = value!;
                 _error = null;
               }),
-              child: const Column(
+              child:       Column(
                 children: [
                   RadioListTile<StockCountScope>(
-                    title: Text('كل الأصناف'),
+                    title: Text(S.stockCountAllItems),
                     value: StockCountScope.all,
                   ),
                   RadioListTile<StockCountScope>(
-                    title: Text('مجموعة تصنيف'),
+                    title: Text(S.stockCountCategoryGroup),
                     value: StockCountScope.group,
                   ),
                 ],
@@ -820,7 +810,7 @@ class _StartSessionDialogState extends State<_StartSessionDialog> {
             if (_scope == StockCountScope.group)
               DropdownButtonFormField<String>(
                 initialValue: _category,
-                decoration: const InputDecoration(labelText: 'التصنيف'),
+                decoration:       InputDecoration(labelText: S.stockCountCategoryLabel),
                 items: [
                   for (final c in _categories)
                     DropdownMenuItem<String>(value: c, child: Text(c)),
@@ -834,7 +824,7 @@ class _StartSessionDialogState extends State<_StartSessionDialog> {
               controller: _date,
               keyboardType: TextInputType.datetime,
               decoration: InputDecoration(
-                  labelText: 'تاريخ الجلسة (YYYY-MM-DD)',
+                  labelText: S.stockCountDateHint,
                   suffixIcon: calendarPickerSuffix(context, _date)),
             ),
           ],
@@ -843,8 +833,8 @@ class _StartSessionDialogState extends State<_StartSessionDialog> {
       actions: [
         TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('إلغاء')),
-        FilledButton(onPressed: _create, child: const Text('فتح الجلسة')),
+            child:       Text(S.stockCountCancelShort)),
+        FilledButton(onPressed: _create, child:       Text(S.stockCountOpenSession)),
       ],
     );
   }
@@ -903,11 +893,11 @@ class _FoundItemDialogState extends State<_FoundItemDialog> {
     final itemId = _itemId;
     final qty = int.tryParse(_qty.text.trim()) ?? 0;
     if (itemId == null) {
-      setState(() => _error = 'اختر الصنف أولاً');
+      setState(() => _error = S.stockCountPickItemFirst);
       return;
     }
     if (qty <= 0) {
-      setState(() => _error = 'عدّة الصنف الموجود فعلاً موجبة حصراً');
+      setState(() => _error = S.stockCountExistingQtyPositive);
       return;
     }
     try {
@@ -946,7 +936,7 @@ class _FoundItemDialogState extends State<_FoundItemDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('صنف وجدناه'),
+      title:       Text(S.stockCountItemFound),
       content: SizedBox(
         width: 320,
         child: Column(
@@ -961,7 +951,7 @@ class _FoundItemDialogState extends State<_FoundItemDialog> {
               ),
             DropdownButtonFormField<int>(
               initialValue: _itemId,
-              decoration: const InputDecoration(labelText: 'الصنف'),
+              decoration:       InputDecoration(labelText: S.stockCountItemLabel),
               items: [
                 for (final item in widget.candidates)
                   DropdownMenuItem<int>(
@@ -978,12 +968,12 @@ class _FoundItemDialogState extends State<_FoundItemDialog> {
             if (_levels.isNotEmpty) ...[
               DropdownButtonFormField<int?>(
                 initialValue: _levelId,
-                decoration: const InputDecoration(
-                    labelText: 'وحدة العدّ',
-                    helperText: 'الأساسية أو مستوى مجموعة الصنف'),
+                decoration:       InputDecoration(
+                    labelText: S.stockCountCountUnit,
+                    helperText: S.stockCountUnitHint),
                 items: [
-                  const DropdownMenuItem<int?>(
-                      value: null, child: Text('الأساسية')),
+                        DropdownMenuItem<int?>(
+                      value: null, child: Text(S.stockCountBaseUnit)),
                   for (final l in _levels)
                     DropdownMenuItem<int?>(
                         value: l.id, child: Text('${l.name} ×${l.factor}')),
@@ -992,14 +982,13 @@ class _FoundItemDialogState extends State<_FoundItemDialog> {
               ),
               if (_levelId != null && _qty.text.trim().isNotEmpty)
                 Text(
-                    'المكافئ بالأساسية: '
-                    '${(int.tryParse(_qty.text.trim()) ?? 0) * _levels.firstWhere((l) => l.id == _levelId).factor}'),
+                    S.stockCountBaseEquivalent((int.tryParse(_qty.text.trim()) ?? 0) * _levels.firstWhere((l) => l.id == _levelId).factor)),
             ],
             TextField(
               controller: _qty,
               keyboardType: TextInputType.number,
               decoration:
-                  const InputDecoration(labelText: 'العدّة الموجودة'),
+                        InputDecoration(labelText: S.stockCountExistingQty),
             ),
           ],
         ),
@@ -1007,8 +996,8 @@ class _FoundItemDialogState extends State<_FoundItemDialog> {
       actions: [
         TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('إلغاء')),
-        FilledButton(onPressed: _add, child: const Text('أضف للجلسة')),
+            child:       Text(S.stockCountCancelShort)),
+        FilledButton(onPressed: _add, child:       Text(S.stockCountAddToSession)),
       ],
     );
   }

@@ -775,4 +775,113 @@ KEY_MAP = {
     'اعتماد الاستيراد (نسخة حدثية ثم معاملة واحدة)': (
         'importApproveImport',
         'Approve import (event snapshot, then a single transaction)'),
+    'فُتحت جلسة الجرد — عدّ كل الأسطر ثم رحّلها': (
+        'stockCountSessionOpened',
+        'Counting session opened — count every row then post it'),
+    'عدّة السطر «{1}» ليست رقماً صحيحاً — صفر أو أكثر': (
+        'stockCountQtyNotInt',
+        'Row count "{1}" is not a whole number — zero or more'),
+    'لا عدّة محفوظة — أدخل عدّ سطراً واحداً على الأقل': (
+        'stockCountNothingSaved',
+        'No count saved — enter at least one row count'),
+    'حُفظت عدّات {1} سطراً — الفرق يُحسم لحظة الترحيل': (
+        'stockCountSaved', 'Counts for {1} row(s) saved — the difference '
+        'is settled at posting time'),
+    ' ؟': ('stockCountQuestionMark', ' ?'),
+    '؟': ('stockCountQuestionAlone', '?'),
+    'ترحيل جلسة الجرد': ('stockCountPostTitle', 'Post the counting '
+        'session'),
+    'لم يُعدّ {1} سطراً — الترحيل يرفض (لا تسوية جزئية)': (
+        'stockCountUncountedRows',
+        '{1} row(s) uncounted — posting is rejected (no partial '
+        'settlement)'),
+    'لا فروقات — ترحيل بلا قيد': ('stockCountNoDifferences',
+        'No differences — posting with no journal entry'),
+    'ستُسوّى الفروقات التالية ضد الأرصدة الآنية:': (
+        'stockCountSettleIntro',
+        'The following differences will be settled against current '
+        'balances:'),
+    '• {1}: النظام {2} / المعدود {3} — الفرق {4}': (
+        'stockCountDiffRow',
+        '• {1}: system {2} / counted {3} — difference {4}'),
+    'رجوع للتعديل': ('stockCountBackToEdit', 'Back to editing'),
+    'ترحيل': ('stockCountPostAction', 'Post'),
+    'رُحّلت جلسة الجرد {1} — الأرصدة تطابق الواقع المعدود والقيد بميزان الدفتر': (
+        'stockCountPostedDone',
+        'Counting session {1} posted — balances match the counted '
+        'reality and the entry balances with the ledger'),
+    'إلغاء جلسة الجرد': ('stockCountCancelTitle',
+        'Cancel the counting session'),
+    'تُلغى الجلسة {1} وتُحذف بعدّاتها بلا أثر — فلم يُرحَّل منها شيء، ويستطيع المستودع جلسة جديدة بعد الإلغاء. هل تؤكد؟': (
+        'stockCountCancelBody',
+        'Session {1} will be cancelled and its counts deleted with no '
+        'trace — nothing was posted from it, and the warehouse can '
+        'start a new session after cancellation. Confirm?'),
+    'رجوع': ('stockCountBackAction', 'Back'),
+    'إلغاء الجلسة': ('stockCountCancelAction', 'Cancel session'),
+    'أُلغيت جلسة الجرد {1} — بلا أثر قيدي ولا مخزني': (
+        'stockCountCancelledDone',
+        'Counting session {1} cancelled — no ledger or stock effect'),
+    'الجلسة {1}': ('stockCountSessionLabel', 'Session {1}'),
+    'مرحّلة': ('stockCountPostedBadge', 'Posted'),
+    'جارٍ': ('stockCountActiveBadge', 'Active'),
+    'بلا عدّ بعد': ('stockCountNotCountedYet', 'Not counted yet'),
+    'المعدود {1} (بالمستوى) = {2}': ('stockCountCountedLevelEq',
+        'Counted {1} (at level) = {2}'),
+    'النظام {1} / المعدود {2} — {3} بقيمة {4}': (
+        'stockCountSystemVsCounted', 'System {1} / counted {2} — {3} '
+        'valued at {4}'),
+    'إغلاق': ('stockCountCloseBadge', 'Close'),
+    'عجز': ('stockCountShortageWord', 'Shortage'),
+    'زيادة': ('stockCountSurplusWord', 'Surplus'),
+    'بلا فرق': ('stockCountNoDifference', 'No difference'),
+    'جرد المخزون': ('stockCountTitle', 'Stock counting'),
+    'جلسة جرد جديدة': ('stockCountNewSession', 'New counting session'),
+    'الجلسة {1} — جارٍ': ('stockCountSessionActive',
+        'Session {1} — active'),
+    'عدّ كل الأسطر — الصفر يعني «الرف فارغ»': (
+        'stockCountCountAllHint',
+        'Count every row — zero means "shelf empty"'),
+    'بالنظام: {1}': ('stockCountSystemQty', 'In system: {1}'),
+    'المعدود': ('stockCountCountedLabel', 'Counted'),
+    'وحدة العدّ': ('stockCountCountUnit', 'Count unit'),
+    'الأساسية أو مستوى مجموعة الصنف': (
+        'stockCountUnitHint', 'The base or the item\'s group level'),
+    'الأساسية': ('stockCountBaseUnit', 'Base'),
+    'المكافئ بالأساسية: {1}': ('stockCountBaseEquivalent',
+        'Base equivalent: {1}'),
+    'حفظ العدّ': ('stockCountSaveAction', 'Save count'),
+    'صنف وجدناه': ('stockCountItemFound', 'item(s) found'),
+    'ترحيل الجلسة': ('stockCountPostSession', 'Post the session'),
+    'سجل جلسات الجرد': ('stockCountSessionsLog',
+        'Counting sessions log'),
+    'لا جلسات بعد': ('stockCountNoSessions', 'No sessions yet'),
+    '{1} — {2}/{3} معدود — عجز {4} وزيادة {5}': (
+        'stockCountSessionSummary',
+        '{1} — {2}/{3} counted — shortage {4} and surplus {5}'),
+    'بلا عدّ': ('stockCountNoCount', 'No count'),
+    'مطابق': ('stockCountMatches', 'Matches'),
+    'عجز {1}': ('stockCountShortageOf', 'Shortage {1}'),
+    'زيادة {1}': ('stockCountSurplusOf', 'Surplus {1}'),
+    'اختر المستودع أولاً': ('stockCountPickWarehouseFirst',
+        'Pick the warehouse first'),
+    'نطاق «مجموعة تصنيف» يطلب التصنيف أولاً': (
+        'stockCountScopeNeedsCategory',
+        'The "category group" scope requires the category first'),
+    'المستودع': ('stockCountWarehouseLabel', 'Warehouse'),
+    'كل الأصناف': ('stockCountAllItems', 'All items'),
+    'مجموعة تصنيف': ('stockCountCategoryGroup', 'Category group'),
+    'التصنيف': ('stockCountCategoryLabel', 'Category'),
+    'تاريخ الجلسة (YYYY-MM-DD)': ('stockCountDateHint',
+        'Session date (YYYY-MM-DD)'),
+    'إلغاء': ('stockCountCancelShort', 'Cancel'),
+    'فتح الجلسة': ('stockCountOpenSession', 'Open session'),
+    'اختر الصنف أولاً': ('stockCountPickItemFirst',
+        'Pick the item first'),
+    'عدّة الصنف الموجود فعلاً موجبة حصراً': (
+        'stockCountExistingQtyPositive',
+        'An already-present item count is positive only'),
+    'الصنف': ('stockCountItemLabel', 'Item'),
+    'العدّة الموجودة': ('stockCountExistingQty', 'Existing count'),
+    'أضف للجلسة': ('stockCountAddToSession', 'Add to session'),
 }
