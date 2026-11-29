@@ -13,6 +13,7 @@ apply هنا يكتفي بإعادة كتابة الشاشات (استبدال �
 جديداً بأسفل SAr وSEn دفعة واحدة (خريطة س239 تحمل الاسم والترجمة)."""
 import io
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -34,8 +35,8 @@ def load_key_map():
             sys.exit("ERR: مفتاح غير صالح: %r" % key)
         if key in inv:
             sys.exit("ERR: مفتاح مكرر: %s" % key)
-        if len(en) != len(t) or [c for c in t if c == "{"] != [
-                c for c in en if c == "{"]:
+        if sorted(re.findall(r"\{(\d+)\}", t)) != sorted(
+                re.findall(r"\{(\d+)\}", en)):
             sys.exit("ERR: ترجمة بوسائط لا تطابق: %s" % key)
         inv[key] = t
         km[t] = key

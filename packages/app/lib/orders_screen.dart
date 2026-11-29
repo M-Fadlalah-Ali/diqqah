@@ -17,6 +17,7 @@ import 'print_service.dart';
 import 'list_display.dart';
 import 'empty_state.dart';
 import 'reports_screen.dart' show formatMinorAmount;
+import 'l10n/app_strings.dart';
 
 /// طلبات البيع والشراء — الواجهة (س123 — الدفعة الثانية لتفعيل الطلبات
 /// بنفس أمر المالك الحرفي «أريد تفعيل طلبات البيع والشراء»).
@@ -44,7 +45,7 @@ String orderDirectionLabelOf(String storageValue) {
   for (final d in OrderDirection.values) {
     if (d.storageValue == storageValue) return d.label;
   }
-  return 'أمر';
+  return S.ordersTitleNarrow;
 }
 
 /// تسمية الحالة من قيمتها التخزينية (نمط move_detail الموثق v19:
@@ -81,28 +82,24 @@ DiqqahLane orderStateLaneOf(BuildContext context, String storageValue) {
 String orderValidationErrorText(OrderValidationError e) {
   switch (e.runtimeType) {
     case OrderLinesRequired:
-      return 'أسطر الأمر فارغة — لا أمر بلا صنف واحد على الأقل';
+      return S.ordersLinesEmpty;
     case OrderPartyRequired:
-      return 'طرف الأمر مطلوب — أمر بيع لزبون وأمر شراء لمورد';
+      return S.ordersPartyRequired;
     case OrderQtyInvalid:
-      return 'كمية السطر ${(e as OrderQtyInvalid).lineIndex} غير صالحة — '
-          'موجبة ومتسقة مع مكافئها الأساسي';
+      return S.ordersLineQtyInvalid((e as OrderQtyInvalid).lineIndex);
     case OrderTransitionInvalid:
       final t = e as OrderTransitionInvalid;
-      return 'لا ينتقل الأمر من «${t.from.label}» إلى «${t.to.label}» '
-          '— الانتقالات: مسودة فتأكيد أو إلغاء، ومؤكد فإغلاق أو إلغاء';
+      return S.ordersTransitionInvalid(t.from.label, t.to.label);
     case OrderCloseIncomplete:
       // الرمز DQ-0706 للسجل والمرجع لا نص المستخدم (س204 — م03).
-      return 'لا يُغلق الأمر والمتبقي أكبر من صفر — حوّل المتبقي '
-          'لفاتورة أولاً';
+      return S.ordersCloseBlockedByRemaining;
     case OrderNotConvertible:
-      return 'التحويل من الأمر المؤكد حصراً — وحالة هذا الأمر '
-          '«${(e as OrderNotConvertible).state.label}»';
+      return S.ordersConvertNotConfirmed((e as OrderNotConvertible).state.label);
     case OrderFrozen:
       // الرمز DQ-0702 للسجل والمرجع لا نص المستخدم (س204 — م03).
-      return 'الأمر مؤكد مجمّد — التصحيح بالإلغاء وإعادة الأمر';
+      return S.ordersConfirmedFrozen;
     default:
-      return 'رفض مدقق الطلبات — راجع الحقول';
+      return S.ordersValidatorRejected;
   }
 }
 
@@ -121,7 +118,7 @@ IconData orderDirectionIconOf(String storageValue) =>
 /// (لا رقم يُصدر بلا أمر مؤكد مكتوب — 07 §1.9).
 String orderDisplayLabel(OrderListRow o) {
   final dir = orderDirectionLabelOf(o.direction);
-  return o.number.isEmpty ? 'مسودة $dir' : '$dir رقم ${o.number}';
+  return o.number.isEmpty ? S.ordersDraft(dir) : S.ordersDocAndNumber(dir, o.number);
 }
 
 /// ═══ الطباعة — مستند الأمر (س123) ═══
@@ -175,22 +172,22 @@ Future<Uint8List> buildOrderPdf({
   String? warehouseName,
 }) async {
   final dir = orderDirectionLabelOf(head.direction);
-  final title = head.number.isEmpty ? 'مسودة $dir' : '$dir رقم ${head.number}';
+  final title = head.number.isEmpty ? S.ordersDraft(dir) : S.ordersDocAndNumber(dir, head.number);
   final headerPairs = <(String, String)>[
-    ('الطرف', head.partyName ?? '—'),
-    ('التاريخ', head.orderDate),
+    (S.ordersPartyLabel, head.partyName ?? '—'),
+    (S.ordersDateLabel, head.orderDate),
     if (head.expectedDate != null && head.expectedDate!.isNotEmpty)
-      ('التوريد المتوقع', head.expectedDate!),
-    ('الحالة', orderStateLabelOf(head.state)),
-    if (warehouseName != null) ('المستودع', warehouseName),
+      (S.ordersExpectedDelivery, head.expectedDate!),
+    (S.ordersStatusLabel, orderStateLabelOf(head.state)),
+    if (warehouseName != null) (S.ordersWarehouseLabel, warehouseName),
   ];
   final qtyByUnit = quantitiesByUnit([
     for (final l in lines)
       (
         l.qty,
         l.unitLevelId == null
-            ? (unitNames[l.unitId] ?? 'الأساسية')
-            : (levelNames[l.unitLevelId] ?? 'الأساسية')
+            ? (unitNames[l.unitId] ?? S.ordersBaseUnit)
+            : (levelNames[l.unitLevelId] ?? S.ordersBaseUnit)
       ),
   ]);
   return buildDocumentPdf(
@@ -198,20 +195,20 @@ Future<Uint8List> buildOrderPdf({
     title: title,
     headerPairs: headerPairs,
     columns: const [
-      'م',
-      'الصنف',
-      'الوحدة',
-      'الكمية',
-      'السعر المرجعي',
-      'قيمة السطر',
+      S.ordersUnitAbbr,
+      S.ordersItemLabel,
+      S.ordersUnitLabel,
+      S.ordersQtyLabel,
+      S.ordersRefPriceLabel,
+      S.ordersLineValue,
     ],
     rows: orderPdfRows(
         lines: lines, unitNames: unitNames, levelNames: levelNames),
     footerPairs: [
-      ('عدد الأسطر', '${lines.length}'),
+      (S.ordersLinesCount, '${lines.length}'),
       if (qtyByUnit.isNotEmpty)
-        ('مجموع الكميات', groupedQuantitiesText(qtyByUnit)),
-      ('الأسعار', 'مرجعية وقت الأمر — الفاتورة هي المستند المالي'),
+        (S.ordersQtyTotal, groupedQuantitiesText(qtyByUnit)),
+      (S.ordersPricesSection, S.ordersPricingNote),
     ],
     format: resolvePageFormat(docKind: 'invoice'),
   );
@@ -239,13 +236,13 @@ class _OrdersScreenState extends State<OrdersScreen> {
   OrderState? _state;
 
   static final List<(OrderDirection?, String)> _directionChoices = [
-    (null, 'كل الاتجاهات'),
+    (null, S.ordersAllDirections),
     (OrderDirection.sale, OrderDirection.sale.label),
     (OrderDirection.purchase, OrderDirection.purchase.label),
   ];
 
   static final List<(OrderState?, String)> _stateChoices = [
-    (null, 'كل الحالات'),
+    (null, S.ordersAllStatuses),
     (OrderState.draft, OrderState.draft.label),
     (OrderState.confirmed, OrderState.confirmed.label),
     (OrderState.closed, OrderState.closed.label),
@@ -291,19 +288,19 @@ class _OrdersScreenState extends State<OrdersScreen> {
           children: [
             const Padding(
               padding: EdgeInsets.all(12),
-              child: Text('أمر جديد — اختر الاتجاه بالضغط'),
+              child: Text(S.ordersNewPickDirection),
             ),
             ListTile(
               leading: const Icon(Icons.local_mall_outlined),
               title: Text(OrderDirection.sale.label),
-              subtitle: const Text('التزام بيع لزبون — يُحوَّل لفاتورة بيع'),
+              subtitle: const Text(S.ordersSalesCommitment),
               onTap: () => Navigator.of(ctx).pop(OrderDirection.sale),
             ),
             ListTile(
               leading: const Icon(Icons.shopping_cart_outlined),
               title: Text(OrderDirection.purchase.label),
               subtitle:
-                  const Text('التزام شراء من مورد — يُحوَّل لفاتورة شراء'),
+                  const Text(S.ordersPurchaseCommitment),
               onTap: () => Navigator.of(ctx).pop(OrderDirection.purchase),
             ),
           ],
@@ -342,11 +339,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('طلبات الشراء والبيع')),
+      appBar: AppBar(title: const Text(S.ordersTitle)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _newOrder,
         icon: const Icon(Icons.add),
-        label: const Text('أمر جديد'),
+        label: const Text(S.ordersNewAction),
       ),
       body: Column(
         children: [
@@ -358,7 +355,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   initialValue: _direction,
                   isExpanded: true,
                   decoration:
-                      const InputDecoration(labelText: 'الاتجاه'),
+                      const InputDecoration(labelText: S.ordersDirectionLabel),
                   items: [
                     for (final (v, label) in _directionChoices)
                       DropdownMenuItem<OrderDirection?>(
@@ -375,7 +372,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 child: DropdownButtonFormField<OrderState?>(
                   initialValue: _state,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'الحالة'),
+                  decoration: const InputDecoration(labelText: S.ordersStatusLabel),
                   items: [
                     for (final (v, label) in _stateChoices)
                       DropdownMenuItem<OrderState?>(
@@ -401,7 +398,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Text(
-                          'تعذر قراءة الطلبات: ${snap.error}${dqTag(snap.error!)}'),
+                          S.ordersLoadFailed(snap.error, dqTag(snap.error!))),
                     ),
                   );
                 }
@@ -412,7 +409,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   return Center(
                     child: DiqqahEmptyState(
                       icon: Icons.assignment_outlined,
-                      message: 'لا أوامر بعد — ابدأ بـ«أمر جديد»',
+                      message: S.ordersEmptyHint,
                     ),
                   );
                 }
@@ -449,7 +446,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       child: RecordContextMenu(
                         actions: [
                           RecordContextAction(
-                            label: 'تفاصيل الأمر',
+                            label: S.ordersDetailsTitle,
                             icon: Icons.description_outlined,
                             onSelected: () => _openDetail(o.id),
                           ),
@@ -459,8 +456,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         leading: Icon(orderDirectionIconOf(o.direction)),
                         title: Text(orderDisplayLabel(o)),
                         subtitle: Text(
-                          '${o.partyName ?? '—'} · ${o.orderDate} · '
-                          'أسطر ${o.linesCount}',
+                          S.ordersSummaryLine(o.partyName ?? '—', o.orderDate, o.linesCount),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -567,8 +563,8 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
 
   /// عنوان النموذج بلسان الاتجاه والوضع.
   String get _title => widget.orderId == null
-      ? '${_direction.label} — جديد'
-      : '${_direction.label} — تعديل مسودة';
+      ? S.ordersNewBadge(_direction.label)
+      : S.ordersEditDraftBadge(_direction.label);
 
   @override
   void initState() {
@@ -712,8 +708,8 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
           : derivedLevelPriceMinor(basePriceMinor: baseMinor, factor: factor);
       line.price.text = minor > 0 ? groupDigits(minor) : '';
       line.priceSource = stored != null
-          ? 'سعر ${_levelNameById[levelId] ?? 'المستوى'} المخزن'
-          : 'مشتق من الأساسية ×$factor';
+          ? S.ordersStoredPrice(_levelNameById[levelId] ?? S.ordersUnitLevel)
+          : S.ordersDerivedFromBase(factor);
       return;
     }
     final minor = _direction == OrderDirection.sale
@@ -854,7 +850,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
           DropdownButtonFormField<int>(
             initialValue: line.itemId,
             isExpanded: true,
-            decoration: const InputDecoration(labelText: 'الصنف'),
+            decoration: const InputDecoration(labelText: S.ordersItemLabel),
             items: [
               for (final it in _items)
                 DropdownMenuItem<int>(
@@ -874,12 +870,12 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
               child: DropdownButtonFormField<int?>(
                 initialValue: line.unitLevelId,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'الوحدة'),
+                decoration: const InputDecoration(labelText: S.ordersUnitLabel),
                 items: [
                   DropdownMenuItem<int?>(
                     value: null,
                     child: Text(
-                        '${_unitNames[baseUnitId] ?? 'الأساسية'} (الأساسية)'),
+                        S.ordersWithBaseUnit(_unitNames[baseUnitId] ?? S.ordersBaseUnit)),
                   ),
                   for (final lv in _levelsOfItem(line.itemId))
                     DropdownMenuItem<int?>(
@@ -900,7 +896,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                 focusNode: line.qtyFocus,
                 keyboardType: TextInputType.number,
                 inputFormatters: [ThousandsSeparatorInputFormatter()],
-                decoration: const InputDecoration(labelText: 'الكمية'),
+                decoration: const InputDecoration(labelText: S.ordersQtyLabel),
                 onChanged: (_) => setState(() {}),
               ),
             ),
@@ -911,7 +907,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                 keyboardType: TextInputType.number,
                 inputFormatters: [ThousandsSeparatorInputFormatter()],
                 decoration: const InputDecoration(
-                    labelText: 'السعر المرجعي (اختياري)'),
+                    labelText: S.ordersRefPriceOptional),
                 onChanged: (_) => setState(() {}),
               ),
             ),
@@ -923,9 +919,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
               // العربية دومًا (نمط م14 حرفاً).
               alignment: AlignmentDirectional.centerStart,
               child: Text(
-                'المكافئ بالأساسية: ${groupDigits(_qtyBaseOf(line))} '
-                '$baseUnitName'
-                '${line.priceSource != null ? ' · ${line.priceSource}' : ''}',
+                S.ordersBaseEquivalent(groupDigits(_qtyBaseOf(line)), baseUnitName, line.priceSource != null ? ' · ${line.priceSource}' : ''),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
@@ -934,8 +928,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
             child: Row(children: [
               Expanded(
                 child: Text(
-                  'قيمة السطر المرجعية: '
-                  '${formatMinorAmount(_parsedQty(line) * parseGroupedInt(line.price.text.trim()))}',
+                  S.ordersRefLineValue(formatMinorAmount(_parsedQty(line) * parseGroupedInt(line.price.text.trim()))),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
@@ -944,7 +937,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                     ? null
                     : () => _removeLine(index),
                 icon: const Icon(Icons.delete_outline),
-                label: const Text('حذف'),
+                label: const Text(S.ordersDeleteAction),
               ),
             ]),
           ),
@@ -989,8 +982,8 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                   isExpanded: true,
                   decoration: InputDecoration(
                     labelText: _direction == OrderDirection.sale
-                        ? 'الزبون'
-                        : 'المورد',
+                        ? S.ordersCustomerLabel
+                        : S.ordersSupplierLabel,
                   ),
                   items: [
                     for (final p in fittingParties)
@@ -1004,10 +997,10 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                 DropdownButtonFormField<int?>(
                   initialValue: _warehouseId,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'المستودع'),
+                  decoration: const InputDecoration(labelText: S.ordersWarehouseLabel),
                   items: [
                     const DropdownMenuItem<int?>(
-                        value: null, child: Text('بلا تحديد')),
+                        value: null, child: Text(S.ordersNoSelection)),
                     for (final w in _warehouses)
                       DropdownMenuItem<int?>(
                           value: w.id, child: Text(w.name)),
@@ -1020,7 +1013,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                     child: TextField(
                       controller: _date,
                       decoration: InputDecoration(
-                          labelText: 'تاريخ الأمر (YYYY-MM-DD)',
+                          labelText: S.ordersDateHint,
                           suffixIcon:
                               calendarPickerSuffix(context, _date)),
                     ),
@@ -1030,7 +1023,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                     child: TextField(
                       controller: _expected,
                       decoration: const InputDecoration(
-                          labelText: 'التوريد المتوقع (اختياري)'),
+                          labelText: S.ordersExpectedDeliveryOptional),
                     ),
                   ),
                 ]),
@@ -1038,7 +1031,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                   initialValue: _currencyId,
                   isExpanded: true,
                   decoration: const InputDecoration(
-                      labelText: 'عملة الأسعار المرجعية'),
+                      labelText: S.ordersPricesCurrency),
                   items: [
                     for (final c in _currencies)
                       DropdownMenuItem<int>(
@@ -1050,10 +1043,10 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                 TextField(
                   controller: _narration,
                   decoration: const InputDecoration(
-                      labelText: 'الملاحظة (اختياري)'),
+                      labelText: S.ordersNoteOptional),
                 ),
                 const SizedBox(height: 8),
-                Text('الأسطر',
+                Text(S.ordersLinesSection,
                     style: Theme.of(context).textTheme.titleSmall),
                 for (var i = 0; i < _lines.length; i++) _lineCard(i),
                 Align(
@@ -1061,7 +1054,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                   child: TextButton.icon(
                     onPressed: _addLine,
                     icon: const Icon(Icons.add),
-                    label: const Text('إضافة بند'),
+                    label: const Text(S.ordersAddLine),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -1069,13 +1062,12 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                   onPressed: _save,
                   icon: const Icon(Icons.save_outlined),
                   label: Text(widget.orderId == null
-                      ? 'حفظ كمسودة'
-                      : 'حفظ التعديل'),
+                      ? S.ordersSaveDraft
+                      : S.ordersSaveEdit),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'الأمر مسودة التزام تشغيلي — لا قيد ولا حركة مخزون. '
-                  'الترقيم لحظة التأكيد حصراً.',
+                  S.ordersDraftNote,
                   style: Theme.of(context).textTheme.bodySmall,
                   textAlign: TextAlign.center,
                 ),
@@ -1133,7 +1125,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         if (!mounted) return;
         setState(() {
           _loading = false;
-          _error = 'الأمر غير موجود أو محذوف';
+          _error = S.ordersNotFound;
         });
         return;
       }
@@ -1197,7 +1189,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         return '${l.itemSku ?? ''} ${l.itemName ?? ''}'.trim();
       }
     }
-    return 'الصنف $itemId';
+    return S.ordersItemEntry(itemId);
   }
 
   /// ═══ الأفعال — كلها بنوافذ تأكيد واعية (لا انتقال بصمت زر) ═══
@@ -1208,21 +1200,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final proceed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('تأكيد الأمر؟'),
+        title: const Text(S.ordersConfirmTitle),
         content: Text(
-          '${orderDisplayLabel(h)} للطرف «${h.partyName ?? '—'}» بـ'
-          '${_lines.length} سطر.\n'
-          'التأكيد يعلن الالتزام ويمنح الأمر رقمه السنوي — والأمر '
-          'المؤكد مجمّد لا يعدل إلا بحالته، ولا يُحذف.',
+          S.ordersConfirmBody(orderDisplayLabel(h), h.partyName ?? '—', _lines.length),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('رجوع'),
+            child: const Text(S.ordersBackAction),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('تأكيد وإصدار الرقم'),
+            child: const Text(S.ordersConfirmAndNumber),
           ),
         ],
       ),
@@ -1233,13 +1222,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       final number = await widget.db.confirmOrder(widget.orderId);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('أُكد الأمر وأُصدر رقمه $number'),
+        content: Text(S.ordersConfirmedWithNumber(number)),
       ));
     } on OrderValidationException catch (e) {
       await dqLog(widget.db, e, context: 'order.confirm');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(orderValidationErrorsText(e).join('؛ ') +
+        content: Text(orderValidationErrorsText(e).join(S.ordersJoinSemicolon) +
             dqTag(e)),
       ));
     } catch (e) {
@@ -1259,23 +1248,21 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final proceed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('إلغاء الأمر؟'),
+        title: const Text(S.ordersCancelTitle),
         content: Text(
-          '${orderDisplayLabel(h)} — الإلغاء نهاية نهائية لا رجوع '
-          'منها. وفواتيرُ تحويلٍ صادرة سابقاً تبقى قائمةً بذاتها '
-          '(مستندات مستقلة — لا عكس آلي).',
+          S.ordersCancelBody(orderDisplayLabel(h)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('رجوع'),
+            child: const Text(S.ordersBackAction),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
                 backgroundColor:
                     Theme.of(ctx).colorScheme.error),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('إلغاء الأمر'),
+            child: const Text(S.ordersCancelAction),
           ),
         ],
       ),
@@ -1286,13 +1273,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       await widget.db.cancelOrder(widget.orderId);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('أُلغي الأمر')));
+          const SnackBar(content: Text(S.ordersCancelledDone)));
     } on OrderValidationException catch (e) {
       await dqLog(widget.db, e, context: 'order.cancel');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content:
-              Text(orderValidationErrorsText(e).join('؛ ') + dqTag(e))));
+              Text(orderValidationErrorsText(e).join(S.ordersJoinSemicolon) + dqTag(e))));
     } catch (e) {
       await dqLog(widget.db, e, context: 'order.cancel');
       if (!mounted) return;
@@ -1310,20 +1297,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final proceed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('إغلاق الأمر؟'),
+        title: const Text(S.ordersCloseTitle),
         content: Text(
-          '${orderDisplayLabel(h)} وفّى كاملاً بفواتيره — الإغلاق '
-          'نهاية نهائية تعلن اكتمال الوفاء فلا تحويل ولا فاتورة '
-          'جديدة عليه بعدها.',
+          S.ordersCloseBody(orderDisplayLabel(h)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('رجوع'),
+            child: const Text(S.ordersBackAction),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('إغلاق الأمر'),
+            child: const Text(S.ordersCloseAction),
           ),
         ],
       ),
@@ -1334,13 +1319,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       await widget.db.closeOrder(widget.orderId);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('أُغلق الأمر — اكتمل الوفاء')));
+          const SnackBar(content: Text(S.ordersClosedDone)));
     } on OrderValidationException catch (e) {
       await dqLog(widget.db, e, context: 'order.close');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content:
-              Text(orderValidationErrorsText(e).join('؛ ') + dqTag(e))));
+              Text(orderValidationErrorsText(e).join(S.ordersJoinSemicolon) + dqTag(e))));
     } catch (e) {
       await dqLog(widget.db, e, context: 'order.close');
       if (!mounted) return;
@@ -1358,21 +1343,20 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final proceed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('حذف المسودة؟'),
+        title: const Text(S.ordersDeleteDraftTitle),
         content: const Text(
-          'المسودة التزام غير معلن فحذفها لا أثر له — والمرقّم '
-          'لا يُحذف أبدًا (الحذف للمسودة حصراً).',
+          S.ordersDeleteDraftBody,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('رجوع'),
+            child: const Text(S.ordersBackAction),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
                 backgroundColor: Theme.of(ctx).colorScheme.error),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('حذف'),
+            child: const Text(S.ordersDeleteAction),
           ),
         ],
       ),
@@ -1388,7 +1372,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content:
-              Text(orderValidationErrorsText(e).join('؛ ') + dqTag(e))));
+              Text(orderValidationErrorsText(e).join(S.ordersJoinSemicolon) + dqTag(e))));
     } catch (e) {
       await dqLog(widget.db, e, context: 'order.delete');
       if (!mounted) return;
@@ -1415,8 +1399,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       // الرمز DQ-0707 للسجل والمرجع لا نص المستخدم (س204 — م03).
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text(
-            'التحويل من الأمر المؤكد حصراً — المسودة التزام '
-            'غير معلن والمغلقة وفّى كاملاً والملغاة عُفيت'),
+            S.ordersConvertGate),
       ));
       return;
     }
@@ -1429,15 +1412,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       final proceed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('تحويل الأمر لفاتورة'),
+          title: const Text(S.ordersConvertTitle),
           content: SizedBox(
             width: double.maxFinite,
             child: ListView(
               shrinkWrap: true,
               children: [
                 Text(
-                  '${orderDisplayLabel(h)} — المتبقي من كل صنف محسوب '
-                  'من فواتير الأمر الحية:',
+                  S.ordersConvertBody(orderDisplayLabel(h)),
                   style: Theme.of(ctx).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 8),
@@ -1447,10 +1429,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     contentPadding: EdgeInsets.zero,
                     title: Text(_itemNameOf(f.itemId)),
                     subtitle: Text(
-                        'المطلوب ${groupDigits(f.orderedQtyBase)} · '
-                        'المنفَّذ ${groupDigits(f.fulfilledQtyBase)} · '
-                        'المتبقي ${groupDigits(f.remainingQtyBase)} '
-                        '(مكافئ أساسي)'),
+                        S.ordersFulfillmentCompact(groupDigits(f.orderedQtyBase), groupDigits(f.fulfilledQtyBase), groupDigits(f.remainingQtyBase))),
                     trailing: f.remainingQtyBase <= 0
                         ? Icon(Icons.check_circle_outline,
                             color: diqqahLanesOf(context).positive.fg)
@@ -1459,10 +1438,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   ),
                 const SizedBox(height: 4),
                 Text(
-                  'سيُفتح نموذج الفاتورة معبأً بالمتبقي بأسعار الأمر '
-                  'المرجعية — قيم قابلة للتعديل قبل الترحيل، والفاتورة '
-                  'الصادرة مرجعة لأمرها ولا سطر فيها يتجاوز متبقيه. '
-                  'الأوامر الموفاة كاملاً بلا سطر متبقٍ تُغلق حصراً.',
+                  S.ordersConvertNote,
                   style: Theme.of(ctx).textTheme.bodySmall,
                 ),
               ],
@@ -1471,11 +1447,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('رجوع'),
+              child: const Text(S.ordersBackAction),
             ),
             FilledButton(
               onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('فتح نموذج الفاتورة'),
+              child: const Text(S.ordersOpenInvoiceForm),
             ),
           ],
         ),
@@ -1503,7 +1479,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       setState(() => _busy = false);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content:
-              Text(orderValidationErrorsText(e).join('؛ ') + dqTag(e))));
+              Text(orderValidationErrorsText(e).join(S.ordersJoinSemicolon) + dqTag(e))));
     } catch (e) {
       await dqLog(widget.db, e, context: 'order.convert');
       if (!mounted) return;
@@ -1548,7 +1524,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       await dqLog(widget.db, e, context: 'order.print');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر الطباعة: $e${dqTag(e)}')));
+          SnackBar(content: Text(S.ordersPrintFailed(e, dqTag(e)))));
     }
   }
 
@@ -1566,13 +1542,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       );
       if (!mounted) return;
       final dir = orderDirectionLabelOf(h.direction);
-      final label = h.number.isEmpty ? 'مسودة $dir' : '$dir ${h.number}';
-      await sharePdfBytes(bytes, 'أمر-$label.pdf');
+      final label = h.number.isEmpty ? S.ordersDraft(dir) : '$dir ${h.number}';
+      await sharePdfBytes(bytes, S.ordersPdfName(label));
     } catch (e) {
       await dqLog(widget.db, e, context: 'order.share');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('تعذر المشاركة: $e${dqTag(e)}')));
+          SnackBar(content: Text(S.ordersShareFailed(e, dqTag(e)))));
     }
   }
 
@@ -1597,15 +1573,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Widget build(BuildContext context) {
     if (_loading) {
       return Scaffold(
-        appBar: AppBar(title: const Text('الأمر')),
+        appBar: AppBar(title: const Text(S.ordersWord)),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     final head = _head;
     if (head == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('الأمر')),
-        body: Center(child: Text(_error ?? 'الأمر غير موجود')),
+        appBar: AppBar(title: const Text(S.ordersWord)),
+        body: Center(child: Text(_error ?? S.ordersGone)),
       );
     }
     final state = _state;
@@ -1655,26 +1631,24 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           ),
                         ]),
                         const SizedBox(height: 8),
-                        _infoRow('الطرف', head.partyName ?? '—'),
-                        _infoRow('التاريخ', head.orderDate),
+                        _infoRow(S.ordersPartyLabel, head.partyName ?? '—'),
+                        _infoRow(S.ordersDateLabel, head.orderDate),
                         if (head.expectedDate != null &&
                             head.expectedDate!.isNotEmpty)
-                          _infoRow('التوريد المتوقع', head.expectedDate!),
+                          _infoRow(S.ordersExpectedDelivery, head.expectedDate!),
                         if (_warehouseName != null)
-                          _infoRow('المستودع', _warehouseName!),
-                        _infoRow('عدد الأسطر', '${_lines.length}'),
+                          _infoRow(S.ordersWarehouseLabel, _warehouseName!),
+                        _infoRow(S.ordersLinesCount, '${_lines.length}'),
                         if (head.narration != null &&
                             head.narration!.isNotEmpty)
-                          _infoRow('الملاحظة', head.narration!),
+                          _infoRow(S.ordersNoteLabel, head.narration!),
                         if (isTerminal)
                           Padding(
                             padding: const EdgeInsets.only(top: 8),
                             child: Text(
                               state == OrderState.closed
-                                  ? 'الأمر مغلقة — وفّى كاملاً بفواتيره '
-                                      'فلا فعل عليه.'
-                                  : 'الأمر ملغاة — نهاية نهائية لا فعل '
-                                      'عليها.',
+                                  ? S.ordersClosedNoAction
+                                  : S.ordersCancelledNoAction,
                               style: Theme.of(context)
                                   .textTheme
                                   .bodySmall,
@@ -1695,7 +1669,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('خلاصة الوفاء (محسوبة من فواتير الأمر)',
+                          Text(S.ordersFulfillmentSection,
                               style: Theme.of(context)
                                   .textTheme
                                   .titleSmall),
@@ -1705,11 +1679,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                               padding:
                                   const EdgeInsets.symmetric(vertical: 2),
                               child: Text(
-                                '${_itemNameOf(f.itemId)} — المطلوب '
-                                '${groupDigits(f.orderedQtyBase)} · '
-                                'المنفَّذ ${groupDigits(f.fulfilledQtyBase)} '
-                                '· المتبقي ${groupDigits(f.remainingQtyBase)} '
-                                '(مكافئ أساسي)',
+                                S.ordersFulfillmentLine(_itemNameOf(f.itemId), groupDigits(f.orderedQtyBase), groupDigits(f.fulfilledQtyBase), groupDigits(f.remainingQtyBase)),
                               ),
                             ),
                         ],
@@ -1718,7 +1688,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   ),
                 ],
                 const SizedBox(height: 8),
-                Text('الأسطر',
+                Text(S.ordersLinesSection,
                     style: Theme.of(context).textTheme.titleSmall),
                 for (final l in _lines)
                   Card(
@@ -1729,9 +1699,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           '${l.itemSku ?? ''} ${l.itemName ?? ''}'
                               .trim()),
                       subtitle: Text(
-                        'الكمية ${groupDigits(l.qty)} ${_lineUnitLabel(l)}'
-                        '${l.unitLevelId != null ? ' (المكافئ ${groupDigits(l.qtyBase)} بالأساسية)' : ''}'
-                        '${l.unitPriceMinor > 0 ? ' · السعر المرجعي ${formatMinorAmount(l.unitPriceMinor)}' : ''}',
+                        S.ordersQtyPhrase(groupDigits(l.qty), _lineUnitLabel(l), l.unitLevelId != null ? S.ordersInlineBaseEquivalent(groupDigits(l.qtyBase)) : '', l.unitPriceMinor > 0 ? S.ordersInlineRefPrice(formatMinorAmount(l.unitPriceMinor)) : ''),
                       ),
                     ),
                   ),
@@ -1744,17 +1712,17 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       FilledButton.icon(
                         onPressed: _confirm,
                         icon: const Icon(Icons.task_alt_outlined),
-                        label: const Text('تأكيد وإصدار الرقم'),
+                        label: const Text(S.ordersConfirmAndNumber),
                       ),
                       OutlinedButton.icon(
                         onPressed: _editDraft,
                         icon: const Icon(Icons.edit_outlined),
-                        label: const Text('تعديل'),
+                        label: const Text(S.ordersEditAction),
                       ),
                       OutlinedButton.icon(
                         onPressed: _cancel,
                         icon: const Icon(Icons.block_outlined),
-                        label: const Text('إلغاء'),
+                        label: const Text(S.ordersCancelShortAction),
                       ),
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
@@ -1762,7 +1730,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                 Theme.of(context).colorScheme.error),
                         onPressed: _delete,
                         icon: const Icon(Icons.delete_outline),
-                        label: const Text('حذف المسودة'),
+                        label: const Text(S.ordersDeleteDraftAction),
                       ),
                     ],
                   ),
@@ -1774,17 +1742,17 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       FilledButton.icon(
                         onPressed: _convert,
                         icon: const Icon(Icons.receipt_long_outlined),
-                        label: const Text('تحويل لفاتورة'),
+                        label: const Text(S.ordersConvertShortAction),
                       ),
                       OutlinedButton.icon(
                         onPressed: fullyFulfilled ? _close : null,
                         icon: const Icon(Icons.check_circle_outline),
-                        label: const Text('إغلاق الأمر'),
+                        label: const Text(S.ordersCloseAction),
                       ),
                       OutlinedButton.icon(
                         onPressed: _cancel,
                         icon: const Icon(Icons.block_outlined),
-                        label: const Text('إلغاء'),
+                        label: const Text(S.ordersCancelShortAction),
                       ),
                     ],
                   ),
@@ -1794,8 +1762,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     child: Text(
                       // الرمز DQ-0706 للسجل والمرجع لا نص المستخدم
                       // (س204 — م03).
-                      'الإغلاق معطل — لا يُغلق الأمر والمتبقي أكبر من '
-                      'صفر. حوّل المتبقي لفاتورة أولاً.',
+                      S.ordersCloseDisabledHint,
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
@@ -1807,19 +1774,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     OutlinedButton.icon(
                       onPressed: _print,
                       icon: const Icon(Icons.print_outlined),
-                      label: const Text('طباعة الأمر'),
+                      label: const Text(S.ordersPrintAction),
                     ),
                     OutlinedButton.icon(
                       onPressed: _share,
                       icon: const Icon(Icons.share_outlined),
-                      label: const Text('مشاركة PDF'),
+                      label: const Text(S.ordersSharePdfAction),
                     ),
                   ],
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'الأمر وثيقة التزام تشغيلية — لا قيد ولا حركة مخزون '
-                  'حتى فاتورته، والفاتورة هي المستند المالي.',
+                  S.ordersNatureNote,
                   style: Theme.of(context).textTheme.bodySmall,
                   textAlign: TextAlign.center,
                 ),
