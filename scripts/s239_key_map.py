@@ -1752,4 +1752,149 @@ KEY_MAP = {
         'backupsNeverDeletedNote',
         'Never deleted from inside the app — D-4'),
     'حذف (مدير)': ('backupsDeleteManagerAction', 'Delete (manager)'),
+    'حذف (مدير)': ('backupsDeleteManagerAction', 'Delete (manager)'),
+    'إضافة طرف': ('partiesAddParty', 'Add party'),
+    'بحث بالاسم أو الرقم أو الهاتف': (
+        'partiesSearchHint', 'Search by name, number, or phone'),
+    'لا أطراف بعد — أضف أول طرف بزر «إضافة طرف»': (
+        'partiesEmptyHint',
+        'No parties yet — add the first one with "Add party"'),
+    'لا نتائج مطابقة للبحث': (
+        'partiesNoSearchResults', 'No matching results'),
+    'فتح الطرف': ('partiesOpenParty', 'Open party'),
+    'بطاقة طرف': ('partiesCardTitle', 'Party card'),
+    'بطاقة طرف جديدة': ('partiesNewCardTitle', 'New party card'),
+    'رقم الطرف (الأساس)': ('partiesNumberField',
+        'Party number (base)'),
+    'حروف وأرقام و - _ . فقط — والمعاملات مربوطة بمعرفه الخفي لا بالرقم': (
+        'partiesNumberEditableNote',
+        'Letters, digits, and - _ . only — and balances are bound to '
+        'its hidden id, not to the number'),
+    'مقترح آلياً — عدّله قبل الحفظ إن شئت — حروف وأرقام و - _ . فقط': (
+        'partiesNumberSuggestionNote',
+        'Suggested automatically — edit it before saving if you wish — '
+        'letters, digits, and - _ . only'),
+    'الاسم إلزامي وحده — والمطابق حرفياً لطرف قائم مرفوض': (
+        'partiesNameHint',
+        'The name is the only mandatory field — and an exact match to '
+        'an existing party is rejected'),
+    'الهاتف (اختياري)': ('partiesPhoneOptional', 'Phone (optional)'),
+    'العنوان (اختياري)': ('partiesAddressOptional',
+        'Address (optional)'),
+    'العملة الافتراضية': ('partiesDefaultCurrency',
+        'Default currency'),
+    'معبأة بالافتراضية ولا تُحفظ فارغة — التغيير يُفتح مع دفعة العملات': (
+        'partiesCurrencyNote',
+        'Pre-filled with the default and never saved empty — changing '
+        'it opens with the currencies batch'),
+    'حد الائتمان (اختياري)': (
+        'partiesCreditLimitOptional', 'Credit limit (optional)'),
+    'اتركه فارغاً ليكون الطرف بلا سقف — وتنبيه التجاوز يأتي مع دفعة الفواتير': (
+        'partiesCreditLimitHint',
+        'Leave it empty for no ceiling — and the over-limit alert comes '
+        'with the invoices batch'),
+    'مدة السداد بالأيام (اختياري)': (
+        'partiesPaymentDaysOptional',
+        'Payment term in days (optional)'),
+    'على العملاء والمزدوج — يظهر ببند المتابعات اليومية إذا تجاوزت أقدم فاتورة مفتوحة هذه المدة': (
+        'partiesPaymentDaysHint',
+        'For customers and dual parties — shown in the daily follow-up '
+        'line if the oldest open invoice exceeds this term'),
+    'تعطيل الطرف': ('partiesDisableParty', 'Disable party'),
+    'إعادة تفعيل الطرف': ('partiesReenableParty', 'Re-enable party'),
+    'الاسم إلزامي وحده — أدخل الاسم ثم احفظ': (
+        'partiesNameRequiredMsg',
+        'The name is the only mandatory field — enter the name then '
+        'save'),
+    'الرقم فارغ — لا يُحفظ طرف بلا رقم': (
+        'partiesNumberRequiredMsg',
+        'The number is empty — no party is saved without a number'),
+    'الرقم {1} مستخدم للطرف: {2}': (
+        'partiesNumberUsedBy', 'The number {1} is used by party: {2}'),
+    'الاسم مطابق حرفياً لطرف قائم: {1} — اختر اسماً آخر': (
+        'partiesNameMatchesExisting',
+        'The name exactly matches an existing party: {1} — choose '
+        'another name'),
+    'عملة الطرف لا تُحفظ فارغة — أعد اختيار العملة': (
+        'partiesCurrencyRequired',
+        'The party currency is never saved empty — pick the currency '
+        'again'),
+    'حد الائتمان عدد موجب إن أُدخل — والفراغ يعني بلا سقف': (
+        'partiesCreditLimitPositive',
+        'The credit limit is a positive number if entered — empty means '
+        'no ceiling'),
+    'الاسم يحمل محارف تحكم غير مرئية — أعد كتابته بلا لصق خارجي': (
+        'partiesNameControlChars',
+        'The name carries invisible control characters — rewrite it '
+        'without external pasting'),
+    'الرقم {1} يقبل الحروف والأرقام و - _ . حصراً — بلا مسافات ولا رموز أخرى، والكلمات المختصرة تُفصل بالشرطة': (
+        'partiesNumberCharset',
+        'The number {1} accepts letters, digits, and - _ . only — no '
+        'spaces or other symbols, and abbreviations are separated by a '
+        'hyphen'),
+    'الرقم {1} يقبل الحروف والأرقام و - _ . حصراً — بلا مسافات ولا رموز أخرى، والكلمات المختصرة تُفصل بالشرطة': (
+        'partiesNumberCharset',
+        'The number {1} accepts letters, digits, and - _ . only — no '
+        'spaces or other symbols, and abbreviations are separated by a '
+        'hyphen'),
+    'تأكيد الترقية الجماعية': (
+        'priceUpdateConfirmTitle', 'Confirm the bulk update'),
+    'سيتم تعديل أسعار {1} صنفاً من تصنيف «{2}» على {3} — المعاينة المعروضة هي ما سيُكتب حرفاً. فواتير التاريخ بلقطات أسعارها لا تُمس، ولا تراجع إلا بترقية معاكسة. ومستويات التعبئة: المشتق يُعاد اشتقاقه آلياً واليدوي يُضرب بالنسبة نفسها.': (
+        'priceUpdateConfirmBody',
+        'The prices of {1} item(s) in category "{2}" will be changed by '
+        '{3} — the shown preview is exactly what will be written. '
+        'Historical invoices are untouched with their price snapshots, '
+        'and there is no undo except a reverse update. And packing '
+        'levels: derived ones are re-derived automatically and manual '
+        'ones are multiplied by the same ratio.'),
+    'رجوع': ('priceUpdateBack', 'Back'),
+    'تنفيذ الترقية': ('priceUpdateExecute', 'Execute the update'),
+    'تمت ترقية أسعار {1} صنفاً — وفواتير التاريخ سليمة بلقطاتها': (
+        'priceUpdateDone',
+        'Prices of {1} item(s) updated — and historical invoices are '
+        'intact with their snapshots'),
+    'سعر البيع': ('priceUpdateSalePrice', 'Sale price'),
+    'سعر الشراء': ('priceUpdatePurchasePrice', 'Purchase price'),
+    'سعري البيع والشراء': ('priceUpdateBothPrices',
+        'Both sale and purchase prices'),
+    'رفع أسعار جماعي': ('priceUpdateTitle', 'Bulk price update'),
+    'لا أصناف نشطة بتصنيف — التصنيف أساس الترقية الجماعية. حرّر التصنيف في بطاقة الصنف ثم عد لهذه الشاشة.': (
+        'priceUpdateNoCategorized',
+        'No active items with a category — the category is the basis '
+        'of the bulk update. Edit the category in the item card then '
+        'return to this screen.'),
+    'التصنيف': ('priceUpdateCategory', 'Category'),
+    'الأصناف النشطة ذات التصنيف الواحد حصراً — والمعطلة خارج الترقية': (
+        'priceUpdateScopeNote',
+        'Active items with one category only — disabled ones are '
+        'outside the update'),
+    'النسبة بالمئة (مثال: 2.5 أو -3)': (
+        'priceUpdatePercentField',
+        'Percentage (example: 2.5 or -3)'),
+    'الصفر لا تغيير — والرفع والتخفيض يُرى أثرهما بالمعاينة قبل أي كتابة': (
+        'priceUpdatePercentHint',
+        'Zero changes nothing — and raises and reductions show their '
+        'effect in the preview before any writing'),
+    'أدخل نسبة غير صفرية — أكتب خانتين عشريتين كحد أقصى': (
+        'priceUpdatePercentInvalid',
+        'Enter a non-zero ratio — at most two decimal places'),
+    'الهدف': ('priceUpdateTarget', 'Target'),
+    'الحقل غير المستهدف لا يُمس إطلاقاً': (
+        'priceUpdateTargetNote',
+        'The non-targeted field is never touched'),
+    'معاينة ({1} صنفاً في التصنيف)': (
+        'priceUpdatePreviewCount', 'Preview ({1} item(s) in category)'),
+    'المعاينة — {1} صنفاً ستتغير أسعاره من {2} بالتصنيف:': (
+        'priceUpdatePreviewIntro',
+        'Preview — prices of {1} item(s) will change from {2} in the '
+        'category:'),
+    'القديم': ('priceUpdateOldCol', 'Old'),
+    'الجديد': ('priceUpdateNewCol', 'New'),
+    'تنفيذ الترقية على {1} صنفاً': (
+        'priceUpdateExecuteOf', 'Execute the update on {1} item(s)'),
+    'بيع {1} · شراء {2}': ('priceUpdateSalePurchaseLine',
+        'sale {1} · purchase {2}'),
+    ' — ⚠ انكسار علاقة السعر بالكمية': (
+        'priceUpdateQtyBreakSuffix',
+        ' — ⚠ price-to-quantity relation broken'),
 }

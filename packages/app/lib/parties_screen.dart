@@ -9,6 +9,7 @@ import 'adaptive.dart';
 import 'input_formatters.dart';
 import 'context_menu.dart';
 import 'reports_screen.dart' show formatMinorAmount;
+import 'l10n/app_strings.dart';
 
 /// شاشة الأطراف (F-020/F-021 — دفعة م1 الأولى، س-29..س-35).
 ///
@@ -64,11 +65,11 @@ class _PartiesScreenState extends State<PartiesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('الأطراف')),
+      appBar: AppBar(title:       Text(S.homePartiesNav)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openNewParty,
         icon: const Icon(Icons.person_add_alt_1),
-        label: const Text('إضافة طرف'),
+        label:       Text(S.partiesAddParty),
       ),
       body: DiqqahAdaptiveCenter(child: Column(
         children: [
@@ -80,9 +81,9 @@ class _PartiesScreenState extends State<PartiesScreen> {
               // وحده بOutlineInputBorder بينما العائلة الممتلئة بعناوينها
               // الدائمة — فتوحّد بنمط م13 حرفاً: عنوان دائم بنفس اللسان
               // وأيقونة البحث المسبقة الباقية كما هي.
-              decoration: const InputDecoration(
+              decoration:       InputDecoration(
                 prefixIcon: Icon(Icons.search),
-                labelText: 'بحث بالاسم أو الرقم أو الهاتف',
+                labelText: S.partiesSearchHint,
                 isDense: true,
               ),
               onChanged: (value) => setState(() => _query = value),
@@ -110,8 +111,8 @@ class _PartiesScreenState extends State<PartiesScreen> {
                   return Center(
                     child: Text(
                       all.isEmpty
-                          ? 'لا أطراف بعد — أضف أول طرف بزر «إضافة طرف»'
-                          : 'لا نتائج مطابقة للبحث',
+                          ? S.partiesEmptyHint
+                          : S.partiesNoSearchResults,
                     ),
                   );
                 }
@@ -125,7 +126,7 @@ class _PartiesScreenState extends State<PartiesScreen> {
                     return RecordContextMenu(
                       actions: [
                         RecordContextAction(
-                          label: 'فتح الطرف',
+                          label: S.partiesOpenParty,
                           icon: Icons.person_outline,
                           onSelected: () => _openParty(party),
                         ),
@@ -143,8 +144,8 @@ class _PartiesScreenState extends State<PartiesScreen> {
                       ),
                       trailing: party.isActive
                           ? null
-                          : const Chip(
-                              label: Text('معطّل'),
+                          :       Chip(
+                              label: Text(S.itemsDisabledBadge),
                               visualDensity: VisualDensity.compact,
                             ),
                       onTap: () => _openParty(party),
@@ -346,11 +347,11 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
     final party = widget.existing;
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEdit ? 'بطاقة طرف' : 'بطاقة طرف جديدة'),
+        title: Text(_isEdit ? S.partiesCardTitle : S.partiesNewCardTitle),
         actions: [
           TextButton(
             onPressed: _saving ? null : _save,
-            child: const Text('حفظ'),
+            child:       Text(S.itemsSaveAction),
           ),
         ],
       ),
@@ -366,32 +367,30 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
             // س-155/D-153 (دفعة 17): الخانة مفتوحة في التعديل أيضاً بلفظ
             // المالك (س50/1 «تمام») — والمدقق أعلاه يرفض المكرر والمفرغ.
             decoration: InputDecoration(
-              labelText: 'رقم الطرف (الأساس)',
+              labelText: S.partiesNumberField,
               helperText: _isEdit
-                  ? 'حروف وأرقام و - _ . فقط — والمعاملات مربوطة '
-                      'بمعرفه الخفي لا بالرقم'
-                  : 'مقترح آلياً — عدّله قبل الحفظ إن شئت — '
-                      'حروف وأرقام و - _ . فقط',
+                  ? S.partiesNumberEditableNote
+                  : S.partiesNumberSuggestionNote,
             ),
           ),
           const SizedBox(height: 12),
           TextFormField(
             controller: _name,
-            decoration: const InputDecoration(
-              labelText: 'الاسم *',
-              helperText: 'الاسم إلزامي وحده — والمطابق حرفياً لطرف قائم مرفوض',
+            decoration:       InputDecoration(
+              labelText: S.itemsNameField,
+              helperText: S.partiesNameHint,
             ),
           ),
           const SizedBox(height: 12),
           TextFormField(
             controller: _phone,
             keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(labelText: 'الهاتف (اختياري)'),
+            decoration:       InputDecoration(labelText: S.partiesPhoneOptional),
           ),
           const SizedBox(height: 12),
           TextFormField(
             controller: _address,
-            decoration: const InputDecoration(labelText: 'العنوان (اختياري)'),
+            decoration:       InputDecoration(labelText: S.partiesAddressOptional),
           ),
           const SizedBox(height: 16),
           SegmentedButton<PartyKind>(
@@ -406,11 +405,10 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
           const SizedBox(height: 16),
           TextFormField(
             enabled: false,
-            initialValue: 'ليرة سورية (الأساسية)',
-            decoration: const InputDecoration(
-              labelText: 'العملة الافتراضية',
-              helperText: 'معبأة بالافتراضية ولا تُحفظ فارغة — '
-                  'التغيير يُفتح مع دفعة العملات',
+            initialValue: S.itemsSyrianPoundBase,
+            decoration:       InputDecoration(
+              labelText: S.partiesDefaultCurrency,
+              helperText: S.partiesCurrencyNote,
             ),
           ),
           if (_kind != PartyKind.supplier) ...[
@@ -421,11 +419,10 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
               inputFormatters: [ThousandsSeparatorInputFormatter()],
               onChanged: (_) => setState(() {}), // المعاينة اللحظية (D-102)
               decoration: InputDecoration(
-                labelText: 'حد الائتمان (اختياري)',
-                helperText: 'اتركه فارغاً ليكون الطرف بلا سقف — '
-                    'وتنبيه التجاوز يأتي مع دفعة الفواتير',
+                labelText: S.partiesCreditLimitOptional,
+                helperText: S.partiesCreditLimitHint,
                 suffixText: parseGroupedInt(_credit.text) > 0
-                    ? 'تعادل ${formatMinorAmount(parseGroupedInt(_credit.text))}'
+                    ? S.itemsEqualsInBase(formatMinorAmount(parseGroupedInt(_credit.text)))
                     : null,
               ),
             ),
@@ -436,10 +433,9 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
               controller: _termDays,
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: const InputDecoration(
-                labelText: 'مدة السداد بالأيام (اختياري)',
-                helperText: 'على العملاء والمزدوج — يظهر ببند المتابعات '
-                    'اليومية إذا تجاوزت أقدم فاتورة مفتوحة هذه المدة',
+              decoration:       InputDecoration(
+                labelText: S.partiesPaymentDaysOptional,
+                helperText: S.partiesPaymentDaysHint,
               ),
             ),
           ],
@@ -452,7 +448,7 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
                 party!.isActive ? Icons.block : Icons.check_circle_outline,
               ),
               label: Text(
-                party.isActive ? 'تعطيل الطرف' : 'إعادة تفعيل الطرف',
+                party.isActive ? S.partiesDisableParty : S.partiesReenableParty,
               ),
             ),
           ],
@@ -466,20 +462,19 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
 /// الاسم المطابق، والبقية بصيغها المعتمدة في السيناريوهات.
 String partyErrorText(PartyValidationError error) {
   return switch (error) {
-    PartyNameRequired() => 'الاسم إلزامي وحده — أدخل الاسم ثم احفظ',
-    PartyNumberRequired() => 'الرقم فارغ — لا يُحفظ طرف بلا رقم',
+    PartyNameRequired() => S.partiesNameRequiredMsg,
+    PartyNumberRequired() => S.partiesNumberRequiredMsg,
     PartyNumberTaken(:final duplicateKey, :final existingLabel) =>
-      'الرقم $duplicateKey مستخدم للطرف: $existingLabel',
+      S.partiesNumberUsedBy(duplicateKey, existingLabel),
     PartyNameTaken(:final existingLabel) =>
-      'الاسم مطابق حرفياً لطرف قائم: $existingLabel — اختر اسماً آخر',
+      S.partiesNameMatchesExisting(existingLabel),
     PartyCurrencyMissing() =>
-      'عملة الطرف لا تُحفظ فارغة — أعد اختيار العملة',
+      S.partiesCurrencyRequired,
     PartyCreditLimitInvalid() =>
-      'حد الائتمان عدد موجب إن أُدخل — والفراغ يعني بلا سقف',
+      S.partiesCreditLimitPositive,
     PartyNameControlChars() =>
-      'الاسم يحمل محارف تحكم غير مرئية — أعد كتابته بلا لصق خارجي',
+      S.partiesNameControlChars,
     PartyNumberInvalidFormat(:final number) =>
-      'الرقم $number يقبل الحروف والأرقام و - _ . حصراً — بلا مسافات ولا '
-          'رموز أخرى، والكلمات المختصرة تُفصل بالشرطة',
+      S.partiesNumberCharset(number),
   };
 }

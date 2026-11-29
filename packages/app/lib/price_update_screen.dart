@@ -6,6 +6,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'adaptive.dart';
 import 'reports_screen.dart' show formatMinorAmount;
+import 'l10n/app_strings.dart';
 
 /// الترقية الجماعية للأسعار بالتصنيف — F-165 (الدفعة 23/D-183).
 ///
@@ -193,20 +194,16 @@ class _PriceUpdateScreenState extends State<PriceUpdateScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('تأكيد الترقية الجماعية'),
+        title:       Text(S.priceUpdateConfirmTitle),
         content: Text(
-            'سيتم تعديل أسعار $count صنفاً من تصنيف «$_category» '
-            'على $_targetLabel — المعاينة المعروضة هي ما سيُكتب حرفاً. '
-            'فواتير التاريخ بلقطات أسعارها لا تُمس، ولا تراجع إلا بترقية '
-            'معاكسة. ومستويات التعبئة: المشتق يُعاد اشتقاقه آلياً '
-            'واليدوي يُضرب بالنسبة نفسها.'),
+            S.priceUpdateConfirmBody(count, _category, _targetLabel)),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('رجوع')),
+              child:       Text(S.priceUpdateBack)),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('تنفيذ الترقية')),
+              child:       Text(S.priceUpdateExecute)),
         ],
       ),
     );
@@ -249,23 +246,22 @@ class _PriceUpdateScreenState extends State<PriceUpdateScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
-          content: Text('تمت ترقية أسعار ${updates.length} صنفاً — '
-              'وفواتير التاريخ سليمة بلقطاتها')));
+          content: Text(S.priceUpdateDone(updates.length))));
     await _loadItems();
     setState(() => _preview = const []);
   }
 
   String get _targetLabel => switch (_target) {
-        BulkPriceTarget.sale => 'سعر البيع',
-        BulkPriceTarget.purchase => 'سعر الشراء',
-        BulkPriceTarget.both => 'سعري البيع والشراء',
+        BulkPriceTarget.sale => S.priceUpdateSalePrice,
+        BulkPriceTarget.purchase => S.priceUpdatePurchasePrice,
+        BulkPriceTarget.both => S.priceUpdateBothPrices,
       };
 
   @override
   Widget build(BuildContext context) {
     final categories = _categories;
     return Scaffold(
-      appBar: AppBar(title: const Text('رفع أسعار جماعي')),
+      appBar: AppBar(title:       Text(S.priceUpdateTitle)),
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -276,23 +272,20 @@ class _PriceUpdateScreenState extends State<PriceUpdateScreen> {
                   16),
               children: [
                 if (categories.isEmpty)
-                  const Card(
+                        Card(
                     child: Padding(
                       padding: EdgeInsets.all(16),
                       child: Text(
-                          'لا أصناف نشطة بتصنيف — التصنيف أساس الترقية '
-                          'الجماعية. حرّر التصنيف في بطاقة الصنف '
-                          'ثم عد لهذه الشاشة.'),
+                          S.priceUpdateNoCategorized),
                     ),
                   )
                 else ...[
                   DropdownButtonFormField<String>(
                     initialValue: _category,
-                    decoration: const InputDecoration(
-                        labelText: 'التصنيف',
+                    decoration:       InputDecoration(
+                        labelText: S.priceUpdateCategory,
                         helperText:
-                            'الأصناف النشطة ذات التصنيف الواحد حصراً — '
-                            'والمعطلة خارج الترقية'),
+                            S.priceUpdateScopeNote),
                     items: [
                       for (final c in categories)
                         DropdownMenuItem<String>(value: c, child: Text(c)),
@@ -313,12 +306,10 @@ class _PriceUpdateScreenState extends State<PriceUpdateScreen> {
                       _PercentInputFormatter(),
                     ],
                     decoration: InputDecoration(
-                      labelText: 'النسبة بالمئة (مثال: 2.5 أو -3)',
+                      labelText: S.priceUpdatePercentField,
                       helperText: _percentValid
-                          ? 'الصفر لا تغيير — والرفع والتخفيض يُرى أثرهما '
-                              'بالمعاينة قبل أي كتابة'
-                          : 'أدخل نسبة غير صفرية — أكتب خانتين عشريتين '
-                              'كحد أقصى',
+                          ? S.priceUpdatePercentHint
+                          : S.priceUpdatePercentInvalid,
                       border: const OutlineInputBorder(),
                     ),
                     onChanged: (_) => setState(() {}),
@@ -326,9 +317,9 @@ class _PriceUpdateScreenState extends State<PriceUpdateScreen> {
                   const SizedBox(height: 12),
                   DropdownButtonFormField<BulkPriceTarget>(
                     initialValue: _target,
-                    decoration: const InputDecoration(
-                        labelText: 'الهدف',
-                        helperText: 'الحقل غير المستهدف لا يُمس إطلاقاً'),
+                    decoration:       InputDecoration(
+                        labelText: S.priceUpdateTarget,
+                        helperText: S.priceUpdateTargetNote),
                     items: [
                       for (final t in BulkPriceTarget.values)
                         DropdownMenuItem<BulkPriceTarget>(
@@ -346,14 +337,13 @@ class _PriceUpdateScreenState extends State<PriceUpdateScreen> {
                             ? _buildPreview
                             : null,
                     child: Text(
-                        'معاينة (${_categoryItems.length} صنفاً في التصنيف)'),
+                        S.priceUpdatePreviewCount(_categoryItems.length)),
                   ),
                 ],
                 if (_preview.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   Text(
-                    'المعاينة — ${_changedCount} صنفاً ستتغير أسعاره '
-                    'من ${_categoryItems.length} بالتصنيف:',
+                    S.priceUpdatePreviewIntro(_changedCount, _categoryItems.length),
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
@@ -372,20 +362,20 @@ class _PriceUpdateScreenState extends State<PriceUpdateScreen> {
                           2: FlexColumnWidth(2),
                         },
                         children: [
-                          const TableRow(children: [
+                                TableRow(children: [
                             Padding(
                                 padding: EdgeInsets.all(6),
-                                child: Text('الصنف',
+                                child: Text(S.printItemCol,
                                     style: TextStyle(
                                         fontWeight: FontWeight.bold))),
                             Padding(
                                 padding: EdgeInsets.all(6),
-                                child: Text('القديم',
+                                child: Text(S.priceUpdateOldCol,
                                     style: TextStyle(
                                         fontWeight: FontWeight.bold))),
                             Padding(
                                 padding: EdgeInsets.all(6),
-                                child: Text('الجديد',
+                                child: Text(S.priceUpdateNewCol,
                                     style: TextStyle(
                                         fontWeight: FontWeight.bold))),
                           ]),
@@ -442,7 +432,7 @@ class _PriceUpdateScreenState extends State<PriceUpdateScreen> {
                   const SizedBox(height: 12),
                   FilledButton(
                     onPressed: _changedCount > 0 ? _execute : null,
-                    child: Text('تنفيذ الترقية على $_changedCount صنفاً'),
+                    child: Text(S.priceUpdateExecuteOf(_changedCount)),
                   ),
                 ],
               ],
@@ -457,7 +447,7 @@ class _PriceUpdateScreenState extends State<PriceUpdateScreen> {
         BulkPriceTarget.sale => formatMinorAmount(saleMinor),
         BulkPriceTarget.purchase => formatMinorAmount(purchaseMinor),
         BulkPriceTarget.both =>
-          'بيع ${formatMinorAmount(saleMinor)} · شراء ${formatMinorAmount(purchaseMinor)}',
+          S.priceUpdateSalePurchaseLine(formatMinorAmount(saleMinor), formatMinorAmount(purchaseMinor)),
       };
 }
 
@@ -521,7 +511,7 @@ class _PreviewLevelRow {
       BulkPriceTarget.purchase => purchaseBroken,
       BulkPriceTarget.both => saleBroken || purchaseBroken,
     };
-    return broken ? ' — ⚠ انكسار علاقة السعر بالكمية' : '';
+    return broken ? S.priceUpdateQtyBreakSuffix : '';
   }
 }
 
