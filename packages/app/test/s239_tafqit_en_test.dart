@@ -70,10 +70,10 @@ void main() {
       S.setLanguage('en');
       addTearDown(() => S.setLanguage('ar'));
       expect(tafqitAmountWords(totalMinor: 2, currency: c),
-          'two Syrian pounds only');
+          'two piastres only');
       S.setLanguage('ar');
       expect(tafqitAmountWords(totalMinor: 2, currency: c),
-          'فقط ليرتان سوريتان لا غير');
+          'فقط قرشان لا غير');
     });
   });
 }
