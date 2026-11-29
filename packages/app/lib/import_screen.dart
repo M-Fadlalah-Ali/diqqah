@@ -791,12 +791,12 @@ class _ImportScreenState extends State<ImportScreen> {
             segments:       [
               ButtonSegment(
                 value: ImportTemplateId.parties,
-                label: Text(S.importPartiesTab),
+                label: Text(S.homePartiesNav),
                 icon: Icon(Icons.people),
               ),
               ButtonSegment(
                 value: ImportTemplateId.items,
-                label: Text(S.importItemsTab),
+                label: Text(S.homeItemsNav),
                 icon: Icon(Icons.inventory_2),
               ),
               ButtonSegment(

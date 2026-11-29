@@ -37,12 +37,11 @@ def member_src(name, value):
 
 def append_section(path, title, values, tag):
     src = io.open(path, encoding="utf-8").read()
-    marker = "===== %s =====" % tag
-    # القسم التراكمي: أي قسم س239 سابق يُحذف ويعاد كتابته كاملاً
-    # (القيم بالخريطة التراكمية — لا مضاعفة أبداً).
-    src = re.sub(r"\n  // ===== س239 \(د-2.*?(?=\n}\n?\Z)",
+    # القسم التراكمي: كل قسم س239 سابق (بعلامته أيّاً كانت صيغته) يُحذف
+    # ويعاد كتابته كاملاً — القيم بالخريطة التراكمية، لا مضاعفة أبداً.
+    src = re.sub(r"\n  // (?:===== )+س239 \(د-2.*?(?=\n}\n?\Z)",
                  "", src, flags=re.S)
-    block = ["\n  // ===== %s =====" % marker]
+    block = ["\n  // ===== %s =====" % tag]
     for (name, value) in values:
         block.append(member_src(name, value))
     body = "\n".join(block) + "\n"

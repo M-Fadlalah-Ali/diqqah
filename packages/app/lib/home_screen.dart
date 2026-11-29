@@ -87,44 +87,40 @@ List<HomeAlert> homeAlerts({
   if (health != null && health.hasFailure) {
     alerts.add(HomeAlert(
       priority: 0,
-      message: 'فشل النسخ الاحتياطي: ${health.failureMessage} — '
-          'راجع كتالوج النسخ بالإعدادات',
+      message: S.homeBackupFailed(health.failureMessage),
       color: cs.errorContainer,
       onColor: cs.onErrorContainer,
-      actionLabel: 'التفاصيل',
+      actionLabel: S.homeDetailsAction,
       action: HomeAlertAction.settings,
     ));
   }
   if (violationsCount != null) {
     alerts.add(HomeAlert(
       priority: 1,
-      message: 'الفحص الافتتاحي وجد $violationsCount '
-          'خرقاً للثوابت — راجع الإعدادات ← فحص الثوابت',
+      message: S.homeConstantsViolations(violationsCount),
       color: cs.errorContainer,
       onColor: cs.onErrorContainer,
-      actionLabel: 'إغلاق',
+      actionLabel: S.homeCloseAction,
       action: HomeAlertAction.closeViolations,
     ));
   }
   if (health != null && health.noBackupFor30Days) {
     alerts.add(HomeAlert(
       priority: 3,
-      message: 'لم تُنشأ نسخة احتياطية منذ 30 يوماً على الأقل '
-          '— بياناتك بلا حماية، انسخ الآن',
+      message: S.homeBackupOverdue,
       color: cs.secondaryContainer,
       onColor: cs.onSecondaryContainer,
-      actionLabel: 'نسخ الآن',
+      actionLabel: S.homeBackupNow,
       action: HomeAlertAction.settings,
     ));
   }
   if (health != null && health.attachmentsStale) {
     alerts.add(HomeAlert(
       priority: 3,
-      message: 'صور الأصناف تغيرت ولم تدخل أي نسخة حديثة تضم '
-          'المرفقات — أنشئ نسخة مع المرفقات',
+      message: S.homeImagesUnbacked,
       color: cs.secondaryContainer,
       onColor: cs.onSecondaryContainer,
-      actionLabel: 'نسخ',
+      actionLabel: S.homeBackupShort,
       action: HomeAlertAction.settings,
     ));
   }
@@ -267,26 +263,26 @@ class _HomeScreenState extends State<HomeScreen> {
     // س202: الفواتير بلاطتا جهتها أول الشبكة — المبيعات ثم المشتريات —
     // على موضع بطاقة دفعة (18) ذاته لأنها أكثر ما يستعمله صاحب المنشأة،
     // وبصلاحية «الفواتير» ذاتها (مفتاحا البلاطتين يحسمان إليها).
-    ('sales', 'المبيعات',
-        'فواتير البيع ومردودها بفلتر جهتهما', true),
-    ('purchases', 'المشتريات',
-        'فواتير الشراء ومردودها بفلتر جهتهما', true),
-    ('parties', 'الأطراف', 'بطاقة الأطراف والبحث الجامع', true),
-    ('items', 'الأصناف', 'بطاقة الصنف والوحدات الأساسية', true),
+    ('sales', S.homeSalesNav,
+        S.homeSalesNavDesc, true),
+    ('purchases', S.homePurchasesNav,
+        S.homePurchasesNavDesc, true),
+    ('parties', S.homePartiesNav, S.homePartiesNavDesc, true),
+    ('items', S.homeItemsNav, S.homeItemsNavDesc, true),
     // D-198 (س98): فُتحت البلاطتان بدفعة ما بعد م2 — الوحدات منفذة
     // بالدفعات 27 (F-032/F-033) و30 (س-10 لقطة الوحدة والعامل) والعملات
     // بالدفعة 34 (F-120/F-121/F-124) — فالنص الفرعي واقع لا وعد.
     // س202 (بأمر المالك «تصحيح إلى وحدات»): لسان البلاطة بالمختصر
     // المقروء والاسم الكامل عنوان الشاشة وتلميحها ذاته.
-    ('units', 'الوحدات',
-        'مجموعات التعبئة وأسعارها ولقطة الوحدة بالفواتير', true),
+    ('units', S.homeUnitsNav,
+        S.homeUnitsNavDesc, true),
     // الدفعة 24 (أولى م2 — س77/D-185): المستودعات خرجت من مفرغها —
     // الإدارة والتحويل بين المستودعات (س-18) بشاشتها (س-18/05 §3.3).
-    ('warehouses', 'المستودعات', 'الإدارة والتحويل بين المستودعات', true),
-    ('vouchers', 'السندات', 'قبض وصرف وتحويل وتسوية', true),
+    ('warehouses', S.homeWarehousesNav, S.homeWarehousesNavDesc, true),
+    ('vouchers', S.homeVouchersNav, S.homeVouchersNavDesc, true),
     // س-139/D-133 (دفعة 12): شاشة متابعة أسطر البيع غير المستلمة —
     // بصلاحية مستقلة افتراضها للمدير حصراً وقابلة للتفويض.
-    ('delivery', 'متابعة التسليم', 'أسطر البيع غير المستلمة والمورد المسؤول', true),
+    ('delivery', S.homeDeliveryNav, S.homeDeliveryNavDesc, true),
     // س123 (تفعيل الطلبات — الدفعة الثانية): البلاطة خرجت من مفرغها
     // بأمر المالك «أريد تفعيل طلبات البيع والشراء» — الأساس س121
     // (ترحيلة v27 والمجال والتخزين وحرسا التحويل) والواجهة س123
@@ -294,8 +290,8 @@ class _HomeScreenState extends State<HomeScreen> {
     // و09 §18.
     // س202 (بأمر المالك «الطلبات»): الاختصار المعتمد بلسان البلاطة
     // والعنوان الكامل عنوان الشاشة ذاتها.
-    ('orders', 'الطلبات',
-        'أوامر البيع والشراء والتحويل لفاتورة', true),
+    ('orders', S.homeOrdersNav,
+        S.homeOrdersNavDesc, true),
     // س125 (تفعيل الذمم والدفتر المحاسبي — بأمر المالك الحرفي
     // «بعد الانتهاء نتوجه إلى تفعيل الذمم والدفتر المحاسبي» بعد
     // إغلاق b36 بأمره «قم ببناء b36»): البلاطتان خرجتا من مفرغهما —
@@ -303,34 +299,33 @@ class _HomeScreenState extends State<HomeScreen> {
     // وpartyStatementReport وallLedgerAccounts وaccountStatementReport)
     // فوقها واجهة قراءة خالصة — الإصدار 1 بلا ترحيلة ولا مساس
     // بالقلب المحاسبي — والذمم الإصدار 1 والدفتر الإصدار 1 «الأساس».
-    ('receivables', 'الذمم',
-        'أرصدة الأطراف وأعمارها وكشف حساب كل طرف', true),
-    ('boxes', 'الصناديق', 'القائمة وإنشاء الحساب الآلي', true),
-    ('ledger', 'الدفتر المحاسبي',
-        'دليل الحسابات وكشف حساب كل حساب '
-        '(الإصدار 1 — الأساس)', true),
-    ('currencies', 'العملات',
-        'تعدد العملات وأسعار الصرف اليومية', true),
-    ('roles', 'الصلاحيات', 'الأدوار وأذوناتها والمستخدمون', true),
-    ('reports', 'التقارير اليومية', 'التقارير الست والفترات والإقفال', true),
+    ('receivables', S.homePayablesNav,
+        S.homePayablesNavDesc, true),
+    ('boxes', S.homeCashboxesNav, S.homeCashboxesNavDesc, true),
+    ('ledger', S.homeLedgerNav,
+        S.homeLedgerNavDesc, true),
+    ('currencies', S.homeCurrenciesNav,
+        S.homeCurrenciesNavDesc, true),
+    ('roles', S.homeRolesNav, S.homeRolesNavDesc, true),
+    ('reports', S.homeReportsNav, S.homeReportsNavDesc, true),
     // س141 (د-7/§25.9 — الوحدة الثامنة عشرة): المتابعات — تجميع عرض فوق
     // المصادر، والشارة الحمراء على الرئيسية حتى تُعالج.
-    ('followups', 'المتابعات',
-        'متابعات الانتقال والافتتاح والتخزين', true),
+    ('followups', S.homeFollowupsNav,
+        S.homeFollowupsNavDesc, true),
     // س178 (تفعيل المزامنة): البلاطة خرجت من مفرغها بكلمة المالك
     // «لا زالت بلاطة المزامنة غير مفعلة في نسخة b55» بعد اكتمال دفعات
     // م4 الست (د0..د6 — س160..س177) — تفتح نافذة العمل الجماعي ذاتها
     // (س175) خلف صلاحية «sync» والحد الصادق بلسان الشاشة ذاتها: لا
     // مزوّد مضبوطاً بعد والفرض الخادمي موضع س-25 بتصديق مكتوب.
-    ('sync', 'المزامنة',
-        'رمز الانضمام وسجل الأجهزة وحالة الأرشفة السحابية',
+    ('sync', S.homeSyncNav,
+        S.homeSyncNavDesc,
         true),
-    ('settings', 'الإعدادات', 'النسخ الاحتياطي والاستعادة وفحص الثوابت', true),
+    ('settings', S.homeSettingsNav, S.homeSettingsNavDesc, true),
     // س211 (D-216): وحدة «المستخدمون» — إنشاء المستخدمين وحالتهم
     // (المفتاح المفقود للتبديل) — نهاية القائمة عرف D-098 فلا تُزيح
     // بنداً ولا ميزانية سحب، وبوابتاها الفرعيتان تفصلان اليدَين.
-    ('users', 'المستخدمون',
-        'إنشاء المستخدمين وحالتهم وتعطيلهم', true),
+    ('users', S.homeUsersNav,
+        S.homeUsersNavDesc, true),
   ];
 
   /// أيقونات الوحدات المفتوحة — خريطة ثابتة بدل سلسلة الشروط الطويلة،
@@ -528,12 +523,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 color: Theme.of(context).colorScheme.onSurfaceVariant),
             const SizedBox(width: 8),
             Expanded(
-              child: Text('تنبيهات أخرى: ${rest.length}',
+              child: Text(S.homeMoreAlerts(rest.length),
                   style: Theme.of(context).textTheme.bodySmall),
             ),
             TextButton(
               onPressed: () => _showOtherAlerts(rest),
-              child: const Text('عرض'),
+              child:       Text(S.homeViewAction),
             ),
           ]),
         ),
@@ -565,7 +560,7 @@ class _HomeScreenState extends State<HomeScreen> {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('التنبيهات'),
+        title:       Text(S.homeAlertsTitle),
         contentPadding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
         content: SizedBox(
           width: 360,
@@ -592,7 +587,7 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('إغلاق'),
+            child:       Text(S.homeCloseAction),
           ),
         ],
       ),
@@ -611,16 +606,16 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _pinModule(String key) async {
     if (_pinned.contains(key)) return;
     if (_pinned.length >= kQuickAccessLimit) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('الوصول السريع أربعة كحدٍّ أقصى — ألغِ واحداً أولاً'),
+      ScaffoldMessenger.of(context).showSnackBar(      SnackBar(
+        content: Text(S.homeQuickAccessFull),
       ));
       return;
     }
     setState(() => _pinned = <String>[..._pinned, key]);
     await saveQuickAccess(_pinned);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-      content: Text('ثُبّت في الوصول السريع'),
+    ScaffoldMessenger.of(context).showSnackBar(      SnackBar(
+      content: Text(S.homePinnedToQuickAccess),
     ));
   }
 
@@ -632,8 +627,8 @@ class _HomeScreenState extends State<HomeScreen> {
         ]);
     await saveQuickAccess(_pinned);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-      content: Text('أُلغي التثبيت'),
+    ScaffoldMessenger.of(context).showSnackBar(      SnackBar(
+      content: Text(S.homeUnpinned),
     ));
   }
 
@@ -668,12 +663,12 @@ class _HomeScreenState extends State<HomeScreen> {
             Icon(Icons.push_pin_outlined,
                 size: 16, color: scheme.onSurfaceVariant),
             const SizedBox(width: kDiqqahSpacingS),
-            Text('الوصول السريع',
+            Text(S.homeQuickAccess,
                 style: Theme.of(context).textTheme.labelMedium),
           ]),
           const SizedBox(height: kDiqqahSpacingS),
           if (pinned.isEmpty)
-            Text('اضغط مطولاً على أي بلاطة لتثبيتها هنا — الحد أربعة',
+            Text(S.homeQuickAccessHint,
                 style: Theme.of(context).textTheme.bodySmall
                     ?.copyWith(color: scheme.onSurfaceVariant))
           else
@@ -731,7 +726,7 @@ class _HomeScreenState extends State<HomeScreen> {
             : RolePermissions(role.permissions);
         _sessionLabel = user == null
             ? null
-            : '${user.name} (${role?.name ?? 'بلا دور'})';
+            : '${user.name} (${role?.name ?? S.homeNoRole})';
       });
     } catch (e) {
       await dqLog(widget.db, e, context: 'home.session');
@@ -754,8 +749,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         duration: const Duration(seconds: 6),
         content: Text(
-            'تنبيه: الفحص الافتتاحي للثوابت وجد ${report.violations.length} '
-            'خرقاً — راجع بطاقة «فحص الثوابت» في الإعدادات'),
+            S.homeConstantsAlert(report.violations.length)),
       ));
     } catch (e) {
       await dqLog(widget.db, e, context: 'home.integrity');
@@ -769,7 +763,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final permissions = _permissions;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('دِقَّة'),
+        title:       Text(S.homeAppWord),
         // س203 (صقل M3): صاحب الجلسة أعلى الهيكلية
         // لا أسفلها — كان خلف شريط التنقل السفلي.
         // س212 (D-215): شارة الجلسة صارت قائمة أفعال الثلاثة —
@@ -778,14 +772,14 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           if (_sessionLabel != null)
             PopupMenuButton<String>(
-              tooltip: 'الجلسة',
+              tooltip: S.homeSessionSection,
               onSelected: (action) => _sessionAction(action),
-              itemBuilder: (_) => const [
+              itemBuilder: (_) =>       [
                 PopupMenuItem(
-                    value: 'lock', child: Text('قفل الجلسة')),
+                    value: 'lock', child: Text(S.homeLockSession)),
                 PopupMenuItem(
-                    value: 'switch', child: Text('تبديل المستخدم')),
-                PopupMenuItem(value: 'logout', child: Text('خروج')),
+                    value: 'switch', child: Text(S.homeSwitchUser)),
+                PopupMenuItem(value: 'logout', child: Text(S.homeSignOut)),
               ],
               child: Padding(
                 padding:
@@ -899,15 +893,15 @@ class _HomeScreenState extends State<HomeScreen> {
     // أحمر — والبني والأخضر لا يدخلان هنا فالنبض لا هوية ولا دائن.
     final lanes = diqqahLanesOf(context);
     final cards = <(String, int, IconData, DiqqahLane, VoidCallback?)>[
-      ('متابعات نشطة', snapshot.entries.length,
+      (S.homeActiveFollowups, snapshot.entries.length,
           Icons.notifications_active_outlined, lanes.attention,
           _openFollowUps),
-      ('أصناف تحت الحد الأدنى', input.belowMinimumItems.length,
+      (S.homeItemsBelowMin, input.belowMinimumItems.length,
           Icons.inventory_2_outlined, lanes.attention, _openItems),
-      ('أطراف فوق سقفها المبلغي', input.overAmountCapBalances.length,
+      (S.homePartiesOverCeiling, input.overAmountCapBalances.length,
           Icons.account_balance_wallet_outlined, lanes.negative,
           _openReceivables),
-      ('أطراف تجاوزت مدة السداد', input.overTimeCapBalances.length,
+      (S.homePartiesOverdue, input.overTimeCapBalances.length,
           Icons.schedule_outlined, lanes.negative, _openReceivables),
     ];
     final shown = [for (final c in cards) if (c.$2 > 0) c];
@@ -932,7 +926,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Icon(Icons.monitor_heart_outlined,
                   size: 16, color: scheme.onSurfaceVariant),
               const SizedBox(width: kDiqqahSpacingS),
-              Text('نبض العمل',
+              Text(S.homePulseTitle,
                   style: Theme.of(context).textTheme.labelMedium),
             ]),
             const SizedBox(height: kDiqqahSpacingS),
@@ -1170,7 +1164,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final icon = !enabled
         ? Icons.lock_outline
         : _moduleIcons[key] ?? Icons.settings_outlined;
-    final tip = enabled ? stage : 'معطلة — متاح في $stage';
+    final tip = enabled ? stage : S.homeNavDisabledUntil(stage);
     return Tooltip(
       message: tip,
       child: InkWell(

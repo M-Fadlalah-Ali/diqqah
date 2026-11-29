@@ -439,7 +439,7 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
         actions: [
           TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child:       Text(S.stockCountCloseBadge)),
+              child:       Text(S.homeCloseAction)),
         ],
       ),
     );

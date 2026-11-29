@@ -884,4 +884,127 @@ KEY_MAP = {
     'الصنف': ('stockCountItemLabel', 'Item'),
     'العدّة الموجودة': ('stockCountExistingQty', 'Existing count'),
     'أضف للجلسة': ('stockCountAddToSession', 'Add to session'),
+    'فشل النسخ الاحتياطي: {1} — راجع كتالوج النسخ بالإعدادات': (
+        'homeBackupFailedWithDetails',
+        'Backup failed: {1} — review the backups catalog in settings'),
+    'التفاصيل': ('homeDetailsAction', 'Details'),
+    'الفحص الافتتاحي وجد {1} خرقاً للثوابت — راجع الإعدادات ← فحص الثوابت': (
+        'homeConstantsViolations',
+        'The opening check found {1} constant violation(s) — see Settings '
+        '← constants check'),
+    'إغلاق': ('homeCloseAction', 'Close'),
+    'لم تُنشأ نسخة احتياطية منذ 30 يوماً على الأقل — بياناتك بلا حماية، انسخ الآن': (
+        'homeBackupOverdue',
+        'No backup created in at least 30 days — your data is '
+        'unprotected, back up now'),
+    'نسخ الآن': ('homeBackupNow', 'Back up now'),
+    'صور الأصناف تغيرت ولم تدخل أي نسخة حديثة تضم المرفقات — أنشئ نسخة مع المرفقات': (
+        'homeImagesUnbacked',
+        'Item images changed and no recent backup includes attachments — '
+        'create a backup with attachments'),
+    'نسخ': ('homeBackupShort', 'Back up'),
+    'المبيعات': ('homeSalesNav', 'Sales'),
+    'فواتير البيع ومردودها بفلتر جهتهما': (
+        'homeSalesNavDesc', 'Sales invoices and their returns with a '
+        'counterparty filter'),
+    'المشتريات': ('homePurchasesNav', 'Purchases'),
+    'فواتير الشراء ومردودها بفلتر جهتهما': (
+        'homePurchasesNavDesc', 'Purchase invoices and their returns with '
+        'a counterparty filter'),
+    'الأطراف': ('homePartiesNav', 'Parties'),
+    'بطاقة الأطراف والبحث الجامع': (
+        'homePartiesNavDesc', 'The parties card and unified search'),
+    'الأصناف': ('homeItemsNav', 'Items'),
+    'بطاقة الصنف والوحدات الأساسية': (
+        'homeItemsNavDesc', 'The item card and base units'),
+    'الوحدات': ('homeUnitsNav', 'Units'),
+    'مجموعات التعبئة وأسعارها ولقطة الوحدة بالفواتير': (
+        'homeUnitsNavDesc', 'Packing groups and their prices and the unit '
+        'snapshot in invoices'),
+    'المستودعات': ('homeWarehousesNav', 'Warehouses'),
+    'الإدارة والتحويل بين المستودعات': (
+        'homeWarehousesNavDesc', 'Management and transfer between '
+        'warehouses'),
+    'السندات': ('homeVouchersNav', 'Vouchers'),
+    'قبض وصرف وتحويل وتسوية': (
+        'homeVouchersNavDesc', 'Receipt, payment, transfer, and '
+        'adjustment'),
+    'متابعة التسليم': ('homeDeliveryNav', 'Delivery follow-up'),
+    'أسطر البيع غير المستلمة والمورد المسؤول': (
+        'homeDeliveryNavDesc', 'Undelivered sales lines and the '
+        'responsible supplier'),
+    'الطلبات': ('homeOrdersNav', 'Orders'),
+    'أوامر البيع والشراء والتحويل لفاتورة': (
+        'homeOrdersNavDesc', 'Sales and purchase orders and conversion '
+        'to invoice'),
+    'الذمم': ('homePayablesNav', 'Balances'),
+    'أرصدة الأطراف وأعمارها وكشف حساب كل طرف': (
+        'homePayablesNavDesc', 'Party balances and their ages and each '
+        'party\'s statement'),
+    'الصناديق': ('homeCashboxesNav', 'Cashboxes'),
+    'القائمة وإنشاء الحساب الآلي': (
+        'homeCashboxesNavDesc', 'The list and automatic account creation'),
+    'الدفتر المحاسبي': ('homeLedgerNav', 'Accounting ledger'),
+    'دليل الحسابات وكشف حساب كل حساب (الإصدار 1 — الأساس)': (
+        'homeLedgerNavDesc', 'The chart of accounts and each account\'s '
+        'statement (version 1 — the base)'),
+    'العملات': ('homeCurrenciesNav', 'Currencies'),
+    'تعدد العملات وأسعار الصرف اليومية': (
+        'homeCurrenciesNavDesc', 'Multiple currencies and daily exchange '
+        'rates'),
+    'الصلاحيات': ('homeRolesNav', 'Permissions'),
+    'الأدوار وأذوناتها والمستخدمون': (
+        'homeRolesNavDesc', 'Roles and their permissions and users'),
+    'التقارير اليومية': ('homeReportsNav', 'Daily reports'),
+    'التقارير الست والفترات والإقفال': (
+        'homeReportsNavDesc', 'The six reports and periods and closing'),
+    'المتابعات': ('homeFollowupsNav', 'Follow-ups'),
+    'متابعات الانتقال والافتتاح والتخزين': (
+        'homeFollowupsNavDesc', 'Transition, opening, and storage '
+        'follow-ups'),
+    'المزامنة': ('homeSyncNav', 'Sync'),
+    'رمز الانضمام وسجل الأجهزة وحالة الأرشفة السحابية': (
+        'homeSyncNavDesc', 'The join code, device log, and cloud '
+        'archiving state'),
+    'الإعدادات': ('homeSettingsNav', 'Settings'),
+    'النسخ الاحتياطي والاستعادة وفحص الثوابت': (
+        'homeSettingsNavDesc', 'Backup, restore, and the constants '
+        'check'),
+    'المستخدمون': ('homeUsersNav', 'Users'),
+    'إنشاء المستخدمين وحالتهم وتعطيلهم': (
+        'homeUsersNavDesc', 'Creating users and their status and '
+        'disabling them'),
+    'تنبيهات أخرى: {1}': ('homeMoreAlerts', 'Other alerts: {1}'),
+    'عرض': ('homeViewAction', 'View'),
+    'التنبيهات': ('homeAlertsTitle', 'Alerts'),
+    'الوصول السريع أربعة كحدٍّ أقصى — ألغِ واحداً أولاً': (
+        'homeQuickAccessFull',
+        'Quick access holds four at most — remove one first'),
+    'ثُبّت في الوصول السريع': ('homePinnedToQuickAccess',
+        'Pinned to quick access'),
+    'أُلغي التثبيت': ('homeUnpinned', 'Unpinned'),
+    'الوصول السريع': ('homeQuickAccess', 'Quick access'),
+    'اضغط مطولاً على أي بلاطة لتثبيتها هنا — الحد أربعة': (
+        'homeQuickAccessHint',
+        'Long-press any tile to pin it here — limit is four'),
+    'بلا دور': ('homeNoRole', 'No role'),
+    'تنبيه: الفحص الافتتاحي للثوابت وجد {1} خرقاً — راجع بطاقة «فحص الثوابت» في الإعدادات': (
+        'homeConstantsAlert',
+        'Alert: the opening constants check found {1} violation(s) — see '
+        'the "constants check" card in settings'),
+    'دِقَّة': ('homeAppWord', 'Diqqah'),
+    'الجلسة': ('homeSessionSection', 'Session'),
+    'قفل الجلسة': ('homeLockSession', 'Lock session'),
+    'تبديل المستخدم': ('homeSwitchUser', 'Switch user'),
+    'خروج': ('homeSignOut', 'Sign out'),
+    'متابعات نشطة': ('homeActiveFollowups', 'Active follow-ups'),
+    'أصناف تحت الحد الأدنى': ('homeItemsBelowMin',
+        'Items below minimum'),
+    'أطراف فوق سقفها المبلغي': ('homePartiesOverCeiling',
+        'Parties over their amount ceiling'),
+    'أطراف تجاوزت مدة السداد': ('homePartiesOverdue',
+        'Parties past their payment term'),
+    'نبض العمل': ('homePulseTitle', 'Business pulse'),
+    'معطلة — متاح في {1}': ('homeNavDisabledUntil',
+        'Disabled — available in {1}'),
 }

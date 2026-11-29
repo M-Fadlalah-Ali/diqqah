@@ -141,11 +141,11 @@ class _VouchersScreenState extends State<VouchersScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title:       Text(S.vouchersTab),
+        title:       Text(S.homeVouchersNav),
         bottom: TabBar(
           controller: _tabs,
           tabs:       [
-            Tab(text: S.vouchersTab),
+            Tab(text: S.homeVouchersNav),
             Tab(text: S.vouchersTransfersTab),
             Tab(text: S.vouchersAdjustmentsTab),
           ],

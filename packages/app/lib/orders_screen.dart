@@ -175,19 +175,19 @@ Future<Uint8List> buildOrderPdf({
   final title = head.number.isEmpty ? S.ordersDraft(dir) : S.ordersDocAndNumber(dir, head.number);
   final headerPairs = <(String, String)>[
     (S.ordersPartyLabel, head.partyName ?? '—'),
-    (S.ordersDateLabel, head.orderDate),
+    (S.vouchersDateLabel, head.orderDate),
     if (head.expectedDate != null && head.expectedDate!.isNotEmpty)
       (S.ordersExpectedDelivery, head.expectedDate!),
-    (S.ordersStatusLabel, orderStateLabelOf(head.state)),
-    if (warehouseName != null) (S.ordersWarehouseLabel, warehouseName),
+    (S.vouchersStatusLabel, orderStateLabelOf(head.state)),
+    if (warehouseName != null) (S.stockCountWarehouseLabel, warehouseName),
   ];
   final qtyByUnit = quantitiesByUnit([
     for (final l in lines)
       (
         l.qty,
         l.unitLevelId == null
-            ? (unitNames[l.unitId] ?? S.ordersBaseUnit)
-            : (levelNames[l.unitLevelId] ?? S.ordersBaseUnit)
+            ? (unitNames[l.unitId] ?? S.stockCountBaseUnit)
+            : (levelNames[l.unitLevelId] ?? S.stockCountBaseUnit)
       ),
   ]);
   return buildDocumentPdf(
@@ -196,7 +196,7 @@ Future<Uint8List> buildOrderPdf({
     headerPairs: headerPairs,
     columns:       [
       S.ordersUnitAbbr,
-      S.ordersItemLabel,
+      S.stockCountItemLabel,
       S.ordersUnitLabel,
       S.ordersQtyLabel,
       S.ordersRefPriceLabel,
@@ -242,7 +242,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
   ];
 
   static final List<(OrderState?, String)> _stateChoices = [
-    (null, S.ordersAllStatuses),
+    (null, S.vouchersAllStatuses),
     (OrderState.draft, OrderState.draft.label),
     (OrderState.confirmed, OrderState.confirmed.label),
     (OrderState.closed, OrderState.closed.label),
@@ -355,7 +355,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   initialValue: _direction,
                   isExpanded: true,
                   decoration:
-                            InputDecoration(labelText: S.ordersDirectionLabel),
+                            InputDecoration(labelText: S.vouchersDirectionLabel),
                   items: [
                     for (final (v, label) in _directionChoices)
                       DropdownMenuItem<OrderDirection?>(
@@ -372,7 +372,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 child: DropdownButtonFormField<OrderState?>(
                   initialValue: _state,
                   isExpanded: true,
-                  decoration:       InputDecoration(labelText: S.ordersStatusLabel),
+                  decoration:       InputDecoration(labelText: S.vouchersStatusLabel),
                   items: [
                     for (final (v, label) in _stateChoices)
                       DropdownMenuItem<OrderState?>(
@@ -850,7 +850,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
           DropdownButtonFormField<int>(
             initialValue: line.itemId,
             isExpanded: true,
-            decoration:       InputDecoration(labelText: S.ordersItemLabel),
+            decoration:       InputDecoration(labelText: S.stockCountItemLabel),
             items: [
               for (final it in _items)
                 DropdownMenuItem<int>(
@@ -875,7 +875,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                   DropdownMenuItem<int?>(
                     value: null,
                     child: Text(
-                        S.ordersWithBaseUnit(_unitNames[baseUnitId] ?? S.ordersBaseUnit)),
+                        S.ordersWithBaseUnit(_unitNames[baseUnitId] ?? S.stockCountBaseUnit)),
                   ),
                   for (final lv in _levelsOfItem(line.itemId))
                     DropdownMenuItem<int?>(
@@ -997,7 +997,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                 DropdownButtonFormField<int?>(
                   initialValue: _warehouseId,
                   isExpanded: true,
-                  decoration:       InputDecoration(labelText: S.ordersWarehouseLabel),
+                  decoration:       InputDecoration(labelText: S.stockCountWarehouseLabel),
                   items: [
                           DropdownMenuItem<int?>(
                         value: null, child: Text(S.ordersNoSelection)),
@@ -1207,7 +1207,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child:       Text(S.ordersBackAction),
+            child:       Text(S.stockCountBackAction),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
@@ -1255,7 +1255,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child:       Text(S.ordersBackAction),
+            child:       Text(S.stockCountBackAction),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -1304,7 +1304,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child:       Text(S.ordersBackAction),
+            child:       Text(S.stockCountBackAction),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
@@ -1350,7 +1350,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child:       Text(S.ordersBackAction),
+            child:       Text(S.stockCountBackAction),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -1447,7 +1447,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child:       Text(S.ordersBackAction),
+              child:       Text(S.stockCountBackAction),
             ),
             FilledButton(
               onPressed: () => Navigator.of(ctx).pop(true),
@@ -1632,12 +1632,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         ]),
                         const SizedBox(height: 8),
                         _infoRow(S.ordersPartyLabel, head.partyName ?? '—'),
-                        _infoRow(S.ordersDateLabel, head.orderDate),
+                        _infoRow(S.vouchersDateLabel, head.orderDate),
                         if (head.expectedDate != null &&
                             head.expectedDate!.isNotEmpty)
                           _infoRow(S.ordersExpectedDelivery, head.expectedDate!),
                         if (_warehouseName != null)
-                          _infoRow(S.ordersWarehouseLabel, _warehouseName!),
+                          _infoRow(S.stockCountWarehouseLabel, _warehouseName!),
                         _infoRow(S.ordersLinesCount, '${_lines.length}'),
                         if (head.narration != null &&
                             head.narration!.isNotEmpty)
@@ -1722,7 +1722,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       OutlinedButton.icon(
                         onPressed: _cancel,
                         icon: const Icon(Icons.block_outlined),
-                        label:       Text(S.ordersCancelShortAction),
+                        label:       Text(S.stockCountCancelShort),
                       ),
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
@@ -1752,7 +1752,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       OutlinedButton.icon(
                         onPressed: _cancel,
                         icon: const Icon(Icons.block_outlined),
-                        label:       Text(S.ordersCancelShortAction),
+                        label:       Text(S.stockCountCancelShort),
                       ),
                     ],
                   ),

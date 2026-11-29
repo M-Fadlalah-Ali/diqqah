@@ -73,7 +73,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title:       Text(S.itemsTitle),
+        title:       Text(S.homeItemsNav),
         actions: [
           // الدفعة 27 (F-032/D-026): إدارة مجموعات التعبئة — قوالب
           // غير حصرية والمستخدم يعرّف وحداته ومستوياته الأعلى.
@@ -1027,7 +1027,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child:       Text(S.itemsCancelAction),
+              child:       Text(S.stockCountCancelShort),
             ),
             TextButton(
               onPressed: () async {
