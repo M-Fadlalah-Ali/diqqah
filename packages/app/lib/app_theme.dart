@@ -48,7 +48,7 @@ const String kThemeModeDark = 'dark';
 const String kDefaultThemeModeKey = kThemeModeSystem;
 
 /// خيارات الوضع بالواجهة: (المفتاح، التسمية، الأيقونة).
-const List<(String, String, IconData)> kThemeModeChoices = [
+final List<(String, String, IconData)> kThemeModeChoices = [
   (kThemeModeSystem, S.themeSystem, Icons.brightness_auto_outlined),
   (kThemeModeLight, S.themeLight, Icons.light_mode_outlined),
   (kThemeModeDark, S.themeDark, Icons.dark_mode_outlined),

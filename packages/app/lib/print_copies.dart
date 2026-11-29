@@ -40,7 +40,7 @@ import 'l10n/app_strings.dart';
 const String _prefix = 'print_tpl_';
 
 /// مفاتيح الأنواع الأربعة بلسانها — مطابقة مفاتيح الصور المطبوعة (س-127).
-const List<(String, String)> kPrintTemplateKindChoices = [
+final List<(String, String)> kPrintTemplateKindChoices = [
   ('sale', S.printSalesInvoices),
   ('purchase', S.printPurchaseInvoices),
   ('sale_return', S.printSalesReturn),

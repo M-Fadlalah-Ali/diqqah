@@ -24,9 +24,9 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'adaptive.dart';
-import 'settings_screen.dart' show diqqahVersionLine, kAppVersion,
+import 'settings_screen.dart'
+    show diqqahVersionLine, kAppVersion, kBuildNumber;
 import 'l10n/app_strings.dart';
-    kBuildNumber;
 
 /// شاشة التشخيص — قراءة لا إجراء.
 class DiagnosticsScreen extends StatelessWidget {

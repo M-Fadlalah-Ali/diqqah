@@ -69,7 +69,7 @@ RecordContextAction copyIdAction(
         if (context.mounted) {
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
-            ..showSnackBar(const SnackBar(content: Text(kCopiedSnack)));
+            ..showSnackBar(SnackBar(content: Text(kCopiedSnack)));
         }
       },
     );

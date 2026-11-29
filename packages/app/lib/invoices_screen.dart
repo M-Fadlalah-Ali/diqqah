@@ -1135,7 +1135,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                             IconButton(
                               key: ValueKey('invoice_copy_${row.id}'),
                               tooltip: kCopyIdLabel,
-                              icon: const Icon(kCopyIdIcon),
+                              icon: Icon(kCopyIdIcon),
                               onPressed: () async {
                                 await Clipboard.setData(
                                     ClipboardData(text: '${row.id}'));

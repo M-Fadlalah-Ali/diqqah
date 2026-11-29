@@ -52,7 +52,7 @@ const String kFontLegacyTajawal = 'tajawal';
 const String kDefaultFontKey = kFontSahel;
 
 /// تسميات الخيارات بالواجهة — أربع عائلات مدمجة بقرار D-212.
-const List<(String, String)> kFontChoices = [
+final List<(String, String)> kFontChoices = [
   (kFontSahel, S.fontSahelName),
   (kFontPlex, 'IBM Plex Sans Arabic'),
   (kFontNoto, 'Noto Sans Arabic'),

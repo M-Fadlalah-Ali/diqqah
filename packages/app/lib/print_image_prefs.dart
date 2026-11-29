@@ -22,7 +22,7 @@ import 'l10n/app_strings.dart';
 /// مفاتيح المخزن — بادئة موحدة وقراءة آمنة عند غياب المفتاح.
 const String _prefix = 'print_images_';
 
-const List<(String, String)> kPrintImageChoices = [
+final List<(String, String)> kPrintImageChoices = [
   ('sale', S.printSalesInvoices),
   ('purchase', S.printPurchaseInvoices),
   ('sale_return', S.printSalesReturn),
