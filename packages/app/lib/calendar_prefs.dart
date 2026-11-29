@@ -24,6 +24,10 @@ library;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+// س239 (د-2 — D-242/2): التقويم بلغة العرض — أسماء الأشهر وأول
+// الأسبوع يُحسمان بلغة العرض الفعالة (الوكيل «S») قبل خيارَي المستخدم.
+import '../l10n/app_strings.dart' show S;
+
 const String _kMonthNamesPrefsKey = 'calendar_month_names';
 const String _kWeekStartPrefsKey = 'calendar_week_start';
 
@@ -72,13 +76,35 @@ const List<String> kInternationalMonthNames = [
   'ديسمبر',
 ];
 
+/// س239 (د-2 — D-242/2): أسماء الأشهر الإنجليزية القياسية — بيانات
+/// تقويمية بلغة العرض الإنجليزية (January أولاً) تُستعمل حين تكون
+/// الإنجليزية لغة العرض الفعالة مهما كان خيار مجموعات الأسماء العربي
+/// (تعدد المجموعات خيار عربي).
+const List<String> kEnglishMonthNames = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
 /// اسم الشهر (1..12) بالاختيار المعطى — وكل مدخل فاسد يعيد الافتراض
-/// الدولي (الشهر 1) بلا رمي (قراءة عرضية لا حكم).
+/// الدولي (الشهر 1) بلا رمي (قراءة عرضية لا حكم) — وس239 (D-242/2):
+/// لغة العرض الإنجليزية تحسم الأسماء القياسية الإنجليزية قبل الخيار.
 String diqqahMonthName(int month, {DiqqahMonthNames? names}) {
-  final choice = names ?? calendarMonthNames.value;
-  final list = choice == DiqqahMonthNames.shami
-      ? kShamiMonthNames
-      : kInternationalMonthNames;
+  final english = S.isEnglish;
+  final list = english
+      ? kEnglishMonthNames
+      : (names ?? calendarMonthNames.value) == DiqqahMonthNames.shami
+          ? kShamiMonthNames
+          : kInternationalMonthNames;
   if (month < 1 || month > 12) return list[0];
   return list[month - 1];
 }
@@ -89,8 +115,10 @@ String formatDiqqahLongDate(DateTime date, {DiqqahMonthNames? names}) =>
     '${date.day} ${diqqahMonthName(date.month, names: names)} ${date.year}';
 
 /// فهرس أول أيام الأسبوع بعرف MaterialLocalizations (0 = الأحد):
-/// السبت 6 والأحد 0 والاثنين 1 — وكل قيمة فاسدة تعيد سبت الافتراض.
+/// السبت 6 والأحد 0 والاثنين 1 — وكل قيمة فاسدة تعيد سبت الافتراض —
+/// وس239 (D-242/2): لغة العرض الإنجليزية تحسم عرفها (الأحد) قبل الخيار.
 int diqqahWeekStartIndex(DiqqahWeekStart? start) {
+  if (S.isEnglish) return 0;
   switch (start ?? calendarWeekStart.value) {
     case DiqqahWeekStart.saturday:
       return 6;
