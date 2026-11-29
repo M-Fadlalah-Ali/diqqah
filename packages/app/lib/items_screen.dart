@@ -15,6 +15,7 @@ import 'item_crop_screen.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'dq_log.dart';
 import 'context_menu.dart';
+import 'l10n/app_strings.dart';
 
 /// شاشة الأصناف (F-030/F-031 — دفعة م1 الثانية، س-36..س-41).
 ///
@@ -72,12 +73,12 @@ class _ItemsScreenState extends State<ItemsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('الأصناف'),
+        title: const Text(S.itemsTitle),
         actions: [
           // الدفعة 27 (F-032/D-026): إدارة مجموعات التعبئة — قوالب
           // غير حصرية والمستخدم يعرّف وحداته ومستوياته الأعلى.
           IconButton(
-            tooltip: 'مجموعات التعبئة',
+            tooltip: S.itemsPackGroups,
             icon: const Icon(Icons.layers_outlined),
             onPressed: () {
               Navigator.push(
@@ -91,7 +92,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
           // الدفعة 23 (F-165/D-183): الترقية الجماعية للأسعار بالتصنيف —
           // معاينة قبل التنفيذ وفواتير التاريخ بلقطاتها سليمة.
           IconButton(
-            tooltip: 'رفع أسعار جماعي بالتصنيف',
+            tooltip: S.itemsBulkPriceUpdate,
             icon: const Icon(Icons.trending_up_outlined),
             onPressed: () {
               // القائمة تتغذى من watch() فتتجدد ذاتياً بعد الترقية
@@ -109,7 +110,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openNewItem,
         icon: const Icon(Icons.inventory_2_outlined),
-        label: const Text('إضافة صنف'),
+        label: const Text(S.itemsAddItem),
       ),
       body: DiqqahAdaptiveCenter(child: Column(
         children: [
@@ -123,7 +124,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
               // دائم وأيقونة البحث المسبقة الباقية كما هي.
               decoration: const InputDecoration(
                 prefixIcon: Icon(Icons.search),
-                labelText: 'بحث بالاسم أو الكود أو التصنيف',
+                labelText: S.itemsSearchHint,
                 isDense: true,
               ),
               onChanged: (value) => setState(() => _query = value),
@@ -151,8 +152,8 @@ class _ItemsScreenState extends State<ItemsScreen> {
                   return Center(
                     child: Text(
                       all.isEmpty
-                          ? 'لا أصناف بعد — أضف أول صنف بزر «إضافة صنف»'
-                          : 'لا نتائج مطابقة للبحث',
+                          ? S.itemsEmptyHint
+                          : S.itemsNoSearchResults,
                     ),
                   );
                 }
@@ -167,7 +168,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
                     return RecordContextMenu(
                       actions: [
                         RecordContextAction(
-                          label: 'فتح الصنف',
+                          label: S.itemsOpenItem,
                           icon: Icons.inventory_2_outlined,
                           onSelected: () => _openItem(item),
                         ),
@@ -185,14 +186,13 @@ class _ItemsScreenState extends State<ItemsScreen> {
                             (category == null ? '' : ' · $category') +
                             // س-107: سعر البيع مفصولاً بجانب النوع.
                             (item.salePriceMinor > 0
-                                ? ' · سعر بيع: '
-                                    '${formatMinorAmount(item.salePriceMinor)}'
+                                ? S.itemsSalePriceSuffix(formatMinorAmount(item.salePriceMinor))
                                 : ''),
                       ),
                       trailing: item.isActive
                           ? null
                           : const Chip(
-                              label: Text('معطّل'),
+                              label: Text(S.itemsDisabledBadge),
                               visualDensity: VisualDensity.compact,
                             ),
                       onTap: () => _openItem(item),
@@ -416,7 +416,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
   String get _currentItemName {
     final fromCard = _name.text.trim();
     if (fromCard.isNotEmpty) return fromCard;
-    return widget.existing?.name ?? 'صنف';
+    return widget.existing?.name ?? S.itemsItemWord;
   }
 
   /// مسارَي الصورة القائمة (وضع التعديل) — للحذف عند الاستبدال (س-124).
@@ -534,8 +534,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
         ..hideCurrentSnackBar()
         ..showSnackBar(const SnackBar(
             content: Text(
-                'الآلي مفعّل — قيم المستويات تُشتق من الأساس وتُستبدل '
-                'عند الحفظ')));
+                S.itemsAutoLevelsOn)));
     }
   }
 
@@ -592,14 +591,14 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
             DropdownButtonFormField<int>(
               initialValue: row.itemId,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'المكوّن'),
+              decoration: const InputDecoration(labelText: S.itemsComponentLabel),
               items: [
                 for (final it in _recipeRowCandidates(index))
                   DropdownMenuItem<int>(
                     value: it.id,
                     child: Text(
                       '${it.sku} ${it.name}'
-                      '${it.kind == 'service' ? ' (خدمة)' : ''}',
+                      '${it.kind == 'service' ? S.itemsServiceSuffix : ''}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -617,8 +616,8 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                     keyboardType: TextInputType.number,
                     inputFormatters: [ThousandsSeparatorInputFormatter()],
                     decoration: const InputDecoration(
-                      labelText: 'الكمية لكل وحدة',
-                      helperText: 'بوحدة الصنف الأساسية',
+                      labelText: S.itemsQtyPerUnit,
+                      helperText: S.itemsInBaseUnit,
                       isDense: true,
                     ),
                   ),
@@ -631,14 +630,14 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                       keyboardType: TextInputType.number,
                       inputFormatters: [ThousandsSeparatorInputFormatter()],
                       decoration: const InputDecoration(
-                        labelText: 'تكلفة الخدمة (اختياري)',
-                        helperText: 'فارغة = بند بيعي ضمن السعر',
+                        labelText: S.itemsServiceCostOptional,
+                        helperText: S.itemsServiceCostEmpty,
                         isDense: true,
                       ),
                     ),
                   ),
                 IconButton(
-                  tooltip: 'إزالة المكوّن',
+                  tooltip: S.itemsRemoveComponent,
                   onPressed: _saving ? null : () => _removeRecipeRow(index),
                   icon: const Icon(Icons.remove_circle_outline),
                 ),
@@ -656,21 +655,21 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
     final seen = <int>{};
     for (final row in _recipeRows) {
       if (row.itemId == null) {
-        return 'اختَر المكوّن في كل صف — أو أزِل الصف الفارغ';
+        return S.itemsPickComponentEachRow;
       }
       if (seen.contains(row.itemId)) {
-        return 'المكوّن نفسه لا يتكرر بالوصفة — الصف الواحد بكميته الكلية';
+        return S.itemsComponentNoDuplicate;
       }
       seen.add(row.itemId!);
       final qty = parseGroupedInt(row.qty.text.trim(), fallback: -1);
       if (qty <= 0) {
-        return 'كمية المكوّن موجبة حصراً — والفراغ ليس كمية';
+        return S.itemsComponentQtyPositive;
       }
       final costText = row.cost.text.trim();
       if (costText.isNotEmpty) {
         final cost = parseGroupedInt(costText, fallback: -1);
         if (cost < 0) {
-          return 'تكلفة الخدمة عدد موجب إن أُدخلت — والفراغ بند بيعي';
+          return S.itemsServiceCostPositive;
         }
       }
     }
@@ -742,7 +741,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(content: Text('تعذر تجهيز الصورة — $e${dqTag(e)}')),
+          SnackBar(content: Text(S.itemsImagePrepFailed(e, dqTag(e)))),
         );
     }
   }
@@ -769,7 +768,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(
-          content: Text('الرمز مستخدم للصنف: ${holder.displayLabel}'),
+          content: Text(S.itemsBarcodeUsedBy(holder.displayLabel)),
         ));
       return;
     }
@@ -778,7 +777,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
-              const SnackBar(content: Text('الرمز مضاف لهذا الصنف مسبقاً')));
+              const SnackBar(content: Text(S.itemsBarcodeAlreadyAdded)));
         return;
       }
       await widget.db
@@ -792,7 +791,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-            const SnackBar(content: Text('الرمز مضاف لهذا الصنف مسبقاً')));
+            const SnackBar(content: Text(S.itemsBarcodeAlreadyAdded)));
       return;
     }
     setState(() {
@@ -823,7 +822,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()
               ..showSnackBar(SnackBar(
-                content: Text('الرمز مستخدم للصنف: ${holder.displayLabel}'),
+                content: Text(S.itemsBarcodeUsedBy(holder.displayLabel)),
               ));
             return;
           }
@@ -871,8 +870,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()
               ..showSnackBar(const SnackBar(
-                content: Text('سعر مستوى التعبئة عدد موجب إن أُدخل — '
-                    'والفراغ يعني بلا سعر بعد'),
+                content: Text(S.itemsPackLevelPricePositive),
                 duration: Duration(seconds: 4),
               ));
             return;
@@ -1017,20 +1015,19 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('وحدة قياس أساسية جديدة'),
+          title: const Text(S.itemsNewBaseUnit),
           content: TextField(
             controller: controller,
             autofocus: true,
             decoration: const InputDecoration(
-              labelText: 'اسم الوحدة *',
-              helperText: 'اختر أدق تجزئة تقيس بها (غرام لا كيلو)؛ '
-                  'والمطابق حرفياً لوحدة قائمة مرفوض',
+              labelText: S.itemsUnitNameField,
+              helperText: S.itemsUnitNameHint,
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('إلغاء'),
+              child: const Text(S.itemsCancelAction),
             ),
             TextButton(
               onPressed: () async {
@@ -1068,7 +1065,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                 if (!dialogContext.mounted) return;
                 Navigator.of(dialogContext).pop();
               },
-              child: const Text('إضافة'),
+              child: const Text(S.itemsAddAction),
             ),
           ],
         );
@@ -1086,11 +1083,11 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
     final item = widget.existing;
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEdit ? 'بطاقة صنف' : 'بطاقة صنف جديدة'),
+        title: Text(_isEdit ? S.itemsCardTitle : S.itemsNewCardTitle),
         actions: [
           TextButton(
             onPressed: _saving ? null : _save,
-            child: const Text('حفظ'),
+            child: const Text(S.itemsSaveAction),
           ),
         ],
       ),
@@ -1106,27 +1103,26 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
             // س-155/D-153 (دفعة 17): الخانة مفتوحة في التعديل أيضاً بلفظ
             // المالك (س50/1 «تمام») — والمدقق أعلاه يرفض المكرر حرفياً.
             decoration: InputDecoration(
-              labelText: 'كود الصنف (الأساس)',
+              labelText: S.itemsCodeField,
               helperText: _isEdit
-                  ? 'الكود قابل للتعديل — والفواتير مربوطة بمعرفه الخفي لا بالكود'
-                  : 'إلزامي — اكتب كودك كما تعرف صنفك',
+                  ? S.itemsCodeEditableNote
+                  : S.itemsCodeRequiredNote,
             ),
           ),
           const SizedBox(height: 12),
           TextFormField(
             controller: _name,
             decoration: const InputDecoration(
-              labelText: 'الاسم *',
-              helperText: 'الاسم إلزامي وحده — والمطابق حرفياً '
-                  'لصنف قائم مرفوض',
+              labelText: S.itemsNameField,
+              helperText: S.itemsNameHint,
             ),
           ),
           const SizedBox(height: 12),
           TextFormField(
             controller: _category,
             decoration: const InputDecoration(
-              labelText: 'التصنيف (اختياري)',
-              helperText: 'أساس الرفع الجماعي للأسعار لاحقاً',
+              labelText: S.itemsCategoryOptional,
+              helperText: S.itemsCategoryNote,
             ),
           ),
           const SizedBox(height: 16),
@@ -1153,12 +1149,12 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                 child: DropdownButtonFormField<int>(
                   initialValue: _unitId,
                   decoration: InputDecoration(
-                    labelText: 'الوحدة الأساسية *',
+                    labelText: S.itemsBaseUnitField,
                     helperText: _units.isEmpty
-                        ? 'لا وحدات بعد — أضف وحدة قياس أولاً'
-                        : 'تُخزن بها كل الكميات أعداداً صحيحة حصراً',
+                        ? S.itemsNoUnitsHint
+                        : S.itemsBaseUnitIntegersNote,
                   ),
-                  hint: const Text('اختر الوحدة'),
+                  hint: const Text(S.itemsPickUnit),
                   items: [
                     for (final unit in _units)
                       DropdownMenuItem<int>(
@@ -1173,7 +1169,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: IconButton.filledTonal(
-                  tooltip: 'إضافة وحدة قياس',
+                  tooltip: S.itemsAddUnit,
                   onPressed: _addUnit,
                   icon: const Icon(Icons.add),
                 ),
@@ -1190,14 +1186,13 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
               setState(() {}); // المعاينة اللحظية (D-102)
             },
             decoration: InputDecoration(
-              labelText: 'سعر الشراء',
-              helperText: 'عدد صحيح بالوحدة الصغرى للعملة — '
-                  'اتركه فارغاً إن لم تحدد سعراً بعد',
+              labelText: S.itemsPurchasePrice,
+              helperText: S.itemsPriceMinorIntHint,
               // D-102: معاينة مفصولة أسفل الحقل — الإدخال يبقى رقماً
               // والفواصل طبقة عرض حتى أثناء الكتابة.
               helperStyle: Theme.of(context).textTheme.bodySmall,
               suffixText: parseGroupedInt(_purchase.text) > 0
-                  ? 'تعادل ${formatMinorAmount(parseGroupedInt(_purchase.text))}'
+                  ? S.itemsEqualsInBase(formatMinorAmount(parseGroupedInt(_purchase.text)))
                   : null,
             ),
           ),
@@ -1211,11 +1206,10 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
               setState(() {}); // المعاينة اللحظية (D-102)
             },
             decoration: InputDecoration(
-              labelText: 'سعر البيع',
-              helperText: 'الافتراضي في بنود الفواتير — قابل للتعديل '
-                  'في كل بند',
+              labelText: S.itemsSalePrice,
+              helperText: S.itemsSalePriceNote,
               suffixText: parseGroupedInt(_sale.text) > 0
-                  ? 'تعادل ${formatMinorAmount(parseGroupedInt(_sale.text))}'
+                  ? S.itemsEqualsInBase(formatMinorAmount(parseGroupedInt(_sale.text)))
                   : null,
             ),
           ),
@@ -1228,9 +1222,8 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             decoration: const InputDecoration(
-              labelText: 'الحد الأدنى (اختياري)',
-              helperText: 'على السلع حصراً — يظهر ببند المتابعات اليومية '
-                  'إذا نزل المتاح دون الحد',
+              labelText: S.itemsMinLevelOptional,
+              helperText: S.itemsMinLevelNote,
             ),
           ),
           const SizedBox(height: 16),
@@ -1239,14 +1232,12 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
             initialValue: _unitGroupId,
             isExpanded: true,
             decoration: const InputDecoration(
-              labelText: 'مجموعة التعبئة (اختياري)',
-              helperText: 'وحدات التعبئة أعلى الأساسية بعوامل ثابتة '
-                  '— تُدار من زر «مجموعات التعبئة» بشاشة '
-                  'الأصناف',
+              labelText: S.itemsPackGroupOptional,
+              helperText: S.itemsPackGroupNote,
             ),
             items: [
               const DropdownMenuItem<int?>(
-                  value: null, child: Text('بلا مجموعة تعبئة')),
+                  value: null, child: Text(S.itemsNoPackGroup)),
               for (final g in _groups)
                 DropdownMenuItem<int?>(value: g.id, child: Text(g.name)),
             ],
@@ -1255,11 +1246,10 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
           if (_levels.isNotEmpty) ...[
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('آلي'),
+              title: const Text(S.itemsAutoBadge),
               subtitle: Text(_priceAuto
-                  ? 'الوحدة الصغرى للكتابة والمستويات للقراءة تُشتق '
-                      'بالأساس × العامل'
-                  : 'كل خانات الأسعار للكتابة — خانة مستقلة لكل مستوى'),
+                  ? S.itemsAutoModeNote
+                  : S.itemsManualModeNote),
               value: _priceAuto,
               onChanged: _saving ? null : _togglePriceAuto,
             ),
@@ -1284,7 +1274,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                           ThousandsSeparatorInputFormatter(),
                         ],
                         decoration: const InputDecoration(
-                          labelText: 'بيع',
+                          labelText: S.itemsSaleBadge,
                           isDense: true,
                         ),
                       ),
@@ -1299,7 +1289,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                           ThousandsSeparatorInputFormatter(),
                         ],
                         decoration: const InputDecoration(
-                          labelText: 'شراء',
+                          labelText: S.itemsPurchaseBadge,
                           isDense: true,
                         ),
                       ),
@@ -1311,24 +1301,20 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
           const SizedBox(height: 16),
           TextFormField(
             enabled: false,
-            initialValue: 'ليرة سورية (الأساسية)',
+            initialValue: S.itemsSyrianPoundBase,
             decoration: const InputDecoration(
-              labelText: 'عملة السعر',
-              helperText: 'معبأة بالافتراضية ولا تُحفظ فارغة '
-                  '— التغيير يُفتح مع دفعة العملات',
+              labelText: S.itemsPriceCurrency,
+              helperText: S.itemsPriceCurrencyNote,
             ),
           ),
           // ── وصفة المكونات (F-034/F-212، الدفعة 28) — التجميعي حصراً ──
           if (_kind == ItemKind.bundle) ...[
             const SizedBox(height: 24),
-            Text('وصفة المكونات',
+            Text(S.itemsRecipeSection,
                 style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 4),
             Text(
-              'بيع التجميعي يسحب من رصيده الجاهز أولاً ويكمل النقص بفكك '
-              'مكوناته بكمياتها — والمكوّن بضاعة أو خدمة حصراً '
-              'لا تجميعي، وخدمة الوصفة تكلفتها اختيارية (فارغة '
-              'بند بيعي ضمن السعر وبقيمة تدخل مجموع كلف الوصفة)',
+              S.itemsRecipeNote,
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 8),
@@ -1339,18 +1325,16 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
               child: TextButton.icon(
                 onPressed: _saving ? null : _addRecipeRow,
                 icon: const Icon(Icons.add),
-                label: const Text('إضافة مكوّن'),
+                label: const Text(S.itemsAddComponent),
               ),
             ),
           ],
           // ── صورة الصنف (س-123/س-124، D-120/D-121/D-122/D-125) ──
           const SizedBox(height: 24),
-          Text('صورة الصنف', style: Theme.of(context).textTheme.titleMedium),
+          Text(S.itemsItemImage, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 4),
           Text(
-            'التقاط أو اختيار يمرّ المحرك الإلزامي تلقائياً: إطار مربع '
-            '(الصورة كاملة افتراضياً) ثم تصغير وضغط خفيف، ومشتق مصغر '
-            'لسطور الفواتير — ولا خيار يسكته',
+            S.itemsImagePipelineNote,
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 8),
@@ -1382,21 +1366,21 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                             ? null
                             : () => _pickImage(fromCamera: true),
                         icon: const Icon(Icons.photo_camera_outlined),
-                        label: const Text('التقاط'),
+                        label: const Text(S.itemsCaptureAction),
                       ),
                     OutlinedButton.icon(
                       onPressed: _imageBusy || _saving
                           ? null
                           : () => _pickImage(fromCamera: false),
                       icon: const Icon(Icons.photo_library_outlined),
-                      label: const Text('من المعرض'),
+                      label: const Text(S.itemsFromGallery),
                     ),
                     if (_pendingOriginal != null || _hasExistingImage)
                       OutlinedButton.icon(
                         onPressed:
                             _imageBusy || _saving ? null : _requestImageDelete,
                         icon: const Icon(Icons.delete_outline),
-                        label: const Text('حذف الصورة'),
+                        label: const Text(S.itemsDeleteImage),
                       ),
                   ],
                 ),
@@ -1406,25 +1390,24 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
           // ── الباركود (س-131/س-132، D-126 — جدول جاهز من اليوم الأول
           // F-035) ──
           const SizedBox(height: 24),
-          Text('الباركود', style: Theme.of(context).textTheme.titleMedium),
+          Text(S.itemsBarcodeSection, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 4),
           Text(
-            'أكثر من رمز للصنف ممكن — والتفرد مضمون. قارئ البلوتوث '
-            'يكتب في الخانة مباشرة، والمسح بكاميرا الجوال بزره',
+            S.itemsBarcodeNote,
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 8),
           TextField(
             controller: _barcodeController,
             decoration: InputDecoration(
-              labelText: 'رمز الباركود',
-              hintText: 'اكتب الرمز أو امسحه ثم أضف',
+              labelText: S.itemsBarcodeField,
+              hintText: S.itemsBarcodeHint,
               // س206 (م11 — طابور توحيد المكونات الموثق بس198): كان
               // الحقل على الإطار المحدد بينما العائلة الممتلئة الافتراضية
               // — فنُزع الإطار والعنوان الدائم والإرشاد الثانوي باقيان.
               suffixIcon: supportsCameraScan
                   ? IconButton(
-                      tooltip: 'مسح بالكاميرا',
+                      tooltip: S.itemsScanByCamera,
                       icon: const Icon(Icons.qr_code_scanner),
                       onPressed:
                           _saving ? null : () async {
@@ -1442,7 +1425,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
           const SizedBox(height: 8),
           if (_isEdit)
             if (_barcodes.isEmpty)
-              const Text('لا رموز بعد لهذا الصنف')
+              const Text(S.itemsNoCodesYet)
             else
               ...[
                 for (final b in _barcodes)
@@ -1452,7 +1435,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                     leading: const Icon(Icons.qr_code_2),
                     title: Text(b.barcode),
                     trailing: IconButton(
-                      tooltip: 'حذف الرمز',
+                      tooltip: S.itemsDeleteCode,
                       icon: const Icon(Icons.delete_outline),
                       onPressed: _saving ? null : () => _deleteBarcode(b),
                     ),
@@ -1460,7 +1443,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
               ]
           else
             if (_pendingBarcodes.isEmpty)
-              const Text('لا رموز بعد — تُحفظ مع الصنف أول مرة')
+              const Text(S.itemsNoCodesSavedYet)
             else
               ...[
                 for (final code in _pendingBarcodes)
@@ -1470,7 +1453,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                     leading: const Icon(Icons.qr_code_2),
                     title: Text(code),
                     trailing: IconButton(
-                      tooltip: 'إزالة الرمز',
+                      tooltip: S.itemsRemoveCode,
                       icon: const Icon(Icons.delete_outline),
                       onPressed: _saving
                           ? null
@@ -1488,7 +1471,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                 item!.isActive ? Icons.block : Icons.check_circle_outline,
               ),
               label: Text(
-                item.isActive ? 'تعطيل الصنف' : 'إعادة تفعيل الصنف',
+                item.isActive ? S.itemsDisableItem : S.itemsReenableItem,
               ),
             ),
           ],
@@ -1502,27 +1485,25 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
 /// الاسم المطابق، والبقية بصيغها المعتمدة في السيناريوهات.
 String itemErrorText(ItemValidationError error) {
   return switch (error) {
-    ItemNameRequired() => 'الاسم إلزامي وحده — أدخل الاسم ثم احفظ',
+    ItemNameRequired() => S.itemsNameRequiredMsg,
     ItemSkuRequired() =>
-      'الكود إلزامي — اكتب كود الصنف ثم احفظ',
+      S.itemsCodeRequiredMsg,
     ItemSkuTaken(:final duplicateSku, :final existingLabel) =>
-      'الكود $duplicateSku مستخدم للصنف: $existingLabel',
+      S.itemsCodeUsedBy(duplicateSku, existingLabel),
     ItemNameTaken(:final existingLabel) =>
-      'الاسم مطابق حرفياً لصنف قائم: $existingLabel — اختر اسماً آخر',
+      S.itemsNameMatchesExisting(existingLabel),
     ItemUnitMissing() =>
-      'الوحدة الأساسية إلزامية — اختر من القائمة أو أضف وحدة',
+      S.itemsBaseUnitRequired,
     ItemCurrencyMissing() =>
-      'عملة السعر لا تُحفظ فارغة — أعد اختيار العملة',
+      S.itemsCurrencyRequired,
     ItemPriceInvalid() =>
-      'السعر عدد موجب إن أُدخل — والفراغ يعني بلا سعر بعد',
+      S.itemsPricePositive,
     ItemNameControlChars() =>
-      'الاسم يحمل محارف تحكم غير مرئية — أعد كتابته بلا لصق خارجي',
+      S.itemsNameControlChars,
     ItemSkuInvalidFormat(:final sku) =>
-      'الكود $sku يقبل الحروف والأرقام و - _ . حصراً — بلا مسافات ولا '
-          'رموز أخرى',
-    UnitNameRequired() => 'اسم الوحدة إلزامي',
+      S.itemsCodeCharset(sku),
+    UnitNameRequired() => S.itemsUnitNameRequired,
     UnitNameTaken(:final existingName) =>
-      'الاسم مطابق حرفياً لوحدة قائمة: $existingName — اختر اسماً آخر'
-          '',
+      S.itemsUnitNameMatchesExisting(existingName),
   };
 }
