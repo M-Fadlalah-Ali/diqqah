@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'l10n/app_strings.dart';
+
 /// م07 جداول التقارير (س205 — الدفعة الثالثة من فحص الواجهات وفق M3
 /// بأمر المالك «تابع في م06 التكيفي ثم بقية الرابعة»): صفوف التقارير
 /// كانت أسطر ListTile بنصوصها الملحومة («مدين X · دائن Y» بلحم
@@ -146,7 +148,7 @@ class DiqqahReportTable extends StatelessWidget {
         if (rows.isEmpty)
           Padding(
             padding: const EdgeInsets.all(16),
-            child: Text('لا صفوف',
+            child: Text(S.reportNoRows,
                 style: Theme.of(context).textTheme.bodySmall),
           )
         else ...[

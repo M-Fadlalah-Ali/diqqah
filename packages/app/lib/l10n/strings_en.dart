@@ -759,6 +759,7 @@ abstract final class SEn {
   static const String currenciesSearchHint = 'Search by code or name (Arabic/English)';
   static const String currenciesTab = 'Currencies';
   static const String currencySypAbbr = 'SYP';
+  static const String datePickerTitle = 'Pick a date';
   static const String deliveryAllDelivered = 'No undelivered lines — all sales delivered';
   static const String deliveryAllSuppliers = 'All suppliers';
   static String deliveryByOf(Object? p1) => 'By ${p1}';
@@ -880,6 +881,7 @@ abstract final class SEn {
   static const String followupsEmpty = 'No follow-ups now — everything is followed';
   static const String followupsIntro = 'A gathering of what needs your attention above its standing sources — it does not block work, and every follow-up is valid on its own.';
   static const String followupsTitle = 'Follow-ups';
+  static const String fontSahelName = 'Sahel';
   static const String gateErrorBody = 'A startup step failed — its real message is below in full. Never delete the app: your data is kept in the database file, and retrying is always safe.';
   static const String gateErrorHeading = 'The app failed to start';
   static const String gateErrorRetry = 'Retry';
@@ -1127,6 +1129,7 @@ abstract final class SEn {
   static String ledgerStatementOf(Object? p1) => 'Account statement — ${p1}';
   static const String ledgerTitle = 'Accounting ledger';
   static String ledgerTotalsBlock(Object? p1, Object? p2, Object? p3) => 'Debit ${p1}\nCredit ${p2}\nRunning balance: ${p3}';
+  static String listShowMoreRemaining(Object? p1) => 'Show more — ${p1} remaining';
   static const String mainAppWord = 'Diqqah';
   static const String mainCodeCopied = 'The code was copied to the clipboard';
   static const String mainCopyAction = 'Copy';
@@ -1417,6 +1420,7 @@ abstract final class SEn {
   static const String remindersQuotaPaused = 'The scheduler is paused on a full quota';
   static String remindersQuotaPausedBody(Object? p1) => 'Overdue: quota usage reached ${p1}% — it resumes automatically once space frees up by exporting or deleting old ones from the catalog.';
   static String remindersStale(Object? p1, Object? p2) => '${p1} day(s) since the last snapshot (${p2}) — your data has no fresh protection.';
+  static const String reportNoRows = 'No rows';
   static const String restoreAction = 'Restore';
   static const String restoreAttemptsExhausted = 'The five attempts are used up — the gate is locked';
   static String restoreConfirmBody(Object? p1) => 'The current database file will be fully replaced with snapshot ${p1}.\nAn automatic rollback snapshot is taken before replacement, the current session is cleared, and a manager login from the restored snapshot is required.';

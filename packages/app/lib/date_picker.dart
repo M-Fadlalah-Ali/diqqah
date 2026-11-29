@@ -46,7 +46,7 @@ Future<void> pickDateIntoController(
 Widget calendarPickerSuffix(
     BuildContext context, TextEditingController controller) {
   return IconButton(
-    tooltip: 'اختيار التاريخ',
+    tooltip: S.datePickerTitle,
     icon: const Icon(Icons.edit_calendar_outlined),
     onPressed: () => pickDateIntoController(context, controller),
   );

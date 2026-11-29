@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'l10n/app_strings.dart';
+
 /// س221 — إعادة تشكيل قوائم المستندات (أمر المالك «ابدأ بتنفيذ الدفعات
 /// الخمسة بالتسلسل الذي عرضته» — والمساحة الموثقة 09: «صفحات/حدود عرض»):
 /// حد عرض متدرج موحد للقوائم الوثائقية — القائمة محمّلة كاملة أصلاً
@@ -35,7 +37,7 @@ Widget listDisplayExpandButton({
       child: OutlinedButton.icon(
         onPressed: onExpand,
         icon: const Icon(Icons.expand_more),
-        label: Text('عرض المزيد — الباقي $remaining'),
+        label: Text(S.listShowMoreRemaining(remaining)),
       ),
     ),
   );

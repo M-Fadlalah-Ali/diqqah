@@ -748,6 +748,7 @@ abstract final class S {
   static String get currenciesSearchHint => _code == 'en' ? SEn.currenciesSearchHint : SAr.currenciesSearchHint;
   static String get currenciesTab => _code == 'en' ? SEn.currenciesTab : SAr.currenciesTab;
   static String get currencySypAbbr => _code == 'en' ? SEn.currencySypAbbr : SAr.currencySypAbbr;
+  static String get datePickerTitle => _code == 'en' ? SEn.datePickerTitle : SAr.datePickerTitle;
   static String get deliveryAllDelivered => _code == 'en' ? SEn.deliveryAllDelivered : SAr.deliveryAllDelivered;
   static String get deliveryAllSuppliers => _code == 'en' ? SEn.deliveryAllSuppliers : SAr.deliveryAllSuppliers;
   static String deliveryByOf(Object? p1) => _code == 'en' ? SEn.deliveryByOf(p1) : SAr.deliveryByOf(p1);
@@ -869,6 +870,7 @@ abstract final class S {
   static String get followupsEmpty => _code == 'en' ? SEn.followupsEmpty : SAr.followupsEmpty;
   static String get followupsIntro => _code == 'en' ? SEn.followupsIntro : SAr.followupsIntro;
   static String get followupsTitle => _code == 'en' ? SEn.followupsTitle : SAr.followupsTitle;
+  static String get fontSahelName => _code == 'en' ? SEn.fontSahelName : SAr.fontSahelName;
   static String get gateErrorBody => _code == 'en' ? SEn.gateErrorBody : SAr.gateErrorBody;
   static String get gateErrorHeading => _code == 'en' ? SEn.gateErrorHeading : SAr.gateErrorHeading;
   static String get gateErrorRetry => _code == 'en' ? SEn.gateErrorRetry : SAr.gateErrorRetry;
@@ -1116,6 +1118,7 @@ abstract final class S {
   static String ledgerStatementOf(Object? p1) => _code == 'en' ? SEn.ledgerStatementOf(p1) : SAr.ledgerStatementOf(p1);
   static String get ledgerTitle => _code == 'en' ? SEn.ledgerTitle : SAr.ledgerTitle;
   static String ledgerTotalsBlock(Object? p1, Object? p2, Object? p3) => _code == 'en' ? SEn.ledgerTotalsBlock(p1, p2, p3) : SAr.ledgerTotalsBlock(p1, p2, p3);
+  static String listShowMoreRemaining(Object? p1) => _code == 'en' ? SEn.listShowMoreRemaining(p1) : SAr.listShowMoreRemaining(p1);
   static String get mainAppWord => _code == 'en' ? SEn.mainAppWord : SAr.mainAppWord;
   static String get mainCodeCopied => _code == 'en' ? SEn.mainCodeCopied : SAr.mainCodeCopied;
   static String get mainCopyAction => _code == 'en' ? SEn.mainCopyAction : SAr.mainCopyAction;
@@ -1406,6 +1409,7 @@ abstract final class S {
   static String get remindersQuotaPaused => _code == 'en' ? SEn.remindersQuotaPaused : SAr.remindersQuotaPaused;
   static String remindersQuotaPausedBody(Object? p1) => _code == 'en' ? SEn.remindersQuotaPausedBody(p1) : SAr.remindersQuotaPausedBody(p1);
   static String remindersStale(Object? p1, Object? p2) => _code == 'en' ? SEn.remindersStale(p1, p2) : SAr.remindersStale(p1, p2);
+  static String get reportNoRows => _code == 'en' ? SEn.reportNoRows : SAr.reportNoRows;
   static String get restoreAction => _code == 'en' ? SEn.restoreAction : SAr.restoreAction;
   static String get restoreAttemptsExhausted => _code == 'en' ? SEn.restoreAttemptsExhausted : SAr.restoreAttemptsExhausted;
   static String restoreConfirmBody(Object? p1) => _code == 'en' ? SEn.restoreConfirmBody(p1) : SAr.restoreConfirmBody(p1);

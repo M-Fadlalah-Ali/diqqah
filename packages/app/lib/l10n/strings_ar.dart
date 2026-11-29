@@ -766,6 +766,7 @@ abstract final class SAr {
   static const String currenciesSearchHint = 'ابحث بالكود أو بالاسم (عربي/إنجليزي)';
   static const String currenciesTab = 'العملات';
   static const String currencySypAbbr = 'ل.س';
+  static const String datePickerTitle = 'اختيار التاريخ';
   static const String deliveryAllDelivered = 'لا أسطر غير مستلمة — كل البيع سُلِّم';
   static const String deliveryAllSuppliers = 'كل الموردين';
   static String deliveryByOf(Object? p1) => 'حسب ${p1}';
@@ -887,6 +888,7 @@ abstract final class SAr {
   static const String followupsEmpty = 'لا متابعات الآن — كل شيء متابَع';
   static const String followupsIntro = 'تجميع ما يحتاج انتباهك فوق مصادره القائمة — لا يمنع العمل، وكل متابعة صالحة منفردة.';
   static const String followupsTitle = 'المتابعات';
+  static const String fontSahelName = 'ساحل';
   static const String gateErrorBody = 'فشلٌ في خطوة من خطوات الافتتاح — رسالته الحقيقية أدناه كاملة. لا تحذف التطبيق إطلاقاً: بياناتك محفوظة بملف القاعدة، وإعادة المحاولة آمنة دائماً.';
   static const String gateErrorHeading = 'تعذر افتتاح التطبيق';
   static const String gateErrorRetry = 'إعادة المحاولة';
@@ -1134,6 +1136,7 @@ abstract final class SAr {
   static String ledgerStatementOf(Object? p1) => 'كشف الحساب — ${p1}';
   static const String ledgerTitle = 'الدفتر المحاسبي';
   static String ledgerTotalsBlock(Object? p1, Object? p2, Object? p3) => 'مدين ${p1}\nدائن ${p2}\nالرصيد التراكمي: ${p3}';
+  static String listShowMoreRemaining(Object? p1) => 'عرض المزيد — الباقي ${p1}';
   static const String mainAppWord = 'دِقَّة';
   static const String mainCodeCopied = 'نُسخ الرمز للحافظة';
   static const String mainCopyAction = 'نسخ';
@@ -1424,6 +1427,7 @@ abstract final class SAr {
   static const String remindersQuotaPaused = 'الساعية متوقفة بحصة ممتلئة';
   static String remindersQuotaPausedBody(Object? p1) => 'تخطّت النسخة السارية: استهلاك الحصة بلغ ${p1}% — تُستأنف تلقائياً متى تحرّر الحيز بتصدير القديم أو حذفه من الكتالوج.';
   static String remindersStale(Object? p1, Object? p2) => 'مرّ ${p1} يوماً على آخر نسخة (${p2}) — بياناتك بلا حماية حديثة.';
+  static const String reportNoRows = 'لا صفوف';
   static const String restoreAction = 'استعادة';
   static const String restoreAttemptsExhausted = 'استُنفدت المحاولات الخمس — البوابة مقفلة';
   static String restoreConfirmBody(Object? p1) => 'سيُستبدل ملف القاعدة الحالي كاملاً بنسخة ${p1}.\nتُلتقط لقطة رجوع آلية قبل الاستبدال، والجلسة الحالية تُمسح ويُطلب دخول بمدير من النسخة المستعادة.';

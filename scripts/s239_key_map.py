@@ -2607,4 +2607,11 @@ KEY_MAP = {
         'contextCopyIdDone', 'The id was copied to the clipboard'),
     'فشل نسخة {1}: {2}': ('backupCenterSnapshotFailedOf',
         'Snapshot {1} failed: {2}'),
+    'اختيار التاريخ': ('datePickerTitle', 'Pick a date'),
+    'ساحل': ('fontSahelName', 'Sahel'),
+    'عرض المزيد — الباقي {1}': (
+        'listShowMoreRemaining', 'Show more — {1} remaining'),
+    'عرض المزيد — الباقي {1}': (
+        'listShowMoreRemaining', 'Show more — {1} remaining'),
+    'لا صفوف': ('reportNoRows', 'No rows'),
 }

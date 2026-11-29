@@ -34,6 +34,8 @@ import 'package:flutter/services.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'l10n/app_strings.dart';
+
 /// مفتاح الإعدادات المشتركة للخط.
 const String kFontChoicePrefsKey = 'app_font_choice';
 
@@ -51,7 +53,7 @@ const String kDefaultFontKey = kFontSahel;
 
 /// تسميات الخيارات بالواجهة — أربع عائلات مدمجة بقرار D-212.
 const List<(String, String)> kFontChoices = [
-  (kFontSahel, 'ساحل'),
+  (kFontSahel, S.fontSahelName),
   (kFontPlex, 'IBM Plex Sans Arabic'),
   (kFontNoto, 'Noto Sans Arabic'),
   (kFontVazir, 'Vazirmatn'),
