@@ -15,12 +15,14 @@ library;
 
 import 'package:diqqah_domain/diqqah_domain.dart' show isoCurrencyByCode;
 
+import 'l10n/app_strings.dart';
+
 /// خريطة التجاوز المعتمدة — كود العملة إلى رمزها المعروض بالقسائم
 /// والشاشات. م1 عملتان زرعتاهما منذ اليوم الأول (SYP/USD — D-070)
 /// بأرمزتهما المعتمدة لفظاً من المالك، وأي عملة كتالوجية خلفهما
 /// برمز الكتالوج (س146/D-209).
-const Map<String, String> _kCurrencySymbols = {
-  'SYP': 'ل.س',
+      Map<String, String> _kCurrencySymbols = {
+  'SYP': S.currencySypAbbr,
   'USD': r'$',
 };
 
@@ -39,4 +41,4 @@ String currencySymbol(String? code) {
 /// رمز عملة الأساس للشاشات التي لا تقرأ جدول العملات (معاينة رصيد
 /// الصندوق بنماذج الإدخال) — م1 أساسية واحدة مزروعة SYP (D-070/F-120)
 /// فالرمز ثابت، وتفعيل العملات المتعددة (م3) يقرؤها من جدولها.
-const String kBaseCurrencySymbol = 'ل.س';
+      String kBaseCurrencySymbol = S.currencySypAbbr;

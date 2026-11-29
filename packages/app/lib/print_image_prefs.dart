@@ -17,16 +17,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:diqqah_domain/diqqah_domain.dart' show InvoiceKind;
 
+import 'l10n/app_strings.dart';
+
 /// مفاتيح المخزن — بادئة موحدة وقراءة آمنة عند غياب المفتاح.
 const String _prefix = 'print_images_';
 
 const List<(String, String)> kPrintImageChoices = [
-  ('sale', 'فواتير البيع'),
-  ('purchase', 'فواتير الشراء'),
-  ('sale_return', 'مردود البيع'),
-  ('purchase_return', 'مردود الشراء'),
-  ('inventory', 'تقرير المخزون'),
-  ('movement', 'تقارير الحركة والمشتريات'),
+  ('sale', S.printSalesInvoices),
+  ('purchase', S.printPurchaseInvoices),
+  ('sale_return', S.printSalesReturn),
+  ('purchase_return', S.printPurchaseReturn),
+  ('inventory', S.printImageStockReport),
+  ('movement', S.printImageMovementReports),
 ];
 
 final Map<String, ValueNotifier<bool>> _notifiers = {

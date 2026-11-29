@@ -120,7 +120,7 @@ List<HomeAlert> homeAlerts({
       message: S.homeImagesUnbacked,
       color: cs.secondaryContainer,
       onColor: cs.onSecondaryContainer,
-      actionLabel: S.homeBackupShort,
+      actionLabel: S.mainCopyAction,
       action: HomeAlertAction.settings,
     ));
   }
@@ -301,8 +301,8 @@ class _HomeScreenState extends State<HomeScreen> {
     // بالقلب المحاسبي — والذمم الإصدار 1 والدفتر الإصدار 1 «الأساس».
     ('receivables', S.homePayablesNav,
         S.homePayablesNavDesc, true),
-    ('boxes', S.homeCashboxesNav, S.homeCashboxesNavDesc, true),
-    ('ledger', S.homeLedgerNav,
+    ('boxes', S.boxesTitle, S.homeCashboxesNavDesc, true),
+    ('ledger', S.ledgerTitle,
         S.homeLedgerNavDesc, true),
     ('currencies', S.currenciesTab,
         S.homeCurrenciesNavDesc, true),
@@ -310,7 +310,7 @@ class _HomeScreenState extends State<HomeScreen> {
     ('reports', S.homeReportsNav, S.homeReportsNavDesc, true),
     // س141 (د-7/§25.9 — الوحدة الثامنة عشرة): المتابعات — تجميع عرض فوق
     // المصادر، والشارة الحمراء على الرئيسية حتى تُعالج.
-    ('followups', S.homeFollowupsNav,
+    ('followups', S.followupsTitle,
         S.homeFollowupsNavDesc, true),
     // س178 (تفعيل المزامنة): البلاطة خرجت من مفرغها بكلمة المالك
     // «لا زالت بلاطة المزامنة غير مفعلة في نسخة b55» بعد اكتمال دفعات
@@ -763,7 +763,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final permissions = _permissions;
     return Scaffold(
       appBar: AppBar(
-        title:       Text(S.homeAppWord),
+        title:       Text(S.mainAppWord),
         // س203 (صقل M3): صاحب الجلسة أعلى الهيكلية
         // لا أسفلها — كان خلف شريط التنقل السفلي.
         // س212 (D-215): شارة الجلسة صارت قائمة أفعال الثلاثة —

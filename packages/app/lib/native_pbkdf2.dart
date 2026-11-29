@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'l10n/app_strings.dart';
 
 import 'package:flutter/services.dart';
 
@@ -35,11 +36,11 @@ class NativePbkdf2Engine {
   static bool installed = false;
 
   /// لسان حالة التثبيت — سبب عدم التثبيت إن حصل (للقياس الحي والتشخيص).
-  static String installNote = 'لم يُجرَ التثبيت بعد';
+  static String installNote = S.pbkdf2NotAttestedYet;
 
   /// متجه التثبيت الذاتي — تكرارات صغيرة كي يكون التثبيت لحظياً عند
   /// الإقلاع، والملح نصٌّ سداسي بنمط الإنتاج (مدخل القناة النصي حرفاً).
-  static const String probePassword = 'دِقَّة-تثبيت-س221';
+  static       String probePassword = S.pbkdf2AttestTag;
   static const String probeSaltHex = '31323334353637383132333435363738';
   static const int probeIterations = 1000;
 
@@ -66,26 +67,26 @@ class NativePbkdf2Engine {
       })
           .timeout(timeout);
       if (answer == null) {
-        throw const FormatException('جواب القناة فارغ');
+        throw       FormatException(S.pbkdf2EmptyChannelReply);
       }
       got = base64.decode(answer);
     } on MissingPluginException {
       installed = false;
-      installNote = 'قناة غائبة (ويندوز/الاختبارات) — الخالص س219';
+      installNote = S.pbkdf2ChannelMissing;
       return false;
     } catch (_) {
       installed = false;
-      installNote = 'فشل قناة الأصيلة — الخالص س219';
+      installNote = S.pbkdf2NativeChannelFailed;
       return false;
     }
     if (!_bytesEqual(got, expected)) {
       installed = false;
-      installNote = 'جواب أصيل مخالف للمتجه — أُبطل وأُبقي الخالص س219';
+      installNote = S.pbkdf2NativeMismatch;
       return false;
     }
     PasswordHasher.nativeCore = _derive;
     installed = true;
-    installNote = 'الأصيلة مثبتة بتحقق ذاتي (1000 تكراراً)';
+    installNote = S.pbkdf2NativeAttested;
     return true;
   }
 
@@ -101,7 +102,7 @@ class NativePbkdf2Engine {
       'dkLen': dkLen,
     });
     if (answer == null) {
-      throw StateError('جواب القناة الأصيلة فارغ');
+      throw StateError(S.pbkdf2NativeEmptyReply);
     }
     return base64.decode(answer);
   }
@@ -110,7 +111,7 @@ class NativePbkdf2Engine {
   static void uninstall() {
     PasswordHasher.nativeCore = null;
     installed = false;
-    installNote = 'فُكّ التثبيت (اختبارات)';
+    installNote = S.pbkdf2UnattestedForTests;
   }
 
   static bool _bytesEqual(List<int> a, List<int> b) {

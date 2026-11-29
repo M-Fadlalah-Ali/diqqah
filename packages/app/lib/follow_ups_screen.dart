@@ -19,6 +19,7 @@ import 'periods_screen.dart';
 import 'receivables_screen.dart';
 import 'settings_screen.dart';
 import 'app_theme.dart';
+import 'l10n/app_strings.dart';
 
 /// لقطة المتابعات المحمّلة — المدخلات ببنودها (كل متابعة صالحة منفردة).
 class FollowUpsSnapshot {
@@ -212,12 +213,12 @@ class _FollowUpsScreenState extends State<FollowUpsScreen> {
   Widget build(BuildContext context) {
     final snapshot = _snapshot;
     return Scaffold(
-      appBar: AppBar(title: const Text('المتابعات')),
+      appBar: AppBar(title:       Text(S.followupsTitle)),
       body: snapshot == null
           ? const Center(child: CircularProgressIndicator())
           : snapshot.entries.isEmpty
-              ? const Center(
-                  child: Text('لا متابعات الآن — كل شيء متابَع'),
+              ?       Center(
+                  child: Text(S.followupsEmpty),
                 )
               : ListView(
                   padding: EdgeInsets.fromLTRB(
@@ -226,9 +227,8 @@ class _FollowUpsScreenState extends State<FollowUpsScreen> {
                       diqqahAdaptiveHorizontalMargin(context),
                       12),
                   children: [
-                    const Text(
-                        'تجميع ما يحتاج انتباهك فوق مصادره القائمة — لا '
-                        'يمنع العمل، وكل متابعة صالحة منفردة.'),
+                          Text(
+                        S.followupsIntro),
                     const SizedBox(height: 8),
                     for (final entry in snapshot.entries)
                       _entryCard(entry),
@@ -284,7 +284,7 @@ class _FollowUpsScreenState extends State<FollowUpsScreen> {
                 child: TextButton(
                   onPressed:
                       _busy ? null : (widget.onOpenPeriods ?? _openPeriods),
-                  child: const Text('تعديل التاريخ من شاشة الفترات'),
+                  child:       Text(S.followupsEditDateHint),
                 ),
               ),
           ],

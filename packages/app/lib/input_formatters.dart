@@ -16,6 +16,8 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'l10n/app_strings.dart';
+
 /// النص المعروض مفصولاً — للقيم المعبأة برمجياً (اقتراح المطابقة الآلي
 /// مثلاً) كي لا يعتمد التفريغ على formatter الكتابة الذي لا يمر
 /// بالتعيين المباشر.
@@ -121,7 +123,7 @@ class PercentDecimalInputFormatter extends TextInputFormatter {
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
-    final src = newValue.text.replaceAll(RegExp('[٫،,]'), '.');
+    final src = newValue.text.replaceAll(RegExp(S.inputDecimalSeparators), '.');
     final buf = StringBuffer();
     var dotSeen = false;
     for (var i = 0; i < src.length; i++) {
@@ -148,7 +150,7 @@ class PercentDecimalInputFormatter extends TextInputFormatter {
 /// و«10» → 1000 والفراغ صفر — والفواصل العربية توحَّدان، والمشوّه
 /// يعود بصفر ويحكم عليه مدقق المجال برسالته (خارج 0..100).
 int parsePercentRate100(String text) {
-  final clean = text.trim().replaceAll(RegExp('[٫،,]'), '.');
+  final clean = text.trim().replaceAll(RegExp(S.inputDecimalSeparators), '.');
   if (clean.isEmpty) return 0;
   final v = double.tryParse(clean);
   if (v == null) return 0;

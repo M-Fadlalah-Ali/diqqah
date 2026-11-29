@@ -110,9 +110,14 @@ def main():
                 print("%s: كسر نحوي: %s" % (fname, e))
         cat_ar = io.open(os.path.join(LIB, "l10n", "strings_ar.dart"),
                          encoding="utf-8").read()
+        cat_s = io.open(os.path.join(LIB, "l10n", "app_strings.dart"),
+                        encoding="utf-8").read()
         defined = set(base.re.findall(
             r"\b(?:static const String|static String)"
-            r"\s+([A-Za-z][A-Za-z0-9]*)\b", cat_ar))
+            r"\s+([A-Za-z][A-Za-z0-9]*)\b", cat_ar)) | set(
+            base.re.findall(r"\bstatic\s+(?:String|void|bool)"
+                            r"(?:\s+get)?\s+([A-Za-z][A-Za-z0-9]*)\b",
+                            cat_s))
         missing = used - defined
         if missing:
             problems += 1

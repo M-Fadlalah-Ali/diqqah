@@ -33,6 +33,7 @@ import 'adaptive.dart';
 import 'list_display.dart';
 import 'empty_state.dart';
 import 'reports_screen.dart' show formatMinorAmount;
+import 'l10n/app_strings.dart';
 
 class LedgerScreen extends StatelessWidget {
   final DiqqahDatabase db;
@@ -42,7 +43,7 @@ class LedgerScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('الدفتر المحاسبي')),
+      appBar: AppBar(title:       Text(S.ledgerTitle)),
       body: DiqqahAdaptiveCenter(child: FutureBuilder<List<AccountInfo>>(
         // المستقبل مرة واحدة لعمر الحالة — درس السرد الكسول الموثق.
         future: db.allLedgerAccounts(),
@@ -59,7 +60,7 @@ class LedgerScreen extends StatelessWidget {
             return Center(
               child: DiqqahEmptyState(
                 icon: Icons.menu_book_outlined,
-                message: 'لا حسابات — الدليل فارغ',
+                message: S.ledgerNoAccounts,
               ),
             );
           }
@@ -69,8 +70,7 @@ class LedgerScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.all(8),
                 child: Text(
-                  'دليل الحسابات — ${accounts.length} حساباً '
-                  'منها $leafCount ورقة تفتح كشف حسابها',
+                  S.ledgerChartSummary(accounts.length, leafCount),
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
@@ -100,8 +100,8 @@ class LedgerScreen extends StatelessWidget {
                         ),
                         subtitle: Text(
                           '${a.type.label}'
-                          '${a.isLeaf ? '' : ' • مجموعة'}'
-                          '${a.isActive ? '' : ' • معطّل'}',
+                          '${a.isLeaf ? '' : S.ledgerGroupSuffix}'
+                          '${a.isActive ? '' : S.ledgerDisabledSuffix}',
                           style: const TextStyle(fontSize: 11),
                         ),
                         onTap: a.isLeaf
@@ -160,19 +160,18 @@ class _AccountStatementPageState extends State<AccountStatementPage> {
   /// على المعاكس — لا يُقلب خفية (نمط الميزان الموثق بحقل
   /// runningBalanceMinor).
   String _closingLabel(int closing) {
-    if (closing == 0) return 'الرصيد الختامي: صفر — متوازن';
+    if (closing == 0) return S.ledgerClosingZero;
     final normalIsDebit = account.normalSide == NormalSide.debit;
     final positiveOnNormal = closing > 0;
     final isDebit = positiveOnNormal ? normalIsDebit : !normalIsDebit;
     final magnitude = formatMinorAmount(closing.abs());
-    return 'الرصيد الختامي: $magnitude '
-        '${isDebit ? 'مدين' : 'دائن'}';
+    return S.ledgerClosingOf(magnitude, isDebit ? S.drillDebitLabel : S.drillCreditLabel);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('كشف الحساب — ${account.code}')),
+      appBar: AppBar(title: Text(S.ledgerStatementOf(account.code))),
       body: DiqqahAdaptiveCenter(child: FutureBuilder<AccountStatementReport>(
         future: db.accountStatementReport(account.id),
         builder: (context, snapshot) {
@@ -195,8 +194,7 @@ class _AccountStatementPageState extends State<AccountStatementPage> {
                       Text('${account.code} — ${account.name}'
                           ' (${account.type.label})'),
                       const SizedBox(height: 4),
-                      Text('مدين: ${formatMinorAmount(r.totalDebitMinor)}'
-                          ' — دائن: ${formatMinorAmount(r.totalCreditMinor)}'),
+                      Text(S.ledgerDebitCreditLine(formatMinorAmount(r.totalDebitMinor), formatMinorAmount(r.totalCreditMinor))),
                       const SizedBox(height: 4),
                       Text(
                         _closingLabel(r.closingBalanceMinor),
@@ -213,7 +211,7 @@ class _AccountStatementPageState extends State<AccountStatementPage> {
                         // القائم حرفاً.
                         child: DiqqahEmptyState(
                           icon: Icons.receipt_long_outlined,
-                          message: 'لا قيود مرحّلة على الحساب',
+                          message: S.ledgerNoEntries,
                         ),
                       )
                     : ListView(
@@ -233,10 +231,7 @@ class _AccountStatementPageState extends State<AccountStatementPage> {
                               trailing: SizedBox(
                                 width: 170,
                                 child: Text(
-                                  'مدين ${formatMinorAmount(e.debitMinor)}\n'
-                                  'دائن ${formatMinorAmount(e.creditMinor)}\n'
-                                  'الرصيد التراكمي: '
-                                  '${formatMinorAmount(e.runningBalanceMinor)}',
+                                  S.ledgerTotalsBlock(formatMinorAmount(e.debitMinor), formatMinorAmount(e.creditMinor), formatMinorAmount(e.runningBalanceMinor)),
                                   textAlign: TextAlign.right,
                                   style: const TextStyle(
                                       fontWeight: FontWeight.bold,

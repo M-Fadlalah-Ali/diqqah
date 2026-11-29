@@ -34,6 +34,8 @@ import 'package:flutter/material.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'l10n/app_strings.dart';
+
 /// مفتاح الإعدادات المشتركة لوضع المظهر.
 const String kThemeModePrefsKey = 'app_theme_mode';
 
@@ -47,9 +49,9 @@ const String kDefaultThemeModeKey = kThemeModeSystem;
 
 /// خيارات الوضع بالواجهة: (المفتاح، التسمية، الأيقونة).
 const List<(String, String, IconData)> kThemeModeChoices = [
-  (kThemeModeSystem, 'نظام (يتبع الجهاز)', Icons.brightness_auto_outlined),
-  (kThemeModeLight, 'نهاري', Icons.light_mode_outlined),
-  (kThemeModeDark, 'ليلي', Icons.dark_mode_outlined),
+  (kThemeModeSystem, S.themeSystem, Icons.brightness_auto_outlined),
+  (kThemeModeLight, S.themeLight, Icons.light_mode_outlined),
+  (kThemeModeDark, S.themeDark, Icons.dark_mode_outlined),
 ];
 
 /// مُنبِّه الوضع الحالي — يقرؤه جذر التطبيق، وتحديثه يعيد بناء الجذر

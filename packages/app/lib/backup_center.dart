@@ -20,6 +20,7 @@ import 'db_key_vault.dart';
 import 'auto_backup_prefs.dart';
 import 'device_status.dart';
 import 'item_images.dart';
+import 'l10n/app_strings.dart';
 
 /// شارة سلامة النسخ المعروضة — قابلة للرصد من الرئيسية والإعدادات.
 class BackupHealth {
@@ -52,7 +53,7 @@ class BackupHealth {
 }
 
 /// عتبة البطارية لتخطي الساعية (تكليف §8-3) — أندرويد.
-const int kHourlyBatteryFloorPercent = 20;
+      int kHourlyBatteryFloorPercent = 20;
 
 /// إصدار التطبيق الموحد — يُسجل بصفوف الكتالوج (appVersion) ويُعرض
 /// بقسم إدارة التخزين. مصدر واحد لا نصوص متناثرة (س136) — وس205
@@ -167,7 +168,7 @@ const int kHourlyBatteryFloorPercent = 20;
 /// الأشهر وأول الأسبوع يُحسمان باللغة الفعالة قبل خيارَي المستخدم
 /// العربيين) والمسح الشامل لما تبقى من النصوص المضمنة ببقية الشاشات
 /// — محجوز لبناء b91 بأمر المالك (versionCode 2091).
-const String kAppVersion = '0.291.0+91';
+      String kAppVersion = '0.291.0+91';
 
 class BackupCenter {
   /// النسخة الوحيدة بالعملية — تبدأ من بوابة الافتتاح بالإنتاج فقط
@@ -378,7 +379,7 @@ class BackupCenter {
       // الفشل إشعار واضح لا صمت (§8-8): شارة حمراء وسجل خطأ بالقاعدة.
       await db.logError(
           code: 'DQ-1123',
-          message: 'فشل نسخة $kind: $e',
+          message: S.backupCenterSnapshotFailedOf(kind, e),
           context: 'backup_center');
       final h = health.value;
       health.value = BackupHealth(
@@ -387,7 +388,7 @@ class BackupCenter {
         attachmentsStale: h?.attachmentsStale ?? false,
         latestWithImagesUtc: h?.latestWithImagesUtc,
         quotaUsedFraction: h?.quotaUsedFraction ?? 0,
-        failureMessage: 'فشل نسخة ${kind.label}: $e',
+        failureMessage: S.backupCenterSnapshotFailedOf(kind.label, e),
         computedAtUtc: nowUtc(),
       );
     } finally {

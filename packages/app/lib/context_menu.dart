@@ -26,6 +26,8 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'l10n/app_strings.dart';
+
 /// فعالية قائمة سياق واحدة — اللسان والأيقونة والنداء يملكها المضيف.
 class RecordContextAction {
   const RecordContextAction({
@@ -45,13 +47,13 @@ class RecordContextAction {
 }
 
 /// لسان فعالية نسخ المعرّف — الوحيدة المشتركة بالمكوّن.
-const String kCopyIdLabel = 'نسخ المعرّف';
+      String kCopyIdLabel = S.contextCopyId;
 
 /// أيقونة نسخ المعرّف.
-const IconData kCopyIdIcon = Icons.copy_outlined;
+      IconData kCopyIdIcon = Icons.copy_outlined;
 
 /// بشّارة التأكيد بعد النسخ — لسان موحد بكل الشاشات.
-const String kCopiedSnack = 'نُسخ المعرّف إلى الحافظة';
+      String kCopiedSnack = S.contextCopyIdDone;
 
 /// فعالية جاهزة: نسخ معرّف السجل إلى الحافظة — واجهة نقية
 /// (حافظة + بشّارة) بلا مساس بالمجال والتخزين حرفاً.

@@ -367,7 +367,7 @@ Future<Uint8List> buildDocumentPdf({
                     height: m.brandSize * 2.6),
               )
             else
-              pw.Text('دِقَّة — نظام المحاسبة العربي',
+              pw.Text(S.printAppBranding,
                   textAlign: pw.TextAlign.center,
                   style: pw.TextStyle(font: regular, fontSize: m.brandSize)),
             pw.SizedBox(height: m.boxGap),
@@ -398,7 +398,7 @@ Future<Uint8List> buildDocumentPdf({
             if (rows.isEmpty)
               pw.Padding(
                 padding: pw.EdgeInsets.symmetric(vertical: m.boxGap),
-                child: pw.Text('لا أسطر',
+                child: pw.Text(S.printNoLines,
                     textAlign: pw.TextAlign.center,
                     style:
                         pw.TextStyle(font: regular, fontSize: m.headerTextSize)),
@@ -535,7 +535,7 @@ Future<Uint8List> buildDocumentPdf({
                     height: m.footerStampSize * 2.6),
               )
             else
-              pw.Text('طُبع من دقة',
+              pw.Text(S.printPrintedBy,
                   textAlign: pw.TextAlign.center,
                   style: pw.TextStyle(
                       font: regular,
@@ -594,7 +594,7 @@ pw.Widget _imageTable({
     }
     final letter = letters != null && index < letters.length
         ? letters[index]
-        : '؟';
+        : S.stockCountQuestionAlone;
     return pw.Padding(
       padding: const pw.EdgeInsets.all(3),
       child: pw.Center(
@@ -607,7 +607,7 @@ pw.Widget _imageTable({
             shape: pw.BoxShape.circle,
           ),
           child: pw.Text(
-            letter.isEmpty ? '؟' : letter.characters.first,
+            letter.isEmpty ? S.stockCountQuestionAlone : letter.characters.first,
             style: pw.TextStyle(
               font: bold,
               fontSize: cellSize * 1.3,
@@ -657,7 +657,7 @@ pw.Widget _imageTable({
         decoration: const pw.BoxDecoration(color: PdfColors.grey200),
         children: [
           for (final c in orderedColumns) textCell(c, header: true),
-          textCell('الصورة', header: true),
+          textCell(S.printImageWord, header: true),
         ],
       ),
       for (var i = 0; i < orderedRows.length; i++)
@@ -696,7 +696,7 @@ String safeFileName(String name) {
   out = out
       .replaceAll(RegExp(r'^[.\-]+'), '')
       .replaceAll(RegExp(r'[.\s\-]+$'), '');
-  return out.isEmpty ? 'مستند' : out;
+  return out.isEmpty ? S.printDocumentWord : out;
 }
 
 /// س203: أسطر اتصال المنشأة تحت اسمها — الهاتف والعنوان والرقم
@@ -707,8 +707,7 @@ List<String> _companyContactLines(CompanyProfile company) => [
       if (company.address != null && company.address!.trim().isNotEmpty)
         company.address!.trim(),
       if (company.taxNumber != null && company.taxNumber!.trim().isNotEmpty)
-        'الرقم الضريبي: '
-            '${company.taxNumber!.trim()}',
+        S.printTaxNumberOf(company.taxNumber!.trim()),
     ];
 
 /// مشاركة ملف PDF بنافذة النظام (نمط D-056 المعتمد للنسخ الاحتياطية:
@@ -727,7 +726,7 @@ Future<void> sharePdfBytes(
   await Share.shareXFiles(
     [XFile(file.path, mimeType: 'application/pdf')],
     subject: safeName,
-    text: 'مستند من دِقَّة',
+    text: S.printDocumentFrom,
   );
 }
 
@@ -746,7 +745,7 @@ Future<void> shareCsvBytes(
   await Share.shareXFiles(
     [XFile(file.path, mimeType: 'text/csv')],
     subject: safeName,
-    text: 'مستند من دِقَّة',
+    text: S.printDocumentFrom,
   );
 }
 
@@ -762,8 +761,7 @@ Future<void> printPdfBytes(
     await Printing.layoutPdf(onLayout: (_) async => bytes);
   } catch (e) {
     messenger.showSnackBar(SnackBar(
-      content: Text('الطباعة المباشرة غير مدعومة على هذه المنصة — '
-          'استخدم «مشاركة PDF» لحفظه أو إرساله — $e${dqTag(e)}'),
+      content: Text(S.printDirectUnsupported(e, dqTag(e))),
     ));
   }
 }

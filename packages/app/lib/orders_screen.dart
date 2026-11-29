@@ -1046,7 +1046,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                       labelText: S.ordersNoteOptional),
                 ),
                 const SizedBox(height: 8),
-                Text(S.ordersLinesSection,
+                Text(S.deliverySummaryLines,
                     style: Theme.of(context).textTheme.titleSmall),
                 for (var i = 0; i < _lines.length; i++) _lineCard(i),
                 Align(
@@ -1688,7 +1688,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   ),
                 ],
                 const SizedBox(height: 8),
-                Text(S.ordersLinesSection,
+                Text(S.deliverySummaryLines,
                     style: Theme.of(context).textTheme.titleSmall),
                 for (final l in _lines)
                   Card(

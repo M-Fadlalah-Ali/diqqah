@@ -61,17 +61,16 @@ class _BoxesScreenState extends State<BoxesScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('تعطيل الصندوق؟'),
+        title:       Text(S.boxesDisableTitle),
         content: Text(
-            'الصندوق «${box.name}» سيُعطل مع حسابه ${box.accountCode} — '
-            'والتعطيل آمن بلا أرصدة حصراً'),
+            S.boxesDisableBody(box.name, box.accountCode)),
         actions: [
           TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('تراجع')),
+              child:       Text(S.storageBackOut)),
           FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('تعطيل')),
+              child:       Text(S.warehousesDisableAction)),
         ],
       ),
     );
@@ -80,7 +79,7 @@ class _BoxesScreenState extends State<BoxesScreen> {
       await widget.db.disableCashBox(box.boxId);
       if (!mounted) return;
       setState(() => _notice =
-          'عُطّل الصندوق «${box.name}» وحسابه ${box.accountCode} معه');
+          S.boxesDisabledDone(box.name, box.accountCode));
       _reload();
     } catch (e) {
       await dqLog(widget.db, e, context: 'box.disable');
@@ -95,12 +94,12 @@ class _BoxesScreenState extends State<BoxesScreen> {
     final rows = _rows;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('الصناديق'),
+        title:       Text(S.boxesTitle),
         // مدخل السندات والتحويلات والتسويات — حركتها حركة الصناديق،
         // والوحدة ليست بنداً مستقلاً بالهيكلية (D-094 معروض).
         actions: [
           IconButton(
-            tooltip: 'السندات والتحويلات والتسويات',
+            tooltip: S.boxesIntroNote,
             icon: const Icon(Icons.receipt_outlined),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
@@ -112,7 +111,7 @@ class _BoxesScreenState extends State<BoxesScreen> {
           TextButton.icon(
             onPressed: _openNew,
             icon: const Icon(Icons.add),
-            label: const Text('صندوق جديد'),
+            label:       Text(S.boxesNewTitle),
           ),
         ],
       ),
@@ -148,10 +147,10 @@ class _BoxesScreenState extends State<BoxesScreen> {
           if (rows == null)
             const Center(child: CircularProgressIndicator())
           else if (rows.isEmpty)
-            const Padding(
+                  Padding(
               padding: EdgeInsets.all(24),
               child: Text(
-                  'لا صناديق بعد — أضف أول صندوق بزر «صندوق جديد»',
+                  S.boxesEmptyHint,
                   textAlign: TextAlign.center),
             )
           else
@@ -172,7 +171,7 @@ class _BoxesScreenState extends State<BoxesScreen> {
                   actions: [
                     if (row.isActive)
                       RecordContextAction(
-                        label: 'تعطيل الصندوق',
+                        label: S.boxesDisableAction,
                         icon: Icons.block_outlined,
                         onSelected: () => _disable(row),
                       ),
@@ -185,10 +184,7 @@ class _BoxesScreenState extends State<BoxesScreen> {
                         : Icons.payments_outlined),
                     title: Text(row.name),
                     subtitle: Text(
-                        '$bankPrefix'
-                        'حساب ${row.accountCode}'
-                        ' · ${row.currencyCode}'
-                        '${row.isActive ? '' : ' — معطل'}',
+                        S.boxesRowLine(bankPrefix, row.accountCode, row.currencyCode, row.isActive ? '' : S.rolesDisabledSuffix),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis),
                     trailing: Row(
@@ -212,7 +208,7 @@ class _BoxesScreenState extends State<BoxesScreen> {
                         Text(formatMinorAmount(row.balanceBaseMinor)),
                         if (row.isActive)
                           IconButton(
-                            tooltip: 'تعطيل',
+                            tooltip: S.warehousesDisableAction,
                             icon: const Icon(Icons.block_outlined),
                             onPressed: () => _disable(row),
                           ),
@@ -284,7 +280,7 @@ class _BoxEditScreenState extends State<BoxEditScreen> {
   Future<void> _save() async {
     if (_busy) return;
     if (_name.text.trim().isEmpty) {
-      setState(() => _errors = ['اسم الصندوق إلزامي']);
+      setState(() => _errors = [S.boxesNameRequired]);
       return;
     }
     setState(() {
@@ -317,12 +313,12 @@ class _BoxEditScreenState extends State<BoxEditScreen> {
   Widget build(BuildContext context) {
     if (!_loaded) {
       return Scaffold(
-        appBar: AppBar(title: Text('صندوق جديد')),
+        appBar: AppBar(title: Text(S.boxesNewTitle)),
         body: Center(child: CircularProgressIndicator()),
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('صندوق جديد')),
+      appBar: AppBar(title:       Text(S.boxesNewTitle)),
       body: _busy
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -343,15 +339,15 @@ class _BoxEditScreenState extends State<BoxEditScreen> {
                   ),
                 TextField(
                   controller: _name,
-                  decoration: const InputDecoration(
-                      labelText: 'اسم الصندوق',
+                  decoration:       InputDecoration(
+                      labelText: S.boxesNameField,
                       helperText:
-                          'يُنشأ معه حسابه الورقي 111x التالي آلياً'),
+                          S.boxesAccountNote),
                 ),
                 DropdownButtonFormField<int>(
                   initialValue: _currencyId,
-                  decoration: const InputDecoration(
-                      labelText: 'العملة — وسند الصندوق بعملته حصراً'),
+                  decoration:       InputDecoration(
+                      labelText: S.boxesCurrencyNote),
                   items: [
                     for (final c in _currencies)
                       DropdownMenuItem<int>(
@@ -391,7 +387,7 @@ class _BoxEditScreenState extends State<BoxEditScreen> {
                 const SizedBox(height: 8),
                 FilledButton(
                   onPressed: _save,
-                  child: const Text('إنشاء الصندوق'),
+                  child:       Text(S.boxesCreateAction),
                 ),
               ],
             ),

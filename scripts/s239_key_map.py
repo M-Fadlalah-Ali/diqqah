@@ -2423,4 +2423,188 @@ KEY_MAP = {
     'آخر التحويلات': ('transfersRecentList', 'Recent transfers'),
     '{1} — {2} صنف — القيمة {3}': (
         'transfersRowSummary', '{1} — {2} item(s) — value {3}'),
+    'الصندوق «{1}» سيُعطل مع حسابه {2} — والتعطيل آمن بلا أرصدة حصراً': (
+        'boxesDisableBody',
+        'Cashbox "{1}" will be disabled with its account {2} — and '
+        'disabling is safe only with no balances'),
+    'عُطّل الصندوق «{1}» وحسابه {2} معه': (
+        'boxesDisabledDone',
+        'Cashbox "{1}" disabled with its account {2}'),
+    'الصناديق': ('boxesTitle', 'Cashboxes'),
+    'السندات والتحويلات والتسويات': (
+        'boxesIntroNote', 'Vouchers, transfers, and adjustments'),
+    'صندوق جديد': ('boxesNewTitle', 'New cashbox'),
+    'لا صناديق بعد — أضف أول صندوق بزر «صندوق جديد»': (
+        'boxesEmptyHint',
+        'No cashboxes yet — add the first one with "New cashbox"'),
+    'تعطيل الصندوق': ('boxesDisableAction',
+        'Disable the cashbox'),
+    '{1}حساب {2} · {3}{4}': ('boxesRowLine',
+        '{1}account {2} · {3}{4}'),
+    'اسم الصندوق إلزامي': (
+        'boxesNameRequired', 'Cashbox name is mandatory'),
+    'اسم الصندوق': ('boxesNameField', 'Cashbox name'),
+    'يُنشأ معه حسابه الورقي 111x التالي آلياً': (
+        'boxesAccountNote',
+        'Its next paper account 111x is created with it '
+        'automatically'),
+    'العملة — وسند الصندوق بعملته حصراً': (
+        'boxesCurrencyNote',
+        'The currency — and the cashbox voucher works in its '
+        'currency only'),
+    'إنشاء الصندوق': ('boxesCreateAction', 'Create the cashbox'),
+    'إنشاء الصندوق': ('boxesCreateAction', 'Create the cashbox'),
+    'تعطيل الصندوق؟': ('boxesDisableTitle', 'Disable the cashbox?'),
+    'الدفتر المحاسبي': ('ledgerTitle', 'Accounting ledger'),
+    'لا حسابات — الدليل فارغ': (
+        'ledgerNoAccounts', 'No accounts — the chart is empty'),
+    'دليل الحسابات — {1} حساباً منها {2} ورقة تفتح كشف حسابها': (
+        'ledgerChartSummary',
+        'The chart of accounts — {1} account(s) of which {2} sheets '
+        'open their statements'),
+    ' • مجموعة': ('ledgerGroupSuffix', ' • group'),
+    'الرصيد الختامي: صفر — متوازن': (
+        'ledgerClosingZero', 'Closing balance: zero — balanced'),
+    'الرصيد الختامي: {1} {2}': (
+        'ledgerClosingOf', 'Closing balance: {1} {2}'),
+    'كشف الحساب — {1}': ('ledgerStatementOf', 'Account statement — {1}'),
+    'مدين: {1} — دائن: {2}': (
+        'ledgerDebitCreditLine', 'Debit: {1} — Credit: {2}'),
+    'لا قيود مرحّلة على الحساب': (
+        'ledgerNoEntries', 'No posted entries on the account'),
+    'مدين {1}\nدائن {2}\nالرصيد التراكمي: {3}': (
+        'ledgerTotalsBlock',
+        'Debit {1}\nCredit {2}\nRunning balance: {3}'),
+    ' • معطّل': ('ledgerDisabledSuffix', ' • disabled'),
+    'لا أسطر': ('printNoLines', 'No lines'),
+    'طُبع من دقة': ('printPrintedBy', 'printed by Diqqah'),
+    'الصورة': ('printImageWord', 'Image'),
+    'مستند': ('printDocumentWord', 'Document'),
+    'الرقم الضريبي: {1}': (
+        'printTaxNumberOf', 'Tax number: {1}'),
+    'مستند من دِقَّة': ('printDocumentFrom',
+        'A document from Diqqah'),
+    'الطباعة المباشرة غير مدعومة على هذه المنصة — استخدم «مشاركة PDF» لحفظه أو إرساله — {1}{2}': (
+        'printDirectUnsupported',
+        'Direct printing is not supported on this platform — use '
+        '"Share PDF" to save or send it — {1}{2}'),
+    'مستند من دِقَّة': ('printDocumentFrom',
+        'A document from Diqqah'),
+    'دِقَّة — نظام المحاسبة العربي': (
+        'printAppBranding', 'Diqqah — Arabic accounting system'),
+    'الكميات': ('deliverySummaryQuantities', 'Quantities'),
+    'الأسطر': ('deliverySummaryLines', 'Lines'),
+    'مستلم {1} من {2}': ('deliverySummaryReceivedOf',
+        'received {1} of {2}'),
+    'مستلم {1} من {2} {3}': ('deliverySummaryReceivedOfUnit',
+        'received {1} of {2} {3}'),
+    '{1} — اكتمل التسليم': ('deliverySummaryComplete',
+        '{1} — delivery complete'),
+    '{1} — المتبقي: {2} {3}': ('deliverySummaryRemainingUnit',
+        '{1} — remaining: {2} {3}'),
+    '{1} — المتبقي: {2}': ('deliverySummaryRemaining',
+        '{1} — remaining: {2}'),
+    'لا شيء': ('deliverySummaryNothing', 'Nothing'),
+    '{1} من {2}': ('deliverySummaryOfTotal', '{1} of {2}'),
+    'دِقَّة': ('mainAppWord', 'Diqqah'),
+    'فشل حمل جذر السجلات من الخزنة — بقيت السجلات بالجذر الإرثي المضمّن (انخفاض موثق): {1}': (
+        'mainVaultRootFailed',
+        'Failed to load the log root from the vault — logs stayed on '
+        'the embedded legacy root (documented degradation): {1}'),
+    'ترحيل الصور للتشفير: {1} نجح و{2} فشل — تُعاد المحاولة عند الافتتاح التالي': (
+        'mainImagesMigration',
+        'Image migration for encryption: {1} succeeded and {2} failed '
+        '— retried at the next launch'),
+    'رمز استرداد نسخك — سجّله خارج الجهاز': (
+        'mainRecoveryCodeTitle',
+        'Your snapshots recovery code — record it off the device'),
+    'نسخك الجديدة بجيل الخزنة تُفك على هذا الجهاز تلقائياً — وعلى جهاز آخر بهذا الرمز فقط (أو بكلمة المرور للمقفلة منها). اكتبه ورقياً الآن واحفظه خارج الجهاز: فقد الخزنة بلا رمز يعني الرجوع لنسخك القديمة.\nيبقى الرمز قابلاً للعرض من الإعدادات متى شئت.': (
+        'mainRecoveryCodeBody',
+        'Your new vault-generation snapshots open on this device '
+        'automatically — and on another device with this code only (or '
+        'with the password for the locked ones). Write it down now and '
+        'keep it off the device: losing the vault without the code '
+        'means falling back to your old snapshots.\nThe code remains '
+        'viewable in Settings whenever you wish.'),
+    'نُسخ الرمز للحافظة': ('mainCodeCopied',
+        'The code was copied to the clipboard'),
+    'نسخ': ('mainCopyAction', 'Copy'),
+    'سجّلته': ('mainRecordedAction', 'Recorded it'),
+    'لم يُجرَ التثبيت بعد': (
+        'pbkdf2NotAttestedYet', 'Not attested yet'),
+    'دِقَّة-تثبيت-س221': ('pbkdf2AttestTag', 'diqqah-attest-s221'),
+    'جواب القناة فارغ': (
+        'pbkdf2EmptyChannelReply', 'Empty channel reply'),
+    'قناة غائبة (ويندوز/الاختبارات) — الخالص س219': (
+        'pbkdf2ChannelMissing',
+        'Channel missing (Windows/tests) — pure S219'),
+    'فشل قناة الأصيلة — الخالص س219': (
+        'pbkdf2NativeChannelFailed',
+        'Native channel failed — pure S219'),
+    'جواب أصيل مخالف للمتجه — أُبطل وأُبقي الخالص س219': (
+        'pbkdf2NativeMismatch',
+        'Native reply disagrees with the vector — invalidated and kept '
+        'pure S219'),
+    'الأصيلة مثبتة بتحقق ذاتي (1000 تكراراً)': (
+        'pbkdf2NativeAttested',
+        'The native one is attested with self-verification (1000 '
+        'iterations)'),
+    'جواب القناة الأصيلة فارغ': (
+        'pbkdf2NativeEmptyReply', 'Empty native channel reply'),
+    'فُكّ التثبيت (اختبارات)': (
+        'pbkdf2UnattestedForTests', 'Attestation lifted (tests)'),
+    'خطأ افتتاح دِقَّة\n\n{1}\n': (
+        'gateErrorTitle', 'Diqqah startup error\n\n{1}\n'),
+    'تعذر افتتاح التطبيق': (
+        'gateErrorHeading', 'The app failed to start'),
+    'فشلٌ في خطوة من خطوات الافتتاح — رسالته الحقيقية أدناه كاملة. لا تحذف التطبيق إطلاقاً: بياناتك محفوظة بملف القاعدة، وإعادة المحاولة آمنة دائماً.': (
+        'gateErrorBody',
+        'A startup step failed — its real message is below in full. '
+        'Never delete the app: your data is kept in the database file, '
+        'and retrying is always safe.'),
+    'إعادة المحاولة': ('gateErrorRetry', 'Retry'),
+    'مشاركة الخطأ': ('gateErrorShare', 'Share the error'),
+    'تقرير المخزون': ('printImageStockReport',
+        'Stock report'),
+    'تقارير الحركة والمشتريات': (
+        'printImageMovementReports',
+        'Movement and purchase reports'),
+    'إطار صورة الصنف': ('itemCropTitle', 'Item image frame'),
+    'الصورة كاملة داخل الإطار افتراضياً — قرّب بالشريط أو بإصبعين واسحب لتأطير ما تشاء ثم أكّد': (
+        'itemCropHint',
+        'The full image fits the frame by default — zoom with the '
+        'slider or two fingers and drag to frame what you want then '
+        'confirm'),
+    'الصورة كاملة': ('itemCropFullImage', 'Full image'),
+    'تأكيد الإطار': ('itemCropConfirm', 'Confirm frame'),
+    'المتابعات': ('followupsTitle', 'Follow-ups'),
+    'لا متابعات الآن — كل شيء متابَع': (
+        'followupsEmpty', 'No follow-ups now — everything is followed'),
+    'تجميع ما يحتاج انتباهك فوق مصادره القائمة — لا يمنع العمل، وكل متابعة صالحة منفردة.': (
+        'followupsIntro',
+        'A gathering of what needs your attention above its standing '
+        'sources — it does not block work, and every follow-up is '
+        'valid on its own.'),
+    'تعديل التاريخ من شاشة الفترات': (
+        'followupsEditDateHint',
+        'Edit the date from the periods screen'),
+    'مسح باركود': ('itemMediaScanBarcode', 'Scan barcode'),
+    'تعذر فتح الكاميرا — تحقق من إذن الكاميرا أو أغلق تطبيقاً يحتجزها ثم أعد المحاولة': (
+        'itemMediaCameraFailed',
+        'Failed to open the camera — check camera permission or close '
+        'an app holding it then retry'),
+    'نظام (يتبع الجهاز)': ('themeSystem', 'System (follows device)'),
+    'نهاري': ('themeLight', 'Light'),
+    'ليلي': ('themeDark', 'Dark'),
+    'مجلد الصور غير مهيأ — أعد فتح التطبيق ثم أعد المحاولة': (
+        'itemImagesNotReady',
+        'The images folder is not ready — reopen the app then retry'),
+    '[٫،,]': ('inputDecimalSeparators', '[.,]'),
+    '{1} (هـ {2})': ('hijriSuffix', '{1} (AH {2})'),
+    'ل.س': ('currencySypAbbr', 'SYP'),
+    'نسخ المعرّف': ('contextCopyId', 'Copy id'),
+    'نُسخ المعرّف إلى الحافظة': (
+        'contextCopyIdDone', 'The id was copied to the clipboard'),
+    'فشل نسخة {1}: {2}': ('backupCenterSnapshotFailedOf',
+        'Snapshot {1} failed: {2}'),
 }

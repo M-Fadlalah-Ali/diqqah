@@ -13,6 +13,7 @@ library;
 
 import 'dart:io';
 import 'dart:typed_data' show Uint8List;
+import 'l10n/app_strings.dart';
 
 import 'package:flutter/material.dart';
 
@@ -61,7 +62,7 @@ class ItemImagesStore {
 /// (اسم فارغ = علامة استفهام فلا دائرة فارغة أبداً).
 String itemAvatarLetter(String name) {
   final trimmed = name.trim();
-  if (trimmed.isEmpty) return '؟';
+  if (trimmed.isEmpty) return S.stockCountQuestionAlone;
   return trimmed.characters.first;
 }
 
@@ -282,8 +283,8 @@ Future<(String, String)> writeItemImagesFiles({
 }) async {
   final root = ItemImagesStore.root;
   if (root == null || root.isEmpty) {
-    throw const ItemImagesPathException(
-        'مجلد الصور غير مهيأ — أعد فتح التطبيق ثم أعد المحاولة');
+    throw       ItemImagesPathException(
+        S.itemImagesNotReady);
   }
   final cipher = ItemImagesStore.cipher;
   final originalRel = itemImageRelativeName(itemId, thumb: false);

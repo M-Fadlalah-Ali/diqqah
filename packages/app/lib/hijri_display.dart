@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
 
 import 'calendar_prefs.dart';
+import 'l10n/app_strings.dart';
 
 const String _kHijriKey = 'hijri_display_enabled';
 
@@ -49,7 +50,7 @@ String displayDate(String isoDateText, {bool? hijri}) {
   if (!enabled) return isoDateText;
   final hijriText = hijriFromIsoDate(isoDateText);
   if (hijriText == null) return isoDateText;
-  return '$isoDateText (هـ $hijriText)';
+  return S.hijriSuffix(isoDateText, hijriText);
 }
 
 /// س233 (D-231 — المرحلة أ/2): سطر تاريخ المطبوعات — الصيغة الطويلة
@@ -69,5 +70,5 @@ String printDateLine(
   if (!enabled) return long;
   final hijriText = hijriFromIsoDate(isoDateText);
   if (hijriText == null) return long;
-  return '$long (هـ $hijriText)';
+  return S.hijriSuffix(long, hijriText);
 }

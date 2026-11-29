@@ -9,6 +9,7 @@
 library;
 
 import 'dart:typed_data' show Uint8List;
+import 'l10n/app_strings.dart';
 
 import 'package:flutter/material.dart';
 
@@ -92,7 +93,7 @@ class _ItemCropScreenState extends State<ItemCropScreen> {
       builder: (context, constraints) {
         final side = constraints.biggest.shortestSide;
         return Scaffold(
-          appBar: AppBar(title: const Text('إطار صورة الصنف')),
+          appBar: AppBar(title:       Text(S.itemCropTitle)),
           body: Center(
             child: ListView(
               shrinkWrap: true,
@@ -100,8 +101,7 @@ class _ItemCropScreenState extends State<ItemCropScreen> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Text(
-                    'الصورة كاملة داخل الإطار افتراضياً — قرّب بالشريط أو '
-                    'بإصبعين واسحب لتأطير ما تشاء ثم أكّد',
+                    S.itemCropHint,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
@@ -133,7 +133,7 @@ class _ItemCropScreenState extends State<ItemCropScreen> {
                 Row(
                   children: [
                     IconButton(
-                      tooltip: 'الصورة كاملة',
+                      tooltip: S.itemCropFullImage,
                       onPressed: _reset,
                       icon: const Icon(Icons.filter_center_focus),
                     ),
@@ -154,14 +154,14 @@ class _ItemCropScreenState extends State<ItemCropScreen> {
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () => Navigator.of(context).pop(),
-                          child: const Text('إلغاء'),
+                          child:       Text(S.stockCountCancelShort),
                         ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: FilledButton(
                           onPressed: () => _confirm(side),
-                          child: const Text('تأكيد الإطار'),
+                          child:       Text(S.itemCropConfirm),
                         ),
                       ),
                     ],

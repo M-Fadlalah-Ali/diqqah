@@ -20,6 +20,7 @@ import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'adaptive.dart';
+import 'l10n/app_strings.dart';
 
 /// شاشة فشل الافتتاح — رسالة حقيقية وزرّا إعادة ومشاركة.
 class GateErrorScreen extends StatelessWidget {
@@ -37,7 +38,7 @@ class GateErrorScreen extends StatelessWidget {
 
   Future<void> _share() async {
     // نص حصراً — بلا ملفات ولا صلاحيات، والقناة القائمة share_plus.
-    await Share.share('خطأ افتتاح دِقَّة\n\n$message\n');
+    await Share.share(S.gateErrorTitle(message));
   }
 
   @override
@@ -58,15 +59,13 @@ class GateErrorScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                'تعذر افتتاح التطبيق',
+                S.gateErrorHeading,
                 style: Theme.of(context).textTheme.titleLarge,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
               Text(
-                'فشلٌ في خطوة من خطوات الافتتاح — رسالته الحقيقية أدناه '
-                'كاملة. لا تحذف التطبيق إطلاقاً: بياناتك محفوظة بملف '
-                'القاعدة، وإعادة المحاولة آمنة دائماً.',
+                S.gateErrorBody,
                 style: Theme.of(context).textTheme.bodyMedium,
                 textAlign: TextAlign.center,
               ),
@@ -90,14 +89,14 @@ class GateErrorScreen extends StatelessWidget {
                 key: const ValueKey('gate_retry'),
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh),
-                label: const Text('إعادة المحاولة'),
+                label:       Text(S.gateErrorRetry),
               ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 key: const ValueKey('gate_share'),
                 onPressed: _share,
                 icon: const Icon(Icons.share),
-                label: const Text('مشاركة الخطأ'),
+                label:       Text(S.gateErrorShare),
               ),
               const SizedBox(height: 16),
             ],

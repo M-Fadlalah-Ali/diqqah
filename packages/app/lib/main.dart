@@ -127,7 +127,7 @@ class DiqqahApp extends StatelessWidget {
             listenable: Listenable.merge(
                 [calendarMonthNames, calendarWeekStart, uiLanguage]),
             builder: (context, _) => MaterialApp(
-              title: 'دِقَّة',
+              title: S.mainAppWord,
               // س-135/D-129 وس238 (D-241/3): الاتجاه تلقائي بالمحلية
               // الآن — عربية من اليمين وإنكليزية من اليسار (وفد
               // GlobalWidgetsLocalizations القائم يقرر Directionality
@@ -309,9 +309,7 @@ class _AppGateState extends State<AppGate> {
           try {
             await db.logError(
                 code: 'DQ-1125',
-                message: 'فشل حمل جذر السجلات من الخزنة — بقيت السجلات '
-                    'بالجذر الإرثي المضمّن (انخفاض موثق): '
-                    '$logRootFailure',
+                message: S.mainVaultRootFailed(logRootFailure),
                 context: 'bootstrap');
           } catch (_) {}
         }
@@ -332,8 +330,7 @@ class _AppGateState extends State<AppGate> {
           try {
             await db.logError(
                 code: 'DQ-1124',
-                message: 'ترحيل الصور للتشفير: $migratedImages نجح '
-                    'و$failedImages فشل — تُعاد المحاولة عند الافتتاح التالي',
+                message: S.mainImagesMigration(migratedImages, failedImages),
                 context: 'bootstrap');
           } catch (_) {}
         }
@@ -527,18 +524,13 @@ class _AppGateState extends State<AppGate> {
       await showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('رمز استرداد نسخك — سجّله خارج الجهاز'),
+          title:       Text(S.mainRecoveryCodeTitle),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                  'نسخك الجديدة بجيل الخزنة تُفك على هذا الجهاز '
-                  'تلقائياً — وعلى جهاز آخر بهذا الرمز فقط (أو بكلمة '
-                  'المرور للمقفلة منها). اكتبه ورقياً الآن واحفظه خارج '
-                  'الجهاز: فقد الخزنة بلا رمز يعني الرجوع لنسخك '
-                  'القديمة.\n'
-                  'يبقى الرمز قابلاً للعرض من الإعدادات متى شئت.'),
+                    Text(
+                  S.mainRecoveryCodeBody),
               const SizedBox(height: 12),
               SelectableText(keys.recoveryCode,
                   style: const TextStyle(
@@ -553,15 +545,15 @@ class _AppGateState extends State<AppGate> {
                 Clipboard.setData(
                     ClipboardData(text: keys.recoveryCode));
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('نُسخ الرمز للحافظة')),
+                        SnackBar(content: Text(S.mainCodeCopied)),
                 );
               },
               icon: const Icon(Icons.copy),
-              label: const Text('نسخ'),
+              label:       Text(S.mainCopyAction),
             ),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('سجّلته'),
+              child:       Text(S.mainRecordedAction),
             ),
           ],
         ),

@@ -1,4 +1,6 @@
 // أساس أرقام التسليم وسطر خلاصتها — دفعة (14) س-148/D-138 بقرار
+
+import 'l10n/app_strings.dart';
 // المالك الحرفي: «أرغب أن يكون الافتراضي مجموع الكميات بالواحدة مع
 // خيار تبديل إلى الأسطر/الأقلام، وهذا الخيار موجود في نفس السطر
 // قائمة منسدلة بخيارين».
@@ -13,7 +15,7 @@ library;
 enum DeliveryBasis { quantities, lines }
 
 String deliveryBasisLabel(DeliveryBasis basis) =>
-    basis == DeliveryBasis.quantities ? 'الكميات' : 'الأسطر';
+    basis == DeliveryBasis.quantities ? S.deliverySummaryQuantities : S.deliverySummaryLines;
 
 /// خيارات القائمة المنسدلة بترتيبها المعتمد.
 const List<DeliveryBasis> deliveryBasisChoices = DeliveryBasis.values;
@@ -59,21 +61,20 @@ String invoiceDeliverySummary({
 }) {
   final remainingLines = totalLines - deliveredLines;
   final complete = remainingLines == 0;
-  final count = 'مستلم $deliveredLines من $totalLines';
+  final count = S.deliverySummaryReceivedOf(deliveredLines, totalLines);
   if (basis == DeliveryBasis.quantities && totalQtyByUnit.length == 1) {
     final unit = totalQtyByUnit.keys.single;
-    final out = 'مستلم ${deliveredQtyByUnit[unit] ?? 0} '
-        'من ${totalQtyByUnit[unit]} $unit';
+    final out = S.deliverySummaryReceivedOfUnit(deliveredQtyByUnit[unit] ?? 0, totalQtyByUnit[unit], unit);
     return complete
-        ? '$out — اكتمل التسليم'
-        : '$out — المتبقي: ${remainingQuantitiesByUnit(totalQtyByUnit, deliveredQtyByUnit)[unit]} $unit';
+        ? S.deliverySummaryComplete(out)
+        : S.deliverySummaryRemainingUnit(out, remainingQuantitiesByUnit(totalQtyByUnit, deliveredQtyByUnit)[unit], unit);
   }
   if (basis == DeliveryBasis.quantities) {
     final remainingText = groupedQuantitiesText(
         remainingQuantitiesByUnit(totalQtyByUnit, deliveredQtyByUnit));
-    return complete ? '$count — اكتمل التسليم' : '$count — المتبقي: $remainingText';
+    return complete ? S.deliverySummaryComplete(count) : S.deliverySummaryRemaining(count, remainingText);
   }
-  return complete ? '$count — اكتمل التسليم' : '$count — المتبقي: $remainingLines';
+  return complete ? S.deliverySummaryComplete(count) : S.deliverySummaryRemaining(count, remainingLines);
 }
 
 /// نص ترويسة شاشة «متابعة التسليم» — بأساس العد المعتمد: الكميات
@@ -87,7 +88,7 @@ String deliveryHeaderCount({
 }) {
   if (basis == DeliveryBasis.quantities) {
     final text = groupedQuantitiesText(filteredQtyByUnit);
-    return text.isEmpty ? 'لا شيء' : text;
+    return text.isEmpty ? S.deliverySummaryNothing : text;
   }
-  return '$filteredLines من $allLines';
+  return S.deliverySummaryOfTotal(filteredLines, allLines);
 }

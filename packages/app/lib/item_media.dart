@@ -14,6 +14,7 @@
 library;
 
 import 'dart:io' show Platform;
+import 'l10n/app_strings.dart';
 
 import 'package:flutter/material.dart';
 
@@ -62,7 +63,7 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('مسح باركود')),
+      appBar: AppBar(title:       Text(S.itemMediaScanBarcode)),
       body: MobileScanner(
         // الرمز الأول يكفي — المسح المتتابع ليست حاجتنا هنا (زر لكل
         // مسار: قسم الباركود بالبطاقة واختيار البنود — س-132).
@@ -83,15 +84,14 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen> {
               children: [
                 const Icon(Icons.no_photography_outlined, size: 48),
                 const SizedBox(height: 12),
-                const Text(
-                  'تعذر فتح الكاميرا — تحقق من إذن الكاميرا أو أغلق تطبيقاً '
-                  'يحتجزها ثم أعد المحاولة',
+                      Text(
+                  S.itemMediaCameraFailed,
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 12),
                 FilledButton.tonal(
                   onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('رجوع'),
+                  child:       Text(S.priceUpdateBack),
                 ),
               ],
             ),
