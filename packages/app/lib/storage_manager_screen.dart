@@ -24,6 +24,7 @@ import 'package:path/path.dart' as p;
 import 'adaptive.dart';
 import 'backup_center.dart';
 import 'session.dart';
+import 'l10n/app_strings.dart';
 
 class StorageManagerScreen extends StatefulWidget {
   final DiqqahDatabase db;
@@ -178,7 +179,7 @@ class _StorageManagerScreenState extends State<StorageManagerScreen> {
     final go = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('تنظيف ذكي — اقتراح حذف'),
+        title:       Text(S.storageSmartCleanTitle),
         content: SizedBox(
           width: 420,
           child: Column(
@@ -186,9 +187,7 @@ class _StorageManagerScreenState extends State<StorageManagerScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                  'يُقترح حذف ${_cleanupPlan.length} نسخة '
-                  '(تحرير ${_fmt(freed)}) — الأقدم من القابلة للتدوير، '
-                  'والأرضية (آخر نسخة من كل نوع) باقية:'),
+                  S.storageProposeBody(_cleanupPlan.length, _fmt(freed))),
               const SizedBox(height: 8),
               Flexible(
                 child: ListView.builder(
@@ -209,10 +208,10 @@ class _StorageManagerScreenState extends State<StorageManagerScreen> {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('تراجع')),
+              child:       Text(S.storageBackOut)),
           FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('متابعة')),
+              child:       Text(S.storageProceed)),
         ],
       ),
     );
@@ -221,17 +220,16 @@ class _StorageManagerScreenState extends State<StorageManagerScreen> {
     final sure = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('تأكيد نهائي'),
+        title:       Text(S.storageFinalConfirm),
         content: Text(
-            'الحذف نهائي لا يُرجع — احذف ${_cleanupPlan.length} نسخة '
-            'نهائياً؟ الأرضية باقية مهما حدث.'),
+            S.storageDeleteConfirm(_cleanupPlan.length)),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('تراجع')),
+              child:       Text(S.storageBackOut)),
           FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('نعم، احذف الآن')),
+              child:       Text(S.storageDeleteNow)),
         ],
       ),
     );
@@ -252,8 +250,8 @@ class _StorageManagerScreenState extends State<StorageManagerScreen> {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(skipped == 0
-              ? 'حُذفت $deleted نسخة بالتنظيف الذكي'
-              : 'حُذفت $deleted وتخطّي $skipped (أرضية)')));
+              ? S.storageSmartCleanDone(deleted)
+              : S.storageDeletedSkipped(deleted, skipped))));
     }
     await _reload();
   }
@@ -262,7 +260,7 @@ class _StorageManagerScreenState extends State<StorageManagerScreen> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('إدارة التخزين')),
+      appBar: AppBar(title:       Text(S.storageTitle)),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -277,65 +275,57 @@ class _StorageManagerScreenState extends State<StorageManagerScreen> {
                   child: Padding(
                     padding: const EdgeInsets.all(12),
                     child: Text(
-                      'الأرضية النظامية: آخر نسخة من كل نوع لا تُحذف '
-                      'من داخل التطبيق مطلقاً — وما عداها حذف مدير بتأكيد '
-                      'مزدوج. سجل الأحداث append-only مستثنى من الحذف في v1.',
+                      S.storageFloorNote,
                       style: TextStyle(fontSize: 12, color: cs.onSecondaryContainer),
                     ),
                   ),
                 ),
                 _rowCard(
-                  title: 'قاعدة البيانات',
+                  title: S.storageDatabaseSection,
                   icon: Icons.storage,
                   value: _fmt(_dbBytes),
-                  hint: 'ملف القاعدة الوحيد مع جانبياته (wal/shm)',
+                  hint: S.storageDatabaseNote,
                 ),
                 _rowCard(
-                  title: 'المرفقات (الصور)',
+                  title: S.storageAttachmentsSection,
                   icon: Icons.image,
                   value: _fmt(_imagesBytes),
-                  hint: 'مجلد الصور بجوار القاعدة — تضمّنه النسخة ذات '
-                      '«مع المرفقات»',
+                  hint: S.storageAttachmentsNote,
                 ),
                 _rowCard(
-                  title: 'النسخ الاحتياطية حسب النوع',
+                  title: S.storageBackupsByType,
                   icon: Icons.backup,
                   value:
-                      '${_byKind.values.fold<int>(0, (s, e) => s + e.$1)} نسخة — '
-                      '${_fmt(_usageBytes)} من ${_fmt(_capBytes)}',
+                      S.storageTypeRow(_byKind.values.fold<int>(0, (s, e) => s + e.$1), _fmt(_usageBytes), _fmt(_capBytes)),
                   hint: [
                     for (final kind in BackupScheduleKind.values)
                       if (_byKind.containsKey(kind))
                         '${kind.label}: ${_byKind[kind]!.$1} '
                             '(${_fmt(_byKind[kind]!.$2)})',
                     if (_snapshotsCount > 0)
-                      'لقطات ما قبل الاستعادة: $_snapshotsCount '
-                          '(${_fmt(_snapshotsBytes)})',
+                      S.storagePreRestoreRow(_snapshotsCount, _fmt(_snapshotsBytes)),
                   ].join(' • '),
                 ),
                 _rowCard(
-                  title: 'السجلات',
+                  title: S.storageLogsSection,
                   icon: Icons.receipt_long,
                   value:
-                      'أحداث: $_eventsCount (${_fmt(_eventsPayloadBytes)}) — '
-                      'أخطاء: $_errorLogCount',
-                  hint: 'append-only — مستثنى من الحذف في v1',
+                      S.storageLogsRow(_eventsCount, _fmt(_eventsPayloadBytes), _errorLogCount),
+                  hint: S.storageAppendOnlyNote,
                 ),
                 _rowCard(
-                  title: 'الملفات المؤقتة',
+                  title: S.storageTempSection,
                   icon: Icons.cleaning_services,
                   value: _tempCount == 0
-                      ? 'لا ملفات'
-                      : '${_tempCount} ملفاً — ${_fmt(_tempBytes)}',
-                  hint: 'أعلام المسارات العابرة (.tmp/.restoring)',
+                      ? S.storageNoTemp
+                      : S.storageTempRow(_tempCount, _fmt(_tempBytes)),
+                  hint: S.storageTempNote,
                 ),
                 _rowCard(
-                  title: 'التطبيق',
+                  title: S.storageAppSection,
                   icon: Icons.info_outline,
                   value: kAppVersion,
-                  hint: 'مخطط القاعدة '
-                      '${DiqqahDatabase.schemaVersionValue} — إدارة التخزين '
-                      'v1',
+                  hint: S.storageSchemaNote(DiqqahDatabase.schemaVersionValue),
                 ),
                 const SizedBox(height: 8),
                 Card(
@@ -344,19 +334,14 @@ class _StorageManagerScreenState extends State<StorageManagerScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Text('التنظيف الذكي',
+                              Text(S.storageSmartClean,
                             style: TextStyle(
                                 fontSize: 16, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 4),
                         Text(
                           _cleanupPlan.isEmpty
-                              ? 'لا ازدحام — الاستعمال تحت عتبة التحذير '
-                                  '(80% من السقف) فلا اقتراح حذف.'
-                              : 'الاستعمال فوق عتبة التحذير — يقترح حذف '
-                                  '${_cleanupPlan.length} نسخة (تحرير '
-                                  '${_fmt(_cleanupPlan.fold<int>(0, (s, e) => s + e.sizeBytes))}) '
-                                  'مع الإبقاء على الأرضية — عرضٌ قبل التنفيذ '
-                                  'بلا حذف صامت.',
+                              ? S.storageNoCongestion
+                              : S.storageOverThreshold(_cleanupPlan.length, _fmt(_cleanupPlan.fold<int>(0, (s, e) => s + e.sizeBytes))),
                           style: const TextStyle(fontSize: 13),
                         ),
                         const SizedBox(height: 8),
@@ -365,16 +350,15 @@ class _StorageManagerScreenState extends State<StorageManagerScreen> {
                               ? FilledButton.icon(
                                   onPressed: _showCleanupProposal,
                                   icon: const Icon(Icons.auto_delete),
-                                  label: const Text('عرض اقتراح الحذف'),
+                                  label:       Text(S.storageShowProposal),
                                 )
                               : Text(
-                                  'التنظيف لمدير حصراً (حرس المجال)',
+                                  S.storageManagerOnly,
                                   style: TextStyle(color: cs.error),
                                 ),
                         const SizedBox(height: 4),
                         Text(
-                          'الحذف الفردي لكل نسخة (تحقق/استعادة/تصدير/حذف) '
-                          'مساره كتالوج النسخ — هذا القسم نظرة كلية.',
+                          S.storagePerItemNote,
                           style: TextStyle(
                               fontSize: 11,
                               color: cs.onSurface.withValues(alpha: 0.6)),

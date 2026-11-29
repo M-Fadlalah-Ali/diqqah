@@ -35,15 +35,16 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'invoices_screen.dart' show buildInvoicePrintoutBytes;
 import 'print_service.dart';
 import 'dq_log.dart';
+import 'l10n/app_strings.dart';
 
 const String _prefix = 'print_tpl_';
 
 /// مفاتيح الأنواع الأربعة بلسانها — مطابقة مفاتيح الصور المطبوعة (س-127).
 const List<(String, String)> kPrintTemplateKindChoices = [
-  ('sale', 'فواتير البيع'),
-  ('purchase', 'فواتير الشراء'),
-  ('sale_return', 'مردود البيع'),
-  ('purchase_return', 'مردود الشراء'),
+  ('sale', S.printSalesInvoices),
+  ('purchase', S.printPurchaseInvoices),
+  ('sale_return', S.printSalesReturn),
+  ('purchase_return', S.printPurchaseReturn),
 ];
 
 /// أعلام القالب الثلاثة القابلة للإظهار والإخفاء — الغائب كله ظاهر
@@ -130,7 +131,7 @@ Future<void> loadPrintTemplatePrefs() async {
 List<double>? parseColumnWeightsInput(String? raw) {
   if (raw == null || raw.trim().isEmpty) return null;
   final tokens = raw
-      .replaceAll('،', ',')
+      .replaceAll(S.printCommaJoin, ',')
       .split(',')
       .map((t) => t.trim())
       .where((t) => t.isNotEmpty)
@@ -268,12 +269,12 @@ void _restoreKindDefaults(String kindKey) {
 /// أصلاً فطول الأوزان غير المطابق يُتجاهل بالطباعة حارساً ثانياً.
 List<String> templateColumnLabels(String kindKey,
     {required bool delivered, required bool notes}) => [
-      'الصنف',
-      'الكمية',
-      'سعر الوحدة',
-      'المبلغ',
-      if (delivered) 'مستلم',
-      if (kindKey == 'sale' && notes) 'ملاحظة',
+      S.printItemCol,
+      S.printQtyCol,
+      S.printUnitPriceCol,
+      S.printAmountCol,
+      if (delivered) S.printReceiverCol,
+      if (kindKey == 'sale' && notes) S.printNoteCol,
     ];
 
 /// نافذة أمر الطباعة الواحد بعد إضافة/ترحيل الفاتورة — خياران مفعلان
@@ -307,7 +308,7 @@ Future<void> showInvoicePrintCopiesDialog(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (dialogContext, setDialogState) => AlertDialog(
-        title: const Text('طباعة الفاتورة'),
+        title:       Text(S.printInvoiceTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -315,21 +316,21 @@ Future<void> showInvoicePrintCopiesDialog(
               value: customer,
               onChanged: (v) =>
                   setDialogState(() => customer = v ?? customer),
-              title: const Text('نسخة الزبون'),
-              subtitle: const Text('كاملة بالأسعار والمجاميع والتفقيط'),
+              title:       Text(S.printCustomerCopy),
+              subtitle:       Text(S.printCustomerCopyNote),
             ),
             if (warehouseCopyEnabled.value)
               CheckboxListTile(
                 value: warehouse,
                 onChanged: (v) =>
                     setDialogState(() => warehouse = v ?? warehouse),
-                title: const Text('نسخة أمين المستودع (بلا أسعار)'),
-                subtitle: const Text(
-                    'الصنف والكمية ومجموع الكميات — للتجهيز والتسليم'),
+                title:       Text(S.printKeeperCopy),
+                subtitle:       Text(
+                    S.printKeeperCopyNote),
               ),
             const SizedBox(height: 8),
             Row(children: [
-              const Text('القياس:'),
+                    Text(S.printPageSizeColon),
               const SizedBox(width: 8),
               Expanded(
                 child: DropdownButton<String>(
@@ -345,16 +346,16 @@ Future<void> showInvoicePrintCopiesDialog(
               ),
             ]),
             Row(children: [
-              const Text('الاتجاه:'),
+                    Text(S.printOrientationColon),
               const SizedBox(width: 8),
               Expanded(
                 child: DropdownButton<String>(
                   isExpanded: true,
                   value: landscape ? 'landscape' : 'portrait',
-                  items: const [
-                    DropdownMenuItem(value: 'portrait', child: Text('طولي')),
+                  items:       [
+                    DropdownMenuItem(value: 'portrait', child: Text(S.printPortrait)),
                     DropdownMenuItem(
-                        value: 'landscape', child: Text('عرضي')),
+                        value: 'landscape', child: Text(S.printLandscape)),
                   ],
                   onChanged: (v) => setDialogState(
                       () => landscape = v == 'landscape'),
@@ -366,7 +367,7 @@ Future<void> showInvoicePrintCopiesDialog(
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('إلغاء'),
+            child:       Text(S.stockCountCancelShort),
           ),
           FilledButton(
             onPressed: () async {
@@ -397,11 +398,11 @@ Future<void> showInvoicePrintCopiesDialog(
                 await dqLog(db, e, context: 'invoice.print_copies');
                 messenger.showSnackBar(
                   SnackBar(
-                      content: Text('تعذر توليد الطباعة — $e${dqTag(e)}')),
+                      content: Text(S.printGenFailed(e, dqTag(e)))),
                 );
               }
             },
-            child: const Text('طباعة'),
+            child:       Text(S.printAction),
           ),
         ],
       ),
@@ -463,14 +464,12 @@ class _PrintTemplatesCardState extends State<PrintTemplatesCard> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'قوالب طباعة الفواتير',
+              S.printTemplatesTitle,
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 4),
-            const Text(
-              'القالب يقرر ما يظهر بالورقة لا ما يُحسب — والنسب ثابتة '
-              'على أي قياس ورق. نسخة أمين المستودع قالب كمّي '
-              'بلا أسعار لعرف قسائم التعبئة عند البرامج.',
+                  Text(
+              S.printTemplatesNote,
             ),
             const SizedBox(height: 8),
             // مفتاح المالك: إلغاء خيار طباعة نسخة أمين المستودع.
@@ -478,10 +477,9 @@ class _PrintTemplatesCardState extends State<PrintTemplatesCard> {
               valueListenable: warehouseCopyEnabled,
               builder: (_, enabled, __) => SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('نسخة أمين المستودع مع نسخة الزبون'),
-                subtitle: const Text(
-                    'إلغاؤه يطبع نسخة الزبون حصراً بعد الترحيل — '
-                    'والعودة من هنا.'),
+                title:       Text(S.printKeeperWithCustomer),
+                subtitle:       Text(
+                    S.printKeeperDisabledNote),
                 value: enabled,
                 onChanged: (v) =>
                     setState(() => saveWarehouseCopyEnabled(v)),
@@ -490,7 +488,7 @@ class _PrintTemplatesCardState extends State<PrintTemplatesCard> {
             const Divider(height: 16),
             DropdownButtonFormField<String>(
               initialValue: _kindKey,
-              decoration: const InputDecoration(labelText: 'نوع الفاتورة'),
+              decoration:       InputDecoration(labelText: S.printInvoiceType),
               items: [
                 for (final (key, label) in kPrintTemplateKindChoices)
                   DropdownMenuItem(value: key, child: Text(label)),
@@ -504,7 +502,7 @@ class _PrintTemplatesCardState extends State<PrintTemplatesCard> {
               valueListenable: _kindPrefs[_kindKey]!.size,
               builder: (_, sizeValue, __) => DropdownButtonFormField<String>(
                 initialValue: sizeValue,
-                decoration: const InputDecoration(labelText: 'القياس'),
+                decoration:       InputDecoration(labelText: S.printPageSize),
                 items: const [
                   DropdownMenuItem(value: 'a5', child: Text('A5')),
                   DropdownMenuItem(value: 'a4', child: Text('A4')),
@@ -518,10 +516,10 @@ class _PrintTemplatesCardState extends State<PrintTemplatesCard> {
               builder: (_, landscapeValue, __) =>
                   DropdownButtonFormField<String>(
                 initialValue: landscapeValue ? 'landscape' : 'portrait',
-                decoration: const InputDecoration(labelText: 'الاتجاه'),
-                items: const [
-                  DropdownMenuItem(value: 'portrait', child: Text('طولي')),
-                  DropdownMenuItem(value: 'landscape', child: Text('عرضي')),
+                decoration:       InputDecoration(labelText: S.printOrientation),
+                items:       [
+                  DropdownMenuItem(value: 'portrait', child: Text(S.printPortrait)),
+                  DropdownMenuItem(value: 'landscape', child: Text(S.printLandscape)),
                 ],
                 onChanged: (v) => setState(() => savePrintTemplateLandscape(
                     _kindKey, v == 'landscape')),
@@ -532,7 +530,7 @@ class _PrintTemplatesCardState extends State<PrintTemplatesCard> {
               builder: (_, delivered, __) => SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 dense: true,
-                title: const Text('عمود «مستلم» بأسطر الفاتورة'),
+                title:       Text(S.printReceiverToggle),
                 value: delivered,
                 onChanged: (v) => setState(() => savePrintTemplateFlag(
                     _kindKey, PrintTemplateFlag.delivered, v)),
@@ -543,7 +541,7 @@ class _PrintTemplatesCardState extends State<PrintTemplatesCard> {
               builder: (_, notes, __) => SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 dense: true,
-                title: const Text('عمود «ملاحظة التسليم» (فواتير البيع)'),
+                title:       Text(S.printDeliveryNoteToggle),
                 value: notes,
                 onChanged: (v) => setState(() => savePrintTemplateFlag(
                     _kindKey, PrintTemplateFlag.deliveryNotes, v)),
@@ -554,7 +552,7 @@ class _PrintTemplatesCardState extends State<PrintTemplatesCard> {
               builder: (_, tafqit, __) => SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 dense: true,
-                title: const Text('سطر التفقيط «فقط ... لا غير»'),
+                title:       Text(S.printTafqitLineToggle),
                 value: tafqit,
                 onChanged: (v) => setState(() => savePrintTemplateFlag(
                     _kindKey, PrintTemplateFlag.tafqit, v)),
@@ -569,9 +567,9 @@ class _PrintTemplatesCardState extends State<PrintTemplatesCard> {
               builder: (_, __, ___) => TextField(
                 key: const ValueKey('tpl_free_header'),
                 controller: _freeHeaderCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'نص حر أعلى الورقة',
-                  hintText: 'مثال: فاتورة ضريبية — يُترك فارغاً لعدم الطباعة',
+                decoration:       InputDecoration(
+                  labelText: S.printFreeTextTop,
+                  hintText: S.printFreeTextTopHint,
                 ),
                 onChanged: (v) =>
                     savePrintTemplateFreeText(_kindKey,
@@ -584,9 +582,9 @@ class _PrintTemplatesCardState extends State<PrintTemplatesCard> {
               builder: (_, __, ___) => TextField(
                 key: const ValueKey('tpl_free_footer'),
                 controller: _freeFooterCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'نص حر أسفل الورقة',
-                  hintText: 'مثال: شكراً لتعاملكم معنا — يُترك فارغاً',
+                decoration:       InputDecoration(
+                  labelText: S.printFreeTextBottom,
+                  hintText: S.printFreeTextBottomHint,
                 ),
                 onChanged: (v) =>
                     savePrintTemplateFreeText(_kindKey,
@@ -595,21 +593,20 @@ class _PrintTemplatesCardState extends State<PrintTemplatesCard> {
             ),
             const SizedBox(height: 8),
             Text(
-              'نِسب أعمدة الجدول — الأكبر وزناً أعرض عموداً. الترتيب: '
-              '${templateColumnLabels(
+              S.printColumnWeightsHint(templateColumnLabels(
                 _kindKey,
                 delivered: _kindPrefs[_kindKey]!.delivered.value,
                 notes: _kindPrefs[_kindKey]!.deliveryNotes.value,
-              ).join('، ')} — والفراغ يعيد الأعمدة المتساوية.',
+              ).join(S.printCommaSpaceJoin)),
               style: Theme.of(context).textTheme.bodySmall,
             ),
             TextField(
               key: const ValueKey('tpl_weights'),
               controller: _weightsCtrl,
               keyboardType: const TextInputType.numberWithOptions(),
-              decoration: const InputDecoration(
-                labelText: 'نِسب الأعمدة (مفصولة بفواصل)',
-                hintText: 'مثال: 2، 1، 1، 1',
+              decoration:       InputDecoration(
+                labelText: S.printColumnWeightsField,
+                hintText: S.printColumnWeightsExample,
               ),
               onChanged: (v) => savePrintTemplateWeights(
                   _kindKey, parseColumnWeightsInput(v)),
@@ -620,7 +617,7 @@ class _PrintTemplatesCardState extends State<PrintTemplatesCard> {
               child: TextButton(
                 onPressed: () =>
                     setState(() => _restoreKindDefaults(_kindKey)),
-                child: const Text('استعادة افتراضيات هذا النوع'),
+                child:       Text(S.printRestoreDefaults),
               ),
             ),
           ],

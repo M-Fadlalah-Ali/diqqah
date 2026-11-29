@@ -1461,4 +1461,159 @@ KEY_MAP = {
         'Snapshot date: {1}\nSnapshot source: {2}\nSource device: '
         '{3}\nSchema version: {4}'),
     'غير مسمّى': ('restoreUnnamed', 'Unnamed'),
+    'الحذف الفردي لكل نسخة (تحقق/استعادة/تصدير/حذف) مساره كتالوج النسخ — هذا القسم نظرة كلية.': (
+        'storagePerItemNote',
+        'Per-snapshot actions (verify/restore/export/delete) live in '
+        'the backups catalog — this section is an overview.'),
+    'تنظيف ذكي — اقتراح حذف': (
+        'storageSmartCleanTitle', 'Smart cleanup — delete proposal'),
+    'يُقترح حذف {1} نسخة (تحرير {2}) — الأقدم من القابلة للتدوير، والأرضية (آخر نسخة من كل نوع) باقية:': (
+        'storageProposeBody',
+        'Deleting {1} snapshot(s) ({2} freed) is proposed — the oldest '
+        'of the rotatable, with the floor (the last snapshot of each '
+        'type) kept:'),
+    'تراجع': ('storageBackOut', 'Back out'),
+    'متابعة': ('storageProceed', 'Proceed'),
+    'تأكيد نهائي': ('storageFinalConfirm', 'Final confirmation'),
+    'الحذف نهائي لا يُرجع — احذف {1} نسخة نهائياً؟ الأرضية باقية مهما حدث.': (
+        'storageDeleteConfirm',
+        'Deletion is final and irreversible — delete {1} snapshot(s) '
+        'for good? The floor stays whatever happens.'),
+    'نعم، احذف الآن': ('storageDeleteNow', 'Yes, delete now'),
+    'حُذفت {1} نسخة بالتنظيف الذكي': (
+        'storageSmartCleanDone',
+        '{1} snapshot(s) deleted by smart cleanup'),
+    'حُذفت {1} وتخطّي {2} (أرضية)': (
+        'storageDeletedSkipped', '{1} deleted and {2} skipped (floor)'),
+    'إدارة التخزين': ('storageTitle', 'Storage management'),
+    'الأرضية النظامية: آخر نسخة من كل نوع لا تُحذف من داخل التطبيق مطلقاً — وما عداها حذف مدير بتأكيد مزدوج. سجل الأحداث append-only مستثنى من الحذف في v1.': (
+        'storageFloorNote',
+        'The system floor: the last snapshot of each type is never '
+        'deleted from inside the app — and everything else is a '
+        'manager deletion with double confirmation. The event log is '
+        'append-only and excluded from deletion in v1.'),
+    'قاعدة البيانات': ('storageDatabaseSection', 'Database'),
+    'ملف القاعدة الوحيد مع جانبياته (wal/shm)': (
+        'storageDatabaseNote',
+        'The single database file with its sidecars (wal/shm)'),
+    'المرفقات (الصور)': ('storageAttachmentsSection',
+        'Attachments (images)'),
+    'مجلد الصور بجوار القاعدة — تضمّنه النسخة ذات «مع المرفقات»': (
+        'storageAttachmentsNote',
+        'The images folder beside the database — included by the '
+        '"with attachments" snapshot'),
+    'النسخ الاحتياطية حسب النوع': (
+        'storageBackupsByType', 'Backups by type'),
+    '{1} نسخة — {2} من {3}': ('storageTypeRow',
+        '{1} snapshot(s) — {2} of {3}'),
+    'لقطات ما قبل الاستعادة: {1} ({2})': (
+        'storagePreRestoreRow',
+        'Pre-restore snapshots: {1} ({2})'),
+    'السجلات': ('storageLogsSection', 'Logs'),
+    'أحداث: {1} ({2}) — أخطاء: {3}': ('storageLogsRow',
+        'events: {1} ({2}) — errors: {3}'),
+    'append-only — مستثنى من الحذف في v1': (
+        'storageAppendOnlyNote', 'append-only — excluded from deletion '
+        'in v1'),
+    'الملفات المؤقتة': ('storageTempSection', 'Temporary files'),
+    'لا ملفات': ('storageNoTemp', 'No files'),
+    '{1} ملفاً — {2}': ('storageTempRow', '{1} file(s) — {2}'),
+    'أعلام المسارات العابرة (.tmp/.restoring)': (
+        'storageTempNote', 'Transient path markers (.tmp/.restoring)'),
+    'التطبيق': ('storageAppSection', 'App'),
+    'مخطط القاعدة {1} — إدارة التخزين v1': (
+        'storageSchemaNote', 'Database schema {1} — storage management '
+        'v1'),
+    'التنظيف الذكي': ('storageSmartClean', 'Smart cleanup'),
+    'لا ازدحام — الاستعمال تحت عتبة التحذير (80% من السقف) فلا اقتراح حذف.': (
+        'storageNoCongestion',
+        'No congestion — usage is under the warning threshold (80% of '
+        'the ceiling) so no deletion is proposed.'),
+    'الاستعمال فوق عتبة التحذير — يقترح حذف {1} نسخة (تحرير {2}) مع الإبقاء على الأرضية — عرضٌ قبل التنفيذ بلا حذف صامت.': (
+        'storageOverThreshold',
+        'Usage is over the warning threshold — it proposes deleting '
+        '{1} snapshot(s) ({2} freed) while keeping the floor — a '
+        'display before execution, with no silent deletion.'),
+    'عرض اقتراح الحذف': ('storageShowProposal',
+        'Show the deletion proposal'),
+    'التنظيف لمدير حصراً (حرس المجال)': (
+        'storageManagerOnly', 'Cleanup is manager-only (domain guard)'),
+    'التنظيف لمدير حصراً (حرس المجال)': (
+        'storageManagerOnly', 'Cleanup is manager-only (domain guard)'),
+    'فواتير البيع': ('printSalesInvoices', 'Sales invoices'),
+    'فواتير الشراء': ('printPurchaseInvoices', 'Purchase invoices'),
+    'مردود البيع': ('printSalesReturn', 'Sales return'),
+    'مردود الشراء': ('printPurchaseReturn', 'Purchase return'),
+    '،': ('printCommaJoin', ','),
+    'الصنف': ('printItemCol', 'Item'),
+    'الكمية': ('printQtyCol', 'Quantity'),
+    'سعر الوحدة': ('printUnitPriceCol', 'Unit price'),
+    'المبلغ': ('printAmountCol', 'Amount'),
+    'مستلم': ('printReceiverCol', 'Receiver'),
+    'ملاحظة': ('printNoteCol', 'Note'),
+    'طباعة الفاتورة': ('printInvoiceTitle', 'Print invoice'),
+    'نسخة الزبون': ('printCustomerCopy', 'Customer copy'),
+    'كاملة بالأسعار والمجاميع والتفقيط': (
+        'printCustomerCopyNote',
+        'Full with prices, totals, and amount-in-words'),
+    'نسخة أمين المستودع (بلا أسعار)': (
+        'printKeeperCopy', 'Storekeeper copy (no prices)'),
+    'الصنف والكمية ومجموع الكميات — للتجهيز والتسليم': (
+        'printKeeperCopyNote',
+        'Item, quantity, and quantity total — for preparation and '
+        'delivery'),
+    'القياس:': ('printPageSizeColon', 'Page size:'),
+    'الاتجاه:': ('printOrientationColon', 'Orientation:'),
+    'طولي': ('printPortrait', 'Portrait'),
+    'عرضي': ('printLandscape', 'Landscape'),
+    'تعذر توليد الطباعة — {1}{2}': ('printGenFailed',
+        'Failed to generate printout — {1}{2}'),
+    'طباعة': ('printAction', 'Print'),
+    'قوالب طباعة الفواتير': ('printTemplatesTitle',
+        'Invoice print templates'),
+    'القالب يقرر ما يظهر بالورقة لا ما يُحسب — والنسب ثابتة على أي قياس ورق. نسخة أمين المستودع قالب كمّي بلا أسعار لعرف قسائم التعبئة عند البرامج.': (
+        'printTemplatesNote',
+        'The template decides what appears on the paper, not what is '
+        'computed — and the ratios hold on any paper size. The '
+        'storekeeper copy is a quantity-only template without prices, '
+        'following the packing-slip convention in such programs.'),
+    'نسخة أمين المستودع مع نسخة الزبون': (
+        'printKeeperWithCustomer',
+        'Storekeeper copy with the customer copy'),
+    'إلغاؤه يطبع نسخة الزبون حصراً بعد الترحيل — والعودة من هنا.': (
+        'printKeeperDisabledNote',
+        'Disabling it prints the customer copy only after posting — and '
+        'returns from here.'),
+    'نوع الفاتورة': ('printInvoiceType', 'Invoice type'),
+    'القياس': ('printPageSize', 'Page size'),
+    'الاتجاه': ('printOrientation', 'Orientation'),
+    'عمود «مستلم» بأسطر الفاتورة': (
+        'printReceiverToggle', '"Receiver" column on invoice lines'),
+    'عمود «ملاحظة التسليم» (فواتير البيع)': (
+        'printDeliveryNoteToggle',
+        '"Delivery note" column (sales invoices)'),
+    'سطر التفقيط «فقط ... لا غير»': (
+        'printTafqitLineToggle',
+        'Amount-in-words line "only ... nothing else"'),
+    'نص حر أعلى الورقة': ('printFreeTextTop',
+        'Free text at the top of the sheet'),
+    'مثال: فاتورة ضريبية — يُترك فارغاً لعدم الطباعة': (
+        'printFreeTextTopHint',
+        'Example: tax invoice — left empty to skip printing'),
+    'نص حر أسفل الورقة': ('printFreeTextBottom',
+        'Free text at the bottom of the sheet'),
+    'مثال: شكراً لتعاملكم معنا — يُترك فارغاً': (
+        'printFreeTextBottomHint',
+        'Example: thank you for your business — left empty'),
+    'نِسب أعمدة الجدول — الأكبر وزناً أعرض عموداً. الترتيب: {1} — والفراغ يعيد الأعمدة المتساوية.': (
+        'printColumnWeightsHint',
+        'Table column ratios — the heavier the weight the wider the '
+        'column. Order: {1} — and empty restores equal columns.'),
+    '، ': ('printCommaSpaceJoin', ', '),
+    'نِسب الأعمدة (مفصولة بفواصل)': (
+        'printColumnWeightsField', 'Column ratios (comma-separated)'),
+    'مثال: 2، 1، 1، 1': ('printColumnWeightsExample',
+        'Example: 2, 1, 1, 1'),
+    'استعادة افتراضيات هذا النوع': (
+        'printRestoreDefaults', 'Restore this type\'s defaults'),
 }
