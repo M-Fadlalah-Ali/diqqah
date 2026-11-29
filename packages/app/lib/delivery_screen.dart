@@ -71,7 +71,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
     } catch (e) {
       await dqLog(widget.db, e, context: 'delivery.deliver');
       messenger.showSnackBar(
-        SnackBar(content: Text(S.deliveryFlagFailed(e, dqTag(e)))),
+        SnackBar(content: Text(S.deliveryFlagUpdateFailed(e, dqTag(e)))),
       );
     }
   }

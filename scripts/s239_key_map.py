@@ -2047,7 +2047,7 @@ KEY_MAP = {
     'صنف #{1}': ('stockDocsItemNumber', 'Item #{1}'),
     'صنف #{1}': ('stockDocsItemNumber', 'Item #{1}'),
     'تعذر تحديث علم التسليم — {1}{2}': (
-        'deliveryFlagFailed',
+        'deliveryFlagUpdateFailed',
         'Failed to update the delivery flag — {1}{2}'),
     'ملاحظة التسليم — {1}': ('deliveryNoteTitle',
         'Delivery note — {1}'),

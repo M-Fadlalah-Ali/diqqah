@@ -765,6 +765,7 @@ abstract final class SEn {
   static String deliveryByOf(Object? p1) => 'By ${p1}';
   static const String deliveryBySupplier = 'By supplier';
   static const String deliveryDeliveredBadge = 'Delivered';
+  static String deliveryFlagUpdateFailed(Object? p1, Object? p2) => 'Failed to update the delivery flag — ${p1}${p2}';
   static const String deliveryInvoiceCol = 'Invoice';
   static const String deliveryNoParty = 'No party';
   static const String deliveryNoSupplier = 'No supplier';

@@ -1142,7 +1142,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                                 if (!mounted) return;
                                 ScaffoldMessenger.of(context)
                                   ..hideCurrentSnackBar()
-                                  ..showSnackBar(const SnackBar(
+                                  ..showSnackBar(SnackBar(
                                       content: Text(kCopiedSnack)));
                               },
                             ),

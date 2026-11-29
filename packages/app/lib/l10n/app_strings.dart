@@ -754,6 +754,7 @@ abstract final class S {
   static String deliveryByOf(Object? p1) => _code == 'en' ? SEn.deliveryByOf(p1) : SAr.deliveryByOf(p1);
   static String get deliveryBySupplier => _code == 'en' ? SEn.deliveryBySupplier : SAr.deliveryBySupplier;
   static String get deliveryDeliveredBadge => _code == 'en' ? SEn.deliveryDeliveredBadge : SAr.deliveryDeliveredBadge;
+  static String deliveryFlagUpdateFailed(Object? p1, Object? p2) => _code == 'en' ? SEn.deliveryFlagUpdateFailed(p1, p2) : SAr.deliveryFlagUpdateFailed(p1, p2);
   static String get deliveryInvoiceCol => _code == 'en' ? SEn.deliveryInvoiceCol : SAr.deliveryInvoiceCol;
   static String get deliveryNoParty => _code == 'en' ? SEn.deliveryNoParty : SAr.deliveryNoParty;
   static String get deliveryNoSupplier => _code == 'en' ? SEn.deliveryNoSupplier : SAr.deliveryNoSupplier;

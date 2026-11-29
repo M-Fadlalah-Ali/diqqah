@@ -772,6 +772,7 @@ abstract final class SAr {
   static String deliveryByOf(Object? p1) => 'حسب ${p1}';
   static const String deliveryBySupplier = 'حسب المورد';
   static const String deliveryDeliveredBadge = 'سُلِّم';
+  static String deliveryFlagUpdateFailed(Object? p1, Object? p2) => 'تعذر تحديث علم التسليم — ${p1}${p2}';
   static const String deliveryInvoiceCol = 'الفاتورة';
   static const String deliveryNoParty = 'بلا طرف';
   static const String deliveryNoSupplier = 'بلا مورد';

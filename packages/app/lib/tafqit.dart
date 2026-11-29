@@ -13,6 +13,11 @@
 // - مئتا وألفا ومليونا صيغتا إضافة حين يلحق المعدودُ القياسَ مباشرة.
 library;
 
+// س239 (D-242/3): لغة العرض تحسم لسان التفقيط — الوكيل «S» يعلمها،
+// والمحرك الإنجليزي بملفه الموازي.
+import 'l10n/app_strings.dart' show S;
+import 'tafqit_en.dart' show tafqitAmountWordsEn;
+
 /// لسان المعدود: مذكر ترتفع به الأعداد أم مؤنث تنخفض به.
 enum TafqitGender { masculine, feminine }
 
@@ -622,11 +627,16 @@ String tafqitBareWords(int n, {TafqitGender gender = TafqitGender.masculine}) {
 }
 
 /// سطر التفقيط الكامل بعرف المحاسبة «فقط ... لا غير» — من قيمة
-/// العملة المصغرة (minor) وعملتها.
+/// العملة المصغرة (minor) وعملتها — وس239 (د-2 — D-242/3): لغة
+/// العرض الإنجليزية توجّه للمحرك الإنجليزي (tafqit_en.dart) فسطر
+/// التفقيط بالمطبوعات يتبع لغة العرض ككل نص.
 String tafqitAmountWords({
   required int totalMinor,
   required TafqitCurrency currency,
 }) {
+  if (S.isEnglish) {
+    return tafqitAmountWordsEn(totalMinor: totalMinor, currency: currency);
+  }
   final major = totalMinor ~/ currency.divisor;
   final minor = totalMinor % currency.divisor;
   final phrase = <String>[];
