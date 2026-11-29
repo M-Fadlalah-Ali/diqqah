@@ -28,8 +28,10 @@ void main() {
     expect(await db.sessionIdleMinutes(), 10);
     expect(DiqqahDatabase.sessionIdleMinuteChoices, [1, 5, 10, 15, 30]);
     expect(DiqqahDatabase.sessionIdleMinutesDefault, 10);
+    // س240/D-244: «boot» رابع المصادر — قفل الإقلاع البارد (بوابة
+    // الافتتاح بالواجهة تكتبه عند راية غائبة مع مستخدمين).
     expect(DiqqahDatabase.sessionLockVias,
-        ['manual', 'idle', 'app_left']);
+        ['manual', 'idle', 'app_left', 'boot']);
   });
 
   test('س213/D-217: المستويات الخمسة تُكتب وتُقرأ دائرة كاملة '

@@ -75,7 +75,7 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
 
-    expect(find.text('بوابة الجهاز'), findsOneWidget);
+    expect(find.byKey(const ValueKey('gate_login_field')), findsOneWidget);
     await tester.enterText(
         find.widgetWithText(TextField, 'اسم الدخول'), 'owner');
     await tester.enterText(
@@ -87,7 +87,7 @@ void main() {
     // — درس الجولة الحاكمة #443: رسالة العزل بنافذة لا بالمنطقة الزائفة)
     await pumpIsolateHops(tester, hops: 2);
 
-    expect(find.text('بوابة الجهاز'), findsNothing);
+    expect(find.byKey(const ValueKey('gate_login_field')), findsNothing);
     expect(find.text('الأطراف'), findsOneWidget);
     expect(await db.sessionLocked(), isFalse,
         reason: 'openSession بعقد س212 حصراً');
@@ -122,7 +122,7 @@ void main() {
     expect(find.text('بيانات الدخول غير صحيحة'), findsOneWidget);
     expect(find.textContaining('كلمة المرور غير صحيحة'), findsNothing,
         reason: 'النص الخام لم يعد يعرض بالبوابة بعد س216');
-    expect(find.text('بوابة الجهاز'), findsOneWidget);
+    expect(find.byKey(const ValueKey('gate_login_field')), findsOneWidget);
     expect(await db.sessionLocked(), isTrue);
 
     // واسم مجهول برسالة العام ذاته بلا تفرقة
@@ -198,7 +198,7 @@ void main() {
     // أزيلت بالتخزين (openSession بعقد س212).
     expect(find.text('غيّر كلمة مرورك لمتابعة الجلسة'), findsNothing,
         reason: 'الحوار غير قابل للرصد ولا يُعاد إلا بنجاح — والنجاح يغلقه');
-    expect(find.text('بوابة الجهاز'), findsOneWidget,
+    expect(find.byKey(const ValueKey('gate_login_field')), findsOneWidget,
         reason: 'البوابة باقية — زالتها بيد صاحب onUnlocked لا الشاشة ذاتها');
     expect(await db.sessionLocked(), isFalse);
     expect(await db.currentUserId(), cashierId);
