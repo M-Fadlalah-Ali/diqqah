@@ -111,6 +111,8 @@ abstract final class SEn {
   static const String itemNumberLabel = 'Item number';
   static String itemWithNumber(Object? p1) => 'Item #${p1}';
   static const String keepAsDraft = 'Keep as draft';
+  static const String last7DaysPreset = 'Last 7 days';
+  static const String yesterdayPreset = 'Yesterday';
   static const String lastMonthPreset = 'Last month';
   static String lastPriceWithParty(Object? p1, Object? p2) => 'Last price with ${p1} — from invoice ${p2}';
   static const String levelLabel = 'Level';
@@ -330,6 +332,7 @@ abstract final class SEn {
   static const String monthNamesInternational = 'International';
   static const String monthNamesLabel = 'Month names';
   static const String monthNamesShami = 'Levantine';
+  static const String moreActionsLabel = 'More actions';
   static const String newPasswordField = 'New password';
   static const String newPasswordRequired = 'New password is required — no blanks';
   static const String noImagesYet = 'No images yet';
@@ -1220,6 +1223,7 @@ abstract final class SEn {
   static const String ordersSharePdfAction = 'Share PDF';
   static String ordersStoredPrice(Object? p1) => 'Stored price of ${p1}';
   static String ordersSummaryLine(Object? p1, Object? p2, Object? p3) => '${p1} · ${p2} · ${p3} lines';
+  static String ordersQtySummary(Object? p1, Object? p2) => p1 == 1 ? '1 item · ${p2}' : '${p1} items · ${p2}';
   static const String ordersSupplierLabel = 'Supplier';
   static const String ordersTitle = 'Purchase and Sales Orders';
   static const String ordersTitleNarrow = 'Order';

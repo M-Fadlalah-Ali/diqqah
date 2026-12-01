@@ -417,3 +417,89 @@ DiqqahLanes diqqahLanesOf(BuildContext context) {
   return theme.extension<DiqqahLanes>() ??
       diqqahLanesFromScheme(theme.colorScheme);
 }
+
+// ── ألوان عائلات الوثائق الدلالية (D-251 — الوثيقة التصميمية docs/20 §1،
+// قرار المالك الخماسي 2026-12-02) ──
+//
+// العقد: هوية التفاعل Teak (البني المعتمد س203) باقية بذاتها، وهوية
+// الوثائق — ما يعرّف السجل بلون صارخ — ثلاث عائلات دلالية تُطبق
+// بالشريط الرفيع (4px) والشارات لا غير:
+// - **المبيعات** زيتوني (Moss/Olive): فاتورة البيع ومردودها.
+// - **المشتريات** طيني (Terracotta): فاتورة الشراء ومردودها.
+// - **الطلبات** رمادي مزرق (Slate Blue): بيعُ الطلبات وشراؤها معاً
+//   (العائلة تصنف نوع المستند لا اتجاهه — والأيقونة تفرّق الجهة).
+// والمردودان **مخططان بلون عائلتهما** فيُقرأ الانتماء والعود معاً.
+//
+// **والنسخ الصريح (D-251)**: خريطة ألوان أنواع الفواتير من س186 (البيع
+// أخضر والشراء أحمر والمردودان مخططان بالاتجاه المحاسبي) منسوخة بهذا
+// القرار، وكذلك توظيف الألوان الستة (س182) في تلوين هوية الوثائق —
+// أما الأدوار الستة ذاتها فباقية بحكمها المالي الصغير حصراً (دائن/مدين،
+// مطابق ✓، ميل دفتري — داخل الخلايا المالية) وشارات الحالة تحيّدها
+// النصوص فلا أحمر/أخضر فيها بعد اليوم.
+//
+// **القيم مقيسة**: تباين لون النص فوق تعبئة الزوق (مزج 10% فوق
+// الخلفية) ≥ 4.5:1 في الوضعين (5.82/7.40 و5.53/6.25 و5.99/7.09 —
+// أداة القياس scripts/d251_color_contrast.py بسجل س242) — واختبار
+// الثيم يحرسها حرفاً.
+
+/// عائلات الوثائق الثلاث — هوية السجل لا اتجاهه المحاسبي.
+enum DiqqahDocFamily {
+  /// المبيعات: فاتورة البيع ومردودها — زيتوني Moss/Olive.
+  sales,
+
+  /// المشتريات: فاتورة الشراء ومردودها — طيني Terracotta.
+  purchases,
+
+  /// الطلبات: بيعها وشراؤها معاً — رمادي مزرق Slate Blue.
+  orders,
+}
+
+/// عرض الشريط الرفيع للعائلة على حافة بطاقة السجل (D-251) — 4 وحدات
+/// منطقية ثابتة بالوضعين وعلى كل الشاشات.
+const double kDiqqahFamilyStripWidth = 4;
+
+/// النهاري زيتوني — عائلة المبيعات فوق الأبيض (تباين فوق تعبئة
+/// الزوق 5.82:1).
+const Color kLightSalesFamily = Color(0xFF55603C);
+
+/// الليلي زيتوني — عائلة المبيعات فوق الداكن (7.40:1).
+const Color kDarkSalesFamily = Color(0xFFB2C598);
+
+/// النهاري طيني — عائلة المشتريات فوق الأبيض (5.53:1).
+const Color kLightPurchasesFamily = Color(0xFF96482E);
+
+/// الليلي طيني — عائلة المشتريات فوق الداكن (6.25:1).
+const Color kDarkPurchasesFamily = Color(0xFFD8A18C);
+
+/// النهاري رمادي مزرق — عائلة الطلبات فوق الأبيض (5.99:1).
+const Color kLightOrdersFamily = Color(0xFF4B5A76);
+
+/// الليلي رمادي مزرق — عائلة الطلبات فوق الداكن (7.09:1).
+const Color kDarkOrdersFamily = Color(0xFFA9BBD8);
+
+/// لون عائلة الوثائق بالوضع الحاكم — النهاري فوق الأبيض والليلي فوق
+/// الداكن، بأزواجهما المقيسة.
+Color diqqahFamilyColor(BuildContext context, DiqqahDocFamily family) {
+  final light = Theme.of(context).brightness == Brightness.light;
+  return switch (family) {
+    DiqqahDocFamily.sales =>
+      light ? kLightSalesFamily : kDarkSalesFamily,
+    DiqqahDocFamily.purchases =>
+      light ? kLightPurchasesFamily : kDarkPurchasesFamily,
+    DiqqahDocFamily.orders => light ? kLightOrdersFamily : kDarkOrdersFamily,
+  };
+}
+
+/// زوق عائلة الوثائق (D-251) — بوصفة الأزقة البنائية ذاتها (عقد س186):
+/// معبأ بتعبئة مزج 10% وحد مزج 34% فوق خلفية المخطط، أو مخططاً بإطار
+/// اللون كاملاً للمردودات — فتبدو الشارات من عائلة بنودها بنفس الوصفة
+/// التي بُنيت بها الأزقة الدلالية.
+DiqqahLane diqqahFamilyLane(
+  BuildContext context,
+  DiqqahDocFamily family, {
+  bool outlined = false,
+}) {
+  final color = diqqahFamilyColor(context, family);
+  if (outlined) return _outlineLane(color);
+  return _filledLane(color, Theme.of(context).colorScheme.surface);
+}

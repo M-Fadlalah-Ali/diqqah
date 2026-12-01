@@ -41,19 +41,21 @@ Future<Uint8List?> loadItemImageBytes(String? relativePath) async {
   }
 }
 
-/// زوق نوع الفاتورة من الأزقة الدلالية (س186 — بقية م05): الهوى اتجاهُ
-/// محاسبة والعبءُ عودةٌ — البيع دائن لنا أخضر معبأ، والشراء مدين
-/// علينا أحمر معبأ، والمردودان قرينا اتجاهيهما مخططان بلا تعبئة
-/// فيفرّق الإطارُ المردودَ عن أصله بلا عائلة لونية خام جديدة
-/// (عقد س182: لا لون خارج الأدوار المعتمدة).
+/// عائلة نوع الفاتورة (D-251) — البيع ومردوده مبيعات، والشراء ومردوده
+/// مشتريات: العائلة هوية السجل لا اتجاهه المحاسبي.
+DiqqahDocFamily invoiceKindFamily(InvoiceKind kind) => switch (kind) {
+      InvoiceKind.sale || InvoiceKind.saleReturn => DiqqahDocFamily.sales,
+      _ => DiqqahDocFamily.purchases,
+    };
+
+/// زوق نوع الفاتورة من **عائلة الوثيقة** (D-251 — نسخ خريطة س186:
+/// الهوى اتجاهُ محاسبة والعبءُ عودةٌ): الانتماء للعائلة والعودُ للمخطط —
+/// البيع ومردوده زيتونيان (المردود مخطط)، والشراء ومردوده طينيان
+/// (المردود مخطط) — فالأحمر/الأخضر خرجا من هوية الوثائق إلى الخلايا
+/// المالية الصغيرة حصراً (الوثيقة التصميمية docs/20 §1).
 DiqqahLane invoiceKindLane(BuildContext context, InvoiceKind kind) {
-  final lanes = diqqahLanesOf(context);
-  return switch (kind) {
-    InvoiceKind.sale => lanes.positive,
-    InvoiceKind.purchase => lanes.negative,
-    InvoiceKind.saleReturn => lanes.negativeOutline,
-    InvoiceKind.purchaseReturn => lanes.positiveOutline,
-  };
+  return diqqahFamilyLane(context, invoiceKindFamily(kind),
+      outlined: kind.isReturn);
 }
 
 /// أيقونة كل نوع — البيع ورقته والشراء عربة والمردودان سهم الرجوع بجهتيهما.
@@ -791,7 +793,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
   /// س-133 (D-127، دفعة 11): الطباعة السريعة من القائمة مباشرة —
   /// كانت الطباعة أيقونتين مدفونتين بأعلى التفاصيل فلم يجدها المالك
   /// بلفظه «طباعة الفاتورة غير متاحة» — فالقسيمة الواحدة الآن بضغطة
-  /// من كل صف، والفشل رسالة لا صمت.
+  /// من كل صف (والآن خلف زر (⋯) بعقد D-246)، والفشل رسالة لا صمت.
   Future<void> _quickPrint(BuildContext context, int invoiceId) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
@@ -804,6 +806,190 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
         SnackBar(content: Text(S.printFailed(e, dqTag(e)))),
       );
     }
+  }
+
+  /// بطاقة سجل الأرشيف المزدوجة (D-246/D-252 — ملزمة بقرار المالك
+  /// الخماسي 2026-12-02 + شريط العائلة D-251): سطران لا غير — الأول:
+  /// الرقم (باسم نوعه) والتاريخ بادئين والمبلغ بالطرف المقابل برقم
+  /// جدولي بفواصل الآلاف لا يتراكب أبداً، والثاني: اسم الزبون/المورد
+  /// وشارة الحالة — والطباعة والتصدير خلف زر (⋯) لا أعمدة دائمة،
+  /// وشريط العائلة الرفيع (4px) يحمل الهوية قبل قراءة أي نص، وزر
+  /// ترحيل مسودة الآخرين (س164) ظاهر بعرف «فعل لا عرض»، والافتراضي
+  /// نقر البطاقة عرض التفاصيل.
+  Widget _archiveCard(BuildContext context, InvoiceListRow row) {
+    final kind = InvoiceKind.fromStorage(row.kind);
+    final familyColor =
+        diqqahFamilyColor(context, invoiceKindFamily(kind));
+    final neutral = diqqahLanesOf(context).neutral;
+    return Card(
+      key: ValueKey('invoice_row_${row.id}'),
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      child: ClipRRect(
+        // نفس زوايا البطاقة (س203) — يقصّ الشريط والموجة لحدّها.
+        borderRadius: BorderRadius.circular(12),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // D-251: شريط العائلة الرفيع — 4px بحافة البداية.
+              Container(width: kDiqqahFamilyStripWidth, color: familyColor),
+              Expanded(
+                child: InkWell(
+                  onTap: () => _openDetail(row.id),
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // السطر الأول (D-246): الرقم والتاريخ بادئين
+                        // والمبلغ بالطرف المقابل برقم جدولي.
+                        Row(children: [
+                          Icon(invoiceKindIcon(kind),
+                              color: familyColor, size: 18),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              '${row.displayLabel}'
+                              ' · ${displayDate(row.invoiceDate)}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '${formatMinorAmount(row.totalDocMinor)}'
+                            ' ${row.currencyCode}',
+                            maxLines: 1,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontFeatures: [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ]),
+                        const SizedBox(height: 4),
+                        // السطر الثاني (D-246): اسم الطرف بادئاً وشارة
+                        // الحالة مقابلة — وحالة الاستلام لسانها القائم
+                        // (الدفعة 21/F-168 — لسان القائمة هو ذاته لسان
+                        // المطبوع والCSV).
+                        Row(children: [
+                          Expanded(
+                            child: Text(
+                              '${row.counterpartLabel}'
+                              ' · ${row.receiptLabel}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant),
+                            ),
+                          ),
+                          // س164: زر الترحيل على المسودات لأصحاب
+                          // البوابة حصراً — نفس المحرك لا مسار موازٍ.
+                          if (row.state == 'draft' && _canPostOthers)
+                            IconButton(
+                              key: ValueKey('invoice_post_${row.id}'),
+                              tooltip: S.postAction,
+                              visualDensity: VisualDensity.compact,
+                              icon:
+                                  const Icon(Icons.task_alt_outlined),
+                              onPressed: () => _approve(row),
+                            ),
+                          // شارة الحالة (D-246) — محايدة لا أحمر/أخضر
+                          // (D-251: الهوية للعائلة والحالة يفرّقها النص).
+                          Container(
+                            key: ValueKey('invoice_state_${row.id}'),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: neutral.bg,
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(color: neutral.border),
+                            ),
+                            child: Text(
+                              row.stateLabel,
+                              style: TextStyle(
+                                color: neutral.fg,
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          // D-246: الطباعة والتصدير خلف زر (⋯) لا
+                          // أعمدة دائمة.
+                          _rowOverflowMenu(context, row),
+                        ]),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// قائمة (⋯) لسجل الأرشيف (D-246): التفاصيل والطباعة السريعة ونسخ
+  /// المعرّف — مفاتيحها المستقلة (س234) باقية داخل القائمة، وفعالياتها
+  /// الأصل نفسها لا مسار جديد.
+  Widget _rowOverflowMenu(BuildContext context, InvoiceListRow row) {
+    PopupMenuItem<String> item(
+      String value,
+      Key key,
+      IconData icon,
+      String label,
+    ) {
+      return PopupMenuItem<String>(
+        key: key,
+        value: value,
+        child: Row(children: [
+          Icon(icon, size: 18),
+          const SizedBox(width: 10),
+          Text(label),
+        ]),
+      );
+    }
+
+    return PopupMenuButton<String>(
+      key: ValueKey('invoice_more_${row.id}'),
+      tooltip: S.moreActionsLabel,
+      icon: const Icon(Icons.more_vert_outlined),
+      onSelected: (value) async {
+        switch (value) {
+          case 'view':
+            _openDetail(row.id);
+          case 'print':
+            await _quickPrint(context, row.id);
+          case 'copy':
+            await Clipboard.setData(
+                ClipboardData(text: '${row.id}'));
+            if (!mounted) return;
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                  SnackBar(content: Text(kCopiedSnack)));
+        }
+      },
+      itemBuilder: (menuContext) => [
+        item('view', ValueKey('invoice_view_${row.id}'),
+            Icons.visibility_outlined, S.invoiceDetailsTitle),
+        item('print', ValueKey('invoice_print_${row.id}'),
+            Icons.print_outlined, S.quickPrint),
+        item('copy', ValueKey('invoice_copy_${row.id}'),
+            kCopyIdIcon, kCopyIdLabel),
+      ],
+    );
   }
 
   /// س210 (بحث م11): مطابقة صف الأرشيف بالاستعلام على ألسنة العرض
@@ -960,13 +1146,23 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                 ),
                 const SizedBox(height: 8),
                 // س235: شريط المدى الفوري الموحد — أزرار التاريخ
-                // الخمسة بسطورها الصغيرة وتلوين المختار وحقلا من/إلى
+                // بسطورها الصغيرة وتلوين المختار وحقلا من/إلى
                 // بديبونسهما وحرس زواجهما (المصدر الواحد بdate_picker).
+                // س242 (D-247 — قانون النطاقات الست بسجلات المستندات):
+                // قائمة القانون الخمسة — اليوم/أمس/آخر ٧ أيام/هذا الشهر/
+                // الشهر السابق، و«مخصص» هما حقلا من/إلى أنفسهما.
                 DiqqahInstantRangeBar(
                   key: _rangeBarKey,
                   from: _from,
                   to: _to,
                   onReload: _reload,
+                  presets: const [
+                    DiqqahRangePreset.today,
+                    DiqqahRangePreset.yesterday,
+                    DiqqahRangePreset.last7Days,
+                    DiqqahRangePreset.thisMonth,
+                    DiqqahRangePreset.lastMonth,
+                  ],
                 ),
                 const SizedBox(height: 8),
                 // س234 (المرحلة ب/3): الفلاتر الثلاثة بسطر واحد —
@@ -1089,72 +1285,10 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                     // فالعرض المطبوع والمصدّر صورة العرض ذاتها (F-166).
                     for (final row in listDisplayPage(visible,
                         limit: _displayLimit))
-                      // س234 (D-234 — المرحلة ب/1): الأزرار الثلاثة لكل
-                      // سجل بمفاتيح مستقلة — عرض وطباعة ونسخ الرقم —
-                      // والافتراضي الزر الأول (نقر الصف عرض)، والقائمة
-                      // السياقية الموروثة (س207) رُفعت من هنا بقرار
-                      // الخطة «إلغاء السلوك الموروث» (فعالياتها الثلاث
-                      // هي الأزرار الثلاثة ذاتها فلا فعل ضائع).
-                      ListTile(
-                        key: ValueKey('invoice_row_${row.id}'),
-                        title: Text(row.displayLabel),
-                        subtitle: Text(
-                            '${displayDate(row.invoiceDate)}'
-                            ' · ${row.counterpartLabel}'
-                            ' · ${row.stateLabel}'
-                            // الدفعة 21 (F-168): حالة الاستلام بالصف —
-                            // لسان القائمة هو ذاته لسان المطبوع والCSV.
-                            ' · ${row.receiptLabel}'),
-                        // س234 (D-234 — المرحلة ب/1): أثر السجل صف
-                        // واحد مثبت بنمط الأصل — الأزرار الثلاثة مكتنزة
-                        // والمبلغ آخر الصف (فلا عمود يفيض أبداً).
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            // س164: زر الترحيل على المسودات لأصحاب
-                            // البوابة حصراً — نفس المحرك لا مسار موازٍ.
-                            if (row.state == 'draft' && _canPostOthers)
-                              IconButton(
-                                key: ValueKey('invoice_post_${row.id}'),
-                                tooltip: S.postAction,
-                                icon: const Icon(Icons.task_alt_outlined),
-                                onPressed: () => _approve(row),
-                              ),
-                            IconButton(
-                              key: ValueKey('invoice_view_${row.id}'),
-                              tooltip: S.invoiceDetailsTitle,
-                              icon: const Icon(Icons.visibility_outlined),
-                              onPressed: () => _openDetail(row.id),
-                            ),
-                            IconButton(
-                              key: ValueKey('invoice_print_${row.id}'),
-                              tooltip: S.quickPrint,
-                              icon: const Icon(Icons.print_outlined),
-                              onPressed: () => _quickPrint(context, row.id),
-                            ),
-                            IconButton(
-                              key: ValueKey('invoice_copy_${row.id}'),
-                              tooltip: kCopyIdLabel,
-                              icon: Icon(kCopyIdIcon),
-                              onPressed: () async {
-                                await Clipboard.setData(
-                                    ClipboardData(text: '${row.id}'));
-                                if (!mounted) return;
-                                ScaffoldMessenger.of(context)
-                                  ..hideCurrentSnackBar()
-                                  ..showSnackBar(SnackBar(
-                                      content: Text(kCopiedSnack)));
-                              },
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                                '${formatMinorAmount(row.totalDocMinor)}'
-                                ' ${row.currencyCode}'),
-                          ],
-                        ),
-                        // الافتراضي الزر الأول: نقر الصف عرض التفاصيل.
-                        onTap: () => _openDetail(row.id),
-                      ),
+                      // D-246/D-252 (قرار المالك الخماسي 2026-12-02):
+                      // أثر السجل بطاقة مزدوجة بشريط عائلتها وأفعالها
+                      // خلف (⋯) — لا أزراراً دائمة ولا عموداً يفيض.
+                      _archiveCard(context, row),
                     if (visible.length > _displayLimit)
                       listDisplayExpandButton(
                         context: context,

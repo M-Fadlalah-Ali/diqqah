@@ -119,6 +119,8 @@ abstract final class SAr {
   static const String itemNumberLabel = 'رقم الصنف';
   static String itemWithNumber(Object? p1) => 'صنف #${p1}';
   static const String keepAsDraft = 'تركها مسودة';
+  static const String last7DaysPreset = 'آخر ٧ أيام';
+  static const String yesterdayPreset = 'أمس';
   static const String lastMonthPreset = 'الشهر الماضي';
   static String lastPriceWithParty(Object? p1, Object? p2) => 'آخر سعر مع ${p1} — من فاتورة ${p2}';
   static const String levelLabel = 'المستوى';
@@ -338,6 +340,7 @@ abstract final class SAr {
   static const String monthNamesInternational = 'دولية';
   static const String monthNamesLabel = 'أسماء الأشهر';
   static const String monthNamesShami = 'شامية';
+  static const String moreActionsLabel = 'أفعال أخرى';
   static const String newPasswordField = 'كلمة المرور الجديدة';
   static const String newPasswordRequired = 'الكلمة الجديدة إلزامية — لا فراغات';
   static const String noImagesYet = 'بلا صور بعد';
@@ -1227,6 +1230,7 @@ abstract final class SAr {
   static const String ordersSharePdfAction = 'مشاركة PDF';
   static String ordersStoredPrice(Object? p1) => 'سعر ${p1} المخزن';
   static String ordersSummaryLine(Object? p1, Object? p2, Object? p3) => '${p1} · ${p2} · أسطر ${p3}';
+  static String ordersQtySummary(Object? p1, Object? p2) => p1 == 1 ? 'صنف واحد · ${p2}' : '${p1} أصناف · ${p2}';
   static const String ordersSupplierLabel = 'المورد';
   static const String ordersTitle = 'طلبات الشراء والبيع';
   static const String ordersTitleNarrow = 'أمر';

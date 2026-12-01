@@ -131,6 +131,8 @@ abstract final class S {
   static String get itemNumberLabel => _code == 'en' ? SEn.itemNumberLabel : SAr.itemNumberLabel;
   static String itemWithNumber(Object? p1) => _code == 'en' ? SEn.itemWithNumber(p1) : SAr.itemWithNumber(p1);
   static String get keepAsDraft => _code == 'en' ? SEn.keepAsDraft : SAr.keepAsDraft;
+  static String get last7DaysPreset => _code == 'en' ? SEn.last7DaysPreset : SAr.last7DaysPreset;
+  static String get yesterdayPreset => _code == 'en' ? SEn.yesterdayPreset : SAr.yesterdayPreset;
   static String get lastMonthPreset => _code == 'en' ? SEn.lastMonthPreset : SAr.lastMonthPreset;
   static String lastPriceWithParty(Object? p1, Object? p2) => _code == 'en' ? SEn.lastPriceWithParty(p1, p2) : SAr.lastPriceWithParty(p1, p2);
   static String get levelLabel => _code == 'en' ? SEn.levelLabel : SAr.levelLabel;
@@ -348,6 +350,7 @@ abstract final class S {
   static String get monthNamesInternational => _code == 'en' ? SEn.monthNamesInternational : SAr.monthNamesInternational;
   static String get monthNamesLabel => _code == 'en' ? SEn.monthNamesLabel : SAr.monthNamesLabel;
   static String get monthNamesShami => _code == 'en' ? SEn.monthNamesShami : SAr.monthNamesShami;
+  static String get moreActionsLabel => _code == 'en' ? SEn.moreActionsLabel : SAr.moreActionsLabel;
   static String get newPasswordField => _code == 'en' ? SEn.newPasswordField : SAr.newPasswordField;
   static String get newPasswordRequired => _code == 'en' ? SEn.newPasswordRequired : SAr.newPasswordRequired;
   static String get noImagesYet => _code == 'en' ? SEn.noImagesYet : SAr.noImagesYet;
@@ -1209,6 +1212,7 @@ abstract final class S {
   static String get ordersSharePdfAction => _code == 'en' ? SEn.ordersSharePdfAction : SAr.ordersSharePdfAction;
   static String ordersStoredPrice(Object? p1) => _code == 'en' ? SEn.ordersStoredPrice(p1) : SAr.ordersStoredPrice(p1);
   static String ordersSummaryLine(Object? p1, Object? p2, Object? p3) => _code == 'en' ? SEn.ordersSummaryLine(p1, p2, p3) : SAr.ordersSummaryLine(p1, p2, p3);
+  static String ordersQtySummary(Object? p1, Object? p2) => _code == 'en' ? SEn.ordersQtySummary(p1, p2) : SAr.ordersQtySummary(p1, p2);
   static String get ordersSupplierLabel => _code == 'en' ? SEn.ordersSupplierLabel : SAr.ordersSupplierLabel;
   static String get ordersTitle => _code == 'en' ? SEn.ordersTitle : SAr.ordersTitle;
   static String get ordersTitleNarrow => _code == 'en' ? SEn.ordersTitleNarrow : SAr.ordersTitleNarrow;

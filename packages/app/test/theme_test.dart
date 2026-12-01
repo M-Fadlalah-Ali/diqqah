@@ -292,8 +292,8 @@ void main() {
       }
     });
 
-    testWidgets('خريطة أنواع الفواتير: الأصل معبأ والمردود مخطط اتجاهه',
-        (tester) async {
+    testWidgets('خريطة أنواع الفواتير بعائلات الوثائق (D-251): الأصل معبأ '
+        'بأسرته والمردود مخطط بأسرتها — لا أحمر/أخضر في الهوية', (tester) async {
       DiqqahLane? sale;
       DiqqahLane? purchase;
       DiqqahLane? saleReturn;
@@ -309,16 +309,25 @@ void main() {
           return const SizedBox();
         }),
       ));
-      expect(sale!.fg, kLightGreen, reason: 'البيع دائن لنا أخضر معبأ');
+      // D-251 (نسخ خريطة س186): البيع ومردوده زيتونيان والشراء ومردوده
+      // طينيان — والمردودان مخططان بلون عائلتهما.
+      expect(sale!.fg, kLightSalesFamily,
+          reason: 'فاتورة البيع زيتونية معبأة (عائلة المبيعات)');
       expect(sale!.outlined, isFalse);
-      expect(purchase!.fg, kLightRed, reason: 'الشراء مدين علينا أحمر معبأ');
+      expect(purchase!.fg, kLightPurchasesFamily,
+          reason: 'فاتورة الشراء طينية معبأة (عائلة المشتريات)');
       expect(purchase!.outlined, isFalse);
       expect(saleReturn!.outlined, isTrue,
-          reason: 'مردود البيع عودة سلبية مخططة حمراء');
-      expect(saleReturn!.fg, kLightRed);
+          reason: 'مردود البيع عودة بعائلته الزيتونية مخططة');
+      expect(saleReturn!.fg, kLightSalesFamily);
       expect(purchaseReturn!.outlined, isTrue,
-          reason: 'مردود الشراء عودة إيجابية مخططة خضراء');
-      expect(purchaseReturn!.fg, kLightGreen);
+          reason: 'مردود الشراء عودة بعائلته الطينية مخطط');
+      expect(purchaseReturn!.fg, kLightPurchasesFamily);
+      // لا أحمر ولا أخضر في هوية الوثائق بعد اليوم (D-251 حصراً).
+      expect(sale!.fg, isNot(equals(kLightGreen)));
+      expect(purchase!.fg, isNot(equals(kLightRed)));
+      expect(sale!.fg, isNot(equals(kLightRed)));
+      expect(purchase!.fg, isNot(equals(kLightGreen)));
     });
 
     testWidgets('السقوط الآمن: ثيم بلا أزقة يعطي أزقة من مخططه فلا كسر',
@@ -400,6 +409,44 @@ void main() {
       final dark = buildDarkTheme('Sahel');
       expect((dark.cardTheme as dynamic).elevation, 0);
       expect((dark.cardTheme as dynamic).shape, isA<ShapeBorder>());
+    });
+
+    test('D-251: ألوان العائلات الثلاث معتمدة حرفاً — أزواج النهار والليل',
+        () {
+      expect(kLightSalesFamily, const Color(0xFF55603C));
+      expect(kDarkSalesFamily, const Color(0xFFB2C598));
+      expect(kLightPurchasesFamily, const Color(0xFF96482E));
+      expect(kDarkPurchasesFamily, const Color(0xFFD8A18C));
+      expect(kLightOrdersFamily, const Color(0xFF4B5A76));
+      expect(kDarkOrdersFamily, const Color(0xFFA9BBD8));
+      // والهوية Teak (البني س203) باقية كما كانت حرفاً.
+      expect(kLightIdentityBrown, const Color(0xFF8B5A3C));
+      expect(kDarkIdentityBrown, const Color(0xFFD4A57E));
+    });
+
+    test('D-251: تباين لون كل عائلة فوق تعبئة زوقه (10%) ≥ 4.5:1 '
+        'بالوضعين — وعرض الشريط 4', () {
+      Color blend(Color a, Color b, double t) => Color.fromARGB(
+            255,
+            (chR(a) + (chR(b) - chR(a)) * t).round(),
+            (chG(a) + (chG(b) - chG(a)) * t).round(),
+            (chB(a) + (chB(b) - chB(a)) * t).round(),
+          );
+      final cases = <String, (Color, Color)>{
+        'المبيعات الزيتوني نهاراً': (kLightSalesFamily, kLightBackground),
+        'المبيعات الزيتوني ليلاً': (kDarkSalesFamily, kDarkBackground),
+        'المشتريات الطيني نهاراً': (kLightPurchasesFamily, kLightBackground),
+        'المشتريات الطيني ليلاً': (kDarkPurchasesFamily, kDarkBackground),
+        'الطلبات الرمادي المزرق نهاراً': (kLightOrdersFamily, kLightBackground),
+        'الطلبات الرمادي المزرق ليلاً': (kDarkOrdersFamily, kDarkBackground),
+      };
+      for (final name in cases.keys) {
+        final (fg, surface) = cases[name]!;
+        final bg = blend(surface, fg, 0.10);
+        final ratio = contrastOf(fg, bg);
+        expect(ratio, greaterThan(4.5), reason: '$name: $ratio فوق تعبئة الزوق');
+      }
+      expect(kDiqqahFamilyStripWidth, 4, reason: 'الشريط الرفيع 4px بحرف القانون');
     });
   });
 }

@@ -130,16 +130,24 @@ void main() {
       await tester.pumpWidget(MaterialApp(home: InvoicesScreen(db: db)));
       await settle(tester);
 
+      // س242 (D-247 — قانون النطاقات الست بسجلات المستندات): قائمة
+      // القانون الخمسة — اليوم/أمس/آخر ٧ أيام/هذا الشهر/الشهر السابق
+      // (و«مخصص» هما حقلا من/إلى) — و«هذا العام» و«السنة السابقة»
+      // زالا من سجل الفواتير (العام السابق انحراف نُسخ).
       for (final label in [
         'اليوم',
+        'أمس',
+        'آخر ٧ أيام',
         'هذا الشهر',
         'الشهر الماضي',
-        'هذا العام',
-        'السنة السابقة',
       ]) {
         expect(find.text(label), findsOneWidget,
             reason: 'زر $label حاضر بأزرار التاريخ الخمسة');
       }
+      expect(find.text('هذا العام'), findsNothing,
+          reason: 'D-247: لا «هذا العام» بسجل الفواتير');
+      expect(find.text('السنة السابقة'), findsNothing,
+          reason: 'D-247: «العام السابق» انحراف نُسخ');
       // السطور الصغيرة الفعلية فوق الأزرار — بأسماء الأشهر الدولية
       // الافتراضية (خيار D-231) وبلا سنة قرب الشهرين.
       final now = DateTime.now();
@@ -148,8 +156,10 @@ void main() {
       expect(find.text(diqqahMonthName(now.month)), findsWidgets);
       expect(find.text(diqqahMonthName(now.month == 1 ? 12 : now.month - 1)),
           findsOneWidget);
-      expect(find.text('${now.year}'), findsOneWidget);
-      expect(find.text('${now.year - 1}'), findsOneWidget);
+      final yesterday = now.subtract(const Duration(days: 1));
+      expect(find.text('${yesterday.day} ${diqqahMonthName(yesterday.month)}'),
+          findsOneWidget,
+          reason: 'سطر «أمس» الصغير — يوم أمس واسم شهره');
       // زر عرض رُفع — لا نص «عرض» بالشاشة أصلاً.
       expect(find.text('عرض'), findsNothing,
           reason: 'التطبيق الفوري بلا زر عرض (D-234/3)');
@@ -238,8 +248,8 @@ void main() {
       expect(find.textContaining('فاتورة شراء'), findsOneWidget);
     });
 
-    testWidgets('الأزرار الثلاثة لكل سجل بمفاتيحها المستقلة — والافتراضي '
-        'الزر الأول بنقر الصف', (tester) async {
+    testWidgets('أفعال السجل خلف زر (⋯) بمفاتيحها المستقلة — والافتراضي '
+        'نقر البطاقة (D-246 — كان الأزرار الثلاثة ظاهرة فس242)', (tester) async {
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
       final id = await seedPurchase(db, iso(DateTime.now()));
@@ -247,17 +257,21 @@ void main() {
       await tester.pumpWidget(MaterialApp(home: InvoicesScreen(db: db)));
       await settle(tester);
 
-      // القائمة السياقية الموروثة رُفعت — والأزرار الثلاثة بمفاتيحها.
+      // D-246: الأفعال الثلاثة خلف زر (⋯) لا أعمدة دائمة — بمفاتيحها
+      // المستقلة (س234) داخل القائمة.
+      expect(find.byKey(ValueKey('invoice_more_$id')), findsOneWidget);
+      await tester.tap(find.byKey(ValueKey('invoice_more_$id')));
+      await settle(tester);
       expect(find.byKey(ValueKey('invoice_view_$id')), findsOneWidget);
       expect(find.byKey(ValueKey('invoice_print_$id')), findsOneWidget);
       expect(find.byKey(ValueKey('invoice_copy_$id')), findsOneWidget);
 
-      // الافتراضي الزر الأول: نقر الصف يفتح التفاصيل — وزر العرض كذلك.
-      await tester.tap(find.textContaining('فاتورة شراء'));
+      // الافتراضي نقر البطاقة: يفتح التفاصيل — وبند القائمة كذلك.
+      await tester.tap(find.byKey(ValueKey('invoice_view_$id')));
       await tester.pump();
       await tester.pumpAndSettle();
       expect(find.byType(InvoiceDetailScreen), findsOneWidget,
-          reason: 'نقر الصف عرض التفاصيل (الافتراضي الزر الأول)');
+          reason: 'بند «التفاصيل» من (⋯) يفتح التفاصيل');
     });
   });
 }

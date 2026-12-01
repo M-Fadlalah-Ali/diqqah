@@ -69,6 +69,14 @@ Widget calendarPickerSuffix(
 ///   باقية تخدمه).
 enum DiqqahRangePreset {
   today,
+
+  /// D-247 (س242 — قرار المالك الخماسي): «أمس» يوماً كاملاً — والتسمية
+  /// المعتمدة في كل الواجهة (كان «العام السابق» انحرافاً فنُسخ).
+  yesterday,
+
+  /// D-247: «آخر ٧ أيام» شاملاً اليوم — سبعة أيام تنتهي باليوم.
+  last7Days,
+
   thisMonth,
   lastMonth,
   thisYear,
@@ -93,6 +101,15 @@ enum DiqqahRangePreset {
   switch (preset) {
     case DiqqahRangePreset.today:
       return (day(now), day(now));
+    case DiqqahRangePreset.yesterday:
+      // D-247: أمس يوماً كاملاً — من أوله إلى آخره.
+      final y = now.subtract(const Duration(days: 1));
+      return (day(y), day(y));
+    case DiqqahRangePreset.last7Days:
+      // D-247: آخر ٧ أيام شاملة اليوم — سبعة أيام تنتهي باليوم
+      // (فالعد إلى الوراء ستة أيام من اليوم).
+      final first = now.subtract(const Duration(days: 6));
+      return (day(first), day(now));
     case DiqqahRangePreset.thisMonth:
       return (day(DateTime(now.year, now.month, 1)), day(now));
     case DiqqahRangePreset.lastMonth:
@@ -132,6 +149,14 @@ String diqqahPresetSmallLine(
   switch (preset) {
     case DiqqahRangePreset.today:
       return '${now.day} ${diqqahMonthName(now.month, names: names)}';
+    case DiqqahRangePreset.yesterday:
+      // D-247: سطر أمس الصغير — يوم أمس واسم شهره.
+      final y = now.subtract(const Duration(days: 1));
+      return '${y.day} ${diqqahMonthName(y.month, names: names)}';
+    case DiqqahRangePreset.last7Days:
+      // D-247: سطر آخر ٧ أيام الصغير — من يوم البداية إلى اليوم.
+      final first = now.subtract(const Duration(days: 6));
+      return '${first.day}–${now.day}';
     case DiqqahRangePreset.thisMonth:
       return diqqahMonthName(now.month, names: names);
     case DiqqahRangePreset.lastMonth:
@@ -166,16 +191,57 @@ class DiqqahInstantRangeBar extends StatefulWidget {
   final TextEditingController to;
   final VoidCallback onReload;
 
+  /// س242 (D-247 — قانون النطاقات الست بسجلات المستندات): اختصارات
+  /// الشريط — الغائب يحمل الأقاسيس الخمسة القائمة (س234/س235 بقانونها
+  /// حتى جلستها)، وسجل الفواتير يمرر قائمة القانون الخمسة:
+  /// اليوم/أمس/آخر ٧ أيام/هذا الشهر/الشهر السابق (و«مخصص» هما حقلا
+  /// من/إلى أنفسهما — لا رقاقة سادسة).
+  final List<DiqqahRangePreset>? presets;
+
   const DiqqahInstantRangeBar({
     super.key,
     required this.from,
     required this.to,
     required this.onReload,
+    this.presets,
   });
 
   @override
   DiqqahInstantRangeBarState createState() => DiqqahInstantRangeBarState();
 }
+
+/// الاختصارات الخمسة القائمة (س234/س235) — افتراض الشريط حين لا يمرر
+/// موضع استخدامه قائمسته: أشرطة التقارير والسندات بقانونها القائم حتى
+/// جلستها، وسجل الفواتير يمرر قائمة القانون الست (D-247).
+const List<DiqqahRangePreset> _kDefaultRangePresets = [
+  DiqqahRangePreset.today,
+  DiqqahRangePreset.thisMonth,
+  DiqqahRangePreset.lastMonth,
+  DiqqahRangePreset.thisYear,
+  DiqqahRangePreset.previousYear,
+];
+
+/// تسمية الاختصار بلسان المستخدم — كل اختصار بمفتاحه القائم.
+String _presetLabel(DiqqahRangePreset preset) => switch (preset) {
+      DiqqahRangePreset.today => S.todayPreset,
+      DiqqahRangePreset.yesterday => S.yesterdayPreset,
+      DiqqahRangePreset.last7Days => S.last7DaysPreset,
+      DiqqahRangePreset.thisMonth => S.thisMonthPreset,
+      DiqqahRangePreset.lastMonth => S.lastMonthPreset,
+      DiqqahRangePreset.thisYear => S.thisYearPreset,
+      DiqqahRangePreset.previousYear => S.previousYearPreset,
+    };
+
+/// مفتاح زر الاختصار — بأسمائه القائمة (snake) حرفاً.
+Key _presetKey(DiqqahRangePreset preset) => ValueKey(switch (preset) {
+      DiqqahRangePreset.today => 'date_preset_today',
+      DiqqahRangePreset.yesterday => 'date_preset_yesterday',
+      DiqqahRangePreset.last7Days => 'date_preset_last_7_days',
+      DiqqahRangePreset.thisMonth => 'date_preset_this_month',
+      DiqqahRangePreset.lastMonth => 'date_preset_last_month',
+      DiqqahRangePreset.thisYear => 'date_preset_this_year',
+      DiqqahRangePreset.previousYear => 'date_preset_previous_year',
+    });
 
 /// عام عمداً — زر «مسح الفلاتر» بالشاشات يفرّغ الشريط بمفتاحه
 /// (GlobalKey) عبر [clear] فلا تكرار تحميل.
@@ -275,36 +341,13 @@ class DiqqahInstantRangeBarState extends State<DiqqahInstantRangeBar> {
     );
   }
 
-  /// أزرار التاريخ الخمسة بسطر واحد — فوق كل زر سطره الفعلي الصغير،
+  /// أزرار التاريخ بسطر واحد — فوق كل زر سطره الفعلي الصغير،
   /// والمختار معبأ بلون الثيم والبقية محددة، والتمرير الأفقي عند
   /// الضيق حصراً (نمط س234 منقول حرفاً).
   Widget _presetButtons() {
     final entries = <(DiqqahRangePreset, String, Key)>[
-      (
-        DiqqahRangePreset.today,
-        S.todayPreset,
-        const ValueKey('date_preset_today')
-      ),
-      (
-        DiqqahRangePreset.thisMonth,
-        S.thisMonthPreset,
-        const ValueKey('date_preset_this_month')
-      ),
-      (
-        DiqqahRangePreset.lastMonth,
-        S.lastMonthPreset,
-        const ValueKey('date_preset_last_month')
-      ),
-      (
-        DiqqahRangePreset.thisYear,
-        S.thisYearPreset,
-        const ValueKey('date_preset_this_year')
-      ),
-      (
-        DiqqahRangePreset.previousYear,
-        S.previousYearPreset,
-        const ValueKey('date_preset_previous_year')
-      ),
+      for (final preset in widget.presets ?? _kDefaultRangePresets)
+        (preset, _presetLabel(preset), _presetKey(preset)),
     ];
     Widget button(DiqqahRangePreset preset, String label, Key key) {
       final selected = _preset == preset;

@@ -57,20 +57,16 @@ String orderStateLabelOf(String storageValue) {
   return storageValue;
 }
 
-/// زوق حالة الأمر من الأزقة الدلالية (س186 — بقية م05) — مسودة محايدة
-/// باهتة (التزام غير معلن)، مؤكدة انتباه أزرق (التزام معلن)، مغلقة
-/// إيجابي أخضر (وفّى)، ملغاة سلبي أحمر (عُفيت).
+/// زوق حالة الأمر (D-251 — تحييد الأحمر/الأخضر من شارات الحالة):
+/// مسودة محايدة باهتة (التزام غير معلن)، مؤكدة انتباه أزرق (التزام
+/// معلن — والأزرق ليس من الأحمر/الأخضر المحجوزَين للخلايا المالية)،
+/// ومغلقة وملغاة محايدتان — **النص يفرّق والحالة ليست هوية الوثيقة**
+/// (كانتا إيجابياً وسلبياً بس186 فنُسخ توظيفهما بD-251).
 DiqqahLane orderStateLaneOf(BuildContext context, String storageValue) {
   final lanes = diqqahLanesOf(context);
   switch (storageValue) {
-    case 'draft':
-      return lanes.neutral;
     case 'confirmed':
       return lanes.attention;
-    case 'closed':
-      return lanes.positive;
-    case 'cancelled':
-      return lanes.negative;
     default:
       return lanes.neutral;
   }
@@ -251,6 +247,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   Future<List<OrderListRow>>? _rows;
 
+  /// س242 (D-252 — تجربة سطر الملخص): أزواج (كمية، وحدة) لكل أمر
+  /// محمّل — تُجلب مع الشحنة ذاتها باستعلام واحد فلا استعلام لكل صف،
+  /// وتُسند قبل إكمال المستقبل فتظهر مع أول بناء للقائمة (بلا setState
+  /// إضافي — إكمال المستقبل ذاته يجدد البناء).
+  Map<int, List<(int, String)>> _qtyPairs = const {};
+
   /// س223 — الحد المتدرج لأرشيف الطلبات (المتبقي من د5 بنمط
   /// list_display.dart): شحنة [kListDisplayPageSize] صفّاً ثم توسيع
   /// بضغطة ويصفر مع كل استعلام جديد فالفلتر المنعش يبدأ من أعلى
@@ -267,12 +269,18 @@ class _OrdersScreenState extends State<OrdersScreen> {
     setState(() {
       // س223: استعلام جديد فالحد المتدرج يصفر — البدء من أعلى القائمة.
       _displayLimit = kListDisplayPageSize;
-      _rows = widget.db
-          .listOrders(direction: _direction, state: _state)
-          .then((rows) {
+      _rows = () async {
+        final rows = await widget.db
+            .listOrders(direction: _direction, state: _state);
+        // س242/D-252: أزواج الكميات للشحنة كلها باستعلام واحد — قبل
+        // إكمال المستقبل فتُقرأ البطاقات أول ظهور للقائمة.
+        _qtyPairs = rows.isEmpty
+            ? const {}
+            : await widget.db
+                .orderQtyPairsByOrder([for (final r in rows) r.id]);
         // عرف الفشل المغلق: القائمة الفارغة «لا أوامر بعد» لا صمت شاشة.
         return rows;
-      });
+      }();
     });
   }
 
@@ -439,48 +447,130 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       );
                     }
                     final o = shown[i];
-                    return Card(
-                      margin: const EdgeInsets.symmetric(vertical: 4),
-                      // س207 (بند 2): قائمة السياق الموحدة — فعالياتها
-                      // القائمة حصراً بنمط الفواتير.
-                      child: RecordContextMenu(
-                        actions: [
-                          RecordContextAction(
-                            label: S.ordersDetailsTitle,
-                            icon: Icons.description_outlined,
-                            onSelected: () => _openDetail(o.id),
-                          ),
-                          copyIdAction(context, o.id),
-                        ],
-                        child: ListTile(
-                        leading: Icon(orderDirectionIconOf(o.direction)),
-                        title: Text(orderDisplayLabel(o)),
-                        subtitle: Text(
-                          S.ordersSummaryLine(o.partyName ?? '—', o.orderDate, o.linesCount),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: Builder(builder: (chipContext) {
-                          final lane = orderStateLaneOf(chipContext, o.state);
-                          return Chip(
-                            label: Text(orderStateLabelOf(o.state)),
-                            backgroundColor: lane.bg,
-                            labelStyle: TextStyle(
-                                color: lane.fg,
-                                fontWeight: FontWeight.bold),
-                            visualDensity: VisualDensity.compact,
-                          );
-                        }),
-                        onTap: () => _openDetail(o.id),
-                      ),
-                      ),
-                    );
+                    return _orderCard(context, o);
                   },
                 );
               },
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// بطاقة سجل الأمر (D-251 + D-252): شريط العائلة الرفيع (4px) بلون
+  /// الطلبات الرمادي المزرق يحمل الهوية، وسطر العنوان بالأمر وشارة
+  /// حالته، وسطر الطرف والتاريخ، و**سطر الملخص تجربةً** — عدد الأصناف
+  /// والكميات بوحدة كل صنف (عرف D-138: لا عدد مفبرك يجمع قلماً بعلبة)
+  /// بسجل الطلبات حصراً (A/B — فإن نجحت عُمّمت على المبيعات بكلمة
+  /// المالك)، وقائمة السياق الموحدة (س207) باقية كما كانت.
+  Widget _orderCard(BuildContext context, OrderListRow o) {
+    final familyColor =
+        diqqahFamilyColor(context, DiqqahDocFamily.orders);
+    final qtyText =
+        groupedQuantitiesText(quantitiesByUnit(_qtyPairs[o.id] ?? const []));
+    return Card(
+      key: ValueKey('order_row_${o.id}'),
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      // س207 (بند 2): قائمة السياق الموحدة — فعالياتها القائمة
+      // حصراً بنمط الفواتير.
+      child: RecordContextMenu(
+        actions: [
+          RecordContextAction(
+            label: S.ordersDetailsTitle,
+            icon: Icons.description_outlined,
+            onSelected: () => _openDetail(o.id),
+          ),
+          copyIdAction(context, o.id),
+        ],
+        child: ClipRRect(
+          // نفس زوايا البطاقة (س203) — يقصّ الشريط والموجة لحدّها.
+          borderRadius: BorderRadius.circular(12),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // D-251: شريط العائلة — الطلبات رمادي مزرق.
+                Container(
+                    width: kDiqqahFamilyStripWidth, color: familyColor),
+                Expanded(
+                  child: InkWell(
+                    onTap: () => _openDetail(o.id),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // السطر الأول: الأمر وشارة حالته — الشارة
+                          // محايدة/انتباه لا أحمر/أخضر (D-251).
+                          Row(children: [
+                            Icon(orderDirectionIconOf(o.direction),
+                                color: familyColor, size: 18),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                orderDisplayLabel(o),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                            Builder(builder: (chipContext) {
+                              final lane =
+                                  orderStateLaneOf(chipContext, o.state);
+                              return Chip(
+                                key: ValueKey('order_state_${o.id}'),
+                                label: Text(orderStateLabelOf(o.state)),
+                                backgroundColor: lane.bg,
+                                labelStyle: TextStyle(
+                                    color: lane.fg,
+                                    fontWeight: FontWeight.bold),
+                                visualDensity: VisualDensity.compact,
+                              );
+                            }),
+                          ]),
+                          const SizedBox(height: 4),
+                          // السطر الثاني: الطرف والتاريخ.
+                          Text(
+                            '${o.partyName ?? '—'} · ${o.orderDate}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant),
+                          ),
+                          // السطر الثالث (D-252 — التجربة): عدد الأصناف
+                          // والكميات بوحدة كل صنف.
+                          if (qtyText.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              S.ordersQtySummary(o.linesCount, qtyText),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -6919,6 +6919,34 @@ Future<List<OrderListRow>> listOrders({
       .toList();
 }
 
+/// س242 (D-252 — تجربة سطر الملخص بسجل الطلبات حصراً): كميات الأوامر
+/// المطلوبة مجمعةً بوحدة كل سطر حي — زوج (الكمية، اسم الوحدة) لكل
+/// أمر، والاستعلام الواحد يخدم الصفحة المعروضة كلها فلا استعلام لكل
+/// صف. التجميع النهائي بقاعدة الوحدة (D-138: لا عدد مفبرك يجمع قلماً
+/// بعلبة) يعمل بالواجهة فوق هذه الأزواج الخام. قراءة خالصة — لا
+/// ترحيلة ولا مساس بالجداول.
+Future<Map<int, List<(int, String)>>> orderQtyPairsByOrder(
+    List<int> orderIds) async {
+  if (orderIds.isEmpty) return const {};
+  final rows = await customSelect(
+    'SELECT ol.order_id AS order_id, ol.qty AS qty, u.name AS unit_name '
+    'FROM order_lines ol '
+    'LEFT JOIN units u ON u.id = ol.unit_id '
+    'WHERE ol.is_deleted = 0 AND ol.order_id IN '
+    '(${List.filled(orderIds.length, '?').join(', ')}) '
+    'ORDER BY ol.order_id, ol.id',
+    variables: [for (final id in orderIds) Variable.withInt(id)],
+  ).get();
+  final result = <int, List<(int, String)>>{};
+  for (final r in rows) {
+    final orderId = r.data['order_id'] as int;
+    final qty = (r.data['qty'] as num).toInt();
+    final unitName = (r.data['unit_name'] as String?) ?? '—';
+    (result[orderId] ??= []).add((qty, unitName));
+  }
+  return result;
+}
+
 /// س121: تفصيل الأمر — الرأس وأسطره بأسماء الأصناف للعرض.
 Future<(OrderListRow, List<OrderLineRow>)?> getOrderWithLines(
     int orderId) async {

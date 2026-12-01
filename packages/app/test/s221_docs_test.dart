@@ -179,7 +179,10 @@ void main() {
       final remaining = all.length - kListDisplayPageSize;
 
       // الشحنة الأولى ظاهرة وزر التوسيع بعدّاد الباقي بلسانه الموحد.
-      expect(find.byType(ListTile), findsWidgets);
+      // س242 (D-246): صف السجل بطاقة مزدوجة بشريط عائلتها — لا ListTile
+      // بعد اليوم فالحارس على البطاقات ذاتها.
+      expect(find.byType(Card), findsWidgets,
+          reason: 'بطاقات السجل المزدوجة مبنية');
       expect(find.text('عرض المزيد — الباقي $remaining'), findsOneWidget);
 
       // والتوسيع يعرض البقية ويزيل الزر — الوجود كله متاح.
