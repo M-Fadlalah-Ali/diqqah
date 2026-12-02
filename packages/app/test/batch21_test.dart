@@ -33,7 +33,8 @@ void main() {
     final saleLines = await db.invoiceLines(saleId);
     await db.setInvoiceLineDelivered(saleLines.first.id, delivered: true);
 
-    await tester.pumpWidget(MaterialApp(home: InvoicesScreen(db: db)));
+    await tester.pumpWidget(
+        MaterialApp(home: InvoicesScreen(db: db, initialDatePreset: null)));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
@@ -51,9 +52,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     // س234 (D-234 — المرحلة ب/3): التطبيق الفوري — زر عرض رُفع فاختيار
     // الفلتر يطبق لحظته بلا ضغطة ثانية.
-    expect(find.textContaining('فاتورة شراء'), findsNothing,
-        reason: 'الشراء غير مستلم فلا يمر بفلتر مكتمل الاستلام');
-    expect(find.textContaining('فاتورة بيع'), findsOneWidget);
+    expect(find.byIcon(Icons.shopping_cart_outlined), findsNothing,
+        reason: 'الشراء غير مستلم فلا يمر بفلتر مكتمل الاستلام '
+            'وس245/D-260: تمييز البطاقة بأيقونة نوعها');
+    expect(find.byIcon(Icons.receipt_outlined), findsOneWidget);
   });
 
   testWidgets('F-168: مربع «مستلم» بفواتير الشراء بعد التعميم — '
@@ -92,7 +94,8 @@ void main() {
     addTearDown(db.close);
     await seedKnownCycle(db);
 
-    await tester.pumpWidget(MaterialApp(home: InvoicesScreen(db: db)));
+    await tester.pumpWidget(
+        MaterialApp(home: InvoicesScreen(db: db, initialDatePreset: null)));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 

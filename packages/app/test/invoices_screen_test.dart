@@ -40,14 +40,18 @@ void main() {
     addTearDown(db.close);
     await seedKnownCycle(db);
 
-    await tester.pumpWidget(MaterialApp(home: InvoicesScreen(db: db)));
+    await tester.pumpWidget(
+        MaterialApp(home: InvoicesScreen(db: db, initialDatePreset: null)));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
 
     // أرقام الدورة المعروفة: كل نوع بتسلسله فكلاهما 2026/000001 (D-080)
-    expect(find.textContaining('فاتورة شراء 26000001'), findsOneWidget);
-    expect(find.textContaining('فاتورة بيع 26000001'), findsOneWidget);
+    expect(
+        find.textContaining('26000001'),
+        findsNWidgets(2),
+        reason: 'س245/D-260: بطاقتا الدورة برقميهما المتطابقين '
+            '(تسلسلان مستقلان D-080) والرقم وحده بادئ السطر');
     // الحالات المشتقة بالمطابقات حصراً (D-084): الشراء لم يُقبض ولم يُصرف
     // فمرحّلة، والبيع قُبض نصفه فجزئية
     expect(find.textContaining('مرحّلة'), findsWidgets);

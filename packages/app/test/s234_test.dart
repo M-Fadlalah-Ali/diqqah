@@ -176,9 +176,12 @@ void main() {
           diqqahRangeShortcutDates(DiqqahRangePreset.lastMonth);
       await seedPurchase(db, lastMonthRange.$1);
 
-      await tester.pumpWidget(MaterialApp(home: InvoicesScreen(db: db)));
+      await tester.pumpWidget(
+          MaterialApp(home: InvoicesScreen(db: db, initialDatePreset: null)));
       await settle(tester);
-      expect(find.textContaining('فاتورة شراء'), findsNWidgets(2));
+      expect(find.byIcon(Icons.more_vert_outlined), findsNWidgets(2),
+          reason: 'س245/D-260: بطاقتا الشراء بلا اسم نوع بادئ السطر — '
+              'عدّهما بأيقونة (⋯) لكل بطاقة');
 
       // الضغط على «الشهر الماضي» يطبق فوراً: يملا الحقلين ويحمل.
       await tester.tap(find.text('الشهر الماضي'));
@@ -191,8 +194,9 @@ void main() {
       expect(fromField.controller!.text, lastMonthRange.$1,
           reason: 'الحقل «من» امتلأ بحد الشهر الماضي');
       expect(toField.controller!.text, lastMonthRange.$2);
-      expect(find.textContaining('فاتورة شراء'), findsOneWidget,
-          reason: 'فاتورة الشهر الماضي وحدها في المدى');
+      expect(find.byIcon(Icons.more_vert_outlined), findsOneWidget,
+          reason: 'فاتورة الشهر الماضي وحدها في المدى (وس245/D-260: '
+              'البطاقة بلا اسم النوع)');
       // المختار يتلون: الفاتورة الممتلئة تحمل نصه.
       expect(
           find.descendant(
@@ -216,8 +220,9 @@ void main() {
               matching: find.text('الشهر الماضي')),
           findsNothing,
           reason: 'التحرير اليدوي يفرغ التلوين');
-      expect(find.textContaining('فاتورة شراء'), findsNWidgets(2),
-          reason: 'بلا مدى: القائمة كلها');
+      expect(find.byIcon(Icons.more_vert_outlined), findsNWidgets(2),
+          reason: 'بلا مدى: القائمة كلها (وس245/D-260: العدّ بأيقونة '
+              '(⋯) — البطاقة بلا اسم النوع)');
     });
 
     testWidgets('البحث بتأخير قصير بلا ضغطة — ثم مسح الفلاتر يرجع '
@@ -234,7 +239,7 @@ void main() {
           find.widgetWithText(TextField, 'بحث بالطرف أو الرقم'), 'طرف');
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.textContaining('فاتورة شراء'), findsOneWidget);
+      expect(find.byIcon(Icons.more_vert_outlined), findsOneWidget);
 
       // مسح الفلاتر من البداية النظيفة — بضغطة واحدة.
       await tester.tap(find.byKey(const ValueKey('invoices_clear_filters')));
@@ -245,7 +250,7 @@ void main() {
           find.widgetWithText(TextField, 'بحث بالطرف أو الرقم'));
       expect(search.controller!.text, '',
           reason: 'المسح يفرغ البحث (والديبونس ملغى فلا عودة متأخرة)');
-      expect(find.textContaining('فاتورة شراء'), findsOneWidget);
+      expect(find.byIcon(Icons.more_vert_outlined), findsOneWidget);
     });
 
     testWidgets('أفعال السجل خلف زر (⋯) بمفاتيحها المستقلة — والافتراضي '

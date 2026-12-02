@@ -6886,11 +6886,26 @@ Future<void> closeOrder(int orderId) async {
 /// س121: قائمة الطلبات بالأحدث — بفلتر الاتجاه والحالة اختيارياً
 /// (والقائمة تُعرض للدور صاحب وحدة «طلبات الشراء والبيع» حصراً —
 /// المفتاح جاهز بpermissions منذ اليوم الأول).
+///
+/// س245 (D-261 — «اليوم» الافتراض بسجل الطلبات بكلمة المالك): مدى
+/// تاريخ الأمر بعقد مدى الفواتير ذاته — الفارغان معاً فلا فلتر، وإلا
+/// فمدقق التقارير أولاً (D-077: المدقق حرس أول فالفاسد يرمي بلسانه لا
+/// بصمت) والمقارنة نصية بISO على الصيغة المخزنة YYYY-MM-DD.
 Future<List<OrderListRow>> listOrders({
   OrderDirection? direction,
   OrderState? state,
+  String? dateFrom,
+  String? dateTo,
   int limit = 200,
 }) async {
+  final from = dateFrom?.trim() ?? '';
+  final to = dateTo?.trim() ?? '';
+  if (from.isNotEmpty || to.isNotEmpty) {
+    final errors = validateReportRange(from, to);
+    if (errors.isNotEmpty) {
+      throw ReportValidationException(errors);
+    }
+  }
   final where = <String>['o.is_deleted = 0'];
   final args = <Object?>[];
   if (direction != null) {
@@ -6900,6 +6915,14 @@ Future<List<OrderListRow>> listOrders({
   if (state != null) {
     where.add('o.state = ?');
     args.add(state.storageValue);
+  }
+  if (from.isNotEmpty) {
+    where.add('o.order_date >= ?');
+    args.add(from);
+  }
+  if (to.isNotEmpty) {
+    where.add('o.order_date <= ?');
+    args.add(to);
   }
   final rows = await customSelect(
     'SELECT o.*, p.name AS party_name, '

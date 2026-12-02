@@ -427,7 +427,18 @@ class InvoicesScreen extends StatefulWidget {
   /// وتحوّل ورقة الإدخال إلى نوعَي الجهة حصراً، والفراغ الأرشيف المحايد.
   final InvoiceArchiveSide? initialSide;
 
-  const InvoicesScreen({super.key, required this.db, this.initialSide});
+  /// س245 (D-261 — «اليوم» الافتراض بكلمة المالك «أطلب منك تعيين اليوم
+  /// ليكون الافتراضي في سجل الفواتير والطلبات وعروض الأسعار»): مدى
+  /// التاريخ عند افتتاح السجل — الافتراض «اليوم» فأول قائمة تصل محكومة
+  /// به، وnull الصريح يعني المدى الفارغ (القائمة الكاملة) — عقد
+  /// الاختبارات التي تريد السجل كاملاً وسبيل مسح الفلاتر ذاته.
+  final DiqqahRangePreset? initialDatePreset;
+
+  const InvoicesScreen(
+      {super.key,
+      required this.db,
+      this.initialSide,
+      this.initialDatePreset = DiqqahRangePreset.today});
 
   @override
   State<InvoicesScreen> createState() => _InvoicesScreenState();
@@ -545,6 +556,15 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       InvoiceArchiveSide.purchases => kSideFilterPurchases,
       null => null,
     };
+    // س245 (D-261): «اليوم» الافتراض — الحقلان يملآن قبل أول تحميل
+    // فأول قائمة تصل محكومة به من غير ازدواج استعلام، والشريط يُخبره
+    // بinitialPreset فيتلون اختصاره من أول بناء.
+    if (widget.initialDatePreset != null) {
+      final (f, t) =
+          diqqahRangeShortcutDates(widget.initialDatePreset!);
+      _from.text = f;
+      _to.text = t;
+    }
     _reload();
     _loadSession();
     // س234 (المرحلة ب/3): التطبيق الفوري — البحث يستمع للكتابة
@@ -844,15 +864,20 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // السطر الأول (D-246): الرقم والتاريخ بادئين
-                        // والمبلغ بالطرف المقابل برقم جدولي.
+                        // السطر الأول (D-246 وس245/D-260 — كلمة المالك
+                        // «إلغاء عبارة مردود بيع والاكتفاء بالرمز، الهدف
+                        // أن يظهر تاريخ الفاتورة»): الرقم وحده بادئ
+                        // السطر فالتاريخ يظهر معه — النوع تحمله أيقونته
+                        // وشريط عائلته (والمردودان مخططان بعائلتيهما
+                        // D-251) فلا ازدحام نصي، والمسودة بلا رقم فلسان
+                        // حالتها القائم.
                         Row(children: [
                           Icon(invoiceKindIcon(kind),
                               color: familyColor, size: 18),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              '${row.displayLabel}'
+                              '${row.number.isEmpty ? row.stateLabel : row.number}'
                               ' · ${displayDate(row.invoiceDate)}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -1143,6 +1168,9 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                   from: _from,
                   to: _to,
                   onReload: _reload,
+                  // س245 (D-261): «اليوم» الافتراض — يتلون اختصاره من
+                  // أول بناء ومسح الفلاتر يعيده.
+                  initialPreset: widget.initialDatePreset,
                   presets: const [
                     DiqqahRangePreset.today,
                     DiqqahRangePreset.yesterday,
@@ -1527,6 +1555,16 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   List<Party> _parties = [];
   List<WarehouseRow> _warehouses = [];
   List<CurrencyRow> _currencies = [];
+
+  /// س245 (D-262 — عملة الحركة بكل مكان بكلمة المالك): رمز عملة
+  /// المستند بجوار إجمالي السطر — بمصادر بطاقة المجاميع ذاتها
+  /// (_currencies و_currencyId) فلا مساران لواحد.
+  String get _docSymbol {
+    for (final c in _currencies) {
+      if (c.id == _currencyId) return currencySymbol(c.code);
+    }
+    return '';
+  }
   List<Item> _items = [];
   Map<int, String> _unitNames = {};
 
@@ -3275,7 +3313,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                             child: Text(
                               // س-120 (D-115): إجمالي السطر لحظياً — الكمية × السعر
                               // − خصم السطر، ويتجدد مع كل ضغطة (مستمعو الحقول أعلاه).
-                              S.lineTotal(formatMinorAmount(_lineGrossMinor(line))),
+                              // س245 (D-262 — عملة الحركة بكل مكان): رمز
+                              // عملة المستند بجوار المبلغ فلا رقم يتيم.
+                              S.lineTotal(
+                                  '${formatMinorAmount(_lineGrossMinor(line))}'
+                                  '${_docSymbol.isEmpty ? '' : ' $_docSymbol'}'),
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
                           ),

@@ -49,7 +49,10 @@ void main() {
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
       await tester.pumpWidget(MaterialApp(
-        home: InvoicesScreen(db: db, initialSide: InvoiceArchiveSide.sales),
+        home: InvoicesScreen(
+          db: db,
+          initialSide: InvoiceArchiveSide.sales,
+          initialDatePreset: null),
       ));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -77,7 +80,10 @@ void main() {
       addTearDown(db.close);
       await tester.pumpWidget(MaterialApp(
         home:
-            InvoicesScreen(db: db, initialSide: InvoiceArchiveSide.purchases),
+            InvoicesScreen(
+          db: db,
+          initialSide: InvoiceArchiveSide.purchases,
+          initialDatePreset: null),
       ));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -98,7 +104,8 @@ void main() {
         'بالجهة فلا خيار بلا تمييز', (tester) async {
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
-      await tester.pumpWidget(MaterialApp(home: InvoicesScreen(db: db)));
+      await tester.pumpWidget(
+        MaterialApp(home: InvoicesScreen(db: db, initialDatePreset: null)));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
@@ -168,7 +175,8 @@ void main() {
       tester.view.physicalSize = const Size(800, 30000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(MaterialApp(home: InvoicesScreen(db: db)));
+      await tester.pumpWidget(
+        MaterialApp(home: InvoicesScreen(db: db, initialDatePreset: null)));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       // العدّاد من الاستعلام ذاته لا من افتراض — بذرة الدورة تحمل

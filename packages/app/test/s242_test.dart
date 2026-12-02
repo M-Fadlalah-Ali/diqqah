@@ -62,15 +62,25 @@ void main() {
       addTearDown(db.close);
       await seedKnownCycle(db);
 
-      await tester.pumpWidget(MaterialApp(home: InvoicesScreen(db: db)));
+      // س245 (D-261): القائمة الكاملة — بذرة الدورة مؤرخة خارج اليوم
+      // فالعقد الصريح null (وس245/D-260 غيّر سطر البطاقة الأول: الرقم
+      // وحده بادئه فالتاريخ يظهر معه — لا اسم النوع).
+      await tester.pumpWidget(MaterialApp(
+          home: InvoicesScreen(db: db, initialDatePreset: null)));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(milliseconds: 100));
 
       // السطر الأول: الرقم والتاريخ بادئين (عنوان البطاقة) والمبلغ
       // بالطرف المقابل — وshارة الحالة بالسطر الثاني.
-      expect(find.textContaining('فاتورة شراء 26000001'), findsOneWidget);
-      expect(find.textContaining('فاتورة بيع 26000001'), findsOneWidget);
+      expect(
+          find.textContaining('26000001'),
+          findsNWidgets(2),
+          reason: 'س245/D-260: الرقم وحده بادئ السطر بلا اسم نوع يزاحم التاريخ');
+      expect(find.textContaining('فاتورة شراء 26000001'), findsNothing,
+          reason: 'س245/D-260: الاسم المركب القديم زال عن السطر الأول');
+      expect(find.textContaining('فاتورة بيع 26000001'), findsNothing,
+          reason: 'س245/D-260: القاعدة للأنواع كلها توحيداً');
       expect(find.text('مرحّلة'), findsOneWidget,
           reason: 'شارة الحالة للشراء المرحّلة الآجلة');
       // زر (⋯) لكل سجل — والأفعال خلفه لا أعمدة دائمة.
@@ -92,9 +102,6 @@ void main() {
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
       await seedKnownCycle(db);
-      final yearRows =
-          await db.customSelect('SELECT name FROM fiscal_years').get();
-      final year = int.parse(yearRows.single.data['name'] as String);
       final unitRow = await db.customSelect(
           'SELECT id FROM units ORDER BY id LIMIT 1').getSingle();
       final itemRow = await db.customSelect(
@@ -105,12 +112,17 @@ void main() {
       final warehouseRow = await db.customSelect(
           'SELECT id FROM warehouses ORDER BY id LIMIT 1').getSingle();
       // سطران بصنف واحد ووحدة واحدة (10 + 5) — فالتجميع بقاعدة الوحدة
-      // يجمعهما 15 قطعة لا عددين.
+      // يجمعهما 15 قطعة لا عددين — وس245 (D-261): الأمر بتاريخ اليوم
+      // فالافتراض الجديد «اليوم» يلتقطه من أول قائمة بلا تعديل يدوي.
+      final now = DateTime.now();
+      final todayIso = DateTime(now.year, now.month, now.day)
+          .toIso8601String()
+          .substring(0, 10);
       await db.createOrderDraft(OrderDraft(
         direction: OrderDirection.sale,
         partyId: customerRow.data['id'] as int,
         warehouseId: warehouseRow.data['id'] as int,
-        orderDate: '$year-03-15',
+        orderDate: todayIso,
         lines: [
           OrderLineDraft(
               itemId: itemRow.data['id'] as int,

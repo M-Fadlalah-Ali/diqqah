@@ -181,7 +181,8 @@ void main() {
       tester.view.physicalSize = const Size(800, 30000);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(MaterialApp(home: OrdersScreen(db: db)));
+      await tester.pumpWidget(
+      MaterialApp(home: OrdersScreen(db: db, initialDatePreset: null)));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 

@@ -211,7 +211,7 @@ void main() {
 
     _bigView(tester);
     await tester.pumpWidget(
-        MaterialApp(home: OrdersScreen(db: db)));
+        MaterialApp(home: OrdersScreen(db: db, initialDatePreset: null)));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));

@@ -216,7 +216,8 @@ void main() {
         name: 'المالك', login: 'owner', passwordHash: 's:h');
     await db.setCurrentUserId(managerId);
 
-    await tester.pumpWidget(MaterialApp(home: InvoicesScreen(db: db)));
+    await tester.pumpWidget(
+        MaterialApp(home: InvoicesScreen(db: db, initialDatePreset: null)));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
@@ -290,7 +291,8 @@ void main() {
         .data['id'] as int;
     await db.updateUserRole(repId, roleId);
 
-    await tester.pumpWidget(MaterialApp(home: InvoicesScreen(db: db)));
+    await tester.pumpWidget(
+        MaterialApp(home: InvoicesScreen(db: db, initialDatePreset: null)));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));

@@ -69,8 +69,10 @@ void main() {
       await seedKnownCycle(db);
 
       await tester.pumpWidget(MaterialApp(
-          home:
-              InvoicesScreen(db: db, initialSide: InvoiceArchiveSide.sales)));
+          home: InvoicesScreen(
+              db: db,
+              initialSide: InvoiceArchiveSide.sales,
+              initialDatePreset: null)));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(milliseconds: 100));
@@ -80,9 +82,15 @@ void main() {
       expect(find.text('المبيعات كلها (البيع ومردوده)'), findsOneWidget,
           reason: 'الفلتر مضبوط بجهة البلاطة قبل أي لمس — واللسان بجهة '
               'الأرشيف بعقد س221 (عزل النوع: «الكل» فيها جهتها كلها)');
-      expect(find.textContaining('فاتورة بيع 26000001'), findsOneWidget);
+      expect(
+          find.textContaining('26000001'),
+          findsOneWidget,
+          reason: 'س245/D-260: الرقم وحده بادئ السطر — بطاقة البيع '
+              'الظاهرة بجهتها (وتسلسلا النوعين يبدآن بذات الرقم فالتمييز '
+              'بالفلتر لا بالنص)');
       expect(find.textContaining('فاتورة شراء 26000001'), findsNothing,
-          reason: 'جهة المبيعات لا تُرى بالشراء — فلتر الجهة من التخزين');
+          reason: 'جهة المبيعات لا تُرى بالشراء — وس245/D-260: الاسم '
+              'المركّب زال عن السطر الأول أصلاً');
     });
 
     testWidgets('ورقة الإدخال بجهة المشتريات نوعاها حصراً', (tester) async {

@@ -96,7 +96,8 @@ void main() {
       addTearDown(db.close);
       await seedKnownCycle(db);
 
-      await tester.pumpWidget(MaterialApp(home: InvoicesScreen(db: db)));
+      await tester.pumpWidget(
+          MaterialApp(home: InvoicesScreen(db: db, initialDatePreset: null)));
       await _settle(tester);
 
       final search = tester
@@ -131,11 +132,15 @@ void main() {
       addTearDown(db.close);
       await seedKnownCycle(db);
 
-      await tester.pumpWidget(MaterialApp(home: InvoicesScreen(db: db)));
+      await tester.pumpWidget(
+          MaterialApp(home: InvoicesScreen(db: db, initialDatePreset: null)));
       await _settle(tester);
       // دورة البذرة: فاتورتان مرحّلتان حصراً (الشراء والبيع).
-      expect(find.textContaining('فاتورة شراء 26000001'), findsOneWidget);
-      expect(find.textContaining('فاتورة بيع 26000001'), findsOneWidget);
+      expect(
+          find.textContaining('26000001'),
+          findsNWidgets(2),
+          reason: 'س245/D-260: بطاقتا الدورة برقميهما المتطابقين '
+              '(تسلسلان مستقلان D-080) — الرقم وحده بادئ السطر');
 
       // درس س207: القوائم المنسدلة لا تستقبل اللمس قبل اكتمال الحركة
       // — واللمس على الحقل ذاته لا ملصقه العائم (الصمّ على الهدف).
@@ -170,9 +175,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.textContaining('فاتورة شراء 26000001'), findsOneWidget,
-          reason: 'الشراء المرحّل يعود لحظياً بلا ضغطة عرض (س210)');
-      expect(find.textContaining('فاتورة بيع 26000001'), findsNothing,
+      expect(
+          find.byIcon(Icons.shopping_cart_outlined),
+          findsOneWidget,
+          reason: 'الشراء المرحّل يعود لحظياً بلا ضغطة عرض (س210) — '
+              'وس245/D-260: تمييز البطاقة بأيقونة نوعها');
+      expect(find.byIcon(Icons.receipt_outlined), findsNothing,
           reason: 'البيع بعد قبض نصفه حالته المشتقة «جزئية» لا «مرحّلة» '
               '(لسان س-86 الموثق) فلا يمر بفلتر المرحّلة أصلاً');
     });
@@ -183,7 +191,8 @@ void main() {
       addTearDown(db.close);
       await seedKnownCycle(db);
 
-      await tester.pumpWidget(MaterialApp(home: InvoicesScreen(db: db)));
+      await tester.pumpWidget(
+          MaterialApp(home: InvoicesScreen(db: db, initialDatePreset: null)));
       await _settle(tester);
 
       // النمط م11: العنوان الدائم والأيقونة المسبقة بنمط بحث الأطراف.
@@ -194,8 +203,9 @@ void main() {
       await tester.enterText(
           find.widgetWithText(TextField, 'بحث بالطرف أو الرقم'), 'امل');
       await _settle(tester);
-      expect(find.textContaining('فاتورة شراء 26000001'), findsOneWidget,
-          reason: 'الكتابة لا تُطبَّق — الجاهز لحظي والمكتوب بزر عرض');
+      expect(find.byIcon(Icons.shopping_cart_outlined), findsOneWidget,
+          reason: 'الكتابة لا تُطبَّق — الجاهز لحظي والمكتوب بزر عرض '
+              'وس245/D-260: تمييز البطاقة بأيقونة نوعها');
 
       // س234 (D-234 — المرحلة ب/3): زر عرض رُفع — التطبيق الفوري
       // بتأخير قصير: مرور نصف الثانية بعد الكتابة يطبق البحث بتطبيع
@@ -204,9 +214,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.textContaining('فاتورة بيع 26000001'), findsOneWidget,
+      expect(find.byIcon(Icons.receipt_outlined), findsOneWidget,
           reason: 'بيع «عميل الأمل» يطابق «امل» بعد التطبيع (D-064)');
-      expect(find.textContaining('فاتورة شراء 26000001'), findsNothing,
+      expect(find.byIcon(Icons.shopping_cart_outlined), findsNothing,
           reason: 'شراء «مورد الشرق» خارج المطابقة — والعرض صورة '
               'القائمة فالمطبوع والمصدّر معها (F-166)');
 

@@ -221,7 +221,16 @@ Future<Uint8List> buildOrderPdf({
 class OrdersScreen extends StatefulWidget {
   final DiqqahDatabase db;
 
-  const OrdersScreen({super.key, required this.db});
+  /// س245 (D-261 — «اليوم» الافتراض بكلمة المالك في سجلات الفواتير
+  /// والطلبات وعروض الأسعار): مدى التاريخ عند افتتاح السجل — الافتراض
+  /// «اليوم»، وnull الصريح يعني المدى الفارغ (القائمة الكاملة) — عقد
+  /// الفواتير ذاته فالسجلان توأمان.
+  final DiqqahRangePreset? initialDatePreset;
+
+  const OrdersScreen(
+      {super.key,
+      required this.db,
+      this.initialDatePreset = DiqqahRangePreset.today});
 
   @override
   State<OrdersScreen> createState() => _OrdersScreenState();
@@ -260,10 +269,30 @@ class _OrdersScreenState extends State<OrdersScreen> {
   /// القائمة.
   int _displayLimit = kListDisplayPageSize;
 
+  /// س245 (D-261): حقلا المدى — يملآن «اليوم» عند الافتتاح ويمسحهما
+  /// «مخصص» المستخدم بتحريرهما.
+  final TextEditingController _from = TextEditingController();
+  final TextEditingController _to = TextEditingController();
+
   @override
   void initState() {
     super.initState();
+    // س245 (D-261): «اليوم» الافتراض — قبل أول تحميل فأول قائمة تصل
+    // محكومة به (نمط سجل الفواتير حرفاً).
+    if (widget.initialDatePreset != null) {
+      final (f, t) =
+          diqqahRangeShortcutDates(widget.initialDatePreset!);
+      _from.text = f;
+      _to.text = t;
+    }
     _reload();
+  }
+
+  @override
+  void dispose() {
+    _from.dispose();
+    _to.dispose();
+    super.dispose();
   }
 
   void _reload() {
@@ -271,8 +300,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
       // س223: استعلام جديد فالحد المتدرج يصفر — البدء من أعلى القائمة.
       _displayLimit = kListDisplayPageSize;
       _rows = () async {
-        final rows = await widget.db
-            .listOrders(direction: _direction, state: _state);
+        final rows = await widget.db.listOrders(
+          direction: _direction,
+          state: _state,
+          // س245 (D-261): مدى التاريخ بمعاملي التخزين الجديدين —
+          // والفاسد يرمي بلسان مدقق التقارير داخل الـFuture (D-077).
+          dateFrom: _from.text.trim(),
+          dateTo: _to.text.trim(),
+        );
         // س242/D-252: أزواج الكميات للشحنة كلها باستعلام واحد — قبل
         // إكمال المستقبل فتُقرأ البطاقات أول ظهور للقائمة.
         _qtyPairs = rows.isEmpty
@@ -358,40 +393,59 @@ class _OrdersScreenState extends State<OrdersScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-            child: Row(children: [
-              Expanded(
-                child: DropdownButtonFormField<OrderDirection?>(
-                  initialValue: _direction,
-                  isExpanded: true,
-                  decoration:
-                            InputDecoration(labelText: S.printOrientation),
-                  items: [
-                    for (final (v, label) in _directionChoices)
-                      DropdownMenuItem<OrderDirection?>(
-                          value: v, child: Text(label)),
-                  ],
-                  onChanged: (v) {
-                    setState(() => _direction = v);
-                    _reload();
-                  },
+            child: Column(children: [
+              Row(children: [
+                Expanded(
+                  child: DropdownButtonFormField<OrderDirection?>(
+                    initialValue: _direction,
+                    isExpanded: true,
+                    decoration:
+                              InputDecoration(labelText: S.printOrientation),
+                    items: [
+                      for (final (v, label) in _directionChoices)
+                        DropdownMenuItem<OrderDirection?>(
+                            value: v, child: Text(label)),
+                    ],
+                    onChanged: (v) {
+                      setState(() => _direction = v);
+                      _reload();
+                    },
+                  ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: DropdownButtonFormField<OrderState?>(
-                  initialValue: _state,
-                  isExpanded: true,
-                  decoration:       InputDecoration(labelText: S.vouchersStatusLabel),
-                  items: [
-                    for (final (v, label) in _stateChoices)
-                      DropdownMenuItem<OrderState?>(
-                          value: v, child: Text(label)),
-                  ],
-                  onChanged: (v) {
-                    setState(() => _state = v);
-                    _reload();
-                  },
+                const SizedBox(width: 10),
+                Expanded(
+                  child: DropdownButtonFormField<OrderState?>(
+                    initialValue: _state,
+                    isExpanded: true,
+                    decoration:       InputDecoration(labelText: S.vouchersStatusLabel),
+                    items: [
+                      for (final (v, label) in _stateChoices)
+                        DropdownMenuItem<OrderState?>(
+                            value: v, child: Text(label)),
+                    ],
+                    onChanged: (v) {
+                      setState(() => _state = v);
+                      _reload();
+                    },
+                  ),
                 ),
+              ]),
+              const SizedBox(height: 8),
+              // س245 (D-261 — شريط المدى يصل سجل الطلبات): قائمة القانون
+              // الخمسة ذاتها بسجل الفواتير (D-247) و«اليوم» الافتراض —
+              // فالسجلان توأمان بمكان واحد وقانون واحد (توحيد D-257).
+              DiqqahInstantRangeBar(
+                from: _from,
+                to: _to,
+                onReload: _reload,
+                initialPreset: widget.initialDatePreset,
+                presets: const [
+                  DiqqahRangePreset.today,
+                  DiqqahRangePreset.yesterday,
+                  DiqqahRangePreset.last7Days,
+                  DiqqahRangePreset.thisMonth,
+                  DiqqahRangePreset.lastMonth,
+                ],
               ),
             ]),
           ),
@@ -639,6 +693,17 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
   List<Party> _parties = [];
   List<WarehouseRow> _warehouses = [];
   List<CurrencyRow> _currencies = [];
+
+  /// س245 (D-262 — عملة الحركة بكل مكان بكلمة المالك): كود عملة
+  /// الأمر الحالية — يُعرض بجوار أسعاره فلا رقم يتيم، والعملة حكم
+  /// واحد للمستند كله (سؤال المالك عن مستند بعملتين — جواب الوثيقة:
+  /// عملة حاكمة واحدة ومرآة أساسية للمجموع).
+  String get _currencyCode {
+    for (final c in _currencies) {
+      if (c.id == _currencyId) return c.code;
+    }
+    return '';
+  }
   List<Item> _items = [];
   Map<int, String> _unitNames = {};
   List<UnitGroupLevel> _groupLevels = const [];
@@ -1019,7 +1084,10 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
             child: Row(children: [
               Expanded(
                 child: Text(
-                  S.ordersRefLineValue(formatMinorAmount(_parsedQty(line) * parseGroupedInt(line.price.text.trim()))),
+                  // س245 (D-262): قيمة السطر بعملته فلا رقم يتيم.
+                  S.ordersRefLineValue(
+                      '${formatMinorAmount(_parsedQty(line) * parseGroupedInt(line.price.text.trim()))}'
+                      '${_currencyCode.isEmpty ? '' : ' $_currencyCode'}'),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
@@ -1195,6 +1263,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Map<int, String> _unitNames = {};
   Map<int, String> _levelNames = {};
   String? _warehouseName;
+
+  /// س245 (D-262 — عملة الحركة بكل مكان): كود عملة الأمر من
+  /// head.currencyId — بجوار أسعاره بأسطر التفصيل فلا رقم يتيم.
+  String _currencyCode = '';
   bool _busy = false;
   bool _loading = true;
   String? _error;
@@ -1224,6 +1296,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       final units = await widget.db.select(widget.db.units).get();
       final levels =
           await widget.db.select(widget.db.unitGroupLevels).get();
+      // س245 (D-262): كود عملة الأمر — قراءة واحدة مع الشحنة.
+      var curCode = '';
+      for (final c in await widget.db.currenciesOf()) {
+        if (c.id == head.currencyId) curCode = c.code;
+      }
       String? whName;
       if (head.warehouseId != null) {
         final whs = await widget.db.warehousesOf();
@@ -1245,6 +1322,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         _unitNames = {for (final u in units) u.id: u.name};
         _levelNames = {for (final l in levels) l.id: l.name};
         _warehouseName = whName;
+        _currencyCode = curCode;
         _loading = false;
       });
     } catch (e) {
@@ -1832,7 +1910,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           '${l.itemSku ?? ''} ${l.itemName ?? ''}'
                               .trim()),
                       subtitle: Text(
-                        S.ordersQtyPhrase(groupDigits(l.qty), _lineUnitLabel(l), l.unitLevelId != null ? S.ordersInlineBaseEquivalent(groupDigits(l.qtyBase)) : '', l.unitPriceMinor > 0 ? S.ordersInlineRefPrice(formatMinorAmount(l.unitPriceMinor)) : ''),
+                        // س245 (D-262): السعر المرجعي بعملة الأمر
+                        // فلا رقم يتيم بلا هوية.
+                        S.ordersQtyPhrase(groupDigits(l.qty), _lineUnitLabel(l), l.unitLevelId != null ? S.ordersInlineBaseEquivalent(groupDigits(l.qtyBase)) : '', l.unitPriceMinor > 0 ? S.ordersInlineRefPrice('${formatMinorAmount(l.unitPriceMinor)}${_currencyCode.isEmpty ? '' : ' $_currencyCode'}') : ''),
                       ),
                     ),
                   ),

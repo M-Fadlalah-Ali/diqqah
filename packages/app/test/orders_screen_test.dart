@@ -101,7 +101,8 @@ void main() {
     final purchaseId = await _seedPurchaseDraft(db);
     await db.confirmOrder(purchaseId);
 
-    await tester.pumpWidget(MaterialApp(home: OrdersScreen(db: db)));
+    await tester.pumpWidget(
+        MaterialApp(home: OrdersScreen(db: db, initialDatePreset: null)));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));

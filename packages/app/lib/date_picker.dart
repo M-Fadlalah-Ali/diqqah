@@ -198,12 +198,20 @@ class DiqqahInstantRangeBar extends StatefulWidget {
   /// من/إلى أنفسهما — لا رقاقة سادسة).
   final List<DiqqahRangePreset>? presets;
 
+  /// س245 (D-261 — «اليوم» الافتراض بكلمة المالك): الاختصار المختار عند
+  /// الافتتاح — الشاشة تملأ الحقلين بموعدَيه قبله فيتفق الحكم والعرض
+  /// من أول بناء، وnull يعني بلا اختصار مختار (بداية القوائم الكاملة
+  /// القائمة) — ومسح الفلاتر يعيد المختار هنا لا الفراغ فالافتراض
+  /// حكم لا زينة (السذاجة الأولى صارت «اليوم» بالسجلات التي تمرره).
+  final DiqqahRangePreset? initialPreset;
+
   const DiqqahInstantRangeBar({
     super.key,
     required this.from,
     required this.to,
     required this.onReload,
     this.presets,
+    this.initialPreset,
   });
 
   @override
@@ -258,6 +266,9 @@ class DiqqahInstantRangeBarState extends State<DiqqahInstantRangeBar> {
     super.initState();
     widget.from.addListener(_onRangeTyped);
     widget.to.addListener(_onRangeTyped);
+    // س245 (D-261): الافتراض المختار عند الافتتاح — بلا ملء ولا
+    // تحميل (الشاشة ملأت الحقلين قبله فلا ازدواج استعلام).
+    _preset = widget.initialPreset;
   }
 
   @override
@@ -302,10 +313,21 @@ class DiqqahInstantRangeBarState extends State<DiqqahInstantRangeBar> {
   void clear() {
     _applyDebounce?.cancel();
     _suppressFieldListener = true;
-    widget.from.clear();
-    widget.to.clear();
+    // س245 (D-261): المسح يعيد السذاجة الأولى — وحيث صار الافتراض
+    // «اليوم» فالفراغ ليس سذاجتها: يعيد موعدي الاختصار وتلوينه.
+    if (widget.initialPreset != null) {
+      final (f, t) = diqqahRangeShortcutDates(widget.initialPreset!);
+      widget.from.text = f;
+      widget.to.text = t;
+      if (_preset != widget.initialPreset) {
+        setState(() => _preset = widget.initialPreset);
+      }
+    } else {
+      widget.from.clear();
+      widget.to.clear();
+      if (_preset != null) setState(() => _preset = null);
+    }
     _suppressFieldListener = false;
-    if (_preset != null) setState(() => _preset = null);
   }
 
   @override
@@ -318,6 +340,7 @@ class DiqqahInstantRangeBarState extends State<DiqqahInstantRangeBar> {
           children: [
             Expanded(
               child: TextField(
+                key: const ValueKey('date_range_from_field'),
                 controller: widget.from,
                 keyboardType: TextInputType.datetime,
                 decoration: InputDecoration(
@@ -328,6 +351,7 @@ class DiqqahInstantRangeBarState extends State<DiqqahInstantRangeBar> {
             const SizedBox(width: 8),
             Expanded(
               child: TextField(
+                key: const ValueKey('date_range_to_field'),
                 controller: widget.to,
                 keyboardType: TextInputType.datetime,
                 decoration: InputDecoration(
