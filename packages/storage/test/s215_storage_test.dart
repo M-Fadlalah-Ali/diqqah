@@ -68,11 +68,11 @@ void main() {
   }
 
   test('س215 (1): القاعدة الجديدة تولد بالفهارس الستة عشر من أول '
-      'إنشاء — وبأحدث إصدار v39 (س237: المرحلة ج D-235)', () async {
+      'إنشاء — وبأحدث إصدار v40 (س246: عروض الأسعار)', () async {
     final db = DiqqahDatabase.inMemory();
     addTearDown(db.close);
     expect(db.schemaVersion, DiqqahDatabase.schemaVersionValue);
-    expect(DiqqahDatabase.schemaVersionValue, 39);
+    expect(DiqqahDatabase.schemaVersionValue, 40);
     final names = await indexNamesOf(db);
     for (final ix in kHotDataIndexes) {
       expect(names, contains(ix),

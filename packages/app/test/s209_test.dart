@@ -91,7 +91,7 @@ void main() {
       final gridCards = find.descendant(
           of: find.byKey(const Key('home_modules_grid')),
           matching: find.byType(Card));
-      expect(gridCards, findsNWidgets(19));
+      expect(gridCards, findsNWidgets(20));
 
       // شبكة أعمدة محسوبة: عمود البطاقة 188 بالضبط (800 - 24 هامشاً
       // - 24 فجوات ثلاثة على الأربعة) وبطاقة النبض 384 بالضبط
@@ -135,7 +135,7 @@ void main() {
       final tiles = tester.widgetList<InkWell>(find.descendant(
           of: find.byKey(const Key('home_modules_grid')),
           matching: find.byType(InkWell)));
-      expect(tiles.length, 19); // + المستخدمون (س211/D-216)
+      expect(tiles.length, 20); // + المستخدمون (س211) والعروض (س246)
       expect(
           find.descendant(
               of: find.byKey(const Key('home_modules_grid')),

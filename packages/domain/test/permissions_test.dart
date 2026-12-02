@@ -250,18 +250,22 @@ void main() {
       }
     });
   });
-  test('مفاتيح الوحدات تسعة عشر بلا تكرار وكلها بتسمية عربية', () {
+  test('مفاتيح الوحدات عشرون بلا تكرار وكلها بتسمية عربية', () {
     // تكليف 2026-11-13: «backup» السابع عشر — بطاقة النسخ المجدول
     // والكتالوج بالإعدادات، قابلة للمنح كوحدة (§7).
     // س141 (د-7/§25.9): «followups» الثامن عشر — المتابعات بلاطتها
     // بالهيكلية وخلف صلاحيتها.
     // س211 (D-216): «users» التاسع عشر نهاية القائمة عرف D-098 —
     // وحدة المستخدمين وبوابتَيها أدناه، افتراضها المدير حصراً.
-    expect(moduleKeys, hasLength(19));
+    // س246 (D-254/D-267): «quotations» العشرون — عروض الأسعار بيعاً
+    // وشراءً، افتراضها المدير حصراً (النجمة) وقابلة للتفويض.
+    expect(moduleKeys, hasLength(20));
     expect(moduleKeys, contains('backup'));
     expect(moduleLabels['backup'], 'النسخ الاحتياطي');
     expect(moduleKeys, contains('followups'));
     expect(moduleLabels['followups'], 'المتابعات');
+    expect(moduleKeys, contains('quotations'));
+    expect(moduleLabels['quotations'], 'عروض الأسعار');
     expect(moduleKeys.toSet(), hasLength(moduleKeys.length));
     for (final key in moduleKeys) {
       expect(moduleLabels[key], isNotNull, reason: 'تسمية $key غائبة');
@@ -273,7 +277,11 @@ void main() {
     expect(moduleLabels['delivery'], 'متابعة التسليم');
     expect(moduleKeys, contains('users'));
     expect(moduleLabels['users'], 'المستخدمون');
-    expect(moduleKeys.last, 'users',
+    expect(moduleKeys, contains('quotations'));
+    expect(moduleLabels['quotations'], 'عروض الأسعار');
+    // س246: «quotations» العشرون نهاية القائمة عرف D-098 (خلف «users»
+    // التي كانت نهايتها — لا تُزيح بنداً فتلحق آخرها).
+    expect(moduleKeys.last, 'quotations',
         reason: 'الجديد نهاية القائمة عرف D-098');
   });
 

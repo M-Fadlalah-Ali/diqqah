@@ -57,6 +57,7 @@ List<RoleExpectation> frozenExpectations() {
         'orders', 'receivables', 'delivery', 'boxes', 'ledger', 'currencies',
         'roles', 'reports', 'sync', 'settings', 'backup', 'followups',
         'users', // س211/D-216: الوحدة التاسعة عشرة — النجمة تشملها
+        'quotations', // س246: العروض عشرونها — النجمة تشملها
       },
       subs: [
         kPostOthersInvoicesKey,
@@ -139,7 +140,7 @@ List<RoleExpectation> frozenExpectations() {
 void main() {
   final expectations = frozenExpectations();
 
-  test('المصفوفة المولَّدة: الأدوار الافتراضية الستة × 19 وحدة × البوابات الفرعية — '
+  test('المصفوفة المولَّدة: الأدوار الافتراضية الستة × 20 وحدة × البوابات الفرعية — '
       'المرجع المثفَّت يطابق حرفاً', () {
     expect(defaultRolesPermissions.keys.toSet(), equals(
         expectations.map((e) => e.role).toSet()),

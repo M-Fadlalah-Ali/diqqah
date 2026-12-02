@@ -918,6 +918,12 @@ class OrderDraft {
   final String? narration;
   final List<OrderLineDraft> lines;
 
+  /// س246 (docs/21 §3/2): عرض السعر الأصل عند التحويل — المرجع المزدوج:
+  /// الطلب يحمل رقم عرضه، فالواجهة تفتح النموذج ببذرة العرض المقبول
+  /// ويمرر معرف الأصل هنا. غيابه أمر مستقل كما هو عرف السلسلة (لا
+  /// إلزام — «نسخ مساعد لا سوط» D-254).
+  final int? quotationId;
+
   const OrderDraft({
     required this.direction,
     required this.orderDate,
@@ -927,6 +933,7 @@ class OrderDraft {
     this.currencyId = 1,
     this.narration,
     this.lines = const [],
+    this.quotationId,
   });
 }
 
@@ -947,6 +954,10 @@ class OrderListRow {
   final int linesCount;
   final int totalQtyBase;
 
+  /// س246: عرض السعر الأصل عند التحويل (docs/21 §3/2) — null للأوامر
+  /// المستقلة.
+  final int? quotationId;
+
   const OrderListRow({
     required this.id,
     required this.direction,
@@ -961,6 +972,7 @@ class OrderListRow {
     this.narration,
     required this.linesCount,
     required this.totalQtyBase,
+    this.quotationId,
   });
 }
 
@@ -1014,6 +1026,168 @@ class OrderConversionPreview {
   int remainingQtyBaseOf(int itemId) {
     for (final f in fulfilment) {
       if (f.itemId == itemId) return f.remainingQtyBase;
+    }
+    return 0;
+  }
+}
+
+/// ═══ س246 — عروض الأسعار: صفوف التخزين (docs/21 §4 — بنية أسلافها) ═══
+
+/// س246 — مسودة سطر عرض كما تخرج من نموذج الواجهة قبل التحقق (بنية
+/// بنود الطلبات ذاتها حرفاً — لقطة الوحدة ثلاثية الأركان والسعر
+/// المعروض وعدٌ لا إلزام).
+class QuotationLineDraft {
+  final int itemId;
+  final int unitId;
+  final int? unitLevelId;
+  final int factorAtEntry;
+  final int qty;
+  final int qtyBase;
+  final int unitPriceMinor;
+
+  const QuotationLineDraft({
+    required this.itemId,
+    required this.unitId,
+    this.unitLevelId,
+    this.factorAtEntry = 1,
+    required this.qty,
+    required this.qtyBase,
+    this.unitPriceMinor = 0,
+  });
+}
+
+/// س246 — مسودة عرض كاملة كما تخرج من نموذج الواجهة قبل التحقق.
+/// الصلاحية لقطة تاريخ انتهاء محسوبة من مدخل الأيام (D-264).
+class QuotationDraft {
+  final QuotationDirection direction;
+  final int? partyId;
+
+  /// تاريخ العرض ISO «YYYY-MM-DD» — منه سنة التسلسل عند الإرسال.
+  final String quoteDate;
+
+  /// انتهاء الصلاحية ISO «YYYY-MM-DD» — لقطة محسوبة (المدخل أيام).
+  final String validUntil;
+
+  /// عملة الأسعار المعروضة — لا قيداً عملةً أبداً (العرض لا يُقيد).
+  final int currencyId;
+  final String? narration;
+  final List<QuotationLineDraft> lines;
+
+  const QuotationDraft({
+    required this.direction,
+    required this.quoteDate,
+    required this.validUntil,
+    this.partyId,
+    this.currencyId = 1,
+    this.narration,
+    this.lines = const [],
+  });
+}
+
+/// س246 — صف قائمة العروض للعرض (الرأس مع عد الأسطر واسم الطرف
+/// ومجموع العرض بعملته). [state] وحدها غير نهائية: الفحص الخامل
+/// (قاعدة 4) يحركها عند القراءة من «مُرسَل» إلى «منتهي» فتُرى
+/// القائمة واقعها لا ما كان عند الحفظ.
+class QuotationListRow {
+  final int id;
+  final String direction;
+  final String number;
+  final int? partyId;
+  final String? partyName;
+  final String quoteDate;
+  final String validUntil;
+  final int currencyId;
+
+  /// قابلة للتحريك بالفحص الخامل عند القراءة (قاعدة 4).
+  String state;
+  final String? narration;
+  final int totalDocMinor;
+  final int linesCount;
+
+  QuotationListRow({
+    required this.id,
+    required this.direction,
+    required this.number,
+    this.partyId,
+    this.partyName,
+    required this.quoteDate,
+    required this.validUntil,
+    required this.currencyId,
+    required this.state,
+    this.narration,
+    required this.totalDocMinor,
+    required this.linesCount,
+  });
+}
+
+/// س246 — سطر عرض كما يُقرأ للتفصيل والتحويل (باسم الصنف وكوده
+/// للعرض عرف السطور القائمة).
+class QuotationLineRow {
+  final int id;
+  final int quotationId;
+  final int itemId;
+  final String? itemSku;
+  final String? itemName;
+  final int unitId;
+  final int? unitLevelId;
+  final int factorAtEntry;
+  final int qty;
+  final int qtyBase;
+  final int unitPriceMinor;
+
+  const QuotationLineRow({
+    required this.id,
+    required this.quotationId,
+    required this.itemId,
+    this.itemSku,
+    this.itemName,
+    required this.unitId,
+    this.unitLevelId,
+    required this.factorAtEntry,
+    required this.qty,
+    required this.qtyBase,
+    required this.unitPriceMinor,
+  });
+}
+
+/// س246 — أمر ابن وُلد من عرض (لعرض روابط الأبناء بالتفصيل) — محسوب
+/// من الأوامر المرجعة للعرض لا مخزناً بالعرض (المرجع المخزن واحد
+/// بجهة الابن: orders.quotation_id — والتحويل الجزئي يولد أكثر من
+/// ابن فيُحسبون كلهم).
+class QuotationChildOrder {
+  final int orderId;
+  final String number;
+  final String state;
+  final String orderDate;
+
+  const QuotationChildOrder({
+    required this.orderId,
+    required this.number,
+    required this.state,
+    required this.orderDate,
+  });
+}
+
+/// س246 — خلاصة التحويل: العرض وأسطره وحصة التحويل لكل صنف محسوبة
+/// من الأوامر الحية المرجعة له (التحويل محسوب لا مخزن — عرف الوفاء
+/// المحسوب للطلبات ذاته).
+class QuotationConversionPreview {
+  final QuotationListRow quotation;
+  final List<QuotationLineRow> lines;
+
+  /// لكل صنف بالعرض: المعروض والمحوَّل والمتبقي بالمكافئ الأساسي.
+  final List<QuotationItemConversion> conversion;
+
+  const QuotationConversionPreview({
+    required this.quotation,
+    required this.lines,
+    required this.conversion,
+  });
+
+  /// المتبقي لصنف — صفر لمن ليس بالعرض.
+  int remainingQtyBaseOf(int itemId) {
+    for (final c in conversion) {
+      if (c.itemId == itemId) return c.remainingQtyBase;
     }
     return 0;
   }
@@ -1278,7 +1452,11 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   /// وأحدثتها س237 (المرحلة ج D-235): v39 — ثلاثة أعمدة على
   /// invoice_lines بADD COLUMN بحرس pragma (is_free للسطر الحر
   /// وdescription وصفه وnote ملاحظة السطر القصيرة).
-  static const int schemaVersionValue = 39;
+  /// وأحدثتها س246 (عروض الأسعار — docs/21 §4/3 بعرف F-011 «الترحيلات
+  /// جاهزة من أول يوم»): v40 — جدولا العروض quotation_lines وquotations
+  /// خالصان بنمط الطلبات (آمنا التكرار بIF NOT EXISTS) وعمود
+  /// orders.quotation_id لمرجع التحويل المزدوج بحرس pragma.
+  static const int schemaVersionValue = 40;
 
   @override
   int get schemaVersion => schemaVersionValue;
@@ -1301,6 +1479,8 @@ class DiqqahDatabase extends _$DiqqahDatabase {
           await _createMovementDocTables();
           await _createOrderTables();
           await _createOrderTriggers();
+          await _createQuotationTables();
+          await _createQuotationTriggers();
           await _createAssemblyTables();
           await _createExchangeRateTables();
           await _createErrorLogTable();
@@ -2087,6 +2267,23 @@ class DiqqahDatabase extends _$DiqqahDatabase {
                     'ALTER TABLE invoice_lines ADD COLUMN '
                     'note TEXT NULL');
               }
+            }
+            // 39→40 (ومن إصدار أدنى مباشرة): س246 (عروض الأسعار —
+            // docs/21): جدولا العروض وأسطرها خالصان وعمود مرجع التحويل
+            // على الأوامر بحرس pragma (آمن التكرار أي كان مسار الوصول —
+            // بنمط v38 للبنوك ذاته).
+            if (version == 40) {
+              final orderCols = (await customSelect(
+                      "SELECT name FROM pragma_table_info('orders')")
+                    .get())
+                  .map((r) => r.data['name'] as String)
+                  .toSet();
+              if (!orderCols.contains('quotation_id')) {
+                await customStatement(
+                    'ALTER TABLE orders ADD COLUMN quotation_id INTEGER NULL');
+              }
+              await _createQuotationTables();
+              await _createQuotationTriggers();
             }
           }
         },
@@ -6588,13 +6785,13 @@ Future<int> createOrderDraft(OrderDraft draft) async {
   if (errors.isNotEmpty) {
     throw OrderValidationException(errors);
   }
-  return transaction(() async {
+  final orderId = await transaction(() async {
     final now = DateTime.now().millisecondsSinceEpoch;
     await customStatement(
       "INSERT INTO orders (direction, number, party_id, warehouse_id, "
-      "order_date, expected_date, currency_id, state, narration, uuid, "
-      "created_at, updated_at, is_deleted) "
-      "VALUES (?, '', ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, 0)",
+      "order_date, expected_date, currency_id, state, narration, "
+      "quotation_id, uuid, created_at, updated_at, is_deleted) "
+      "VALUES (?, '', ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, 0)",
       [
         draft.direction.storageValue,
         draft.partyId,
@@ -6603,6 +6800,8 @@ Future<int> createOrderDraft(OrderDraft draft) async {
         draft.expectedDate,
         draft.currencyId,
         draft.narration,
+        // س246: مرجع عرض الأصل عند التحويل — المرجع المزدوج.
+        draft.quotationId,
         const Uuid().v4(),
         now,
         now,
@@ -6635,6 +6834,13 @@ Future<int> createOrderDraft(OrderDraft draft) async {
     await _recordOrderEvent(orderId: orderId, action: 'created');
     return orderId;
   });
+  // س246: ولادة ابن من عرض مقبول تحدّث حالته — فإذا حُوّل آخر بنده
+  // صار «محوّلاً» نهائياً (docs/21 §3/1).
+  final qid = draft.quotationId;
+  if (qid != null) {
+    await syncQuotationConvertedState(qid);
+  }
+  return orderId;
 }
 
 /// س121: تعديل أمر مسودة — المسودة حرة التحرير والمؤكد مجمّد (حاجز
@@ -6677,7 +6883,8 @@ Future<void> updateOrderDraft(int orderId, OrderDraft draft) async {
     await customStatement(
       'UPDATE orders SET direction = ?, party_id = ?, warehouse_id = ?, '
       'order_date = ?, expected_date = ?, currency_id = ?, narration = ?, '
-      'updated_at = ? WHERE id = ?',
+      'quotation_id = COALESCE(?, quotation_id), updated_at = ? '
+      'WHERE id = ?',
       [
         draft.direction.storageValue,
         draft.partyId,
@@ -6686,6 +6893,9 @@ Future<void> updateOrderDraft(int orderId, OrderDraft draft) async {
         draft.expectedDate,
         draft.currencyId,
         draft.narration,
+        // س246: مرجع عرض الأصل يُكتب من البذرة وحدها (المحرر المبذر
+        // يحمله) — وبلا بذرة يبقى الرابط القائم على ما كان (COALESCE).
+        draft.quotationId,
         now,
         orderId,
       ],
@@ -6722,7 +6932,14 @@ Future<void> updateOrderDraft(int orderId, OrderDraft draft) async {
 /// س121: حذف أمر مسودة — المسودة وحدها تحذف (حاجز trg_orders_no_delete
 /// الظهير) والأسطر معها في المعاملة ذاتها.
 Future<void> deleteOrderDraft(int orderId) async {
-  return transaction(() async {
+  // س246: الرابط يُقرأ قبل الحذف الصلب — فحذف الابن يعيد كلمته للعرض
+  // الأصل فتُزامَن حالته (docs/21 §3/1).
+  final linkRow = await customSelect(
+    'SELECT quotation_id FROM orders WHERE id = ? AND is_deleted = 0',
+    variables: [Variable.withInt(orderId)],
+  ).getSingleOrNull();
+  final quotationId = linkRow?.data['quotation_id'] as int?;
+  await transaction(() async {
     final row = await customSelect(
       'SELECT state FROM orders WHERE id = ? AND is_deleted = 0',
       variables: [Variable.withInt(orderId)],
@@ -6742,6 +6959,11 @@ Future<void> deleteOrderDraft(int orderId) async {
       [orderId],
     );
   });
+  // س246: المزامنة بعد الحذف — المتبقي عاد للعرض فيقيم على «مقبول»
+  // (الطرف النهائي لا يتحرك).
+  if (quotationId != null) {
+    await syncQuotationConvertedState(quotationId);
+  }
 }
 
 /// س121: تأكيد الأمر — لحظة الالتزام: فحصٌ مزدوج (المحرك ثم الحواجز)
@@ -6815,8 +7037,15 @@ Future<String> confirmOrder(int orderId) async {
 
 /// س121: إلغاء الأمر — من المسودة والمؤكدة حصراً (آلة الحالات) وما
 /// كان قد حُوِّل من فواتير يبقى قائماً بذاته فلا مساس بالقلب.
+/// س246: إلغاء ابن من عرض يعيد كلمته للعرض الأصل فتُزامَن حالته —
+/// فالملغاة لا تُحسب تحويلاً (docs/21 §3/1).
 Future<void> cancelOrder(int orderId) async {
-  return transaction(() async {
+  final linkRow = await customSelect(
+    'SELECT quotation_id FROM orders WHERE id = ? AND is_deleted = 0',
+    variables: [Variable.withInt(orderId)],
+  ).getSingleOrNull();
+  final quotationId = linkRow?.data['quotation_id'] as int?;
+  await transaction(() async {
     final orderRow = await customSelect(
       'SELECT state FROM orders WHERE id = ? AND is_deleted = 0',
       variables: [Variable.withInt(orderId)],
@@ -6835,6 +7064,9 @@ Future<void> cancelOrder(int orderId) async {
     );
     await _recordOrderEvent(orderId: orderId, action: 'cancelled');
   });
+  if (quotationId != null) {
+    await syncQuotationConvertedState(quotationId);
+  }
 }
 
 /// س121: إغلاق الأمر — بعد الوفاء الكامل حصراً (حرس DQ-0706: المتبقي
@@ -6955,6 +7187,8 @@ Future<List<OrderListRow>> listOrders({
             narration: r.data['narration'] as String?,
             linesCount: (r.data['lines_count'] as num).toInt(),
             totalQtyBase: (r.data['total_qty_base'] as num).toInt(),
+            // س246: مرجع عرض الأصل — null للأوامر المستقلة.
+            quotationId: r.data['quotation_id'] as int?,
           ))
       .toList();
 }
@@ -7017,6 +7251,8 @@ Future<(OrderListRow, List<OrderLineRow>)?> getOrderWithLines(
     narration: h.data['narration'] as String?,
     linesCount: (h.data['lines_count'] as num).toInt(),
     totalQtyBase: (h.data['total_qty_base'] as num).toInt(),
+    // س246: مرجع عرض الأصل — null للأوامر المستقلة.
+    quotationId: h.data['quotation_id'] as int?,
   );
   final lineRows = await customSelect(
     'SELECT ol.*, i.sku AS item_sku, i.name AS item_name '
@@ -7076,6 +7312,660 @@ Future<OrderConversionPreview> prepareOrderConversion(
     lines: lines,
     fulfilment: fulfilment,
   );
+}
+
+/// ═══ س246 — عروض الأسعار: المحرك (docs/21 §2 بأربع قواعدها) ═══
+
+/// س246 — سطر الأحداث المصرية للعروض (07 §2.3 بنمط الطلبات): لقطة
+/// العرض الكاملة بمعاملة العملية ذاتها فلا حدث بلا عملية.
+Future<void> _recordQuotationEvent({
+  required int quotationId,
+  required String action,
+}) async {
+  await into(events).insert(
+    EventsCompanion.insert(
+      eventAt: DateTime.now().millisecondsSinceEpoch,
+      deviceId: await deviceId(),
+      entityType: 'quotation',
+      entityId: Value(quotationId),
+      action: action,
+      payload: await sealLogText(await _quotationSnapshot(quotationId)),
+      uuid: const Uuid().v4(),
+    ),
+  );
+}
+
+/// لقطة العرض الكاملة للحدث (الرأس وأسطره) — JSON حرفاً.
+Future<String> _quotationSnapshot(int quotationId) async {
+  final quotationRow = await customSelect(
+    'SELECT * FROM quotations WHERE id = ?',
+    variables: [Variable.withInt(quotationId)],
+  ).getSingleOrNull();
+  if (quotationRow == null) return '{}';
+  final lines = await customSelect(
+    'SELECT * FROM quotation_lines WHERE quotation_id = ? ORDER BY id',
+    variables: [Variable.withInt(quotationId)],
+  ).get();
+  return jsonEncode({
+    ...quotationRow.data,
+    'lines': lines.map((l) => l.data).toList(),
+  });
+}
+
+/// س246 — خريطة صف quotations الخام إلى صف القائمة (بنمط الأوامر —
+/// الاستعلامات كلها تمر من هنا فلا ازدواج).
+QuotationListRow _quotationRowOf(dynamic data) {
+  final d = data as Map<String, dynamic>;
+  return QuotationListRow(
+    id: d['id'] as int,
+    direction: d['direction'] as String,
+    number: d['number'] as String,
+    partyId: d['party_id'] as int?,
+    partyName: d['party_name'] as String?,
+    quoteDate: d['quote_date'] as String,
+    validUntil: d['valid_until'] as String,
+    currencyId: (d['currency_id'] as num).toInt(),
+    state: d['state'] as String,
+    narration: d['narration'] as String?,
+    totalDocMinor: (d['total_doc_minor'] as num?)?.toInt() ?? 0,
+    linesCount: (d['lines_count'] as num?)?.toInt() ?? 0,
+  );
+}
+
+/// استعلام رأس العرض بأعمدة القائمة المشتركة (اسم الطرف وعد الأسطر).
+static const String _quotationHeadSelect =
+    'SELECT q.*, p.name AS party_name, '
+    '(SELECT COUNT(*) FROM quotation_lines ql WHERE ql.quotation_id = q.id '
+    ' AND ql.is_deleted = 0) AS lines_count '
+    'FROM quotations q '
+    'LEFT JOIN parties p ON p.id = q.party_id ';
+
+/// س246 — إنشاء عرض مسودة (docs/21 §2 قاعدة 2): المدقق حرس التخزين
+/// الثاني بعد مدقق الواجهة، والعرض وأسطره وحدثه معاملة واحدة، والمسودة
+/// بلا رقم — الترقيم لحظة الإرسال حصراً (قاعدة 3 بنمط الطلبات 07 §1.9).
+/// الصلاحية لقطة تاريخ انتهاء (المحسوبة من مدخل الأيام D-264) تُخزن
+/// مع المستند، والمجموع بعملة العرض لعرضه بجوار أسعاره (D-262).
+Future<int> createQuotationDraft(QuotationDraft draft) async {
+  final errors = validateQuotationSpec(QuotationSpec(
+    direction: draft.direction,
+    quoteDate: draft.quoteDate,
+    validUntil: draft.validUntil,
+    partyId: draft.partyId,
+    lines: draft.lines
+        .map((l) => QuotationLineSpec(
+              itemId: l.itemId,
+              unitId: l.unitId,
+              unitLevelId: l.unitLevelId,
+              factorAtEntry: l.factorAtEntry,
+              qty: l.qty,
+              qtyBase: l.qtyBase,
+              unitPriceMinor: l.unitPriceMinor,
+            ))
+        .toList(),
+  ));
+  if (errors.isNotEmpty) {
+    throw QuotationValidationException(errors);
+  }
+  return transaction(() async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await customStatement(
+      "INSERT INTO quotations (direction, number, party_id, quote_date, "
+      "valid_until, currency_id, state, total_doc_minor, narration, uuid, "
+      "created_at, updated_at, is_deleted) "
+      "VALUES (?, '', ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, 0)",
+      [
+        draft.direction.storageValue,
+        draft.partyId,
+        draft.quoteDate,
+        draft.validUntil,
+        draft.currencyId,
+        computeQuotationTotalMinor(draft.lines
+            .map((l) => QuotationLineSpec(
+                  itemId: l.itemId,
+                  unitId: l.unitId,
+                  unitLevelId: l.unitLevelId,
+                  factorAtEntry: l.factorAtEntry,
+                  qty: l.qty,
+                  qtyBase: l.qtyBase,
+                  unitPriceMinor: l.unitPriceMinor,
+                ))
+            .toList()),
+        draft.narration,
+        const Uuid().v4(),
+        now,
+        now,
+      ],
+    );
+    final quotationId = (await customSelect(
+      'SELECT last_insert_rowid() AS id',
+    ).getSingle()).data['id'] as int;
+    for (final l in draft.lines) {
+      await customStatement(
+        'INSERT INTO quotation_lines (quotation_id, item_id, unit_id, '
+        'unit_level_id, factor_at_entry, qty, qty_base, '
+        'unit_price_minor, uuid, created_at, updated_at, is_deleted) '
+        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)',
+        [
+          quotationId,
+          l.itemId,
+          l.unitId,
+          l.unitLevelId,
+          l.factorAtEntry,
+          l.qty,
+          l.qtyBase,
+          l.unitPriceMinor,
+          const Uuid().v4(),
+          now,
+          now,
+        ],
+      );
+    }
+    await _recordQuotationEvent(quotationId: quotationId, action: 'created');
+    return quotationId;
+  });
+}
+
+/// س246 — تعديل عرض مسودة (قاعدة 2: المسودة وحدها حرة التحرير — الحاجز
+/// trg_quotations_frozen الظهير الدائم والفحص الصريح هنا يرفض بأصحّ
+/// لسان). الحدث «updated» بلقطته داخل المعاملة ذاتها.
+Future<void> updateQuotationDraft(
+    int quotationId, QuotationDraft draft) async {
+  final errors = validateQuotationSpec(QuotationSpec(
+    direction: draft.direction,
+    quoteDate: draft.quoteDate,
+    validUntil: draft.validUntil,
+    partyId: draft.partyId,
+    lines: draft.lines
+        .map((l) => QuotationLineSpec(
+              itemId: l.itemId,
+              unitId: l.unitId,
+              unitLevelId: l.unitLevelId,
+              factorAtEntry: l.factorAtEntry,
+              qty: l.qty,
+              qtyBase: l.qtyBase,
+              unitPriceMinor: l.unitPriceMinor,
+            ))
+        .toList(),
+  ));
+  if (errors.isNotEmpty) {
+    throw QuotationValidationException(errors);
+  }
+  return transaction(() async {
+    final row = await customSelect(
+      'SELECT state FROM quotations WHERE id = ? AND is_deleted = 0',
+      variables: [Variable.withInt(quotationId)],
+    ).getSingleOrNull();
+    if (row == null) {
+      throw const QuotationValidationException([QuotationFrozen()]);
+    }
+    if ((row.data['state'] as String) != 'draft') {
+      throw const QuotationValidationException([QuotationFrozen()]);
+    }
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await customStatement(
+      'UPDATE quotations SET direction = ?, party_id = ?, quote_date = ?, '
+      'valid_until = ?, currency_id = ?, total_doc_minor = ?, '
+      'narration = ?, updated_at = ? WHERE id = ?',
+      [
+        draft.direction.storageValue,
+        draft.partyId,
+        draft.quoteDate,
+        draft.validUntil,
+        draft.currencyId,
+        computeQuotationTotalMinor(draft.lines
+            .map((l) => QuotationLineSpec(
+                  itemId: l.itemId,
+                  unitId: l.unitId,
+                  unitLevelId: l.unitLevelId,
+                  factorAtEntry: l.factorAtEntry,
+                  qty: l.qty,
+                  qtyBase: l.qtyBase,
+                  unitPriceMinor: l.unitPriceMinor,
+                ))
+            .toList()),
+        draft.narration,
+        now,
+        quotationId,
+      ],
+    );
+    await customStatement(
+      'DELETE FROM quotation_lines WHERE quotation_id = ?',
+      [quotationId],
+    );
+    for (final l in draft.lines) {
+      await customStatement(
+        'INSERT INTO quotation_lines (quotation_id, item_id, unit_id, '
+        'unit_level_id, factor_at_entry, qty, qty_base, '
+        'unit_price_minor, uuid, created_at, updated_at, is_deleted) '
+        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)',
+        [
+          quotationId,
+          l.itemId,
+          l.unitId,
+          l.unitLevelId,
+          l.factorAtEntry,
+          l.qty,
+          l.qtyBase,
+          l.unitPriceMinor,
+          const Uuid().v4(),
+          now,
+          now,
+        ],
+      );
+    }
+    await _recordQuotationEvent(quotationId: quotationId, action: 'updated');
+  });
+}
+
+/// س246 — حذف عرض مسودة (قاعدة 2: المسودة وحدها تحذف — حاجز
+/// trg_quotations_no_delete الظهير) والأسطر معها في المعاملة ذاتها.
+Future<void> deleteQuotationDraft(int quotationId) async {
+  return transaction(() async {
+    final row = await customSelect(
+      'SELECT state FROM quotations WHERE id = ? AND is_deleted = 0',
+      variables: [Variable.withInt(quotationId)],
+    ).getSingleOrNull();
+    if (row == null) {
+      throw const QuotationValidationException([QuotationFrozen()]);
+    }
+    if ((row.data['state'] as String) != 'draft') {
+      throw const QuotationValidationException([QuotationFrozen()]);
+    }
+    await customStatement(
+      'DELETE FROM quotation_lines WHERE quotation_id = ?',
+      [quotationId],
+    );
+    await customStatement(
+      'DELETE FROM quotations WHERE id = ?',
+      [quotationId],
+    );
+  });
+}
+
+/// س246 — إرسال العرض — لحظة الخروج والترقيم معاً (قاعدة 3): التسلسل
+/// السنوي الواحد للجهتين (docs/21 §4/2) بمعاملة الإرسال ذاتها فلا يُحرق
+/// رقم عند الرفض، وحدث «sent» بلقطته الرقمية. والصلاحية لقطة المستند
+/// (المحسوبة من مدخل الأيام) فلا تُمسّ عند الإرسال — والفحص الخامل
+/// (قاعدة 4) يتكفل بمنتهيها لحظة قراءته (مستند مؤرَّخ خلفياً يُقرأ
+/// «منتهياً» بلسانه الصادق).
+Future<String> sendQuotation(int quotationId) async {
+  return transaction(() async {
+    final quotationRow = await customSelect(
+      'SELECT * FROM quotations WHERE id = ? AND is_deleted = 0',
+      variables: [Variable.withInt(quotationId)],
+    ).getSingleOrNull();
+    if (quotationRow == null) {
+      throw const QuotationValidationException([QuotationFrozen()]);
+    }
+    final state =
+        QuotationState.fromStorage(quotationRow.data['state'] as String);
+    if (!isQuotationTransitionAllowed(state, QuotationState.sent)) {
+      throw QuotationValidationException(
+          [QuotationTransitionInvalid(state, QuotationState.sent)]);
+    }
+    final lineRows = await customSelect(
+      'SELECT * FROM quotation_lines WHERE quotation_id = ? '
+      'AND is_deleted = 0 ORDER BY id',
+      variables: [Variable.withInt(quotationId)],
+    ).get();
+    if (lineRows.isEmpty) {
+      throw const QuotationValidationException([QuotationLinesRequired()]);
+    }
+    final year = int.tryParse(
+            (quotationRow.data['quote_date'] as String).split('-').first) ??
+        DateTime.now().year;
+    final nextNumber =
+        await _advanceSequenceWithinTx(kQuotationSequenceKind, year);
+    final numberText = formatDocumentNumber(year, nextNumber);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await customStatement(
+      "UPDATE quotations SET state = 'sent', number = ?, "
+      'updated_at = ? WHERE id = ?',
+      [numberText, now, quotationId],
+    );
+    await _recordQuotationEvent(quotationId: quotationId, action: 'sent');
+    return numberText;
+  });
+}
+
+/// س246 — قبول العرض (قاعدة 1: لا قبول إلا بعد إرسال): اتفاق مسجَّل —
+/// قال الطرف نعم فيبقى العرض وثيقة الحقيقة الحية تنتظر لحظة إنشاء
+/// الطلب (docs/21 §2).
+Future<void> acceptQuotation(int quotationId) async {
+  return transaction(() async {
+    final quotationRow = await customSelect(
+      'SELECT state FROM quotations WHERE id = ? AND is_deleted = 0',
+      variables: [Variable.withInt(quotationId)],
+    ).getSingleOrNull();
+    if (quotationRow == null) {
+      throw const QuotationValidationException([QuotationFrozen()]);
+    }
+    final state =
+        QuotationState.fromStorage(quotationRow.data['state'] as String);
+    if (!isQuotationTransitionAllowed(state, QuotationState.accepted)) {
+      throw QuotationValidationException(
+          [QuotationTransitionInvalid(state, QuotationState.accepted)]);
+    }
+    await customStatement(
+      "UPDATE quotations SET state = 'accepted', updated_at = ? WHERE id = ?",
+      [DateTime.now().millisecondsSinceEpoch, quotationId],
+    );
+    await _recordQuotationEvent(quotationId: quotationId, action: 'accepted');
+  });
+}
+
+/// س246 — رفض العرض (قاعدة 1: من المُرسَل حصراً): قال الطرف لا — نهاية
+/// قراءة فقط.
+Future<void> rejectQuotation(int quotationId) async {
+  return transaction(() async {
+    final quotationRow = await customSelect(
+      'SELECT state FROM quotations WHERE id = ? AND is_deleted = 0',
+      variables: [Variable.withInt(quotationId)],
+    ).getSingleOrNull();
+    if (quotationRow == null) {
+      throw const QuotationValidationException([QuotationFrozen()]);
+    }
+    final state =
+        QuotationState.fromStorage(quotationRow.data['state'] as String);
+    if (!isQuotationTransitionAllowed(state, QuotationState.rejected)) {
+      throw QuotationValidationException(
+          [QuotationTransitionInvalid(state, QuotationState.rejected)]);
+    }
+    await customStatement(
+      "UPDATE quotations SET state = 'rejected', updated_at = ? "
+      'WHERE id = ?',
+      [DateTime.now().millisecondsSinceEpoch, quotationId],
+    );
+    await _recordQuotationEvent(quotationId: quotationId, action: 'rejected');
+  });
+}
+
+/// س246 — المحوَّل من الأوامر الحية لكل صنف بالعرض (التحويل محسوب لا
+/// مخزن — عرف الوفاء المحسوب الموثق): كل أمر حي مرجع للعرض (مسودة أو
+/// مؤكدة أو مغلقة — كلها التزام قائم حتى يُلغى أو يُحذف) يحسب كميته
+/// المحوَّلة، فالملغاة تُعيد كلمتها للعرض ليتحول باقيها بعرضٍ واحد
+/// (docs/21 §3/1).
+Future<Map<int, int>> quotationConvertedQtyByItem(int quotationId) async {
+  final rows = await customSelect(
+    'SELECT ol.item_id AS item_id, SUM(ol.qty_base) AS converted '
+    'FROM order_lines ol '
+    'JOIN orders o ON o.id = ol.order_id '
+    'WHERE o.quotation_id = ? AND o.is_deleted = 0 '
+    "AND o.state <> 'cancelled' AND ol.is_deleted = 0 "
+    'GROUP BY ol.item_id',
+    variables: [Variable.withInt(quotationId)],
+  ).get();
+  return {
+    for (final r in rows)
+      r.data['item_id'] as int: (r.data['converted'] as num).toInt(),
+  };
+}
+
+/// س246 — مزامنة حالة التحويل بعد ولادة أمر ابن (docs/21 §3/1): إذا
+/// حُوِّل آخر بنده صار «محوَّلاً» نهائياً — تستدعيها كتابة الأوامر
+/// المرجعة للعرض (ولادة وتعديل وحذف وإلغاء) فتلتئم الحالة بلا
+/// مؤقتات. الطرف النهائي لا يتحرك (قاعدة 1) فالملغاة تُعيد الكمية
+/// للعرض المقيم على «مقبول» لا على «محوَّل».
+Future<void> syncQuotationConvertedState(int quotationId) async {
+  return transaction(() async {
+    final quotationRow = await customSelect(
+      'SELECT state FROM quotations WHERE id = ? AND is_deleted = 0',
+      variables: [Variable.withInt(quotationId)],
+    ).getSingleOrNull();
+    if (quotationRow == null) return;
+    final state =
+        QuotationState.fromStorage(quotationRow.data['state'] as String);
+    if (state != QuotationState.accepted) return;
+    final lineRows = await customSelect(
+      'SELECT * FROM quotation_lines WHERE quotation_id = ? '
+      'AND is_deleted = 0',
+      variables: [Variable.withInt(quotationId)],
+    ).get();
+    final converted = await quotationConvertedQtyByItem(quotationId);
+    final conversion = computeQuotationConversion(
+      lineRows
+          .map((r) => QuotationLineSpec(
+                itemId: r.data['item_id'] as int,
+                unitId: r.data['unit_id'] as int,
+                unitLevelId: r.data['unit_level_id'] as int?,
+                factorAtEntry: (r.data['factor_at_entry'] as num).toInt(),
+                qty: (r.data['qty'] as num).toInt(),
+                qtyBase: (r.data['qty_base'] as num).toInt(),
+              ))
+          .toList(),
+      converted,
+    );
+    if (!isQuotationFullyConverted(conversion)) return;
+    await customStatement(
+      "UPDATE quotations SET state = 'converted', updated_at = ? "
+      'WHERE id = ?',
+      [DateTime.now().millisecondsSinceEpoch, quotationId],
+    );
+    await _recordQuotationEvent(
+        quotationId: quotationId, action: 'converted');
+  });
+}
+
+/// س246 — إغلاق التحويل بكلمة صريحة (docs/21 §3/1: «أو أُغلق بكلمة
+/// صريحة»): من «مقبول» إلى «محوَّل» ولو بقي متبقٍ — قرار المالك أن
+/// الوعد انتهى فلا تحويل بعده.
+Future<void> markQuotationConverted(int quotationId) async {
+  return transaction(() async {
+    final quotationRow = await customSelect(
+      'SELECT state FROM quotations WHERE id = ? AND is_deleted = 0',
+      variables: [Variable.withInt(quotationId)],
+    ).getSingleOrNull();
+    if (quotationRow == null) {
+      throw const QuotationValidationException([QuotationFrozen()]);
+    }
+    final state =
+        QuotationState.fromStorage(quotationRow.data['state'] as String);
+    if (!isQuotationTransitionAllowed(state, QuotationState.converted)) {
+      throw QuotationValidationException(
+          [QuotationTransitionInvalid(state, QuotationState.converted)]);
+    }
+    await customStatement(
+      "UPDATE quotations SET state = 'converted', updated_at = ? "
+      'WHERE id = ?',
+      [DateTime.now().millisecondsSinceEpoch, quotationId],
+    );
+    await _recordQuotationEvent(
+        quotationId: quotationId, action: 'converted');
+  });
+}
+
+/// س246 — قائمة العروض بالأحدث (الافتتاح «اليوم» D-261 بعقد مدى
+/// الفواتير والطلبات ذاته — الفارغان معاً فلا فلتر وإلا فمدقق
+/// التقارير أولاً)، وبفحص الصلاحية الخامل (قاعدة 4): المُرسَل الذي
+/// مضت صلاحيته يُنقل «منتهياً» لحظة قراءته فتظهر القائمة واقعها.
+Future<List<QuotationListRow>> listQuotations({
+  QuotationDirection? direction,
+  QuotationState? state,
+  String? dateFrom,
+  String? dateTo,
+  int limit = 200,
+}) async {
+  final from = dateFrom?.trim() ?? '';
+  final to = dateTo?.trim() ?? '';
+  if (from.isNotEmpty || to.isNotEmpty) {
+    final errors = validateReportRange(from, to);
+    if (errors.isNotEmpty) {
+      throw ReportValidationException(errors);
+    }
+  }
+  final where = <String>['q.is_deleted = 0'];
+  final args = <Object?>[];
+  if (direction != null) {
+    where.add('q.direction = ?');
+    args.add(direction.storageValue);
+  }
+  if (state != null) {
+    where.add('q.state = ?');
+    args.add(state.storageValue);
+  }
+  if (from.isNotEmpty) {
+    where.add('q.quote_date >= ?');
+    args.add(from);
+  }
+  if (to.isNotEmpty) {
+    where.add('q.quote_date <= ?');
+    args.add(to);
+  }
+  final rows = await customSelect(
+    '$_quotationHeadSelect'
+    'WHERE ${where.join(' AND ')} '
+    'ORDER BY q.id DESC LIMIT ?',
+    variables: [
+      for (final a in args)
+        a is int ? Variable.withInt(a) : Variable.withString(a as String),
+      Variable.withInt(limit),
+    ],
+  ).get();
+  final result = [for (final r in rows) _quotationRowOf(r.data)];
+  await _lazyExpireSentQuotations(result);
+  return result;
+}
+
+/// س246 — الفحص الخامل (قاعدة 4): ينقل المُرسَل المنتهي صلاحيته إلى
+/// «منتهي» لحظة قراءته — داخل معاملة واحدة لكل ما انتهى بلا حدث
+/// لكل صف (حدث واحد جماعي لقطته قائمة المعرفات).
+Future<void> _lazyExpireSentQuotations(List<QuotationListRow> rows) async {
+  final today = todayIsoDate();
+  final expiredIds = <int>[];
+  for (final q in rows) {
+    if (q.state == QuotationState.sent.storageValue &&
+        shouldLazyExpireSent(QuotationState.sent, q.validUntil, today)) {
+      expiredIds.add(q.id);
+    }
+  }
+  if (expiredIds.isEmpty) return;
+  await transaction(() async {
+    for (final id in expiredIds) {
+      await customStatement(
+        "UPDATE quotations SET state = 'expired', updated_at = ? "
+        'WHERE id = ? AND state = ?',
+        [
+          DateTime.now().millisecondsSinceEpoch,
+          id,
+          QuotationState.sent.storageValue,
+        ],
+      );
+      await _recordQuotationEvent(quotationId: id, action: 'expired');
+    }
+  });
+  for (final q in rows) {
+    if (expiredIds.contains(q.id)) {
+      q.state = QuotationState.expired.storageValue;
+    }
+  }
+}
+
+/// س246 — تفصيل العرض — الرأس وأسطره بأسماء الأصناف للعرض، وبالفحص
+/// الخامل (قاعدة 4) عند قراءة الواحد.
+Future<(QuotationListRow, List<QuotationLineRow>)?> getQuotationWithLines(
+    int quotationId) async {
+  final headRows = await customSelect(
+    '$_quotationHeadSelect'
+    'WHERE q.id = ? AND q.is_deleted = 0',
+    variables: [Variable.withInt(quotationId)],
+  ).get();
+  if (headRows.isEmpty) return null;
+  final head = _quotationRowOf(headRows.first.data);
+  await _lazyExpireSentQuotations([head]);
+  final lineRows = await customSelect(
+    'SELECT ql.*, i.sku AS item_sku, i.name AS item_name '
+    'FROM quotation_lines ql '
+    'LEFT JOIN items i ON i.id = ql.item_id '
+    'WHERE ql.quotation_id = ? AND ql.is_deleted = 0 ORDER BY ql.id',
+    variables: [Variable.withInt(quotationId)],
+  ).get();
+  final lines = lineRows
+      .map((r) => QuotationLineRow(
+            id: r.data['id'] as int,
+            quotationId: r.data['quotation_id'] as int,
+            itemId: r.data['item_id'] as int,
+            itemSku: r.data['item_sku'] as String?,
+            itemName: r.data['item_name'] as String?,
+            unitId: r.data['unit_id'] as int,
+            unitLevelId: r.data['unit_level_id'] as int?,
+            factorAtEntry: (r.data['factor_at_entry'] as num).toInt(),
+            qty: (r.data['qty'] as num).toInt(),
+            qtyBase: (r.data['qty_base'] as num).toInt(),
+            unitPriceMinor: (r.data['unit_price_minor'] as num).toInt(),
+          ))
+      .toList();
+  return (head, lines);
+}
+
+/// س246 — خلاصة التحويل (D-265: الخياران والافتراضي كل العرض): فحص
+/// صلاحية التحويل (المقبول حصراً — لا تحويل إلا بعد قبول) ثم المحوَّل
+/// محسوباً لحظة الاستدعاء فترى الواجهة المتبقي الحقيقي وتفتح النموذج
+/// ببنود المتبقي محددة سلفاً (الافتراض: كل العرض).
+Future<QuotationConversionPreview> prepareQuotationConversion(
+    int quotationId) async {
+  final detail = await getQuotationWithLines(quotationId);
+  if (detail == null) {
+    throw const QuotationValidationException([QuotationFrozen()]);
+  }
+  final (head, lines) = detail;
+  final state = QuotationState.fromStorage(head.state);
+  final convertErrors = validateQuotationConvertible(state);
+  if (convertErrors.isNotEmpty) {
+    throw QuotationValidationException(convertErrors);
+  }
+  final converted = await quotationConvertedQtyByItem(quotationId);
+  final conversion = computeQuotationConversion(
+    lines
+        .map((l) => QuotationLineSpec(
+              itemId: l.itemId,
+              unitId: l.unitId,
+              unitLevelId: l.unitLevelId,
+              factorAtEntry: l.factorAtEntry,
+              qty: l.qty,
+              qtyBase: l.qtyBase,
+            ))
+        .toList(),
+    converted,
+  );
+  return QuotationConversionPreview(
+    quotation: head,
+    lines: lines,
+    conversion: conversion,
+  );
+}
+
+/// س246 — الأوامر الأبناء للعرض (المرجع المزدوج: الطلب يحمل عرضه
+/// بorders.quotation_id — والعرض يعرض أبناءه محسوبين فالتحويل الجزئي
+/// يولد أكثر من ابن).
+Future<List<QuotationChildOrder>> quotationChildOrders(
+    int quotationId) async {
+  final rows = await customSelect(
+    'SELECT id, number, state, order_date FROM orders '
+    'WHERE quotation_id = ? AND is_deleted = 0 '
+    'ORDER BY id DESC',
+    variables: [Variable.withInt(quotationId)],
+  ).get();
+  return [
+    for (final r in rows)
+      QuotationChildOrder(
+        orderId: r.data['id'] as int,
+        number: r.data['number'] as String,
+        state: r.data['state'] as String,
+        orderDate: r.data['order_date'] as String,
+      )
+  ];
+}
+
+/// س246 — رقم عرض الأصل لأمر محوَّل منها (لعرض رابط الأصل بتفصيل
+/// الأمر) — null للأوامر المستقلة والعرض المحذوف.
+Future<String?> quotationNumberOf(int quotationId) async {
+  final rows = await customSelect(
+    'SELECT number FROM quotations '
+    'WHERE id = ? AND is_deleted = 0 AND number <> \'\'',
+    variables: [Variable.withInt(quotationId)],
+  ).get();
+  if (rows.isEmpty) return null;
+  return rows.first.data['number'] as String?;
 }
 
 /// س-51..س-59: إنشاء فاتورة مسودة — المدقق حرس التخزين الثاني بعد مدقق
@@ -8605,6 +9495,7 @@ Future<void> _createOrderTables() async {
         '"currency_id" INTEGER NOT NULL DEFAULT 1, '
         '"state" TEXT NOT NULL DEFAULT \'draft\', '
         '"narration" TEXT NULL, '
+        '"quotation_id" INTEGER NULL, '
         '"uuid" TEXT NOT NULL, '
         '"created_at" INTEGER NOT NULL DEFAULT 0, '
         '"updated_at" INTEGER NOT NULL DEFAULT 0, '
@@ -8695,6 +9586,126 @@ Future<void> _createOrderTriggers() async {
         "WHEN OLD.state <> 'draft' "
         "BEGIN SELECT RAISE(ABORT, 'الأمر المؤكد لا يحذف — ألغه (DQ-0704)'); "
         "END",
+  ];
+  for (final sql in triggers) {
+    await customStatement(sql);
+  }
+}
+
+/// س246 — جدولا عروض الأسعار وأسطرها (docs/21 §4/1 — بنية أسلافها
+/// الطلبات): العرض وعد لا التزام فلا أعمدة قيد ولا مخزون، والصلاحية
+/// لقطة تاريخ انتهاء محسوبة من مدخل الأيام (D-264)، والمجموع بعملة
+/// العرض، والتمييز بين الجهتين بعمود الاتجاه (D-263). آمنة التكرار
+/// بIF NOT EXISTS (بنمط س107 — إعادة تعريف موثقة DROP قبل CREATE
+/// للمحفزات أدناه).
+Future<void> _createQuotationTables() async {
+  const statements = <String>[
+    'CREATE TABLE IF NOT EXISTS "quotations" ('
+        '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
+        '"direction" TEXT NOT NULL, '
+        '"number" TEXT NOT NULL DEFAULT \'\', '
+        '"party_id" INTEGER NULL, '
+        '"quote_date" TEXT NOT NULL, '
+        '"valid_until" TEXT NOT NULL, '
+        '"currency_id" INTEGER NOT NULL DEFAULT 1, '
+        '"state" TEXT NOT NULL DEFAULT \'draft\', '
+        '"total_doc_minor" INTEGER NOT NULL DEFAULT 0, '
+        '"narration" TEXT NULL, '
+        '"uuid" TEXT NOT NULL, '
+        '"created_at" INTEGER NOT NULL DEFAULT 0, '
+        '"updated_at" INTEGER NOT NULL DEFAULT 0, '
+        '"is_deleted" INTEGER NOT NULL DEFAULT 0)',
+    // فهرسا القائمة بالأحدث والطرف — القائمة تُقرأ بالاتجاه والحالة.
+    'CREATE INDEX IF NOT EXISTS ix_quotations_recent '
+        'ON quotations (is_deleted, direction, state, id DESC)',
+    'CREATE INDEX IF NOT EXISTS ix_quotations_party ON quotations (party_id)',
+    'CREATE TABLE IF NOT EXISTS "quotation_lines" ('
+        '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
+        '"quotation_id" INTEGER NOT NULL, '
+        '"item_id" INTEGER NOT NULL, '
+        // لقطة الوحدة ثلاثية الأركان بنمط v21 الموحد — ببنية أسطر
+        // الطلبات ذاتها (docs/21 §4/1).
+        '"unit_id" INTEGER NOT NULL, '
+        '"unit_level_id" INTEGER NULL, '
+        '"factor_at_entry" INTEGER NOT NULL DEFAULT 1, '
+        '"qty" INTEGER NOT NULL, '
+        '"qty_base" INTEGER NOT NULL, '
+        '"unit_price_minor" INTEGER NOT NULL DEFAULT 0, '
+        '"uuid" TEXT NOT NULL, '
+        '"created_at" INTEGER NOT NULL DEFAULT 0, '
+        '"updated_at" INTEGER NOT NULL DEFAULT 0, '
+        '"is_deleted" INTEGER NOT NULL DEFAULT 0)',
+    'CREATE INDEX IF NOT EXISTS ix_quotation_lines_quotation '
+        'ON quotation_lines (quotation_id)',
+    'CREATE INDEX IF NOT EXISTS ix_quotation_lines_item '
+        'ON quotation_lines (item_id)',
+  ];
+  for (final sql in statements) {
+    await customStatement(sql);
+  }
+}
+
+/// س246 — المُشغِّلات الحواجز للعروض (docs/21 §2 بأربع قواعدها — بنمط
+/// الطلبات حرفاً): الأسطر تجمّد بلحظة الإرسال (قاعدة 2: ما خرج للطرف
+/// لا يُمسّ)، والرأس المُرسل وما بعده لا يعدل إلا بتغيير الحالة
+/// (الانتقالات وحدها تمر وهي بيد المحرك بفحصه المزدوج)، والانتقالات
+/// محروسة (قاعدة 1: لا انتقال إلا أماماً ولا تحويل إلا بعد قبول)،
+/// وما خرج لا يُحذف (المسودة وحدها — الإلغاء للمرسَل هو الرفض أو
+/// الانتهاء لا الحذف).
+Future<void> _createQuotationTriggers() async {
+  const triggers = <String>[
+    // س107: إعادة تعريف موثقة — DROP قبل CREATE فتُحدَّث النصوص على
+    // أي مسار إنشاء.
+    'DROP TRIGGER IF EXISTS trg_quotation_lines_frozen_insert',
+    'DROP TRIGGER IF EXISTS trg_quotation_lines_frozen_update',
+    'DROP TRIGGER IF EXISTS trg_quotation_lines_frozen_delete',
+    'DROP TRIGGER IF EXISTS trg_quotations_frozen',
+    'DROP TRIGGER IF EXISTS trg_quotations_transition_guard',
+    'DROP TRIGGER IF EXISTS trg_quotations_no_delete',
+    "CREATE TRIGGER trg_quotation_lines_frozen_insert "
+        "BEFORE INSERT ON quotation_lines FOR EACH ROW "
+        "WHEN (SELECT state FROM quotations WHERE id = NEW.quotation_id) "
+        "<> 'draft' "
+        "BEGIN SELECT RAISE(ABORT, 'أسطر العرض مجمّدة — لا تضاف بعد "
+        "الإرسال (DQ-0901)'); END",
+    "CREATE TRIGGER trg_quotation_lines_frozen_update "
+        "BEFORE UPDATE ON quotation_lines FOR EACH ROW "
+        "WHEN (SELECT state FROM quotations WHERE id = OLD.quotation_id) "
+        "<> 'draft' "
+        "BEGIN SELECT RAISE(ABORT, 'أسطر العرض مجمّدة — لا تعدل بعد "
+        "الإرسال (DQ-0901)'); END",
+    "CREATE TRIGGER trg_quotation_lines_frozen_delete "
+        "BEFORE DELETE ON quotation_lines FOR EACH ROW "
+        "WHEN (SELECT state FROM quotations WHERE id = OLD.quotation_id) "
+        "<> 'draft' "
+        "BEGIN SELECT RAISE(ABORT, 'أسطر العرض مجمّدة — لا تحذف بعد "
+        "الإرسال (DQ-0901)'); END",
+    // الرأس المُرسل وما بعده مجمّد — أي تحديث لا يغيّر الحالة مرفوض
+    // (الانتقالات وحدها تمر وهي بيد المحرك بفحصه المزدوج).
+    "CREATE TRIGGER trg_quotations_frozen "
+        "BEFORE UPDATE ON quotations FOR EACH ROW "
+        "WHEN OLD.state <> 'draft' AND NEW.state = OLD.state "
+        "BEGIN SELECT RAISE(ABORT, 'العرض المُرسل مجمّد — لا تعديل إلا "
+        "بتغيير الحالة (DQ-0902)'); END",
+    // الانتقالات المحروسة (قاعدة 1): لا رجوع من الأطراف النهائية ولا
+    // قفزة تتجاوز الأمام — لا إرسال لغير المسودة ولا قبول لغير المرسل
+    // ولا تحويل إلا بعد قبول.
+    "CREATE TRIGGER trg_quotations_transition_guard "
+        "BEFORE UPDATE ON quotations FOR EACH ROW "
+        "WHEN (OLD.state IN ('rejected', 'expired', 'converted') AND "
+        "NEW.state <> OLD.state) OR "
+        "(OLD.state = 'draft' AND NEW.state <> 'sent') OR "
+        "(OLD.state = 'sent' AND NEW.state NOT IN "
+        "('accepted', 'rejected', 'expired')) OR "
+        "(OLD.state = 'accepted' AND NEW.state <> 'converted') "
+        "BEGIN SELECT RAISE(ABORT, 'انتقال حالة العرض غير مسموح "
+        "(DQ-0903)'); END",
+    // ما خرج للطرف لا يُحذف — المسودة وحدها (قاعدة 2).
+    "CREATE TRIGGER trg_quotations_no_delete "
+        "BEFORE DELETE ON quotations FOR EACH ROW "
+        "WHEN OLD.state <> 'draft' "
+        "BEGIN SELECT RAISE(ABORT, 'العرض المُرسل لا يحذف — الرفض "
+        "والانتهاء والتحويل نهاياته (DQ-0904)'); END",
   ];
   for (final sql in triggers) {
     await customStatement(sql);

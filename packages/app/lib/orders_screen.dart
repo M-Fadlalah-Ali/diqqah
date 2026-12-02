@@ -659,6 +659,11 @@ class _OrderLineUi {
 /// بالفحص الصريح والحاجز معاً فالتعديل من التفصيل لا يفتح إلا مسودة).
 /// الاتجاه يثبت بالفتح لا مبدّل داخلي (عزل الإدخال)، والترقيم ليس
 /// هنا — لحظة التأكيد حصراً (07 §1.9).
+///
+/// س246 (D-265 — تحويل عرض مقبول): [quotationSeed] يفتح النموذج
+/// مبذوراً ببنود العرض المحددة (الافتراضي كلها) بأسعارها وطرفها
+/// وعملتها، و[quotationSeedLineIds] الأسطر المحددة للتحويل الجزئي —
+/// فالخارج أمر مسودة يحمل مرجع عرضه (orders.quotation_id).
 class OrderEditScreen extends StatefulWidget {
   final DiqqahDatabase db;
   final OrderDirection direction;
@@ -666,11 +671,20 @@ class OrderEditScreen extends StatefulWidget {
   /// معرف الأمر للتعديل — غايته إنشاء جديد.
   final int? orderId;
 
+  /// س246: بذرة التحويل من عرض مقبول — غيابها أمر مستقل كما كان.
+  final QuotationConversionPreview? quotationSeed;
+
+  /// س246: أسطر البذرة المحددة (التحويل الجزئي — D-265) — غيابها مع
+  /// البذرة يعني كل الأسطر (الافتراضي كل العرض).
+  final Set<int>? quotationSeedLineIds;
+
   const OrderEditScreen({
     super.key,
     required this.db,
     required this.direction,
     this.orderId,
+    this.quotationSeed,
+    this.quotationSeedLineIds,
   });
 
   @override
@@ -777,7 +791,43 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     });
     // التعديل يعبأ من الأمر المخزن بعد جاهزية القوائم — فقيم القوائم
     // تُقرأ لا تُمس والحقول تأخذ لقطة الأمر كما هي.
-    if (widget.orderId != null) await _fillFromOrder(widget.orderId!);
+    if (widget.orderId != null) {
+      await _fillFromOrder(widget.orderId!);
+    } else {
+      // س246 (D-265): بذرة التحويل من عرض مقبول — طرف العرض وعملته
+      // وأسطره المحددة بأسعارها المعروضة (لقطة لحظية لا ربط حي —
+      // عرف لقطة التكلفة س-57 ذاته).
+      final seed = widget.quotationSeed;
+      if (seed != null) {
+        final wanted = widget.quotationSeedLineIds;
+        final seedLines = wanted == null
+            ? seed.lines
+            : seed.lines.where((l) => wanted.contains(l.id)).toList();
+        if (!mounted) return;
+        setState(() {
+          _partyId = seed.quotation.partyId;
+          _currencyId = seed.quotation.currencyId;
+          for (final l in _lines) {
+            l.dispose();
+          }
+          _lines.clear();
+          if (seedLines.isEmpty) {
+            _lines.add(_OrderLineUi());
+          } else {
+            for (final l in seedLines) {
+              final ui = _OrderLineUi()
+                ..itemId = l.itemId
+                ..unitLevelId = l.unitLevelId;
+              ui.qty.text = groupDigits(l.qty);
+              if (l.unitPriceMinor > 0) {
+                ui.price.text = groupDigits(l.unitPriceMinor);
+              }
+              _lines.add(ui);
+            }
+          }
+        });
+      }
+    }
   }
 
   Future<void> _fillFromOrder(int orderId) async {
@@ -956,6 +1006,9 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
         currencyId: _currencyId,
         narration:
             _narration.text.trim().isEmpty ? null : _narration.text.trim(),
+        // س246 (D-265): المرجع المزدوج — الأمر يحمل رقم عرضه عند
+        // التحويل (وغائب البذرة null فالأمر مستقل كما كان).
+        quotationId: widget.quotationSeed?.quotation.id,
         lines: [
           for (final l in spec.lines)
             OrderLineDraft(
@@ -1267,6 +1320,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   /// س245 (D-262 — عملة الحركة بكل مكان): كود عملة الأمر من
   /// head.currencyId — بجوار أسعاره بأسطر التفصيل فلا رقم يتيم.
   String _currencyCode = '';
+
+  /// س246 (docs/21 §3/2): رقم عرض السعر الأصل عند التحويل — المرجع
+  /// المزدوج: الطلب يحمل عرضه فيعرضه تفصيله.
+  String? _originQuotationNumber;
   bool _busy = false;
   bool _loading = true;
   String? _error;
@@ -1308,6 +1365,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           if (w.id == head.warehouseId) whName = w.name;
         }
       }
+      // س246: رقم عرض الأصل — المرجع المزدوج بلسان العرض.
+      String? originQuotation;
+      if (head.quotationId != null) {
+        originQuotation =
+            await widget.db.quotationNumberOf(head.quotationId!);
+      }
       OrderConversionPreview? preview;
       if (head.state == OrderState.confirmed.storageValue) {
         // الوفاء محسوب لا مخزن — يُقرأ لحظة العرض من فواتير الأمر
@@ -1323,6 +1386,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         _levelNames = {for (final l in levels) l.id: l.name};
         _warehouseName = whName;
         _currencyCode = curCode;
+        _originQuotationNumber = originQuotation;
         _loading = false;
       });
     } catch (e) {
@@ -1847,6 +1911,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         if (head.expectedDate != null &&
                             head.expectedDate!.isNotEmpty)
                           _infoRow(S.ordersExpectedDelivery, head.expectedDate!),
+                        // س246 (docs/21 §3/2): المرجع المزدوج — الأمر
+                        // يعرض عرضه الأصل عند التحويل.
+                        if (_originQuotationNumber != null)
+                          _infoRow(S.quotationsOriginLabel,
+                              _originQuotationNumber!),
                         if (_warehouseName != null)
                           _infoRow(S.stockCountWarehouseLabel, _warehouseName!),
                         _infoRow(S.ordersLinesCount, '${_lines.length}'),

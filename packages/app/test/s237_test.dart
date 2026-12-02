@@ -66,7 +66,8 @@ void main() {
 
   group('س237/التخزين: الترحيلة v39 والمحرك يقبل الحر', () {
     test('المخطط 39: الأعمدة الثلاثة على invoice_lines', () async {
-      expect(DiqqahDatabase.schemaVersionValue, 39);
+      // س246: الترقيم يقتضي الكتالوج وحارسه معاً — v40 عروض الأسعار.
+      expect(DiqqahDatabase.schemaVersionValue, 40);
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
       final cols = (await db.customSelect(

@@ -81,10 +81,10 @@ void main() {
           .widgetList<Tooltip>(find.byType(Tooltip))
           .map((t) => t.message ?? '')
           .toList();
-      expect(tips.length, 20,
-          reason: 'بلاطة لكل تلميح — 18 وحدة + الإعدادات '
-              '(س211: المستخدمون) (س212: شارة الجلسة قائمة أفعال '
-              'D-215 بتلميحها)');
+      expect(tips.length, 21,
+          reason: 'بلاطة لكل تلميح — 19 وحدة + الإعدادات '
+              '(س211: المستخدمون) (س246: العروض) (س212: شارة الجلسة '
+              'قائمة أفعال D-215 بتلميحها)');
       for (final m in tips) {
         expect(m, isNot(contains('متاحة الآن')),
             reason: 'البادئة زالت والتلميح بلسان الوصف ذاته: $m');

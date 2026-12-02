@@ -53,10 +53,13 @@ void main() {
     await db.createManager(
         name: 'المالك', login: 'owner', passwordHash: 's:h');
 
-    // الوحدة بالمفاتيح المعروفة والبلاطة بنهاية القائمة
+    // الوحدة بالمفاتيح المعروفة — وبلاطتها قبل الأخيرة (س246: عروض
+    // الأسعار عشرونها نهاية القائمة عرف D-098 فلا تزيح بنداً)
     expect(moduleKeys.contains('users'), isTrue);
-    expect(moduleKeys.last, 'users');
+    expect(moduleKeys[moduleKeys.length - 2], 'users');
+    expect(moduleKeys.last, 'quotations');
     expect(moduleLabels['users'], 'المستخدمون');
+    expect(moduleLabels['quotations'], 'عروض الأسعار');
   });
 
   testWidgets('س211/D-216: إنشاء مستخدم من الحوار — يظهر بالقائمة أعرياً '

@@ -28,6 +28,7 @@ import 'users_screen.dart';
 import 'delivery_screen.dart';
 import 'warehouses_screen.dart';
 import 'orders_screen.dart';
+import 'quotations_screen.dart';
 import 'receivables_screen.dart';
 import 'ledger_screen.dart';
 import 'sync_work_screen.dart';
@@ -273,6 +274,14 @@ class _HomeScreenState extends State<HomeScreen> {
     // يتفرق بين أول الشبكة ووسطها.
     ('orders', S.homeOrdersNav,
         S.homeOrdersNavDesc, true),
+    // س246 (D-254/D-263/D-267 — وحدة عروض الأسعار بيعاً وشراءً):
+    // البلاطة الرابعة المستقلة بالشبكة الرئيسية (كلمة المالك «أرى أن
+    // يكون عرض السعر مع الطلبات أو مستقل بنفسه، وليس مع الفواتير» —
+    // والاستقلال عرف D-257: عروض الأسعار رابعة الشبكة) بصلاحية
+    // «quotations» المستقلة (افتراضها المدير حصراً بالنجمة وقابلة
+    // للتفويض بنمط س-139/D-133).
+    ('quotations', S.homeQuotationsNav,
+        S.homeQuotationsNavDesc, true),
     ('parties', S.homePartiesNav, S.homePartiesNavDesc, true),
     ('items', S.homeItemsNav, S.homeItemsNavDesc, true),
     // D-198 (س98): فُتحت البلاطتان بدفعة ما بعد م2 — الوحدات منفذة
@@ -346,6 +355,7 @@ class _HomeScreenState extends State<HomeScreen> {
     'vouchers': Icons.request_quote_outlined,
     'delivery': Icons.local_shipping_outlined, // متابعة التسليم (D-133)
     'orders': Icons.assignment_outlined, // الطلبات (س123)
+    'quotations': Icons.price_check_outlined, // العروض (س246)
     'receivables': Icons.handshake_outlined, // الذمم (س125)
     'ledger': Icons.menu_book_outlined, // الدفتر المحاسبي (س125)
     'boxes': Icons.account_balance_wallet_outlined,
@@ -1225,6 +1235,9 @@ class _HomeScreenState extends State<HomeScreen> {
         'vouchers' => VouchersScreen(db: widget.db),
         'delivery' => DeliveryScreen(db: widget.db),
         'orders' => OrdersScreen(db: widget.db),
+        // س246: البلاطة الرابعة — سجل العروض بيعاً وشراءً بـ«اليوم»
+        // افتراض الافتتاح (D-261) توحيداً مع سجلّي الفواتير والطلبات.
+        'quotations' => QuotationsScreen(db: widget.db),
         // س125 (تفعيل الذمم والدفتر): بلاطتاهما تفتحان شاشتيهما
         // الجديدتين بقراءة خالصة فوق البنية المنجزة م1.
         'receivables' => ReceivablesScreen(db: widget.db),

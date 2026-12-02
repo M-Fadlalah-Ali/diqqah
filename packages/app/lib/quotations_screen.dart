@@ -1,0 +1,2176 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import 'package:diqqah_domain/diqqah_domain.dart';
+import 'package:diqqah_storage/diqqah_storage.dart';
+
+import 'dq_log.dart';
+import 'app_theme.dart';
+import 'adaptive.dart';
+import 'delivery_summary.dart';
+import 'input_formatters.dart';
+import 'orders_screen.dart';
+import 'date_picker.dart';
+import 'context_menu.dart';
+import 'hijri_display.dart';
+import 'print_service.dart';
+import 'share_flow.dart';
+// س223: الحد المتدرج الموحد لقوائم المستندات.
+import 'list_display.dart';
+import 'empty_state.dart';
+import 'reports_screen.dart' show formatMinorAmount;
+import 'l10n/app_strings.dart';
+
+/// عروض الأسعار بيعاً وشراءً — الواجهة (س246 — تنفيذ الوحدة بقرار المالك
+/// D-254 وجلسة docs/21 v1.10 وكلمته «بالنسبة للمعلق اقترح علي في
+/// التنفيذ وأنا أراجعك»).
+///
+/// العرض وعد لا التزام محاسبي (docs/21 §1): **لا قيد ولا حركة مخزون
+/// ولا رقم دفتري** — فالأفعال هنا تشغيلية صرفة: الإرسال يرقّم، والقبول
+/// يسجّل الاتفاق، والتحويل يفتح نموذج أمر ببنوده (المستند المولد يحمل
+/// مرجع عرضه `orders.quotation_id` فالمرجع مزدوج).
+///
+/// الجهتان معاً (D-263): عرض البيع زيتوني بعائلة المبيعات وعرض الشراء
+/// (RFQ) طيني بعائلة المشتريات — فالعائلة من اتجاه الوثيقة لا من
+/// نوعها (docs/21 §5/2)، والاتجاه يميزه عمود الوثيقة وأيقونتها.
+///
+/// السجل توأم سجلّي الفواتير والطلبات (D-257/D-261): «اليوم» افتراض
+/// الافتتاح وشريط المدى بقائمة القانون الخمسة، وبطاقة السجل بسطرها
+/// الأول بالرقم والتاريخ حصراً (D-260) والمجموع بعملته (D-262) وشارة
+/// الحالة محايدة (D-251 — النص يفرّق والحالة ليست هوية الوثيقة).
+///
+/// الصلاحية (D-264 — كلمة المالك «قابلة للتعديل، ولنجعلها أسبوعاً أو
+/// 10 أيام» وسؤاله عن المدخل جوابه المعتمد بكلمة س246): المدخل أيام —
+/// الافتراض 10 أيام، والانتهاء محسوب معروض لحظياً بجوار المدخل،
+/// وانتقاء التقويم يُدخل التاريخ مباشرة فيُحسب عدد الأيام عكسه —
+/// فالبابان مفتوحان والاثنان متفقان دائماً لا يتناقضان.
+///
+/// التحويل (D-265 — «الخياران، الافتراضي كل العرض، مع إمكانية تحويل
+/// بعضه»): شاشة التحويل تفتح وبنود العرض كلها محددة سلفاً فتُرفع علامة
+/// بعضها لتحويل بعضه — والجزئي لا يغلق العرض: يبقى «مقبولاً» تُعلَّم
+/// بنوده المحوَّلة (خطُّها بالتفاصيل) حتى اكتمال آخر بنده أو إغلاقه
+/// بكلمة صريحة فصار «محوَّلاً» نهائياً (docs/21 §3/1).
+///
+/// الطباعة والمشاركة من أول دفعة (D-266) بمسار المشاركة الثنائي D-258
+/// ذاته (أيقونة المشاركة ← الصيغة فالوجهة).
+
+/// ═══ ألسنة العرض المشتركة ═══
+
+/// تسمية الحالة من قيمتها التخزينية (نمط move_detail الموثق v19).
+String quotationStateLabelOf(String storageValue) {
+  for (final s in QuotationState.values) {
+    if (s.storageValue == storageValue) return s.label;
+  }
+  return storageValue;
+}
+
+/// زوق شارة الحالة (docs/21 §5/1 بشارات D-251 المحايدة): كل الحالات
+/// محايدة — النص يفرّق والحالة ليست هوية الوثيقة.
+DiqqahLane quotationStateLaneOf(BuildContext context, String storageValue) =>
+    diqqahLanesOf(context).neutral;
+
+/// نص خط التحقق النقي للعرض — الواجهة وحدها تقرر الصياغة (فصل المجال
+/// عن العرض).
+String quotationValidationErrorText(QuotationValidationError e) {
+  switch (e.runtimeType) {
+    case QuotationLinesRequired:
+      return S.ordersLinesEmpty;
+    case QuotationPartyRequired:
+      return S.quotationsPartyRequired;
+    case QuotationQtyInvalid:
+      return S.ordersLineQtyInvalid((e as QuotationQtyInvalid).lineIndex);
+    case QuotationValidityInvalid:
+      return S.quotationsValidityInvalid;
+    case QuotationTransitionInvalid:
+      final t = e as QuotationTransitionInvalid;
+      return S.ordersTransitionInvalid(t.from.label, t.to.label);
+    case QuotationNotConvertible:
+      return S.quotationsConvertNotAccepted(
+          (e as QuotationNotConvertible).state.label);
+    case QuotationFrozen:
+      // الرمز DQ-0902 للسجل والمرجع لا نص المستخدم (س204 — م03).
+      return S.quotationsFrozen;
+    default:
+      return S.ordersValidatorRejected;
+  }
+}
+
+/// ألسنة أخطاء مدقق العروض دفعةً — للعرض في بطاقة الأخطاء بالنموذج.
+List<String> quotationValidationErrorsText(QuotationValidationException e) =>
+    [for (final err in e.errors) quotationValidationErrorText(err)];
+
+/// عَلَم اتجاه العرض — بيع بلون المبيعات وشراء بلون المشتريات
+/// (العائلة من اتجاه الوثيقة — docs/21 §5/2).
+IconData quotationDirectionIconOf(String storageValue) =>
+    storageValue == QuotationDirection.purchase.storageValue
+        ? Icons.shopping_cart_outlined
+        : Icons.local_mall_outlined;
+
+/// عائلة العرض من اتجاهه (D-263/D-251): عرض البيع زيتوني بعائلة
+/// المبيعات وعرض الشراء طيني بعائلة المشتريات.
+DiqqahDocFamily quotationFamilyOf(String storageValue) =>
+    storageValue == QuotationDirection.purchase.storageValue
+        ? DiqqahDocFamily.purchases
+        : DiqqahDocFamily.sales;
+
+/// تسمية العرض في القائمة والطباعة — المرقّم برقمه والمسودة بنادِها
+/// (لا رقم يُصدر بلا إرسال مكتوب — docs/21 §2 قاعدة 3).
+String quotationDisplayLabel(QuotationListRow q) {
+  final dir = orderDirectionLabelOf(q.direction);
+  return q.number.isEmpty
+      ? S.ordersDraft(dir)
+      : S.ordersDocAndNumber(dir, q.number);
+}
+
+/// ═══ الطباعة — مستند العرض (س246 — D-266 من أول دفعة) ═══
+///
+/// العرض وعد أسعار لا مستنداً محاسبياً فيُطبع بإفصاح صريح بأنه كذلك
+/// (عرف ترويسة س119) — وترويسته تحمل الصلاحية والمجموع بعملته
+/// (D-262: لا رقم يتيم بلا هوية).
+
+/// صفوف جدول العرض للمطبوع — منسقة نصاً هنا فالاختبار النقي يقرأها.
+List<List<String>> quotationPdfRows({
+  required List<QuotationLineRow> lines,
+  required Map<int, String> unitNames,
+  required Map<int, String> levelNames,
+}) {
+  final rows = <List<String>>[];
+  for (var i = 0; i < lines.length; i++) {
+    final l = lines[i];
+    final unitLabel = l.unitLevelId == null
+        ? (unitNames[l.unitId] ?? '')
+        : (levelNames[l.unitLevelId] ?? '');
+    final priceText = l.unitPriceMinor > 0
+        ? formatMinorAmount(l.unitPriceMinor)
+        : '—';
+    final valueText = l.unitPriceMinor > 0
+        ? formatMinorAmount(l.qty * l.unitPriceMinor)
+        : '—';
+    rows.add([
+      '${i + 1}',
+      '${l.itemSku ?? ''} ${l.itemName ?? ''}'.trim(),
+      unitLabel,
+      groupDigits(l.qty),
+      priceText,
+      valueText,
+    ]);
+  }
+  return rows;
+}
+
+/// توليد PDF مستند العرض — عنوان بلسانه وترويسة معرفاته (الطرف
+/// والتاريخ والصلاحية والحالة) وجدول أسطره وخاتمة الكميات المجمعة
+/// والمجموع المعروض.
+Future<Uint8List> buildQuotationPdf({
+  DiqqahDatabase? db,
+  required QuotationListRow head,
+  required List<QuotationLineRow> lines,
+  required Map<int, String> unitNames,
+  required Map<int, String> levelNames,
+  String? currencyCode,
+}) async {
+  final dir = orderDirectionLabelOf(head.direction);
+  final title = head.number.isEmpty
+      ? S.ordersDraft(dir)
+      : S.ordersDocAndNumber(dir, head.number);
+  final headerPairs = <(String, String)>[
+    (S.partyLabel, head.partyName ?? '—'),
+    (S.dateLabel, head.quoteDate),
+    (S.quotationsValidUntilLabel, head.validUntil),
+    (S.vouchersStatusLabel, quotationStateLabelOf(head.state)),
+  ];
+  final qtyByUnit = quantitiesByUnit([
+    for (final l in lines)
+      (
+        l.qty,
+        l.unitLevelId == null
+            ? (unitNames[l.unitId] ?? S.stockCountBaseUnit)
+            : (levelNames[l.unitLevelId] ?? S.stockCountBaseUnit),
+      ),
+  ]);
+  return buildDocumentPdf(
+    db: db,
+    title: title,
+    headerPairs: headerPairs,
+    columns: [
+      S.ordersUnitAbbr,
+      S.printItemCol,
+      S.stockDocsUnitCol,
+      S.printQtyCol,
+      S.ordersRefPriceLabel,
+      S.ordersLineValue,
+    ],
+    rows: quotationPdfRows(
+        lines: lines, unitNames: unitNames, levelNames: levelNames),
+    footerPairs: [
+      (S.ordersLinesCount, '${lines.length}'),
+      if (qtyByUnit.isNotEmpty)
+        (S.ordersQtyTotal, groupedQuantitiesText(qtyByUnit)),
+      // D-262: المجموع بعملته — لا رقم يتيم بلا هوية.
+      (
+        S.totalLabel,
+        '${formatMinorAmount(head.totalDocMinor)}'
+            '${currencyCode == null || currencyCode.isEmpty ? '' : ' $currencyCode'}'
+      ),
+      (S.ordersPricesSection, S.quotationsPricingNote),
+    ],
+    format: resolvePageFormat(docKind: 'invoice'),
+  );
+}
+
+/// ═══ شاشة القائمة ═══
+
+/// شاشة عروض الأسعار بيعاً وشراءً — القائمة بفلتري الاتجاه والحالة
+/// (حرس التخزين listQuotations نفسُهما) و«اليوم» افتراض الافتتاح
+/// (D-261 — توأم سجلّي الفواتير والطلبات)، وبطاقة كل عرض بسطرها
+/// الأول بالرقم والتاريخ (D-260) والمجموع بعملته (D-262). الفتح من
+/// بلاطة الرئيسية الرابعة (D-257/D-267) خلف صلاحية «quotations».
+class QuotationsScreen extends StatefulWidget {
+  final DiqqahDatabase db;
+
+  /// س246 (D-261 — عقد سجلّي الفواتير والطلبات ذاته): مدى التاريخ
+  /// عند الافتتاح — الافتراض «اليوم»، وnull الصريح يعني القائمة
+  /// الكاملة.
+  final DiqqahRangePreset? initialDatePreset;
+
+  const QuotationsScreen(
+      {super.key,
+      required this.db,
+      this.initialDatePreset = DiqqahRangePreset.today});
+
+  @override
+  State<QuotationsScreen> createState() => _QuotationsScreenState();
+}
+
+class _QuotationsScreenState extends State<QuotationsScreen> {
+  QuotationDirection? _direction;
+  QuotationState? _state;
+
+  static final List<(QuotationDirection?, String)> _directionChoices = [
+    (null, S.ordersAllDirections),
+    (QuotationDirection.sale, QuotationDirection.sale.label),
+    (QuotationDirection.purchase, QuotationDirection.purchase.label),
+  ];
+
+  static final List<(QuotationState?, String)> _stateChoices = [
+    (null, S.vouchersAllStatuses),
+    (QuotationState.draft, QuotationState.draft.label),
+    (QuotationState.sent, QuotationState.sent.label),
+    (QuotationState.accepted, QuotationState.accepted.label),
+    (QuotationState.rejected, QuotationState.rejected.label),
+    (QuotationState.expired, QuotationState.expired.label),
+    (QuotationState.converted, QuotationState.converted.label),
+  ];
+
+  Future<List<QuotationListRow>>? _rows;
+
+  /// كود العملة لكل عرض — قراءة واحدة مع الشحنة فلا رقم يتيم (D-262).
+  Map<int, String> _currencyCodes = const {};
+
+  /// س223: الحد المتدرج لسجل العروض بنمط list_display.dart.
+  int _displayLimit = kListDisplayPageSize;
+
+  /// س246 (D-261): حقلا المدى — يملآن «اليوم» عند الافتتاح.
+  final TextEditingController _from = TextEditingController();
+  final TextEditingController _to = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    // س246 (D-261): «اليوم» الافتراض — قبل أول تحميل.
+    if (widget.initialDatePreset != null) {
+      final (f, t) =
+          diqqahRangeShortcutDates(widget.initialDatePreset!);
+      _from.text = f;
+      _to.text = t;
+    }
+    _reload();
+  }
+
+  @override
+  void dispose() {
+    _from.dispose();
+    _to.dispose();
+    super.dispose();
+  }
+
+  void _reload() {
+    setState(() {
+      _displayLimit = kListDisplayPageSize;
+      _rows = () async {
+        final rows = await widget.db.listQuotations(
+          direction: _direction,
+          state: _state,
+          dateFrom: _from.text.trim(),
+          dateTo: _to.text.trim(),
+        );
+        // D-262: أكواد العملات للشحنة كلها بقراءة واحدة.
+        _currencyCodes = rows.isEmpty
+            ? const {}
+            : {
+                for (final c in await widget.db.currenciesOf())
+                  c.id: c.code,
+              };
+        return rows;
+      }();
+    });
+  }
+
+  /// فتح نموذج عرض جديد — الجهة تُختار من ورقة سفلية بنمط بطاقة
+  /// الفواتير («اختر بالضغط لا قائمة انتقاء») ثم تثبت بالنموذج فلا
+  /// مبدّل اتجاه داخلي (عزل الإدخال س-163).
+  Future<void> _newQuotation() async {
+    final direction = await showModalBottomSheet<QuotationDirection>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(S.quotationsNewPickDirection),
+            ),
+            ListTile(
+              leading: const Icon(Icons.local_mall_outlined),
+              title: Text(QuotationDirection.sale.label),
+              subtitle: Text(S.quotationsSalesCommitment),
+              onTap: () =>
+                  Navigator.of(ctx).pop(QuotationDirection.sale),
+            ),
+            ListTile(
+              leading: const Icon(Icons.shopping_cart_outlined),
+              title: Text(QuotationDirection.purchase.label),
+              subtitle: Text(S.quotationsPurchaseCommitment),
+              onTap: () =>
+                  Navigator.of(ctx).pop(QuotationDirection.purchase),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (direction == null || !mounted) return;
+    await _openEdit(direction: direction);
+  }
+
+  Future<void> _openEdit({
+    required QuotationDirection direction,
+    int? quotationId,
+  }) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+          builder: (_) => QuotationEditScreen(
+                db: widget.db,
+                direction: direction,
+                quotationId: quotationId,
+              )),
+    );
+    if (saved == true) _reload();
+  }
+
+  Future<void> _openDetail(int quotationId) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+          builder: (_) =>
+              QuotationDetailScreen(db: widget.db, quotationId: quotationId)),
+    );
+    // العودة من التفصيل تُحدّث القائمة — الأفعال فيه تغيّر الحالات
+    // (إرسال وقبول ورفض وتحويل وإغلاق) فتُرى القائمة واقعها.
+    _reload();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(S.quotationsTitle)),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _newQuotation,
+        icon: const Icon(Icons.add),
+        label: Text(S.quotationsNewAction),
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            child: Column(children: [
+              Row(children: [
+                Expanded(
+                  child: DropdownButtonFormField<QuotationDirection?>(
+                    initialValue: _direction,
+                    isExpanded: true,
+                    decoration:
+                        InputDecoration(labelText: S.printOrientation),
+                    items: [
+                      for (final (v, label) in _directionChoices)
+                        DropdownMenuItem<QuotationDirection?>(
+                            value: v, child: Text(label)),
+                    ],
+                    onChanged: (v) {
+                      setState(() => _direction = v);
+                      _reload();
+                    },
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: DropdownButtonFormField<QuotationState?>(
+                    initialValue: _state,
+                    isExpanded: true,
+                    decoration:
+                        InputDecoration(labelText: S.vouchersStatusLabel),
+                    items: [
+                      for (final (v, label) in _stateChoices)
+                        DropdownMenuItem<QuotationState?>(
+                            value: v, child: Text(label)),
+                    ],
+                    onChanged: (v) {
+                      setState(() => _state = v);
+                      _reload();
+                    },
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 8),
+              // س246 (D-261): شريط المدى بقائمة القانون الخمسة توحيداً
+              // مع سجلّي الفواتير والطلبات — فالسجلات الثلاثة توائم.
+              DiqqahInstantRangeBar(
+                from: _from,
+                to: _to,
+                onReload: _reload,
+                initialPreset: widget.initialDatePreset,
+                presets: const [
+                  DiqqahRangePreset.today,
+                  DiqqahRangePreset.yesterday,
+                  DiqqahRangePreset.last7Days,
+                  DiqqahRangePreset.thisMonth,
+                  DiqqahRangePreset.lastMonth,
+                ],
+              ),
+            ]),
+          ),
+          Expanded(
+            child: FutureBuilder<List<QuotationListRow>>(
+              future: _rows,
+              builder: (context, snap) {
+                if (snap.connectionState != ConnectionState.done) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snap.hasError) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(S.ordersLoadFailed(
+                          snap.error, dqTag(snap.error!))),
+                    ),
+                  );
+                }
+                final rows = snap.data ?? const <QuotationListRow>[];
+                if (rows.isEmpty) {
+                  return Center(
+                    child: DiqqahEmptyState(
+                      icon: Icons.price_check_outlined,
+                      message: S.quotationsEmptyHint,
+                    ),
+                  );
+                }
+                final shown = listDisplayPage(rows, limit: _displayLimit);
+                final remaining = rows.length - shown.length;
+                return ListView.builder(
+                  padding: EdgeInsets.fromLTRB(
+                      diqqahAdaptiveHorizontalMargin(context), 4,
+                      diqqahAdaptiveHorizontalMargin(context), 88),
+                  itemCount:
+                      shown.length + (remaining > 0 ? 1 : 0),
+                  itemBuilder: (context, i) {
+                    if (i >= shown.length) {
+                      return listDisplayExpandButton(
+                        context: context,
+                        remaining: remaining,
+                        onExpand: () => setState(
+                            () => _displayLimit += kListDisplayPageSize),
+                      );
+                    }
+                    final q = shown[i];
+                    return _quotationCard(context, q);
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// بطاقة سجل العرض (D-246/D-251/D-260/D-262): شريط العائلة الرفيع
+  /// (4px) بلون اتجاهه (زيتوني بيعاً وطيني شراءً) وسطر العنوان
+  /// بالرقم والتاريخ والمجموع بعملته وشارة الحالة المحايدة.
+  Widget _quotationCard(BuildContext context, QuotationListRow q) {
+    final familyColor =
+        diqqahFamilyColor(context, quotationFamilyOf(q.direction));
+    final neutral = diqqahLanesOf(context).neutral;
+    final currencyCode = _currencyCodes[q.currencyId] ?? '';
+    return Card(
+      key: ValueKey('quotation_row_${q.id}'),
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      child: RecordContextMenu(
+        actions: [
+          RecordContextAction(
+            label: S.quotationsDetailsTitle,
+            icon: Icons.description_outlined,
+            onSelected: () => _openDetail(q.id),
+          ),
+          copyIdAction(context, q.id),
+        ],
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // D-251: شريط العائلة — من اتجاه الوثيقة (D-263).
+                Container(
+                    width: kDiqqahFamilyStripWidth, color: familyColor),
+                Expanded(
+                  child: InkWell(
+                    onTap: () => _openDetail(q.id),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // السطر الأول (D-260): الرقم والتاريخ حصراً —
+                          // الجهة تحملها أيقونتها وشريط عائلته.
+                          Row(children: [
+                            Icon(quotationDirectionIconOf(q.direction),
+                                color: familyColor, size: 18),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                '${q.number.isEmpty ? quotationStateLabelOf(q.state) : q.number}'
+                                ' · ${displayDate(q.quoteDate)}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              '${formatMinorAmount(q.totalDocMinor)}'
+                              '${currencyCode.isEmpty ? '' : ' $currencyCode'}',
+                              maxLines: 1,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontFeatures: [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ]),
+                          const SizedBox(height: 4),
+                          // السطر الثاني: الطرف والصلاحية وشارة الحالة
+                          // المحايدة (D-251 — النص يفرّق).
+                          Row(children: [
+                            Expanded(
+                              child: Text(
+                                '${q.partyName ?? '—'} · '
+                                '${S.quotationsValidUntilShort(q.validUntil)}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant),
+                              ),
+                            ),
+                            Container(
+                              key: ValueKey('quotation_state_${q.id}'),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: neutral.bg,
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(color: neutral.border),
+                              ),
+                              child: Text(
+                                quotationStateLabelOf(q.state),
+                                style: TextStyle(
+                                  color: neutral.fg,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ]),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// ═══ نموذج العرض (مسودة) ═══
+
+/// سطر النموذج قبل الحفظ — بنمط سطر نموذج الطلبات حرفاً (لقطة الوحدة
+/// ثلاثية الأركان والكمية محسوبة بالواجهة قبل الاستدعاء).
+class _QuotationLineUi {
+  int? itemId;
+  int? unitLevelId;
+
+  /// وسم مصدر السعر المعروض حين عُبّئ آلياً (عرف س-108).
+  String? priceSource;
+
+  final TextEditingController qty = TextEditingController();
+  final TextEditingController price = TextEditingController();
+  final FocusNode qtyFocus = FocusNode();
+
+  void dispose() {
+    qty.dispose();
+    price.dispose();
+    qtyFocus.dispose();
+  }
+}
+
+/// نموذج مسودة عرض — الإنشاء والتعديل (المسودة حرة وما خرج مجمّد —
+/// قاعدة 2). الاتجاه يثبت بالفتح لا مبدّل داخلي (عزل الإدخال)،
+/// والترقيم ليس هنا — لحظة الإرسال حصراً (قاعدة 3).
+///
+/// الصلاحية (D-264): مدخلها أيام (الافتراض 10) والانتهاء محسوب
+/// معروض لحظياً بجوارها، وانتقاء التقويم يعمل عكسه (التاريخ يُدخل
+/// فيُحسب عدد الأيام) — فالبابان متفقان دائماً.
+class QuotationEditScreen extends StatefulWidget {
+  final DiqqahDatabase db;
+  final QuotationDirection direction;
+
+  /// معرف العرض للتعديل — غيابه إنشاء جديد.
+  final int? quotationId;
+
+  const QuotationEditScreen({
+    super.key,
+    required this.db,
+    required this.direction,
+    this.quotationId,
+  });
+
+  @override
+  State<QuotationEditScreen> createState() => _QuotationEditScreenState();
+}
+
+class _QuotationEditScreenState extends State<QuotationEditScreen> {
+  late QuotationDirection _direction = widget.direction;
+
+  final TextEditingController _date = TextEditingController();
+  final TextEditingController _narration = TextEditingController();
+
+  /// مدخل الصلاحية بالأيام (D-264 — الافتراض المقترح المعتمد 10 أيام).
+  final TextEditingController _validityDays = TextEditingController(
+      text: '${kQuotationDefaultValidityDays}');
+
+  int? _partyId;
+  int _currencyId = 1;
+
+  final List<_QuotationLineUi> _lines = [_QuotationLineUi()];
+
+  List<Party> _parties = [];
+  List<CurrencyRow> _currencies = [];
+  List<Item> _items = [];
+  Map<int, String> _unitNames = {};
+  List<UnitGroupLevel> _groupLevels = const [];
+  Map<int, Map<int, (int, int)>> _levelPrices = {};
+  Map<int, String> _levelNameById = {};
+
+  List<String>? _errors;
+  bool _busy = false;
+  bool _loaded = false;
+
+  String get _title => widget.quotationId == null
+      ? S.quotationsNewBadge(_direction.label)
+      : S.quotationsEditDraftBadge(_direction.label);
+
+  /// الانتهاء المحسوب من تاريخ النموذج وأيام مدخله — يُعرض لحظياً
+  /// (D-264: «10 أيام ← ينتهي 2026-12-12») بلا كتابة فلا يخطئ
+  /// العرضُ أبداً في زوجه.
+  String get _computedValidUntil {
+    final days = parseGroupedInt(_validityDays.text.trim());
+    final base = _date.text.trim();
+    if (days <= 0 || base.length < 10) return '';
+    try {
+      return computeValidUntil(base, days);
+    } catch (_) {
+      return '';
+    }
+  }
+
+  /// كود عملة العرض الحالية (D-262 — لا رقم يتيم بلا هوية).
+  String get _currencyCodeOf {
+    for (final c in _currencies) {
+      if (c.id == _currencyId) return c.code;
+    }
+    return '';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _date.text = todayIsoDate();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _date.dispose();
+    _narration.dispose();
+    _validityDays.dispose();
+    for (final l in _lines) {
+      l.dispose();
+    }
+    super.dispose();
+  }
+
+  /// جهة العرض بأهليتها — عرض بيع لزبون وعرض شراء لمورد (و«عميل
+  /// ومورد معاً» يصلح للجهتين) بنمط نموذج الطلبات.
+  bool _partyFitsDirection(Party p) {
+    if (p.kind == PartyKind.both.storageValue) return true;
+    return _direction == QuotationDirection.sale
+        ? p.kind == PartyKind.customer.storageValue
+        : p.kind == PartyKind.supplier.storageValue;
+  }
+
+  Future<void> _load() async {
+    final parties = await widget.db.select(widget.db.parties).get();
+    final currencies = await widget.db.currenciesOf();
+    final items = await widget.db.select(widget.db.items).get();
+    final units = await widget.db.select(widget.db.units).get();
+    final groupLevels =
+        await widget.db.select(widget.db.unitGroupLevels).get();
+    final levelPrices = await widget.db
+        .itemLevelPricesForItems([for (final i in items) i.id]);
+    if (!mounted) return;
+    setState(() {
+      _parties = parties.where((p) => p.isActive).toList();
+      _currencies = currencies;
+      _items = items.where((i) => i.isActive).toList();
+      _unitNames = {for (final u in units) u.id: u.name};
+      _groupLevels = groupLevels;
+      _levelPrices = levelPrices;
+      _levelNameById = {for (final l in groupLevels) l.id: l.name};
+      final base = _currencies.where((c) => c.isBase).toList();
+      _currencyId = base.isEmpty ? 1 : base.first.id;
+      _loaded = true;
+    });
+    // التعديل يعبأ من العرض المخزن بعد جاهزية القوائم.
+    if (widget.quotationId != null) {
+      await _fillFromQuotation(widget.quotationId!);
+    }
+  }
+
+  Future<void> _fillFromQuotation(int quotationId) async {
+    final detail = await widget.db.getQuotationWithLines(quotationId);
+    if (!mounted || detail == null) return;
+    final (head, lines) = detail;
+    setState(() {
+      _direction = QuotationDirection.fromStorage(head.direction);
+      _partyId = head.partyId;
+      _currencyId = head.currencyId;
+      _date.text = head.quoteDate;
+      // D-264: الباب العكسي عند التعديل — الأيام تُحسب من لقطة
+      // التاريخين المخزنين فالبابان متفقان من أول فتح.
+      _validityDays.text =
+          '${validityDaysBetween(head.quoteDate, head.validUntil)}';
+      _narration.text = head.narration ?? '';
+      for (final l in _lines) {
+        l.dispose();
+      }
+      _lines.clear();
+      if (lines.isEmpty) {
+        _lines.add(_QuotationLineUi());
+      } else {
+        for (final l in lines) {
+          final ui = _QuotationLineUi()
+            ..itemId = l.itemId
+            ..unitLevelId = l.unitLevelId;
+          ui.qty.text = groupDigits(l.qty);
+          if (l.unitPriceMinor > 0) {
+            ui.price.text = groupDigits(l.unitPriceMinor);
+          }
+          _lines.add(ui);
+        }
+      }
+    });
+  }
+
+  Item? _itemOf(int? itemId) {
+    if (itemId == null) return null;
+    for (final i in _items) {
+      if (i.id == itemId) return i;
+    }
+    return null;
+  }
+
+  int? _baseUnitIdOf(int? itemId) => _itemOf(itemId)?.baseUnitId;
+
+  List<UnitGroupLevel> _levelsOfItem(int? itemId) {
+    final gid = _itemOf(itemId)?.unitGroupId;
+    if (gid == null) return const [];
+    return _groupLevels.where((l) => l.groupId == gid).toList();
+  }
+
+  int _factorOfLevel(int levelId) {
+    for (final l in _groupLevels) {
+      if (l.id == levelId) return l.factor;
+    }
+    return 1;
+  }
+
+  int _parsedQty(_QuotationLineUi l) => parseGroupedInt(l.qty.text.trim());
+
+  int _qtyBaseOf(_QuotationLineUi l) =>
+      _parsedQty(l) *
+      (l.unitLevelId == null ? 1 : _factorOfLevel(l.unitLevelId!));
+
+  /// السعر المعروض الافتراضي لوحدة الاختيار — عرف س-108 بسانه: عرض
+  /// بيع ← سعر البيع المرجعي، وعرض شراء ← سعر الشراء.
+  void _fillReferencePrice(_QuotationLineUi line) {
+    final item = _itemOf(line.itemId);
+    if (item == null) return;
+    final levelId = line.unitLevelId;
+    if (levelId != null) {
+      final factor = _factorOfLevel(levelId);
+      final stored = _levelPrices[item.id]?[levelId];
+      final baseMinor = _direction == QuotationDirection.sale
+          ? item.salePriceMinor
+          : item.purchasePriceMinor;
+      final minor = stored != null
+          ? (_direction == QuotationDirection.sale ? stored.$1 : stored.$2)
+          : derivedLevelPriceMinor(basePriceMinor: baseMinor, factor: factor);
+      line.price.text = minor > 0 ? groupDigits(minor) : '';
+      line.priceSource = stored != null
+          ? S.ordersStoredPrice(
+              _levelNameById[levelId] ?? S.ordersUnitLevel)
+          : S.ordersDerivedFromBase(factor);
+      return;
+    }
+    final minor = _direction == QuotationDirection.sale
+        ? item.salePriceMinor
+        : item.purchasePriceMinor;
+    line.price.text = minor > 0 ? groupDigits(minor) : '';
+    line.priceSource = null;
+  }
+
+  void _setLineItem(_QuotationLineUi line, int itemId) {
+    setState(() {
+      line.itemId = itemId;
+      line.unitLevelId = null;
+      _fillReferencePrice(line);
+    });
+  }
+
+  void _addLine() {
+    setState(() {
+      _lines.add(_QuotationLineUi());
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        FocusScope.of(context).requestFocus(_lines.last.qtyFocus);
+      }
+    });
+  }
+
+  void _removeLine(int index) {
+    setState(() {
+      _lines[index].dispose();
+      _lines.removeAt(index);
+    });
+  }
+
+  /// بناء المسودة من النموذج — الصلاحية تُبنى لحظتها من الزوج المتفق
+  /// (التاريخ والأيام) فلا تناقض بين البابين (D-264).
+  QuotationSpec _buildSpec() {
+    final lines = <QuotationLineSpec>[
+      for (final l in _lines)
+        if (l.itemId != null && _parsedQty(l) > 0)
+          QuotationLineSpec(
+            itemId: l.itemId!,
+            unitId: _baseUnitIdOf(l.itemId) ?? 0,
+            unitLevelId: l.unitLevelId,
+            factorAtEntry:
+                l.unitLevelId == null ? 1 : _factorOfLevel(l.unitLevelId!),
+            qty: _parsedQty(l),
+            qtyBase: _qtyBaseOf(l),
+            unitPriceMinor: parseGroupedInt(l.price.text.trim()),
+          ),
+    ];
+    final validUntil = _computedValidUntil;
+    return QuotationSpec(
+      direction: _direction,
+      partyId: _partyId,
+      quoteDate: _date.text.trim(),
+      validUntil:
+          validUntil.isEmpty ? _date.text.trim() : validUntil,
+      lines: lines,
+    );
+  }
+
+  Future<void> _save() async {
+    if (_busy) return;
+    final spec = _buildSpec();
+    final structure = validateQuotationSpec(spec);
+    if (structure.isNotEmpty) {
+      setState(() {
+        _errors = [
+          for (final e in structure) quotationValidationErrorText(e)
+        ];
+      });
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _errors = null;
+    });
+    try {
+      final draft = QuotationDraft(
+        direction: spec.direction,
+        partyId: spec.partyId,
+        quoteDate: spec.quoteDate,
+        validUntil: spec.validUntil,
+        currencyId: _currencyId,
+        narration:
+            _narration.text.trim().isEmpty ? null : _narration.text.trim(),
+        lines: [
+          for (final l in spec.lines)
+            QuotationLineDraft(
+              itemId: l.itemId,
+              unitId: l.unitId,
+              unitLevelId: l.unitLevelId,
+              factorAtEntry: l.factorAtEntry,
+              qty: l.qty,
+              qtyBase: l.qtyBase,
+              unitPriceMinor: l.unitPriceMinor,
+            ),
+        ],
+      );
+      if (widget.quotationId == null) {
+        await widget.db.createQuotationDraft(draft);
+      } else {
+        await widget.db.updateQuotationDraft(widget.quotationId!, draft);
+      }
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } on QuotationValidationException catch (e) {
+      await dqLog(widget.db, e, context: 'quotation.save');
+      if (!mounted) return;
+      setState(() {
+        _errors = quotationValidationErrorsText(e);
+        _busy = false;
+      });
+    } catch (e) {
+      await dqLog(widget.db, e, context: 'quotation.save');
+      if (!mounted) return;
+      setState(() {
+        _errors = ['$e${dqTag(e)}'];
+        _busy = false;
+      });
+    }
+  }
+
+  Widget _lineCard(int index) {
+    final line = _lines[index];
+    final baseUnitId = _baseUnitIdOf(line.itemId);
+    final baseUnitName =
+        baseUnitId == null ? '' : (_unitNames[baseUnitId] ?? '');
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Column(children: [
+          DropdownButtonFormField<int>(
+            initialValue: line.itemId,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: S.printItemCol),
+            items: [
+              for (final it in _items)
+                DropdownMenuItem<int>(
+                  value: it.id,
+                  child: Text('${it.sku} ${it.name}',
+                      maxLines: 2, overflow: TextOverflow.ellipsis),
+                ),
+            ],
+            onChanged: (value) {
+              if (value != null) _setLineItem(line, value);
+            },
+          ),
+          if (line.itemId != null &&
+              _levelsOfItem(line.itemId).isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: DropdownButtonFormField<int?>(
+                initialValue: line.unitLevelId,
+                isExpanded: true,
+                decoration:
+                    InputDecoration(labelText: S.stockDocsUnitCol),
+                items: [
+                  DropdownMenuItem<int?>(
+                    value: null,
+                    child: Text(S.ordersWithBaseUnit(
+                        _unitNames[baseUnitId] ?? S.stockCountBaseUnit)),
+                  ),
+                  for (final lv in _levelsOfItem(line.itemId))
+                    DropdownMenuItem<int?>(
+                      value: lv.id,
+                      child: Text('${lv.name} ×${lv.factor}'),
+                    ),
+                ],
+                onChanged: (value) => setState(() {
+                  line.unitLevelId = value;
+                  _fillReferencePrice(line);
+                }),
+              ),
+            ),
+          Row(children: [
+            Expanded(
+              child: TextField(
+                controller: line.qty,
+                focusNode: line.qtyFocus,
+                keyboardType: TextInputType.number,
+                inputFormatters: [ThousandsSeparatorInputFormatter()],
+                decoration: InputDecoration(labelText: S.printQtyCol),
+                onChanged: (_) => setState(() {}),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: TextField(
+                controller: line.price,
+                keyboardType: TextInputType.number,
+                inputFormatters: [ThousandsSeparatorInputFormatter()],
+                decoration: InputDecoration(
+                    labelText: S.ordersRefPriceOptional),
+                onChanged: (_) => setState(() {}),
+              ),
+            ),
+          ]),
+          if (line.itemId != null)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                S.ordersBaseEquivalent(
+                    groupDigits(_qtyBaseOf(line)),
+                    baseUnitName,
+                    line.priceSource != null
+                        ? ' · ${line.priceSource}'
+                        : ''),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Row(children: [
+              Expanded(
+                child: Text(
+                  // D-262: قيمة السطر بعملتها فلا رقم يتيم.
+                  S.ordersRefLineValue(
+                      '${formatMinorAmount(_parsedQty(line) * parseGroupedInt(line.price.text.trim()))}'
+                      '${_currencyCodeOf.isEmpty ? '' : ' ${_currencyCodeOf}'}'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _lines.length <= 1
+                    ? null
+                    : () => _removeLine(index),
+                icon: const Icon(Icons.delete_outline),
+                label: Text(S.backupsDeleteAction),
+              ),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  /// ═══ البنية ═══
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_loaded) {
+      return Scaffold(
+        appBar: AppBar(title: Text(_title)),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+    final fittingParties = _parties.where(_partyFitsDirection).toList();
+    final computedValidUntil = _computedValidUntil;
+    return Scaffold(
+      appBar: AppBar(title: Text(_title)),
+      body: _busy
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: const EdgeInsets.all(12),
+              children: [
+                if (_errors != null)
+                  Card(
+                    color: Theme.of(context).colorScheme.errorContainer,
+                    margin: const EdgeInsets.only(bottom: 12),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final e in _errors!) Text('• $e'),
+                        ],
+                      ),
+                    ),
+                  ),
+                DropdownButtonFormField<int>(
+                  initialValue: _partyId,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: _direction == QuotationDirection.sale
+                        ? S.ordersCustomerLabel
+                        : S.ordersSupplierLabel,
+                  ),
+                  items: [
+                    for (final p in fittingParties)
+                      DropdownMenuItem<int>(
+                        value: p.id,
+                        child: Text('${p.number} ${p.name}'),
+                      ),
+                  ],
+                  onChanged: (value) =>
+                      setState(() => _partyId = value),
+                ),
+                Row(children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _date,
+                      decoration: InputDecoration(
+                          labelText: S.quotationsDateLabel,
+                          suffixIcon:
+                              calendarPickerSuffix(context, _date)),
+                    ),
+                  ),
+                ]),
+                // D-264 — مدخل الصلاحية أيام والانتهاء محسوب معروض
+                // لحظياً بجواره، وانتقاء التقويم يعمل عكسه: يُدخل
+                // التاريخ فيُحسب عدد الأيام عكسه فالبابان متفقان.
+                TextField(
+                  key: const ValueKey('quotation_validity_days'),
+                  controller: _validityDays,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [ThousandsSeparatorInputFormatter()],
+                  decoration: InputDecoration(
+                    labelText: S.quotationsValidityDaysLabel,
+                    suffixIcon: IconButton(
+                      key: const ValueKey(
+                          'quotation_validity_calendar'),
+                      tooltip: S.quotationsPickValidUntil,
+                      icon: const Icon(Icons.event_outlined),
+                      onPressed: () async {
+                        // D-264: الباب العكسي — انتقاء التقويم يُدخل
+                        // تاريخ الانتهاء مباشرة فيُحسب عدد الأيام عكسه
+                        // فالبابان متفقان دائماً (نمط منتقي س182 ذاته).
+                        final initial =
+                            DateTime.tryParse(computedValidUntil);
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: initial ?? DateTime.now(),
+                          firstDate: DateTime(2000),
+                          lastDate: DateTime(2100, 12, 31),
+                        );
+                        if (picked == null || !mounted) return;
+                        final pickedIso =
+                            picked.toIso8601String().substring(0, 10);
+                        final days = _date.text.trim().length >= 10
+                            ? validityDaysBetween(
+                                _date.text.trim(), pickedIso)
+                            : kQuotationDefaultValidityDays;
+                        setState(() {
+                          _validityDays.text =
+                              '${days > 0 ? days : kQuotationDefaultValidityDays}';
+                        });
+                      },
+                    ),
+                  ),
+                  onChanged: (_) => setState(() {}),
+                ),
+                if (computedValidUntil.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      // D-264: «10 أيام ← ينتهي 2026-12-12» معروضاً
+                      // لحظياً بجوار المدخل.
+                      S.quotationsValidityComputed(
+                          _validityDays.text.trim(), computedValidUntil),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                DropdownButtonFormField<int>(
+                  initialValue: _currencyId,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                      labelText: S.ordersPricesCurrency),
+                  items: [
+                    for (final c in _currencies)
+                      DropdownMenuItem<int>(
+                          value: c.id, child: Text('${c.code} ${c.name}')),
+                  ],
+                  onChanged: (value) =>
+                      setState(() => _currencyId = value ?? 1),
+                ),
+                TextField(
+                  controller: _narration,
+                  decoration: InputDecoration(
+                      labelText: S.ordersNoteOptional),
+                ),
+                const SizedBox(height: 8),
+                Text(S.deliverySummaryLines,
+                    style: Theme.of(context).textTheme.titleSmall),
+                for (var i = 0; i < _lines.length; i++) _lineCard(i),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: _addLine,
+                    icon: const Icon(Icons.add),
+                    label: Text(S.ordersAddLine),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                FilledButton.icon(
+                  onPressed: _save,
+                  icon: const Icon(Icons.save_outlined),
+                  label: Text(widget.quotationId == null
+                      ? S.ordersSaveDraft
+                      : S.ordersSaveEdit),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  S.quotationsDraftNote,
+                  style: Theme.of(context).textTheme.bodySmall,
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+/// ═══ شاشة التفصيل ═══
+
+/// تفصيل العرض — معرفاته وأسطره وأفعاله محروسِة آلةَ الحالات: المسودة
+/// إرسال وتعديل وحذف، والمُرسَل قبول أو رفض، والمقبول تحويل أو إغلاق
+/// التحويل بكلمة صريحة، والأطراف النهائية عرضٌ حصراً. وللمقبول خلاصة
+/// التحويل المحسوبة (المعروض والمحوَّل والمتبقي بالصنف) وبنوده
+/// المحوَّلة مخطوطة، والأبناء الأوامر بروابطهم.
+class QuotationDetailScreen extends StatefulWidget {
+  final DiqqahDatabase db;
+  final int quotationId;
+
+  const QuotationDetailScreen({
+    super.key,
+    required this.db,
+    required this.quotationId,
+  });
+
+  @override
+  State<QuotationDetailScreen> createState() =>
+      _QuotationDetailScreenState();
+}
+
+class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
+  QuotationListRow? _head;
+  List<QuotationLineRow> _lines = [];
+  QuotationConversionPreview? _preview;
+  List<QuotationChildOrder> _childOrders = [];
+  Map<int, String> _unitNames = {};
+  Map<int, String> _levelNames = {};
+
+  /// س246 (D-262): كود عملة العرض بجوار أسعاره فلا رقم يتيم.
+  String _currencyCode = '';
+  bool _busy = false;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+  }
+
+  Future<void> _reload() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final detail =
+          await widget.db.getQuotationWithLines(widget.quotationId);
+      if (detail == null) {
+        if (!mounted) return;
+        setState(() {
+          _loading = false;
+          _error = S.quotationsNotFound;
+        });
+        return;
+      }
+      final (head, lines) = detail;
+      final units = await widget.db.select(widget.db.units).get();
+      final levels =
+          await widget.db.select(widget.db.unitGroupLevels).get();
+      var curCode = '';
+      for (final c in await widget.db.currenciesOf()) {
+        if (c.id == head.currencyId) curCode = c.code;
+      }
+      QuotationConversionPreview? preview;
+      if (head.state == QuotationState.accepted.storageValue) {
+        preview =
+            await widget.db.prepareQuotationConversion(widget.quotationId);
+      }
+      final children =
+          await widget.db.quotationChildOrders(widget.quotationId);
+      if (!mounted) return;
+      setState(() {
+        _head = head;
+        _lines = lines;
+        _preview = preview;
+        _childOrders = children;
+        _unitNames = {for (final u in units) u.id: u.name};
+        _levelNames = {for (final l in levels) l.id: l.name};
+        _currencyCode = curCode;
+        _loading = false;
+      });
+    } catch (e) {
+      await dqLog(widget.db, e, context: 'quotation.detail');
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = '$e${dqTag(e)}';
+      });
+    }
+  }
+
+  QuotationState? get _state {
+    final h = _head;
+    if (h == null) return null;
+    try {
+      return QuotationState.fromStorage(h.state);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// وحدة سطر العرض بلسان لقطته (نمط سطر الأمر الموثق).
+  String _lineUnitLabel(QuotationLineRow l) => l.unitLevelId == null
+      ? (_unitNames[l.unitId] ?? '')
+      : (_levelNames[l.unitLevelId] ?? '');
+
+  /// اسم الصنف بأسطر العرض — الصنف بسطرين اسمان متجاوران.
+  String _itemNameOf(int itemId) {
+    for (final l in _lines) {
+      if (l.itemId == itemId) {
+        return '${l.itemSku ?? ''} ${l.itemName ?? ''}'.trim();
+      }
+    }
+    return S.ordersItemEntry(itemId);
+  }
+
+  /// هل حُوِّل صنف السطر كله؟ — للخط على بنوده المحوَّلة (docs/21 §3/1).
+  bool _lineItemFullyConverted(QuotationLineRow l) {
+    final preview = _preview;
+    if (preview == null) return false;
+    return preview.remainingQtyBaseOf(l.itemId) <= 0;
+  }
+
+  /// ═══ الأفعال — كلها بنوافذ تأكيد واعية ═══
+
+  Future<void> _send() async {
+    final h = _head;
+    if (h == null || _busy) return;
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(S.quotationsSendTitle),
+        content: Text(
+          S.quotationsSendBody(quotationDisplayLabel(h),
+              h.partyName ?? '—', _lines.length),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(S.priceUpdateBack),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(S.quotationsSendAndNumber),
+          ),
+        ],
+      ),
+    );
+    if (proceed != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final number = await widget.db.sendQuotation(widget.quotationId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(S.quotationsSentWithNumber(number)),
+      ));
+    } on QuotationValidationException catch (e) {
+      await dqLog(widget.db, e, context: 'quotation.send');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(quotationValidationErrorsText(e)
+                .join(S.periodsJoinSemicolon) +
+            dqTag(e)),
+      ));
+    } catch (e) {
+      await dqLog(widget.db, e, context: 'quotation.send');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$e${dqTag(e)}')));
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    _reload();
+  }
+
+  Future<void> _accept() async {
+    final h = _head;
+    if (h == null || _busy) return;
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(S.quotationsAcceptTitle),
+        content: Text(
+          S.quotationsAcceptBody(
+              quotationDisplayLabel(h), h.partyName ?? '—'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(S.priceUpdateBack),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(S.quotationsAcceptAction),
+          ),
+        ],
+      ),
+    );
+    if (proceed != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await widget.db.acceptQuotation(widget.quotationId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(S.quotationsAcceptedDone),
+      ));
+    } on QuotationValidationException catch (e) {
+      await dqLog(widget.db, e, context: 'quotation.accept');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(quotationValidationErrorsText(e)
+                .join(S.periodsJoinSemicolon) +
+            dqTag(e)),
+      ));
+    } catch (e) {
+      await dqLog(widget.db, e, context: 'quotation.accept');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$e${dqTag(e)}')));
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    _reload();
+  }
+
+  Future<void> _reject() async {
+    final h = _head;
+    if (h == null || _busy) return;
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(S.quotationsRejectTitle),
+        content: Text(
+          S.quotationsRejectBody(quotationDisplayLabel(h)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(S.priceUpdateBack),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(ctx).colorScheme.error),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(S.quotationsRejectAction),
+          ),
+        ],
+      ),
+    );
+    if (proceed != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await widget.db.rejectQuotation(widget.quotationId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(S.quotationsRejectedDone)));
+    } on QuotationValidationException catch (e) {
+      await dqLog(widget.db, e, context: 'quotation.reject');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(quotationValidationErrorsText(e)
+                .join(S.periodsJoinSemicolon) +
+            dqTag(e)),
+      ));
+    } catch (e) {
+      await dqLog(widget.db, e, context: 'quotation.reject');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$e${dqTag(e)}')));
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    _reload();
+  }
+
+  /// إغلاق التحويل بكلمة صريحة (docs/21 §3/1: «أو أُغلق بكلمة صريحة») —
+  /// من «مقبول» إلى «محوَّل» ولو بقي متبقٍ.
+  Future<void> _closeConversion() async {
+    final h = _head;
+    if (h == null || _busy) return;
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(S.quotationsCloseConversionTitle),
+        content: Text(
+          S.quotationsCloseConversionBody(quotationDisplayLabel(h)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(S.priceUpdateBack),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(S.quotationsCloseConversionAction),
+          ),
+        ],
+      ),
+    );
+    if (proceed != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await widget.db.markQuotationConverted(widget.quotationId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(S.quotationsClosedConversionDone)));
+    } on QuotationValidationException catch (e) {
+      await dqLog(widget.db, e, context: 'quotation.closeConversion');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(quotationValidationErrorsText(e)
+                .join(S.periodsJoinSemicolon) +
+            dqTag(e)),
+      ));
+    } catch (e) {
+      await dqLog(widget.db, e, context: 'quotation.closeConversion');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$e${dqTag(e)}')));
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    _reload();
+  }
+
+  Future<void> _deleteDraft() async {
+    final h = _head;
+    if (h == null || _busy) return;
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(S.quotationsDeleteDraftTitle),
+        content: Text(S.quotationsDeleteDraftBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(S.priceUpdateBack),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(ctx).colorScheme.error),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(S.backupsDeleteAction),
+          ),
+        ],
+      ),
+    );
+    if (proceed != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await widget.db.deleteQuotationDraft(widget.quotationId);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+    } on QuotationValidationException catch (e) {
+      await dqLog(widget.db, e, context: 'quotation.delete');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(quotationValidationErrorsText(e)
+                .join(S.periodsJoinSemicolon) +
+            dqTag(e)),
+      ));
+    } catch (e) {
+      await dqLog(widget.db, e, context: 'quotation.delete');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$e${dqTag(e)}')));
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+  }
+
+  Future<void> _editDraft() async {
+    final h = _head;
+    if (h == null || _busy) return;
+    final dir = QuotationDirection.fromStorage(h.direction);
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+          builder: (_) => QuotationEditScreen(
+                db: widget.db,
+                direction: dir,
+                quotationId: widget.quotationId,
+              )),
+    );
+    if (saved == true) _reload();
+  }
+
+  /// ═══ التحويل النافذ (D-265 — الخياران والافتراضي كل العرض) ═══
+  ///
+  /// نافذة البنود وبنود العرض كلها محددة سلفاً — فتُرفع علامة بعضها
+  /// لتحويل بعضه — والجزئي لا يغلق العرض (يبقى «مقبولاً» حتى اكتمال
+  /// آخر بنده أو إغلاقه بكلمة صريحة)، ثم نموذج الأمر المبذر يفتح بنوع
+  /// الجهة وطرفها وعملتها وببنوده المحددة بأسعارها — فيخرج الأمر
+  /// مرجعاً لعرضه (`orders.quotation_id`).
+  Future<void> _convert() async {
+    final h = _head;
+    if (h == null || _busy) return;
+    if (_state != QuotationState.accepted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(S.quotationsConvertGate),
+      ));
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final preview =
+          await widget.db.prepareQuotationConversion(widget.quotationId);
+      if (!mounted) return;
+      setState(() => _busy = false);
+      // D-265: كل البنود محددة سلفاً — الافتراض كل العرض.
+      final selected = <int>{for (final l in preview.lines) l.id};
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setDialogState) => AlertDialog(
+            title: Text(S.quotationsConvertTitle),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  Text(
+                    S.quotationsConvertBody(quotationDisplayLabel(h)),
+                    style: Theme.of(ctx).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 8),
+                  for (final l in preview.lines)
+                    CheckboxListTile(
+                      key: ValueKey('quotation_convert_line_${l.id}'),
+                      dense: true,
+                      value: selected.contains(l.id),
+                      title: Text(
+                        '${l.itemSku ?? ''} ${l.itemName ?? ''}'.trim(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(
+                        S.ordersQtyPhrase(
+                            groupDigits(l.qty),
+                            l.unitLevelId == null
+                                ? (_unitNames[l.unitId] ?? '')
+                                : (_levelNames[l.unitLevelId] ?? ''),
+                            '',
+                            ''),
+                      ),
+                      onChanged: (v) => setDialogState(() {
+                        if (v == true) {
+                          selected.add(l.id);
+                        } else {
+                          selected.remove(l.id);
+                        }
+                      }),
+                    ),
+                  const SizedBox(height: 4),
+                  // خلاصة المتبقي بالصنف — المعلومة الحارسة للتحويل
+                  // الجزئي (المحوَّل محسوب من الأوامر الحية).
+                  for (final c in preview.conversion)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 1),
+                      child: Text(
+                        S.quotationsConversionLine(
+                            _itemNameOf(c.itemId),
+                            groupDigits(c.offeredQtyBase),
+                            groupDigits(c.convertedQtyBase),
+                            groupDigits(c.remainingQtyBase)),
+                        style: Theme.of(ctx).textTheme.bodySmall,
+                      ),
+                    ),
+                  const SizedBox(height: 4),
+                  Text(
+                    S.quotationsConvertNote,
+                    style: Theme.of(ctx).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: Text(S.priceUpdateBack),
+              ),
+              FilledButton(
+                onPressed: selected.isEmpty
+                    ? null
+                    : () => Navigator.of(ctx).pop(true),
+                child: Text(S.quotationsOpenOrderForm),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (proceed != true || !mounted) return;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+            builder: (_) => OrderEditScreen(
+                  db: widget.db,
+                  // الجهة باتجاه العرض من رأسه — بيع من بيع وشراء من
+                  // شراء (لا انعكاس اتجاه في التحويل — D-263).
+                  direction:
+                      h.direction == QuotationDirection.purchase.storageValue
+                          ? QuotationDirection.purchase
+                          : QuotationDirection.sale,
+                  // D-265: البذرة والأسطر المحددة — الافتراضي كلها
+                  // محددة سلفاً فُضّت علامة بعضها للتحويل الجزئي.
+                  quotationSeed: preview,
+                  quotationSeedLineIds: selected,
+                )),
+      );
+      // العودة من النموذج تُحدّث التحويل المحسوب — أوامر جديدة مرجعة
+      // للعرض غيّرت المتبقي فتُرى خلاصته واقعها (وقد اكتمل فصار
+      // «محوَّلاً» بيد المحرك عند الحفظ).
+      _reload();
+    } on QuotationValidationException catch (e) {
+      await dqLog(widget.db, e, context: 'quotation.convert');
+      if (!mounted) return;
+      setState(() => _busy = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(quotationValidationErrorsText(e)
+                .join(S.periodsJoinSemicolon) +
+            dqTag(e)),
+      ));
+    } catch (e) {
+      await dqLog(widget.db, e, context: 'quotation.convert');
+      if (!mounted) return;
+      setState(() => _busy = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$e${dqTag(e)}')));
+    }
+  }
+
+  /// ═══ الطباعة والمشاركة (D-266 من أول دفعة بمسار D-258) ═══
+
+  Future<void> _print() async {
+    final h = _head;
+    if (h == null || _busy) return;
+    try {
+      final bytes = await buildQuotationPdf(
+        db: widget.db,
+        head: h,
+        lines: _lines,
+        unitNames: _unitNames,
+        levelNames: _levelNames,
+        currencyCode: _currencyCode,
+      );
+      if (!mounted) return;
+      await printPdfBytes(context, bytes);
+    } catch (e) {
+      await dqLog(widget.db, e, context: 'quotation.print');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(S.ordersPrintFailed(e, dqTag(e)))));
+    }
+  }
+
+  Future<void> _share() async {
+    final h = _head;
+    if (h == null || _busy) return;
+    final dir = orderDirectionLabelOf(h.direction);
+    final label =
+        h.number.isEmpty ? S.ordersDraft(dir) : '$dir ${h.number}';
+    if (!mounted) return;
+    await showDiqqahShareFlow(
+      context,
+      db: widget.db,
+      pdfName: S.quotationsPdfName(label),
+      csvName: S.quotationsCsvName(label),
+      logContext: 'quotation.share',
+      buildPdf: () => buildQuotationPdf(
+        db: widget.db,
+        head: h,
+        lines: _lines,
+        unitNames: _unitNames,
+        levelNames: _levelNames,
+        currencyCode: _currencyCode,
+      ),
+      buildCsv: () => _quotationLinesCsv(h),
+    );
+  }
+
+  /// CSV أسطر العرض (D-258 عرف F-166: بصورة المطبوع القائم حرفاً).
+  Future<String> _quotationLinesCsv(QuotationListRow h) async {
+    return buildCsvSnapshot(
+      title: quotationDisplayLabel(h),
+      columns: [
+        S.ordersUnitAbbr,
+        S.printItemCol,
+        S.stockDocsUnitCol,
+        S.printQtyCol,
+        S.ordersRefPriceLabel,
+        S.ordersLineValue,
+      ],
+      rows: quotationPdfRows(
+        lines: _lines,
+        unitNames: _unitNames,
+        levelNames: _levelNames,
+      ),
+      footer: [
+        (S.ordersLinesCount, '${_lines.length}'),
+        // D-262: المجموع بعملته فلا رقم يتيم.
+        (
+          S.totalLabel,
+          '${formatMinorAmount(h.totalDocMinor)}'
+              '${_currencyCode.isEmpty ? '' : ' $_currencyCode'}'
+        ),
+      ],
+    );
+  }
+
+  /// ═══ البناء ═══
+
+  Widget _infoRow(String label, String value) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 110,
+              child: Text(label,
+                  style: Theme.of(context).textTheme.bodySmall),
+            ),
+            Expanded(child: Text(value)),
+          ],
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return Scaffold(
+        appBar: AppBar(title: Text(S.quotationsWord)),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+    final head = _head;
+    if (head == null) {
+      return Scaffold(
+        appBar: AppBar(title: Text(S.quotationsWord)),
+        body: Center(child: Text(_error ?? S.quotationsGone)),
+      );
+    }
+    final state = _state;
+    final isDraft = state == QuotationState.draft;
+    final isSent = state == QuotationState.sent;
+    final isAccepted = state == QuotationState.accepted;
+    final isTerminal = state?.isTerminal ?? false;
+    final preview = _preview;
+    final familyColor =
+        diqqahFamilyColor(context, quotationFamilyOf(head.direction));
+    return Scaffold(
+      appBar: AppBar(title: Text(quotationDisplayLabel(head))),
+      body: _busy
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: EdgeInsets.fromLTRB(
+                  diqqahAdaptiveHorizontalMargin(context), 12,
+                  diqqahAdaptiveHorizontalMargin(context), 12),
+              children: [
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(children: [
+                          Icon(quotationDirectionIconOf(head.direction),
+                              color: familyColor),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              orderDirectionLabelOf(head.direction),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium,
+                            ),
+                          ),
+                          Chip(
+                            label:
+                                Text(quotationStateLabelOf(head.state)),
+                            backgroundColor: quotationStateLaneOf(
+                                    context, head.state)
+                                .bg,
+                            labelStyle: TextStyle(
+                                color: quotationStateLaneOf(
+                                        context, head.state)
+                                    .fg,
+                                fontWeight: FontWeight.bold),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                        ]),
+                        const SizedBox(height: 8),
+                        _infoRow(S.partyLabel, head.partyName ?? '—'),
+                        _infoRow(S.dateLabel, head.quoteDate),
+                        _infoRow(S.quotationsValidUntilLabel,
+                            head.validUntil),
+                        _infoRow(
+                            S.ordersLinesCount, '${_lines.length}'),
+                        // D-262: المجموع بعملته فلا رقم يتيم.
+                        _infoRow(
+                            S.totalLabel,
+                            '${formatMinorAmount(head.totalDocMinor)}'
+                            '${_currencyCode.isEmpty ? '' : ' $_currencyCode'}'),
+                        if (head.narration != null &&
+                            head.narration!.isNotEmpty)
+                          _infoRow(S.deliveryNoteCol, head.narration!),
+                        if (isTerminal)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text(
+                              S.quotationsTerminalNote(
+                                  quotationStateLabelOf(head.state)),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (isAccepted && preview != null) ...[
+                  const SizedBox(height: 8),
+                  Card(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .secondaryContainer,
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(S.quotationsConversionSection,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleSmall),
+                          const SizedBox(height: 6),
+                          for (final c in preview.conversion)
+                            Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 2),
+                              child: Text(
+                                S.quotationsConversionLine(
+                                    _itemNameOf(c.itemId),
+                                    groupDigits(c.offeredQtyBase),
+                                    groupDigits(c.convertedQtyBase),
+                                    groupDigits(c.remainingQtyBase)),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+                if (_childOrders.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(S.quotationsChildOrdersSection,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleSmall),
+                          const SizedBox(height: 6),
+                          for (final child in _childOrders)
+                            Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 2),
+                              child: Text(
+                                S.quotationsChildOrderLine(
+                                    child.number.isEmpty
+                                        ? S.ordersDraft(
+                                            orderDirectionLabelOf(
+                                                head.direction))
+                                        : child.number,
+                                    orderStateLabelOf(child.state),
+                                    child.orderDate),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                Text(S.deliverySummaryLines,
+                    style: Theme.of(context).textTheme.titleSmall),
+                for (final l in _lines)
+                  Card(
+                    margin: const EdgeInsets.symmetric(vertical: 4),
+                    child: ListTile(
+                      title: Text(
+                        '${l.itemSku ?? ''} ${l.itemName ?? ''}'.trim(),
+                        // docs/21 §3/1: بنوده المحوَّلة تُعلَّم بخطها.
+                        style: _lineItemFullyConverted(l)
+                            ? const TextStyle(
+                                decoration: TextDecoration.lineThrough)
+                            : null,
+                      ),
+                      subtitle: Text(
+                        S.ordersQtyPhrase(
+                            groupDigits(l.qty),
+                            _lineUnitLabel(l),
+                            l.unitLevelId != null
+                                ? S.ordersInlineBaseEquivalent(
+                                    groupDigits(l.qtyBase))
+                                : '',
+                            l.unitPriceMinor > 0
+                                ? S.ordersInlineRefPrice(
+                                    '${formatMinorAmount(l.unitPriceMinor)}'
+                                    '${_currencyCode.isEmpty ? '' : ' $_currencyCode'}')
+                                : ''),
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                if (isDraft)
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: _send,
+                        icon: const Icon(Icons.send_outlined),
+                        label: Text(S.quotationsSendAndNumber),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: _editDraft,
+                        icon: const Icon(Icons.edit_outlined),
+                        label: Text(S.ordersEditAction),
+                      ),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                            foregroundColor:
+                                Theme.of(context).colorScheme.error),
+                        onPressed: _deleteDraft,
+                        icon: const Icon(Icons.delete_outline),
+                        label: Text(S.ordersDeleteDraftAction),
+                      ),
+                    ],
+                  ),
+                if (isSent)
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: _accept,
+                        icon: const Icon(Icons.task_alt_outlined),
+                        label: Text(S.quotationsAcceptAction),
+                      ),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                            foregroundColor:
+                                Theme.of(context).colorScheme.error),
+                        onPressed: _reject,
+                        icon: const Icon(Icons.block_outlined),
+                        label: Text(S.quotationsRejectAction),
+                      ),
+                    ],
+                  ),
+                if (isAccepted)
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: _convert,
+                        icon: const Icon(Icons.assignment_outlined),
+                        label: Text(S.quotationsConvertShortAction),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: _closeConversion,
+                        icon: const Icon(Icons.check_circle_outline),
+                        label: Text(S.quotationsCloseConversionAction),
+                      ),
+                    ],
+                  ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: _print,
+                      icon: const Icon(Icons.print_outlined),
+                      label: Text(S.quotationsPrintAction),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _share,
+                      icon: const Icon(Icons.share_outlined),
+                      label: Text(S.ordersShareAction),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  S.quotationsNatureNote,
+                  style: Theme.of(context).textTheme.bodySmall,
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+    );
+  }
+}
