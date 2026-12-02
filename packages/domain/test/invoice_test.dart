@@ -203,6 +203,9 @@ void main() {
         contains(isA<InvoiceMissingPaymentSide>()),
         reason: 'لا صندوق ولا طرف — النقدي يطلب صندوقاً والآجل يطلب طرفاً',
       );
+      // D-253 (س244 — نسخ س-05/س-11/F-056): مردود بلا أصل جائز بعد
+      // اليوم — فلا خطأ بنية بغياب الأصل، والقيمة عند غيابه حكم
+      // المحرك المعتمد D-256 (المتوسط الجاري والفرق على 58).
       expect(
         validateInvoiceDraftStructure(InvoiceDraft(
             kind: InvoiceKind.saleReturn,
@@ -211,7 +214,8 @@ void main() {
             lines: const [
               InvoiceLineDraft(itemId: 1, unitId: 1, qtyBase: 1, unitPriceMinor: 40000),
             ])),
-        contains(isA<InvoiceOriginalRequired>()),
+        isEmpty,
+        reason: 'المردود بلا أصل سليم البنية كاملة — الإلزامية نُسخت (D-253)',
       );
     });
     test('العملة واللقطة: الأساسية 1,000,000 دائماً والدولار موجبة', () {

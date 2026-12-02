@@ -134,7 +134,7 @@ abstract final class SEn {
   static const String numberLabel = 'Number';
   static const String onAccountLabel = 'On account';
   static String orderReferencePrice(Object? p1) => 'Order ${p1} reference price';
-  static const String originInvoiceIdRequired = 'Origin invoice ID (required for returns)';
+  static const String originInvoiceIdOptional = 'Origin invoice ID (optional for returns)';
   static const String originReferencePrice = 'Origin reference price';
   static String paidAndRemaining(Object? p1, Object? p2, Object? p3) => '${p1}Paid ${p2} · Remaining ${p3}';
   static const String paidLabel = 'Paid';
@@ -152,7 +152,6 @@ abstract final class SEn {
   static String postedWithNumber(Object? p1) => 'Posted with number ${p1}';
   static const String previousYearPreset = 'Previous year';
   static const String printAction = 'Print';
-  static const String printList = 'Print list';
   static const String purchaseInvoiceType = 'Purchase invoice — purchases';
   static const String purchasePriceLabel = 'Purchase price';
   static const String purchaseReturnType = 'Purchase return — purchases';
@@ -181,12 +180,24 @@ abstract final class SEn {
   static const String saveAnyway = 'Save anyway';
   static const String saveAsDraft = 'Save as draft';
   static const String searchPartyOrNumber = 'Search by party or number';
-  static const String searchPurchaseInvoiceOrSupplier = 'Search by purchase invoice number or supplier name';
-  static const String searchSalesInvoiceOrCustomer = 'Search by sales invoice number or customer name';
+  static const String searchReturnOriginHint = 'Search by number, party, or item';
   static const String selectAllResults = 'Select all results';
   static String selectedCount(Object? p1) => 'Selected: ${p1}';
   static const String serviceSuffix = ' (service)';
-  static const String sharePdf = 'Share PDF';
+  // D-258 (س244): two-step share flow — format first, then destination —
+  // and D-257: icon first, label second.
+  static const String shareAction = 'Share';
+  static const String shareDestinationDownload = 'Download';
+  static const String shareDestinationDownloadSubtitle = 'To the Downloads folder with no dialog';
+  static const String shareDestinationSave = 'Save on device';
+  static const String shareDestinationSaveSubtitle = 'Pick the location and name with the system picker';
+  static const String shareDestinationStepTitle = 'Share destination';
+  static String shareDownloadedDone(Object? p1) => 'Downloaded: ${p1}';
+  static const String shareFormatCsvSubtitle = 'A table for analysis and accounting';
+  static const String shareFormatPdfSubtitle = 'A document for printing and sharing';
+  static const String shareFormatStepTitle = 'File format';
+  static String shareFlowFailed(Object? p1, Object? p2) => 'Sharing failed — ${p1}${p2}';
+  static String shareSavedDone(Object? p1) => 'Saved: ${p1}';
   static String storedPriceOf(Object? p1) => 'Stored price of ${p1}';
   static String suggestedLastPurchase(Object? p1) => 'Suggested (last purchase): ${p1}';
   static String suggestionMostUsed(Object? p1) => 'Suggestion: ${p1} (most used)';
@@ -1204,6 +1215,7 @@ abstract final class SEn {
   static const String ordersNoteOptional = 'Note (optional)';
   static const String ordersOpenInvoiceForm = 'Open the invoice form';
   static const String ordersPartyRequired = 'Order party is required — a sales order needs a customer and a purchase order needs a supplier';
+  static String ordersCsvName(Object? p1) => 'order-${p1}.csv';
   static String ordersPdfName(Object? p1) => 'order-${p1}.pdf';
   static const String ordersPricesCurrency = 'Currency of reference prices';
   static const String ordersPricesSection = 'Prices';
@@ -1219,8 +1231,8 @@ abstract final class SEn {
   static const String ordersSalesCommitment = 'A sales commitment to a customer — converted to a sales invoice';
   static const String ordersSaveDraft = 'Save as draft';
   static const String ordersSaveEdit = 'Save changes';
+  static const String ordersShareAction = 'Share order';
   static String ordersShareFailed(Object? p1, Object? p2) => 'Sharing failed: ${p1}${p2}';
-  static const String ordersSharePdfAction = 'Share PDF';
   static String ordersStoredPrice(Object? p1) => 'Stored price of ${p1}';
   static String ordersSummaryLine(Object? p1, Object? p2, Object? p3) => '${p1} · ${p2} · ${p3} lines';
   static String ordersQtySummary(Object? p1, Object? p2) => p1 == 1 ? '1 item · ${p2}' : '${p1} items · ${p2}';

@@ -402,9 +402,10 @@ void main() {
       expect(find.text('النوع يُحدد من زر الدخول — لا مبدّل هنا'),
           findsOneWidget);
       // ومعرّف الأصل معبّأً حرفاً فلا إدخال يدوي لما هو مرئي أماماً
+      // — ولسانه اختياري بعد اليوم (D-253/س244: نسخ إلزامية س-05).
       expect(
         find.widgetWithText(
-            TextField, 'معرف الفاتورة الأصلية (إلزامي للمردود)'),
+            TextField, 'معرف الفاتورة الأصلية (اختياري للمردود)'),
         findsOneWidget,
       );
       expect(find.text('$saleId'), findsOneWidget,

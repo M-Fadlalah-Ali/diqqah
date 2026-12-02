@@ -142,7 +142,7 @@ abstract final class SAr {
   static const String numberLabel = 'الرقم';
   static const String onAccountLabel = 'ذمة';
   static String orderReferencePrice(Object? p1) => 'سعر الأمر ${p1} المرجعي';
-  static const String originInvoiceIdRequired = 'معرف الفاتورة الأصلية (إلزامي للمردود)';
+  static const String originInvoiceIdOptional = 'معرف الفاتورة الأصلية (اختياري للمردود)';
   static const String originReferencePrice = 'سعر الأصل المرجعي';
   static String paidAndRemaining(Object? p1, Object? p2, Object? p3) => '${p1}المدفوع ${p2} · الباقي ${p3}';
   static const String paidLabel = 'المدفوع';
@@ -160,7 +160,6 @@ abstract final class SAr {
   static String postedWithNumber(Object? p1) => 'رُحّلت برقم ${p1}';
   static const String previousYearPreset = 'السنة السابقة';
   static const String printAction = 'طباعة';
-  static const String printList = 'طباعة القائمة';
   static const String purchaseInvoiceType = 'فاتورة شراء — مشتريات';
   static const String purchasePriceLabel = 'سعر شراء';
   static const String purchaseReturnType = 'مردود شراء — مشتريات';
@@ -189,12 +188,24 @@ abstract final class SAr {
   static const String saveAnyway = 'حفظ على أي حال';
   static const String saveAsDraft = 'حفظ كمسودة';
   static const String searchPartyOrNumber = 'بحث بالطرف أو الرقم';
-  static const String searchPurchaseInvoiceOrSupplier = 'بحث برقم فاتورة الشراء أو اسم المورد';
-  static const String searchSalesInvoiceOrCustomer = 'بحث برقم فاتورة البيع أو اسم العميل';
+  static const String searchReturnOriginHint = 'بحث بالرقم أو الطرف أو المادة';
   static const String selectAllResults = 'تحديد كل النتائج';
   static String selectedCount(Object? p1) => 'المحدد: ${p1}';
   static const String serviceSuffix = ' (خدمة)';
-  static const String sharePdf = 'مشاركة PDF';
+  // D-258 (س244): مسار المشاركة الثنائي — الصيغة فالوجهة — وD-257:
+  // الأيقونة أولاً واللسان ثانياً.
+  static const String shareAction = 'مشاركة';
+  static const String shareDestinationDownload = 'تنزيل';
+  static const String shareDestinationDownloadSubtitle = 'إلى مجلد التنزيلات بلا حوار';
+  static const String shareDestinationSave = 'حفظ على الجهاز';
+  static const String shareDestinationSaveSubtitle = 'اختيار المكان والاسم بمنتقي النظام';
+  static const String shareDestinationStepTitle = 'وجهة المشاركة';
+  static String shareDownloadedDone(Object? p1) => 'تم التنزيل: ${p1}';
+  static const String shareFormatCsvSubtitle = 'جدول للتحليل والمحاسبة';
+  static const String shareFormatPdfSubtitle = 'مستند للطباعة والمشاركة';
+  static const String shareFormatStepTitle = 'صيغة الملف';
+  static String shareFlowFailed(Object? p1, Object? p2) => 'تعذرت المشاركة — ${p1}${p2}';
+  static String shareSavedDone(Object? p1) => 'تم الحفظ: ${p1}';
   static String storedPriceOf(Object? p1) => 'سعر ${p1} المخزن';
   static String suggestedLastPurchase(Object? p1) => 'مقترح (آخر شراء): ${p1}';
   static String suggestionMostUsed(Object? p1) => 'اقتراح: ${p1} (الأكثر تداولاً)';
@@ -1211,6 +1222,7 @@ abstract final class SAr {
   static const String ordersNoteOptional = 'الملاحظة (اختياري)';
   static const String ordersOpenInvoiceForm = 'فتح نموذج الفاتورة';
   static const String ordersPartyRequired = 'طرف الأمر مطلوب — أمر بيع لزبون وأمر شراء لمورد';
+  static String ordersCsvName(Object? p1) => 'أمر-${p1}.csv';
   static String ordersPdfName(Object? p1) => 'أمر-${p1}.pdf';
   static const String ordersPricesCurrency = 'عملة الأسعار المرجعية';
   static const String ordersPricesSection = 'الأسعار';
@@ -1226,8 +1238,8 @@ abstract final class SAr {
   static const String ordersSalesCommitment = 'التزام بيع لزبون — يُحوَّل لفاتورة بيع';
   static const String ordersSaveDraft = 'حفظ كمسودة';
   static const String ordersSaveEdit = 'حفظ التعديل';
+  static const String ordersShareAction = 'مشاركة الأمر';
   static String ordersShareFailed(Object? p1, Object? p2) => 'تعذر المشاركة: ${p1}${p2}';
-  static const String ordersSharePdfAction = 'مشاركة PDF';
   static String ordersStoredPrice(Object? p1) => 'سعر ${p1} المخزن';
   static String ordersSummaryLine(Object? p1, Object? p2, Object? p3) => '${p1} · ${p2} · أسطر ${p3}';
   static String ordersQtySummary(Object? p1, Object? p2) => p1 == 1 ? 'صنف واحد · ${p2}' : '${p1} أصناف · ${p2}';

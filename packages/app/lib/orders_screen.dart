@@ -13,6 +13,7 @@ import 'invoices_screen.dart';
 import 'date_picker.dart';
 import 'context_menu.dart';
 import 'print_service.dart';
+import 'share_flow.dart';
 // س223: الحد المتدرج الموحد لقوائم المستندات (المتبقي من د5).
 import 'list_display.dart';
 import 'empty_state.dart';
@@ -1618,28 +1619,70 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
   }
 
+  /// D-258 (س244): مشاركة الأمر بمسار المشاركة الثنائي — الصيغة (PDF
+  /// للمطبوع القائم أو CSV لجدول أسطره) فالوجهة (تنزيل أو حفظ على
+  /// الجهاز) — والمسار موحد بكل السجلات (D-257: توحيد المكان والسلوك).
   Future<void> _share() async {
     final h = _head;
     if (h == null || _busy) return;
-    try {
-      final bytes = await buildOrderPdf(
+    final dir = orderDirectionLabelOf(h.direction);
+    final label = h.number.isEmpty ? S.ordersDraft(dir) : '$dir ${h.number}';
+    if (!mounted) return;
+    await showDiqqahShareFlow(
+      context,
+      db: widget.db,
+      pdfName: S.ordersPdfName(label),
+      csvName: S.ordersCsvName(label),
+      logContext: 'order.share',
+      buildPdf: () => buildOrderPdf(
         db: widget.db,
         head: h,
         lines: _lines,
         unitNames: _unitNames,
         levelNames: _levelNames,
         warehouseName: _warehouseName,
-      );
-      if (!mounted) return;
-      final dir = orderDirectionLabelOf(h.direction);
-      final label = h.number.isEmpty ? S.ordersDraft(dir) : '$dir ${h.number}';
-      await sharePdfBytes(bytes, S.ordersPdfName(label));
-    } catch (e) {
-      await dqLog(widget.db, e, context: 'order.share');
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(S.ordersShareFailed(e, dqTag(e)))));
-    }
+      ),
+      buildCsv: () => _orderLinesCsv(h),
+    );
+  }
+
+  /// CSV أسطر الأمر (D-258 — س244): جدول الأسطر بباني المجال النقي
+  /// ذاته — **بصورة المطبوع القائم حرفاً** (عرف F-166: المطبوع
+  /// والمصدّر صورة العرض ذاتها فلا انحراف): أعمدته بذاتها وصفوفه
+  /// بمنشئها ذاته وخاتمته بخلاصة كمياته المجمعة.
+  Future<String> _orderLinesCsv(OrderListRow h) async {
+    return buildCsvSnapshot(
+      title: orderDisplayLabel(h),
+      columns: [
+        S.ordersUnitAbbr,
+        S.printItemCol,
+        S.stockDocsUnitCol,
+        S.printQtyCol,
+        S.ordersRefPriceLabel,
+        S.ordersLineValue,
+      ],
+      rows: orderPdfRows(
+        lines: _lines,
+        unitNames: _unitNames,
+        levelNames: _levelNames,
+      ),
+      footer: [
+        (S.ordersLinesCount, '${_lines.length}'),
+        if (_lines.isNotEmpty)
+          (
+            S.ordersQtyTotal,
+            groupedQuantitiesText(quantitiesByUnit([
+              for (final l in _lines)
+                (
+                  l.qty,
+                  l.unitLevelId == null
+                      ? (_unitNames[l.unitId] ?? S.stockCountBaseUnit)
+                      : (_levelNames[l.unitLevelId] ?? S.stockCountBaseUnit),
+                ),
+            ])),
+          ),
+      ],
+    );
   }
 
   /// ═══ البناء ═══
@@ -1869,7 +1912,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     OutlinedButton.icon(
                       onPressed: _share,
                       icon: const Icon(Icons.share_outlined),
-                      label:       Text(S.ordersSharePdfAction),
+                      label:       Text(S.ordersShareAction),
                     ),
                   ],
                 ),

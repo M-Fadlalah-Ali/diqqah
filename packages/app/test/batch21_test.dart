@@ -86,8 +86,8 @@ void main() {
         reason: 'التحديد يحفظ فوراً على المرحّلة (D-131)');
   });
 
-  testWidgets('F-168: زرا «طباعة القائمة» و«تصدير CSV» بالشريط العلوي '
-      'للأرشيف — والمطبوع والمصدَّر صورة العرض ذاتها', (tester) async {
+  testWidgets('F-168 ثم D-258 (س244): زر مشاركة واحد بالشريط العلوي '
+      'للأرشيف — والصيغتان خلف مساره الثنائي', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
     await seedKnownCycle(db);
@@ -96,7 +96,14 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.byTooltip('طباعة القائمة'), findsOneWidget);
-    expect(find.byTooltip('تصدير CSV'), findsOneWidget);
+    // D-258: الزران القديمان (طباعة القائمة وتصدير CSV) دخلا مسار
+    // المشاركة الثنائي فصار خيارَي صيغته (PDF/CSV) بعد الضغط —
+    // فأيقونة واحدة بالشريط لا زرين.
+    expect(find.byTooltip('مشاركة'), findsOneWidget,
+        reason: 'D-258: أيقونة مشاركة واحدة بالشريط العلوي');
+    expect(find.byTooltip('طباعة القائمة'), findsNothing,
+        reason: 'زرا القانون القديم دخلا المسار (D-258)');
+    expect(find.byTooltip('تصدير CSV'), findsNothing,
+        reason: 'CSV صار خيار صيغة المسار لا زراً مستقلاً (D-258)');
   });
 }

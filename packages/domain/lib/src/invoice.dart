@@ -82,6 +82,10 @@ class InvoiceReturnCandidate {
   final int currencyId;
   final int totalDocMinor;
 
+  /// أسماء مواد الأصل مجمّعة بفاصل «·» — بحث المنتقي بالاسم/المادة
+  /// (D-253 — س244): بيانات بحث لا قرار.
+  final String itemNames;
+
   const InvoiceReturnCandidate({
     required this.id,
     required this.invoiceDate,
@@ -89,6 +93,7 @@ class InvoiceReturnCandidate {
     this.partyName,
     required this.currencyId,
     required this.totalDocMinor,
+    this.itemNames = '',
   });
 }
 
@@ -476,11 +481,6 @@ class InvoiceDateInvalid extends InvoiceValidationError {
   const InvoiceDateInvalid(this.dateText);
 }
 
-/// مردود بلا مرجع أصل — المرجع إلزاماً (س-05/س-11/F-056).
-class InvoiceOriginalRequired extends InvoiceValidationError {
-  const InvoiceOriginalRequired();
-}
-
 /// مرجع أمر غير موجود (س121) — الأمر المحذوف لا يُرجه فاتورة.
 class InvoiceOrderNotFound extends InvoiceValidationError {
   final int orderId;
@@ -800,9 +800,11 @@ List<InvoiceValidationError> validateInvoiceDraftStructure(
   if (!isValidIsoDate(draft.dateText)) {
     errors.add(InvoiceDateInvalid(draft.dateText));
   }
-  if (draft.kind.isReturn && draft.originalInvoiceId == null) {
-    errors.add(const InvoiceOriginalRequired());
-  }
+  // D-253 (نسخ س-05/س-11/F-056): مردود بلا أصل جائز بعد اليوم —
+  // لا خطأ بنية بغياب الأصل، وقواعد الأصل القائمة (النوع المطابق
+  // والمرحّل والمتبقي ولقطة التكلفة) باقية عند وجوده حصراً — والقيمة
+  // عند غيابه حكم المحرك المعتمد D-256 (المتوسط المرجح الجاري والفرق
+  // على 58 فروق التكلفة).
   if (draft.cashBoxId == null && draft.partyId == null) {
     errors.add(const InvoiceMissingPaymentSide());
   }
@@ -871,8 +873,6 @@ String describeInvoiceValidationError(InvoiceValidationError error) {
       return 'سعر السطر الحر موجب إلزاماً (السطر ${lineIndex + 1})';
     case InvoiceDateInvalid(:final dateText):
       return 'التاريخ «$dateText» ليس بتاريخ صالح (YYYY-MM-DD)';
-    case InvoiceOriginalRequired():
-      return 'المردود بلا مرجع فاتورة أصل — المرجع إلزاماً';
     case InvoiceMissingPaymentSide():
       return 'لا صندوق ولا طرف — النقدي يطلب صندوقاً والآجل يطلب طرفاً';
     case InvoiceCurrencyInvalid(:final currencyId):

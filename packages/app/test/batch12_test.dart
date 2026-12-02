@@ -39,8 +39,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     // زرا الإخراج النصيان ظاهران بنصهما (س-133/D-127) وزر تسليم الكل
+    // — ولسان المشاركة عام بعد اليوم (D-258/س244: مساره الثنائي يحمل
+    // الصيغتين PDF وCSV فاللسان «مشاركة» لا «مشاركة PDF»).
     expect(find.text('طباعة / PDF'), findsOneWidget);
-    expect(find.text('مشاركة PDF'), findsOneWidget);
+    expect(find.text('مشاركة'), findsOneWidget);
     expect(find.text('تسليم الكل'), findsOneWidget);
     expect(find.textContaining('بانتظار التسليم'), findsOneWidget);
 

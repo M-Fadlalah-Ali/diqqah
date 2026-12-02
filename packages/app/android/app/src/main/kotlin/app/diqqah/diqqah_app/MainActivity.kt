@@ -1,7 +1,10 @@
 package app.diqqah.diqqah_app
 
+import android.content.ContentValues
 import android.content.Context
 import android.os.BatteryManager
+import android.os.Build
+import android.provider.MediaStore
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -93,6 +96,71 @@ class MainActivity : FlutterFragmentActivity() {
                         }
                     } catch (e: Exception) {
                         result.error("derive_failed", e.message, null)
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+        // D-258 (س244 — مسار المشاركة الثنائي): قناة «تنزيل» أندرويد —
+        // إدراج MediaStore.Downloads الصغير (API 29+ بلا أي إذن) فيهبط
+        // الملف المشترك إلى مجلد تنزيلات المستخدم صامتاً بلا حوار —
+        // وكل ما دون 29 أو أي فشل يرد notImplemented/null فيسقط الدارت
+        // إلى نافذة مشاركة النظام القائمة فلا يخيب الطريق أبداً.
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "diqqah/files/download"
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "insert" -> {
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                        result.notImplemented()
+                    } else {
+                        try {
+                            val args = call.arguments as? Map<*, *>
+                            val name = args?.get("name") as? String
+                            val mime = args?.get("mime") as? String
+                            val dataB64 = args?.get("data") as? String
+                            if (name.isNullOrBlank() ||
+                                mime.isNullOrBlank() || dataB64 == null
+                            ) {
+                                result.error(
+                                    "invalid_args",
+                                    "وسائط التنزيل خارج العقد", null)
+                            } else {
+                                Thread {
+                                    try {
+                                        val values = ContentValues().apply {
+                                            put(MediaStore.Downloads.DISPLAY_NAME, name)
+                                            put(MediaStore.Downloads.MIME_TYPE, mime)
+                                            put(MediaStore.Downloads.IS_PENDING, 1)
+                                        }
+                                        val resolver = contentResolver
+                                        val uri = resolver.insert(
+                                            MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                                            values)
+                                            ?: throw IllegalStateException("insert null")
+                                        resolver.openOutputStream(uri).use { out ->
+                                            if (out == null) {
+                                                throw IllegalStateException("stream null")
+                                            }
+                                            out.write(android.util.Base64.decode(
+                                                dataB64, android.util.Base64.NO_WRAP))
+                                        }
+                                        values.clear()
+                                        values.put(MediaStore.Downloads.IS_PENDING, 0)
+                                        resolver.update(uri, values, null, null)
+                                        mainHandler.post { result.success(uri.toString()) }
+                                    } catch (e: Exception) {
+                                        mainHandler.post {
+                                            result.error(
+                                                "download_failed", e.message, null)
+                                        }
+                                    }
+                                }.start()
+                            }
+                        } catch (e: Exception) {
+                            result.error("download_failed", e.message, null)
+                        }
                     }
                 }
                 else -> result.notImplemented()

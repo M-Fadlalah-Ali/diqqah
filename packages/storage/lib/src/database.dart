@@ -5924,7 +5924,12 @@ Future<List<_StockLinePlan>> _planStockLines(
     // (م-25 لكل صنف بعينه): ما خرج جاهزاً يعود للتجميعي وما فُكك
     // يعود لمكوناته بأعرافها، وتكلفة الخدمات المفككة تُعكس من 211
     // (عكس D-190) — والقيم من لقطات حركات الأصل بالآلية القائمة.
-    if (draft.kind == InvoiceKind.saleReturn && kind == 'bundle') {
+    // س111: مردود بيع التجميعي — بمرجع أصل حصراً (D-253): المرآة
+    // النسبية تحتاج لقطات الأصل، وبلا أصل يسقط إلى الفرع العام أدناه
+    // فيدخل التجميعي الجاهز بذاته بالمتوسط الجاري (عرف D-256).
+    if (draft.kind == InvoiceKind.saleReturn &&
+        kind == 'bundle' &&
+        draft.originalInvoiceId != null) {
       final originalId = draft.originalInvoiceId!;
       final soldQty = origLineQty[line.itemId] ?? 0;
       final readyExited = origMoveQty[line.itemId] ?? 0;
@@ -6204,6 +6209,9 @@ Future<List<_StockLinePlan>> _planStockLines(
     }
     // مردود البيع: دخول بلقطة كلفة الأصل (م-25) والنظير بالمتوسط الجاري
     // والفرق على 58 — وعلى مخزون فارغ النظير صفر فالفرق كله على 58 (س-56)
+    // — وD-256 (س244): بلا أصل يدخل المخزون بالمتوسط المرجح الجاري
+    // حرفاً (لا لقطة أصل فلا فرق 58 على مستوى السطر — وكل فرق قيمة عن
+    // الطرف يقيمه القيد المركب بالفرق المجمع على 58).
     final (qty, value) = await sim.of(line.itemId);
     final wac = wacExitValue(value, qty, line.qtyBase);
     final qOrig = origMoveQty[line.itemId] ?? 0;
@@ -6211,11 +6219,20 @@ Future<List<_StockLinePlan>> _planStockLines(
     final returned = returnedQty[line.itemId] ?? 0;
     final remaining = qOrig - returned;
     final remainingValue = vOrig - (restoredVal[line.itemId] ?? 0);
-    final restore = line.qtyBase >= remaining
-        ? remainingValue
-        : (qOrig <= 0
-            ? 0
-            : roundHalfAwayFromZeroRatio(vOrig * line.qtyBase, qOrig));
+    // D-256 (س244): بلا أصل يدخل بالمتوسط المرجح الجاري — المتوسط
+    // بوحدته مضروباً بالكمية بلا سقف الاستنزاف (سقف wacExitValue لخروج
+    // لا لدخول): فالاستعادة الكاملة للكمية الزائدة عن المتاح تدخل
+    // بمتوسط الوحدة ذاته لا بقيمة المخزون كلها.
+    final noOriginAverage = qty > 0
+        ? roundHalfAwayFromZeroRatio(value * line.qtyBase, qty)
+        : 0;
+    final restore = draft.originalInvoiceId == null
+        ? noOriginAverage
+        : (line.qtyBase >= remaining
+            ? remainingValue
+            : (qOrig <= 0
+                ? 0
+                : roundHalfAwayFromZeroRatio(vOrig * line.qtyBase, qOrig)));
     sim.apply(line.itemId, line.qtyBase, restore);
     plans.add(_StockLinePlan(
       lineIndex: i,
@@ -14050,7 +14067,13 @@ Future<List<InvoiceReturnCandidate>> invoiceReturnCandidatesOf(
   final rows = await customSelect(
     'SELECT i.id AS id, i.invoice_date AS invoice_date, '
     'i.party_id AS party_id, p.name AS party_name, '
-    'i.currency_id AS currency_id, i.total_doc_minor AS total_doc_minor '
+    'i.currency_id AS currency_id, i.total_doc_minor AS total_doc_minor, '
+    // D-253 (س244): أسماء مواد الأصل للبحث بالاسم/المادة — تجميع
+    // أسماء أصناف أسطره بفاصل «·» (مجموعة صغيرة والسقف 50 مرشحاً)
+    // — والفاصل نص SQL بعلامة مفردة لأن المزدوجة معرّف لا نص.
+    "(SELECT GROUP_CONCAT(it.name, ' · ') FROM (SELECT DISTINCT it2.name "
+    'FROM invoice_lines il2 JOIN items it2 ON it2.id = il2.item_id '
+    'WHERE il2.invoice_id = i.id) it) AS item_names '
     'FROM invoices i LEFT JOIN parties p ON p.id = i.party_id '
     "WHERE i.kind = ?1 AND i.state <> 'draft' AND i.is_deleted = 0 "
     'ORDER BY i.invoice_date DESC, i.id DESC LIMIT 50',
@@ -14065,6 +14088,7 @@ Future<List<InvoiceReturnCandidate>> invoiceReturnCandidatesOf(
         partyName: r.data['party_name'] as String?,
         currencyId: r.data['currency_id'] as int,
         totalDocMinor: r.data['total_doc_minor'] as int,
+        itemNames: (r.data['item_names'] as String?) ?? '',
       ),
   ];
 }

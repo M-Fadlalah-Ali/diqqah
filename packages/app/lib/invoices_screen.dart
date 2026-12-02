@@ -15,6 +15,7 @@ import 'item_media.dart';
 import 'print_copies.dart';
 import 'print_image_prefs.dart';
 import 'print_service.dart';
+import 'share_flow.dart';
 import 'input_formatters.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'drilldown.dart' show showItemSheet;
@@ -1029,53 +1030,44 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
           ],
       ];
 
-  /// الدفعة 21 (F-168): طباعة القائمة المعروضة بفلاترها كلها — قسيمة
-  /// عرضية بنمط التقارير، والفشل رسالة لا صمت.
-  Future<void> _printList() async {
+  /// الدفعة 21 (F-168) ثم D-258 (س244): مشاركة القائمة المعروضة
+  /// بفلاترها كلها بمسار المشاركة الثنائي — الصيغة (PDF أو CSV) فالوجهة
+  /// (تنزيل أو حفظ على الجهاز) — فالزران المستقلان صارا أيقونة واحدة
+  /// (D-257: الأيقونة لا النص، والبطاقة بلا أعمدة دائمة).
+  Future<void> _shareList() async {
     final rows = _listRows;
     if (rows == null || rows.isEmpty) return;
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      final bytes = await buildDocumentPdf(
-        db: widget.db,
-        title: S.invoicesLog,
-        headerPairs: const [],
-        columns: _archiveColumns,
-        rows: _archiveRows(rows),
-        footerPairs: [
-          (S.invoicesCount, '${rows.length}'),
-        ],
-        format: resolvePageFormat(docKind: 'report'),
-      );
-      await sharePdfBytes(bytes, S.invoicesLogPdf);
-    } catch (e) {
-      await dqLog(widget.db, e, context: 'invoice.archive_print');
-      messenger.showSnackBar(
-        SnackBar(content: Text(S.printFailed(e, dqTag(e)))),
-      );
-    }
-  }
-
-  /// الدفعة 21 (F-168): تصدير القائمة المعروضة CSV — باني المجال النقي
-  /// (UTF-8 مع BOM) وملف مؤقت باسم معقّم (D-152)، والفشل رسالة لا صمت.
-  Future<void> _exportCsv() async {
-    final rows = _listRows;
-    if (rows == null || rows.isEmpty) return;
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      final csv = buildCsvSnapshot(
-        title: S.invoicesLog,
-        columns: _archiveColumns,
-        rows: _archiveRows(rows),
-        footer: [(S.invoicesCount, '${rows.length}')],
-      );
-      await shareCsvBytes(csv, S.invoicesLogCsv);
-    } catch (e) {
-      await dqLog(widget.db, e, context: 'invoice.archive_csv');
-      messenger.showSnackBar(
-        SnackBar(content: Text(S.exportFailed(e, dqTag(e)))),
-      );
-    }
+    if (!mounted) return;
+    await showDiqqahShareFlow(
+      context,
+      db: widget.db,
+      pdfName: S.invoicesLogPdf,
+      csvName: S.invoicesLogCsv,
+      logContext: 'invoice.archive_share',
+      buildPdf: () async {
+        final current = _listRows;
+        return buildDocumentPdf(
+          db: widget.db,
+          title: S.invoicesLog,
+          headerPairs: const [],
+          columns: _archiveColumns,
+          rows: _archiveRows(current ?? const []),
+          footerPairs: [
+            (S.invoicesCount, '${current?.length ?? 0}'),
+          ],
+          format: resolvePageFormat(docKind: 'report'),
+        );
+      },
+      buildCsv: () async {
+        final current = _listRows;
+        return buildCsvSnapshot(
+          title: S.invoicesLog,
+          columns: _archiveColumns,
+          rows: _archiveRows(current ?? const []),
+          footer: [(S.invoicesCount, '${current?.length ?? 0}')],
+        );
+      },
+    );
   }
 
   @override
@@ -1086,22 +1078,17 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
         // والأرشيف المحايد بلسانه القائم.
         title: Text(widget.initialSide?.title ?? S.invoicesTitle),
         actions: [
-          // الدفعة 21 (F-168): طباعة القائمة المفلترة وتصديرها CSV —
-          // في الشريط العلوي سطراً مستقلاً لا حشواً بصف فلاتر (درس س67)،
-          // وتعطيلهما بلا صفوف فلا زر ميت (عرف زر تسليم الكل).
+          // D-258 (س244): مسار المشاركة الثنائي — أيقونة مشاركة واحدة
+          // بالشريط العلوي سطراً مستقلاً لا حشواً بصف فلاتر (درس س67)،
+          // تفتح الخطوتين (الصيغة PDF/CSV فالوجهة تنزيل/حفظ) — وتعطيلها
+          // بلا صفوف فلا زر ميت (عرف زر تسليم الكل). الزران القديمان
+          // (طباعة القائمة وتصدير CSV) دخلا المسار فصارا خيارَي صيغته.
           IconButton(
-            tooltip: S.printList,
-            icon: const Icon(Icons.picture_as_pdf_outlined),
+            tooltip: S.shareAction,
+            icon: const Icon(Icons.ios_share),
             onPressed: (_listRows == null || _listRows!.isEmpty)
                 ? null
-                : _printList,
-          ),
-          IconButton(
-            tooltip: S.exportCsv,
-            icon: const Icon(Icons.table_view_outlined),
-            onPressed: (_listRows == null || _listRows!.isEmpty)
-                ? null
-                : _exportCsv,
+                : _shareList,
           ),
         ],
       ),
@@ -1331,11 +1318,15 @@ class _ReturnPickerSheetState extends State<_ReturnPickerSheet> {
   List<InvoiceReturnCandidate> get _visible {
     final q = _query.trim();
     if (q.isEmpty) return widget.candidates;
+    // D-253 (س244): البحث بالاسم/المادة انضم للطرف والرقم — والتطبيع
+    // العربي ذاته عرف أرشيف الفواتير (س234) فلا يفوّت الهمزات والتشكيل.
+    final nq = normalizeArabicForSearch(q);
     return [
       for (final c in widget.candidates)
         if ('${c.id}'.contains(q) ||
             c.invoiceDate.contains(q) ||
-            (c.partyName ?? '').contains(q))
+            normalizeArabicForSearch(c.partyName ?? '').contains(nq) ||
+            normalizeArabicForSearch(c.itemNames).contains(nq))
           c,
     ];
   }
@@ -1715,9 +1706,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       isScrollControlled: true,
       builder: (sheetContext) => _ReturnPickerSheet(
         candidates: candidates,
-        searchHint: expectedKind == InvoiceKind.sale
-            ? S.searchSalesInvoiceOrCustomer
-            : S.searchPurchaseInvoiceOrSupplier,
+        // D-253 (س244): البحث بالرقم أو الطرف أو المادة — اللسان الموحد
+        // للجهتين لأن المادة تُبحث في كلتيهما الآن.
+        searchHint: S.searchReturnOriginHint,
       ),
     );
     if (picked == null || !mounted) return;
@@ -2696,8 +2687,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                           // فالـconst مرفوع عن التزيين وحده والأيقونة
                           // الثابتة ولسان الزر باقيان بلا مساس بالسلوك.
                           decoration: InputDecoration(
+                            // D-253 (س244 — نسخ س-05/س-11/F-056):
+                            // الأصل اختياري للمردود — والمنتقي طرف الحقل
+                            // بابٌ مساعد لا شرط دخول.
                             labelText:
-                                S.originInvoiceIdRequired,
+                                S.originInvoiceIdOptional,
                             // م04 منتقي المردود (س205): زر المنتقي طرفي
                             // الحقل — فتح أصل المردود من سجله لا كتابة
                             // معرفه يدوياً، واليدوي خيار ثانٍ باقٍ حرفاً
@@ -3739,25 +3733,69 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     }
   }
 
+  /// D-258 (س244): مشاركة المستند بمسار المشاركة الثنائي — الخطوة
+  /// الأولى الصيغة (PDF للمطبوع القائم أو CSV لجدول أسطره) والثانية
+  /// الوجهة (تنزيل أو حفظ على الجهاز) — القسيمة واحدة للجميع (س-133)
+  /// والمسار موحد بكل السجلات (D-257: توحيد المكان والسلوك).
   Future<void> _share() async {
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      final invoice = await widget.db.invoiceById(widget.invoiceId);
-      if (invoice == null) {
-        messenger.showSnackBar(
-           SnackBar(content: Text(S.noInvoiceWithId)),
-        );
-        return;
-      }
-      final bytes =
-          await buildInvoicePrintoutBytes(widget.db, widget.invoiceId);
-      await sharePdfBytes(bytes, '${invoiceDisplayLabel(invoice)}.pdf');
-    } catch (e) {
-      await dqLog(widget.db, e, context: 'invoice.share');
-      messenger.showSnackBar(
-        SnackBar(content: Text(S.printFailed(e, dqTag(e)))),
+    final invoice = await widget.db.invoiceById(widget.invoiceId);
+    if (invoice == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(S.noInvoiceWithId)),
       );
+      return;
     }
+    if (!mounted) return;
+    await showDiqqahShareFlow(
+      context,
+      db: widget.db,
+      pdfName: '${invoiceDisplayLabel(invoice)}.pdf',
+      csvName: '${invoiceDisplayLabel(invoice)}.csv',
+      logContext: 'invoice.share',
+      buildPdf: () => buildInvoicePrintoutBytes(widget.db, widget.invoiceId),
+      buildCsv: () => _invoiceLinesCsv(invoice),
+    );
+  }
+
+  /// CSV أسطر المستند (D-258 — س244): جدول الأسطر بباني المجال النقي
+  /// ذاته (UTF-8 مع BOM) — الصنف (أو وصف السطر الحر) ووحدته وكميته
+  /// وسعره وخصمه وصافيه — والوحدة اسم مستوى التعبئة عند الدخول بها.
+  Future<String> _invoiceLinesCsv(InvoiceDocument invoice) async {
+    final lines = await widget.db.invoiceLines(widget.invoiceId);
+    final items = await widget.db.select(widget.db.items).get();
+    final itemById = {for (final it in items) it.id: it};
+    final units = await widget.db.select(widget.db.units).get();
+    final unitNameById = {for (final u in units) u.id: u.name};
+    final levels =
+        await widget.db.select(widget.db.unitGroupLevels).get();
+    final levelNameById = {for (final l in levels) l.id: l.name};
+    return buildCsvSnapshot(
+      title: invoiceDisplayLabel(invoice),
+      columns: [
+        S.itemLabel,
+        S.unitLabel,
+        S.quantityLabel,
+        S.unitPriceLabel,
+        S.discountLabel,
+        S.netLabel,
+      ],
+      rows: [
+        for (final l in lines)
+          [
+            l.isFree
+                ? (l.description ?? '')
+                : (itemById[l.itemId]?.name ?? ''),
+            l.unitLevelId != null
+                ? (levelNameById[l.unitLevelId] ?? '')
+                : (unitNameById[l.unitId] ?? ''),
+            groupDigits(l.qty),
+            formatMinorAmount(l.unitPriceMinor),
+            l.discountMinor > 0 ? formatMinorAmount(l.discountMinor) : '',
+            formatMinorAmount(l.lineTotalDocMinor),
+          ],
+      ],
+      footer: [(S.totalLabel, formatMinorAmount(invoice.totalDocMinor))],
+    );
   }
 
   /// س164: الترحيل من التفاصيل — المحرك ذاته، والنجاح يعيد
@@ -3844,7 +3882,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                 child: OutlinedButton.icon(
                   onPressed: _busy ? null : _share,
                   icon: const Icon(Icons.ios_share),
-                  label:  Text(S.sharePdf),
+                  label:  Text(S.shareAction),
                 ),
               ),
             ],
