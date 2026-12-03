@@ -216,6 +216,13 @@ void main() {
           await db.lastPricesForParty(partyId: customerId, salesSide: true);
       expect(map[oilId]!.priceMinor, 42500, reason: 'الأحدث المرحّل فوز');
       expect(map[oilId]!.docLabel, contains(date));
+      // س251/D-278 (بكلمة المالك «أوافق مع استبدال رقم الفاتورة
+      // بالكمية»): اللسان كمية وتاريخ لا رقم فاتورة — والكمية بوحدة
+      // الإدخال (سطر البذرة بالأساسية فكميته الأساسية ذاتها).
+      expect(map[oilId]!.docLabel, contains('الكمية'),
+          reason: 'الكمية تحل محل رقم الفاتورة');
+      expect(map[oilId]!.docLabel, isNot(contains('2600')),
+          reason: 'رقم الفاتورة زال عن لسان المصدر');
       expect(map.containsKey(riceId), isFalse,
           reason: 'السعر الصفري لا يقترح (س6)');
     });

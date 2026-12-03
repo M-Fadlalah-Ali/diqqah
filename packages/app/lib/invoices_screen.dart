@@ -29,6 +29,7 @@ import 'hijri_display.dart';
 import 'list_display.dart';
 import 'empty_state.dart';
 import 'filter_sheet.dart';
+import 'form_guard.dart';
 import 'l10n/app_strings.dart';
 
 /// قراءة بايتات صورة صنف للمطبوع — المسار النسبي مع جذر المجلد، والغائب
@@ -1970,6 +1971,38 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       await _reloadStock();
       await _prefillFxFromLedger(_currencyId);
     }
+    // س251/D-280 (بكلمة المالك «نفذ حماية الفقدان» و«نفذ ما هو عليه
+    // العرف»): لقطة النقاوة بعد اكتمال التحميل والبذرة — حرس المغادرة
+    // يقارن صورة النموذج بها فما تغير عنها محتوى غير محفوظ يُوقف على
+    // نافذة القرار لا يُضيع بصمت الزر الراجع (عرف الصناعة القياسي).
+    _capturePristineFormState();
+  }
+
+  /// س251/D-280: لقطة النقاوة — صورة محتوى النموذج القابل للتحرير.
+  String? _pristineSnapshot;
+
+  /// س251/D-280: صورة المحتوى القابل للتحرير — الأطراف والتواريخ
+  /// والعملة والنقدية والوصف والخصم وأسطر البنود (بحث الصنف عابر فلا
+  /// يدخل الصورة — والسطر الحر وصفه محتوى فيدخل).
+  String _serializeFormState() => [
+        '$_partyId|$_warehouseId|$_currencyId|$_isCash|$_boxId',
+        _date.text,
+        _narration.text,
+        _discount.text,
+        _fxRate.text,
+        for (final l in _lines)
+          '${l.isFree}|${l.itemId}|${l.unitLevelId}|'
+          '${l.qty.text}|${l.price.text}|${l.discount.text}|'
+          '${l.note.text}|${l.description.text}',
+      ].join('¶');
+
+  void _capturePristineFormState() =>
+      _pristineSnapshot = _serializeFormState();
+
+  /// س251/D-280: هل في النموذج محتوى غير محفوظ؟ — ما تغير عن اللقطة.
+  bool get _hasUnsavedEdits {
+    final pristine = _pristineSnapshot;
+    return pristine != null && _serializeFormState() != pristine;
   }
 
   /// تحديث خريطة المتاح بعد تبديل المستودع (س-108/D-106) — وس102:
@@ -2558,7 +2591,23 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       );
     }
     final showFx = _currencyId != 1;
-    return Scaffold(
+    // س251/D-280 — حماية الفقدان: المغادرة بمحتوى غير محفوظ تُوقف على
+    // نافذة القرار («متابعة التحرير» أو «تجاهل والمغادرة») — والحفظ
+    // الناجح يغلق بمساره المباشر فلا يمر بالبوابة (pop لا maybePop).
+    return PopScope<Object?>(
+      // canPop زائف دوماً والقرار في البوابة ذاتها — فالكتابة في حقلٍ
+      // لا تُعيد بناء النموذج فلو قُرئت الحراسة وقت البناء لبقيت ساذجة
+      // قديمة (درس الجولة المحلية) — البوابة تقرأ اللقطة لحظة المغادرة.
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (!_hasUnsavedEdits) {
+          Navigator.of(context).pop();
+          return;
+        }
+        confirmDiscardDraftForm(context);
+      },
+      child: Scaffold(
       appBar: AppBar(title: Text(_editTitle)),
       body: _busy
           ? const Center(child: CircularProgressIndicator())
@@ -3026,6 +3075,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 ),
               ],
             ),
+      ),
     );
   }
 

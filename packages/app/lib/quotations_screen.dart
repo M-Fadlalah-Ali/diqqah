@@ -21,6 +21,7 @@ import 'share_flow.dart';
 import 'list_display.dart';
 import 'empty_state.dart';
 import 'filter_sheet.dart';
+import 'form_guard.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'l10n/app_strings.dart';
 
@@ -932,6 +933,33 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
     if (widget.quotationId != null) {
       await _fillFromQuotation(widget.quotationId!);
     }
+    // س251/D-280 (بكلمة المالك «نفذ حماية الفقدان» و«نفذ ما هو عليه
+    // العرف»): لقطة النقاوة بعد اكتمال التحميل والتعبئة — حرس المغادرة
+    // يقارن بها فما تغير محتوى غير محفوظ يُوقف على نافذة القرار.
+    _capturePristineFormState();
+  }
+
+  /// س251/D-280: لقطة النقاوة — صورة محتوى النموذج القابل للتحرير.
+  String? _pristineSnapshot;
+
+  /// س251/D-280: صورة المحتوى القابل للتحرير — الطرف والعملة والتاريخ
+  /// والصلاحية والوصف وأسطر البنود.
+  String _serializeFormState() => [
+        '$_partyId|$_currencyId',
+        _date.text,
+        _validityDays.text,
+        _narration.text,
+        for (final l in _lines)
+          '${l.itemId}|${l.unitLevelId}|${l.qty.text}|${l.price.text}',
+      ].join('¶');
+
+  void _capturePristineFormState() =>
+      _pristineSnapshot = _serializeFormState();
+
+  /// س251/D-280: هل في النموذج محتوى غير محفوظ؟ — ما تغير عن اللقطة.
+  bool get _hasUnsavedEdits {
+    final pristine = _pristineSnapshot;
+    return pristine != null && _serializeFormState() != pristine;
   }
 
   Future<void> _fillFromQuotation(int quotationId) async {
@@ -1270,7 +1298,22 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
     }
     final fittingParties = _parties.where(_partyFitsDirection).toList();
     final computedValidUntil = _computedValidUntil;
-    return Scaffold(
+    // س251/D-280 — حماية الفقدان: المغادرة بمحتوى غير محفوظ تُوقف على
+    // نافذة القرار — والحفظ الناجح يغلق بمساره المباشر (pop لا maybePop).
+    return PopScope<Object?>(
+      // canPop زائف دوماً والقرار في البوابة ذاتها — فالكتابة في حقلٍ
+      // لا تُعيد بناء النموذج فلو قُرئت الحراسة وقت البناء لبقيت ساذجة
+      // قديمة (درس الجولة المحلية) — البوابة تقرأ اللقطة لحظة المغادرة.
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (!_hasUnsavedEdits) {
+          Navigator.of(context).pop();
+          return;
+        }
+        confirmDiscardDraftForm(context);
+      },
+      child: Scaffold(
       appBar: AppBar(title: Text(_title)),
       body: _busy
           ? const Center(child: CircularProgressIndicator())
@@ -1420,6 +1463,7 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
                 ),
               ],
             ),
+      ),
     );
   }
 }

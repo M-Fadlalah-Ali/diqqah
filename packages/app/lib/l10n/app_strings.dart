@@ -106,6 +106,10 @@ abstract final class S {
   static String draftSavedBy(Object? p1, Object? p2) => _code == 'en' ? SEn.draftSavedBy(p1, p2) : SAr.draftSavedBy(p1, p2);
   static String get draftSuffix => _code == 'en' ? SEn.draftSuffix : SAr.draftSuffix;
   static String get draftsLabel => _code == 'en' ? SEn.draftsLabel : SAr.draftsLabel;
+  static String get discardEditsTitle => _code == 'en' ? SEn.discardEditsTitle : SAr.discardEditsTitle;
+  static String get discardEditsBody => _code == 'en' ? SEn.discardEditsBody : SAr.discardEditsBody;
+  static String get keepEditingAction => _code == 'en' ? SEn.keepEditingAction : SAr.keepEditingAction;
+  static String get discardAndLeaveAction => _code == 'en' ? SEn.discardAndLeaveAction : SAr.discardAndLeaveAction;
   static String get dueDateOptional => _code == 'en' ? SEn.dueDateOptional : SAr.dueDateOptional;
   static String equalsInBase(Object? p1, Object? p2) => _code == 'en' ? SEn.equalsInBase(p1, p2) : SAr.equalsInBase(p1, p2);
   static String equivalentIn(Object? p1) => _code == 'en' ? SEn.equivalentIn(p1) : SAr.equivalentIn(p1);

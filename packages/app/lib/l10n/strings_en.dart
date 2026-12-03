@@ -86,6 +86,11 @@ abstract final class SEn {
   static String draftSavedBy(Object? p1, Object? p2) => 'Draft saved by ${p1} (as "${p2}") — posting is by them or anyone granted the gate.';
   static const String draftSuffix = ' · Draft';
   static const String draftsLabel = 'Drafts';
+  // s251/D-280: leaving-form confirmation for unsaved edits.
+  static const String discardEditsTitle = 'Unsaved changes';
+  static const String discardEditsBody = 'Leaving the form discards what you typed but have not saved.';
+  static const String keepEditingAction = 'Keep editing';
+  static const String discardAndLeaveAction = 'Discard and leave';
   static const String dueDateOptional = 'Due date (optional)';
   static String equalsInBase(Object? p1, Object? p2) => 'Equals ${p1} ${p2} in base';
   static String equivalentIn(Object? p1) => 'Equivalent in ${p1}';
@@ -117,7 +122,9 @@ abstract final class SEn {
   static const String last7DaysPreset = 'Last 7 days';
   static const String yesterdayPreset = 'Yesterday';
   static const String lastMonthPreset = 'Last month';
-  static String lastPriceWithParty(Object? p1, Object? p2) => 'Last price with ${p1} — from invoice ${p2}';
+  // s251/D-278: the label is quantity + date (owner's word: replace
+  // the invoice number with the quantity).
+  static String lastPriceWithParty(Object? p1, Object? p2) => 'Last price with ${p1} — ${p2}';
   static const String levelLabel = 'Level';
   static const String lineDiscountOptional = 'Line discount (optional)';
   static String lineTotal(Object? p1) => 'Line total: ${p1}';

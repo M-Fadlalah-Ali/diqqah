@@ -4334,8 +4334,14 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         ? "('sale','sale_return')"
         : "('purchase','purchase_return')";
     final rows = await customSelect(
+      // س251/D-278 (بكلمة المالك «أوافق مع استبدال رقم الفاتورة
+      // بالكمية»): الكمية تجلب بدل الرقم — بوحدة الإدخال وقت السطر
+      // (عامل المستوى مجمّد بسطره — والقديم قبله بلا عامل فعامله
+      // الواحد الأصيل) فوحدة الكمية ووحدة السعر واحدة.
       'SELECT il.item_id AS item_id, il.unit_price_minor AS price_minor, '
-      'inv.number AS doc_number, inv.invoice_date AS doc_date '
+      'il.qty_base AS qty_base, '
+      'COALESCE(il.factor_at_entry, 1) AS factor, '
+      'inv.invoice_date AS doc_date '
       'FROM invoice_lines il JOIN invoices inv ON inv.id = il.invoice_id '
       // «المرحّل» = ليس مسودة (درس البذرة: التوزيع يغيّر الحالة).
       "WHERE inv.party_id = ?1 AND inv.state <> 'draft' AND inv.kind IN $kinds "
@@ -4348,10 +4354,15 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     for (final r in rows) {
       final itemId = r.data['item_id'] as int;
       if (out.containsKey(itemId)) continue;
+      final factor = (r.data['factor'] as int) > 0
+          ? (r.data['factor'] as int)
+          : 1;
+      final qtyBase = r.data['qty_base'] as int;
       out[itemId] = LastPriceSuggestion(
         itemId: itemId,
         priceMinor: r.data['price_minor'] as int,
-        docLabel: '${r.data['doc_number']} بتاريخ ${r.data['doc_date']}',
+        docLabel:
+            'الكمية ${qtyBase ~/ factor} بتاريخ ${r.data['doc_date']}',
       );
     }
     return out;
@@ -18577,8 +18588,11 @@ class LastPriceSuggestion {
   final int itemId;
   final int priceMinor;
 
-  /// لسان المصدر: «2026/000123 بتاريخ 2026-03-15» — يعرض ليبين الاقتراح
-  /// من أين جاء (الصدق أولاً) ويبقى الحقل حراً بعدوه.
+  /// لسان المصدر: «الكمية 5 بتاريخ 2026-03-15» — يعرض ليبين الاقتراح
+  /// من أين جاء (الصدق أولاً) ويبقى الحقل حراً بعدوه. س251/D-278 بكلمة
+  /// المالك «أوافق مع استبدال رقم الفاتورة بالكمية»: الكمية (بوحدة
+  /// الإدخال وقت السطر — وحدة السعر ذاتها) بدل رقم الفاتورة — فالكمية
+  /// قرارُ شراءٍ يُقارن به والرقمُ مرجعٌ يُفتح به التفاصيل عند الحاجة.
   final String docLabel;
 
   const LastPriceSuggestion({

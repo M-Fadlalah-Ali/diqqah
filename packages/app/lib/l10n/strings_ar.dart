@@ -94,6 +94,12 @@ abstract final class SAr {
   static String draftSavedBy(Object? p1, Object? p2) => 'مسودة حفظها ${p1} (بدور «${p2}») — ترحيلها بيده أو بيد من مُنح البوابة.';
   static const String draftSuffix = ' · مسودة';
   static const String draftsLabel = 'المسودات';
+  // س251/D-280 (بكلمة المالك «نفذ حماية الفقدان» و«نفذ ما هو عليه
+  // العرف»): نافذة قرار مغادرة النموذج بمحتوى غير محفوظ.
+  static const String discardEditsTitle = 'تغييرات غير محفوظة';
+  static const String discardEditsBody = 'مغادرة النموذج تُضيع ما كتبتَه ولم تحفظه.';
+  static const String keepEditingAction = 'متابعة التحرير';
+  static const String discardAndLeaveAction = 'تجاهل والمغادرة';
   static const String dueDateOptional = 'الاستحقاق (اختياري)';
   static String equalsInBase(Object? p1, Object? p2) => 'تعادل ${p1} ${p2} بالأساسية';
   static String equivalentIn(Object? p1) => 'المكافئ ب${p1}';
@@ -125,7 +131,9 @@ abstract final class SAr {
   static const String last7DaysPreset = 'آخر ٧ أيام';
   static const String yesterdayPreset = 'أمس';
   static const String lastMonthPreset = 'الشهر الماضي';
-  static String lastPriceWithParty(Object? p1, Object? p2) => 'آخر سعر مع ${p1} — من فاتورة ${p2}';
+  // س251/D-278: اللسان كمية وتاريخ (بكلمته «استبدال رقم الفاتورة
+  // بالكمية») فبطل شطر «من فاتورة» — الكمية بوحدة الإدخال ذاتها.
+  static String lastPriceWithParty(Object? p1, Object? p2) => 'آخر سعر مع ${p1} — ${p2}';
   static const String levelLabel = 'المستوى';
   static const String lineDiscountOptional = 'خصم السطر (اختياري)';
   static String lineTotal(Object? p1) => 'إجمالي السطر: ${p1}';
