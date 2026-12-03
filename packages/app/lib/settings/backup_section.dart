@@ -1221,7 +1221,8 @@ class _BackupSectionState extends State<BackupSection> {
                     border: const OutlineInputBorder(),
                     // D-056: على أندرويد مسار data مخفي لا يُكتب يدوياً —
                     // التصفح من داخل التطبيق هو الطريق القياسي الوحيد.
-                    helperText: S.mobileBrowseHint,
+                    // س270 (D-270): الإرشاد النصي نُزع ناسخاً شطر الواجهة
+                    // من D-056 — زر التصفح بتلميحه يشرح نفسه.
                     suffixIcon: IconButton(
                       tooltip: S.chooseBackupFile,
                       icon: const Icon(Icons.folder_open),

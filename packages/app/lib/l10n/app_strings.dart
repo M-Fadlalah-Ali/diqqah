@@ -226,7 +226,6 @@ abstract final class S {
   static String get todayPreset => _code == 'en' ? SEn.todayPreset : SAr.todayPreset;
   static String get totalQuantities => _code == 'en' ? SEn.totalQuantities : SAr.totalQuantities;
   static String totalWithAmount(Object? p1, Object? p2) => _code == 'en' ? SEn.totalWithAmount(p1, p2) : SAr.totalWithAmount(p1, p2);
-  static String get typeFromEntryButton => _code == 'en' ? SEn.typeFromEntryButton : SAr.typeFromEntryButton;
   static String get typeLabel => _code == 'en' ? SEn.typeLabel : SAr.typeLabel;
   static String unitBase(Object? p1) => _code == 'en' ? SEn.unitBase(p1) : SAr.unitBase(p1);
   static String get unitLabel => _code == 'en' ? SEn.unitLabel : SAr.unitLabel;
@@ -355,7 +354,6 @@ abstract final class S {
   static String get lockSwitchUser => _code == 'en' ? SEn.lockSwitchUser : SAr.lockSwitchUser;
   static String megabytesCount(Object? p1) => _code == 'en' ? SEn.megabytesCount(p1) : SAr.megabytesCount(p1);
   static String minutesCount(Object? p1) => _code == 'en' ? SEn.minutesCount(p1) : SAr.minutesCount(p1);
-  static String get mobileBrowseHint => _code == 'en' ? SEn.mobileBrowseHint : SAr.mobileBrowseHint;
   static String get monthNamesInternational => _code == 'en' ? SEn.monthNamesInternational : SAr.monthNamesInternational;
   static String get monthNamesLabel => _code == 'en' ? SEn.monthNamesLabel : SAr.monthNamesLabel;
   static String get monthNamesShami => _code == 'en' ? SEn.monthNamesShami : SAr.monthNamesShami;
@@ -1032,7 +1030,6 @@ abstract final class S {
   static String get inputDecimalSeparators => _code == 'en' ? SEn.inputDecimalSeparators : SAr.inputDecimalSeparators;
   static String get itemCropConfirm => _code == 'en' ? SEn.itemCropConfirm : SAr.itemCropConfirm;
   static String get itemCropFullImage => _code == 'en' ? SEn.itemCropFullImage : SAr.itemCropFullImage;
-  static String get itemCropHint => _code == 'en' ? SEn.itemCropHint : SAr.itemCropHint;
   static String get itemCropTitle => _code == 'en' ? SEn.itemCropTitle : SAr.itemCropTitle;
   static String get itemImagesNotReady => _code == 'en' ? SEn.itemImagesNotReady : SAr.itemImagesNotReady;
   static String get itemMediaCameraFailed => _code == 'en' ? SEn.itemMediaCameraFailed : SAr.itemMediaCameraFailed;
@@ -1045,7 +1042,6 @@ abstract final class S {
   static String get itemsAutoModeNote => _code == 'en' ? SEn.itemsAutoModeNote : SAr.itemsAutoModeNote;
   static String get itemsBarcodeAlreadyAdded => _code == 'en' ? SEn.itemsBarcodeAlreadyAdded : SAr.itemsBarcodeAlreadyAdded;
   static String get itemsBarcodeField => _code == 'en' ? SEn.itemsBarcodeField : SAr.itemsBarcodeField;
-  static String get itemsBarcodeHint => _code == 'en' ? SEn.itemsBarcodeHint : SAr.itemsBarcodeHint;
   static String get itemsBarcodeNote => _code == 'en' ? SEn.itemsBarcodeNote : SAr.itemsBarcodeNote;
   static String get itemsBarcodeSection => _code == 'en' ? SEn.itemsBarcodeSection : SAr.itemsBarcodeSection;
   static String itemsBarcodeUsedBy(Object? p1) => _code == 'en' ? SEn.itemsBarcodeUsedBy(p1) : SAr.itemsBarcodeUsedBy(p1);
@@ -1119,7 +1115,6 @@ abstract final class S {
   static String get itemsServiceSuffix => _code == 'en' ? SEn.itemsServiceSuffix : SAr.itemsServiceSuffix;
   static String get itemsSyrianPoundBase => _code == 'en' ? SEn.itemsSyrianPoundBase : SAr.itemsSyrianPoundBase;
   static String get itemsUnitNameField => _code == 'en' ? SEn.itemsUnitNameField : SAr.itemsUnitNameField;
-  static String get itemsUnitNameHint => _code == 'en' ? SEn.itemsUnitNameHint : SAr.itemsUnitNameHint;
   static String itemsUnitNameMatchesExisting(Object? p1) => _code == 'en' ? SEn.itemsUnitNameMatchesExisting(p1) : SAr.itemsUnitNameMatchesExisting(p1);
   static String get itemsUnitNameRequired => _code == 'en' ? SEn.itemsUnitNameRequired : SAr.itemsUnitNameRequired;
   static String ledgerChartSummary(Object? p1, Object? p2) => _code == 'en' ? SEn.ledgerChartSummary(p1, p2) : SAr.ledgerChartSummary(p1, p2);
@@ -1177,7 +1172,6 @@ abstract final class S {
   static String get ordersDetailsTitle => _code == 'en' ? SEn.ordersDetailsTitle : SAr.ordersDetailsTitle;
   static String ordersDocAndNumber(Object? p1, Object? p2) => _code == 'en' ? SEn.ordersDocAndNumber(p1, p2) : SAr.ordersDocAndNumber(p1, p2);
   static String ordersDraft(Object? p1) => _code == 'en' ? SEn.ordersDraft(p1) : SAr.ordersDraft(p1);
-  static String get ordersDraftNote => _code == 'en' ? SEn.ordersDraftNote : SAr.ordersDraftNote;
   static String get ordersEditAction => _code == 'en' ? SEn.ordersEditAction : SAr.ordersEditAction;
   static String ordersEditDraftBadge(Object? p1) => _code == 'en' ? SEn.ordersEditDraftBadge(p1) : SAr.ordersEditDraftBadge(p1);
   static String get ordersEmptyHint => _code == 'en' ? SEn.ordersEmptyHint : SAr.ordersEmptyHint;
@@ -1195,7 +1189,6 @@ abstract final class S {
   static String get ordersLinesCount => _code == 'en' ? SEn.ordersLinesCount : SAr.ordersLinesCount;
   static String get ordersLinesEmpty => _code == 'en' ? SEn.ordersLinesEmpty : SAr.ordersLinesEmpty;
   static String ordersLoadFailed(Object? p1, Object? p2) => _code == 'en' ? SEn.ordersLoadFailed(p1, p2) : SAr.ordersLoadFailed(p1, p2);
-  static String get ordersNatureNote => _code == 'en' ? SEn.ordersNatureNote : SAr.ordersNatureNote;
   static String get ordersNewAction => _code == 'en' ? SEn.ordersNewAction : SAr.ordersNewAction;
   static String ordersNewBadge(Object? p1) => _code == 'en' ? SEn.ordersNewBadge(p1) : SAr.ordersNewBadge(p1);
   static String get ordersNewPickDirection => _code == 'en' ? SEn.ordersNewPickDirection : SAr.ordersNewPickDirection;
@@ -1416,7 +1409,6 @@ abstract final class S {
   static String get quotationsEmptyHint => _code == 'en' ? SEn.quotationsEmptyHint : SAr.quotationsEmptyHint;
   static String get quotationsFrozen => _code == 'en' ? SEn.quotationsFrozen : SAr.quotationsFrozen;
   static String get quotationsGone => _code == 'en' ? SEn.quotationsGone : SAr.quotationsGone;
-  static String get quotationsNatureNote => _code == 'en' ? SEn.quotationsNatureNote : SAr.quotationsNatureNote;
   static String get quotationsNewAction => _code == 'en' ? SEn.quotationsNewAction : SAr.quotationsNewAction;
   static String quotationsNewBadge(Object? p1) => _code == 'en' ? SEn.quotationsNewBadge(p1) : SAr.quotationsNewBadge(p1);
   static String get quotationsNewPickDirection => _code == 'en' ? SEn.quotationsNewPickDirection : SAr.quotationsNewPickDirection;
@@ -1552,7 +1544,6 @@ abstract final class S {
   static String get stockCountCancelTitle => _code == 'en' ? SEn.stockCountCancelTitle : SAr.stockCountCancelTitle;
   static String stockCountCancelledDone(Object? p1) => _code == 'en' ? SEn.stockCountCancelledDone(p1) : SAr.stockCountCancelledDone(p1);
   static String get stockCountCategoryGroup => _code == 'en' ? SEn.stockCountCategoryGroup : SAr.stockCountCategoryGroup;
-  static String get stockCountCountAllHint => _code == 'en' ? SEn.stockCountCountAllHint : SAr.stockCountCountAllHint;
   static String get stockCountCountUnit => _code == 'en' ? SEn.stockCountCountUnit : SAr.stockCountCountUnit;
   static String get stockCountCountedLabel => _code == 'en' ? SEn.stockCountCountedLabel : SAr.stockCountCountedLabel;
   static String stockCountCountedLevelEq(Object? p1, Object? p2) => _code == 'en' ? SEn.stockCountCountedLevelEq(p1, p2) : SAr.stockCountCountedLevelEq(p1, p2);
@@ -1597,9 +1588,7 @@ abstract final class S {
   static String stockCountSystemVsCounted(Object? p1, Object? p2, Object? p3, Object? p4) => _code == 'en' ? SEn.stockCountSystemVsCounted(p1, p2, p3, p4) : SAr.stockCountSystemVsCounted(p1, p2, p3, p4);
   static String stockCountUncountedRows(Object? p1) => _code == 'en' ? SEn.stockCountUncountedRows(p1) : SAr.stockCountUncountedRows(p1);
   static String get stockCountWarehouseLabel => _code == 'en' ? SEn.stockCountWarehouseLabel : SAr.stockCountWarehouseLabel;
-  static String get stockDocsAddItemsHint => _code == 'en' ? SEn.stockDocsAddItemsHint : SAr.stockDocsAddItemsHint;
   static String get stockDocsAddLine => _code == 'en' ? SEn.stockDocsAddLine : SAr.stockDocsAddLine;
-  static String get stockDocsAvailableHint => _code == 'en' ? SEn.stockDocsAvailableHint : SAr.stockDocsAvailableHint;
   static String stockDocsAvailableOf(Object? p1) => _code == 'en' ? SEn.stockDocsAvailableOf(p1) : SAr.stockDocsAvailableOf(p1);
   static String get stockDocsFromWarehouse => _code == 'en' ? SEn.stockDocsFromWarehouse : SAr.stockDocsFromWarehouse;
   static String get stockDocsInCounterAccount => _code == 'en' ? SEn.stockDocsInCounterAccount : SAr.stockDocsInCounterAccount;
@@ -1702,8 +1691,6 @@ abstract final class S {
   static String get themeDark => _code == 'en' ? SEn.themeDark : SAr.themeDark;
   static String get themeLight => _code == 'en' ? SEn.themeLight : SAr.themeLight;
   static String get themeSystem => _code == 'en' ? SEn.themeSystem : SAr.themeSystem;
-  static String get transfersAddItemsHint => _code == 'en' ? SEn.transfersAddItemsHint : SAr.transfersAddItemsHint;
-  static String get transfersAvailableHint => _code == 'en' ? SEn.transfersAvailableHint : SAr.transfersAvailableHint;
   static String transfersAvailableOf(Object? p1) => _code == 'en' ? SEn.transfersAvailableOf(p1) : SAr.transfersAvailableOf(p1);
   static String transfersPostedDone(Object? p1) => _code == 'en' ? SEn.transfersPostedDone(p1) : SAr.transfersPostedDone(p1);
   static String get transfersQtyPositive => _code == 'en' ? SEn.transfersQtyPositive : SAr.transfersQtyPositive;

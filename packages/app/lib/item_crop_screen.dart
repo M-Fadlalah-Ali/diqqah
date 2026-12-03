@@ -98,14 +98,6 @@ class _ItemCropScreenState extends State<ItemCropScreen> {
             child: ListView(
               shrinkWrap: true,
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Text(
-                    S.itemCropHint,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ),
                 const SizedBox(height: 12),
                 Center(
                   child: SizedBox(

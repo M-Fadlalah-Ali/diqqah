@@ -101,8 +101,9 @@ void main() {
         find.widgetWithText(TextField, 'رمز الباركود'));
     expect(field.decoration!.labelText, 'رمز الباركود',
         reason: 'م11: العنوان الدائم باقٍ');
-    expect(field.decoration!.hintText, 'اكتب الرمز أو امسحه ثم أضف',
-        reason: 'م11: الإرشاد الثانوي باقٍ — لم يكن وحيداً ليُنزع');
+    expect(field.decoration!.hintText, isNull,
+        reason: 'س270 (D-270): الإرشاد الثانوي نُزع ناسخاً شطر الواجهة '
+            'من س206 — الواجهة تشرح نفسها');
     expect(field.decoration!.border, isNot(isA<OutlineInputBorder>()),
         reason: 'م11: الإطار المحدد مُزال بنمط العائلة الممتلئة');
     // زر المسح بالكاميرا بذاته شرطه Platform.isAndroid فغائب بالفحص

@@ -551,9 +551,11 @@ void main() {
     // قارئ البلوتوث يكتب الرمز ويعطي Enter — بلا كاميرا أصلاً — والخانة
     // بعد البنود فتُمرر إليها أولاً (درس السرد الكسول)
     const quickLabel = 'بحث سريع بالاسم أو الكود أو الباركود';
+    // س270 (D-270): حقل السطر الفارغ صار بلسان الخانة ذاته فأول
+    // تطابق شجرةً حقل السطر — والخانة آخرها دائماً (بعد البنود).
     await _scrollToText(tester, quickLabel);
     await tester.enterText(
-        find.widgetWithText(TextField, quickLabel),
+        find.widgetWithText(TextField, quickLabel).last,
         '6290000000017');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pump();
@@ -564,7 +566,7 @@ void main() {
     // رمز غير مرتبط: رسالة السيناريو الحرفية — قبل العودة لأعلى كي تبقى
     // الخانة مبنية (السرد الكسول)
     await tester.enterText(
-        find.widgetWithText(TextField, quickLabel),
+        find.widgetWithText(TextField, quickLabel).last,
         '9999999999999');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pump();

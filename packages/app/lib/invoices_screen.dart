@@ -2540,8 +2540,6 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                       title: Text(_kind.label,
                           style: TextStyle(
                               fontWeight: FontWeight.bold, color: lane.fg)),
-                      subtitle:  Text(
-                          S.typeFromEntryButton),
                     ),
                   );
                 }),
@@ -2779,8 +2777,13 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                   decoration: InputDecoration(
                     labelText:
                         S.quickSearchNameCodeBarcode,
-                    helperText: S.fullCodeBluetoothHint,
-                    prefixIcon: const Icon(Icons.search),
+                    // س270 (D-270): تلميح التمكين (الرمز الكامل يجلب
+                    // الصنف وقارئ البلوتوث يعطي Enter) صار Tooltip طويل
+                    // الضغط على أيقونة العدسة — والوسم القائم باقٍ حرفاً.
+                    prefixIcon: Tooltip(
+                      message: S.fullCodeBluetoothHint,
+                      child: const Icon(Icons.search),
+                    ),
                     suffixIcon: supportsCameraScan
                         ? IconButton(
                             tooltip: S.clearBarcode,
@@ -3220,7 +3223,15 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                         // وتركيز حقل تحت الطية كان يمرّر الصفحة تلقائياً
                         // فتتحرك الرقاقة عن نقطة النقر قبل هبوطها
                         // (الاختيار يصمت) — وبالوسم المستقل يبقى مكانه.
-                        hintText: S.itemSearchHelper),
+                        // س270 (D-270): الهوية سارت بلسان البحث القائم
+                        // وتلميح التمكين (Enter يثبت أعلى المطابقات) صار
+                        // Tooltip طويل الضغط على أيقونة العدسة — فلا وسم
+                        // مستقل فوقه فدرس س237 باقٍ حرفاً.
+                        hintText: S.quickSearchNameCodeBarcode,
+                        prefixIcon: Tooltip(
+                          message: S.itemSearchHelper,
+                          child: const Icon(Icons.search),
+                        )),
                     onChanged: (_) => setState(() {}),
                     onSubmitted: (_) => _onItemQuerySubmitted(index),
                   ),

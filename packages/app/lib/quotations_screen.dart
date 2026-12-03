@@ -2163,12 +2163,6 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  S.quotationsNatureNote,
-                  style: Theme.of(context).textTheme.bodySmall,
-                  textAlign: TextAlign.center,
-                ),
               ],
             ),
     );

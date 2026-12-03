@@ -661,7 +661,8 @@ class _HomeScreenState extends State<HomeScreen> {
   /// س203: صندوق الوصول السريع — فوق الشبكة بمعزل عنها: لاصقات
   /// الوحدات المثبتة بترتيب التثبيت، مفلترة بالصلاحية (لا لاصقة
   /// لوحدة من دورك مغلقة) وبمفاتيح قائمة حصراً فلا مفتاح قديم
-  /// يكسر، والفراغ إرشاد لا صندوق ميت (F-162 روحاً).
+  /// يكسر، والفراغ إرشاد لا صندوق ميت (F-162 روحاً) — وس270 (D-270):
+  /// الإرشاد صار Tooltip طويل الضغط على ترويسة القسم فلا نص مستقل.
   Widget _quickAccessBox(RolePermissions permissions) {
     final scheme = Theme.of(context).colorScheme;
     final pinned = <(String, String, String, bool)>[
@@ -674,19 +675,21 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(children: [
-            Icon(Icons.push_pin_outlined,
-                size: 16, color: scheme.onSurfaceVariant),
-            const SizedBox(width: kDiqqahSpacingS),
-            Text(S.homeQuickAccess,
-                style: Theme.of(context).textTheme.labelMedium),
-          ]),
+          // س270 (D-270): تلميح التثبيت المطوّل صار Tooltip طويل
+          // الضغط على ترويسة القسم — فالضغطة المطولة للتثبيت باقية على
+          // البلاطات نفسها (س203) والقسم فارغاً يكتفي بعنوانه وتلميحه.
+          Tooltip(
+            message: S.homeQuickAccessHint,
+            child: Row(children: [
+              Icon(Icons.push_pin_outlined,
+                  size: 16, color: scheme.onSurfaceVariant),
+              const SizedBox(width: kDiqqahSpacingS),
+              Text(S.homeQuickAccess,
+                  style: Theme.of(context).textTheme.labelMedium),
+            ]),
+          ),
           const SizedBox(height: kDiqqahSpacingS),
-          if (pinned.isEmpty)
-            Text(S.homeQuickAccessHint,
-                style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: scheme.onSurfaceVariant))
-          else
+          if (pinned.isNotEmpty)
             Wrap(
               key: const ValueKey('home_quick_access'),
               spacing: kDiqqahSpacingS,

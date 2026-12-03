@@ -288,9 +288,6 @@ class _TransfersScreenState extends State<TransfersScreen> {
                 suffixIcon: calendarPickerSuffix(context, _date)),
           ),
           const SizedBox(height: 12),
-          Text(S.transfersAddItemsHint,
-              style: Theme.of(context).textTheme.titleSmall),
-          const SizedBox(height: 8),
           DropdownButtonFormField<int>(
             initialValue: _pickerItemId,
             decoration:       InputDecoration(labelText: S.printItemCol),
@@ -332,8 +329,7 @@ class _TransfersScreenState extends State<TransfersScreen> {
                   controller: _qty,
                   keyboardType: TextInputType.number,
                   decoration:       InputDecoration(
-                      labelText: S.printQtyCol,
-                      helperText: S.transfersAvailableHint),
+                      labelText: S.printQtyCol),
                 ),
               ),
               const SizedBox(width: 8),

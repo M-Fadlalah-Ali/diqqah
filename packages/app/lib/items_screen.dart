@@ -1021,7 +1021,6 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
             autofocus: true,
             decoration:       InputDecoration(
               labelText: S.itemsUnitNameField,
-              helperText: S.itemsUnitNameHint,
             ),
           ),
           actions: [
@@ -1401,10 +1400,12 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
             controller: _barcodeController,
             decoration: InputDecoration(
               labelText: S.itemsBarcodeField,
-              hintText: S.itemsBarcodeHint,
               // س206 (م11 — طابور توحيد المكونات الموثق بس198): كان
               // الحقل على الإطار المحدد بينما العائلة الممتلئة الافتراضية
               // — فنُزع الإطار والعنوان الدائم والإرشاد الثانوي باقيان.
+              // س270 (D-270): الإرشاد الثانوي نُزع ناسخاً هذا الشطر من
+              // س206 — الواجهة تشرح نفسها (ملاحظة المالك الأولى على
+              // 0.299) ورسالة التحقق تحمل القاعدة.
               suffixIcon: supportsCameraScan
                   ? IconButton(
                       tooltip: S.itemsScanByCamera,

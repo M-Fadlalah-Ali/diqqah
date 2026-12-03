@@ -80,7 +80,7 @@ abstract final class SEn {
   static const String documentCurrency = 'Document currency';
   static const String documentLabel = 'Document';
   static const String draftBanner = 'Draft — not posted yet; stock and ledger untouched.';
-  static String draftExplainer(Object? p1) => 'A saved draft touches no stock, ledger or payables until posted — posting is by its owner from the details, or by anyone granted the "post others drafts" gate.${p1}';
+  static String draftExplainer(Object? p1) => 'A saved draft touches no stock, ledger or payables until posted.${p1}';
   static const String draftHoldsStockNote = ' With the setting enabled, its quantities are reserved from stock and cannot be sold to others until posted or deleted.';
   static const String draftLabel = 'Draft';
   static String draftSavedBy(Object? p1, Object? p2) => 'Draft saved by ${p1} (as "${p2}") — posting is by them or anyone granted the gate.';
@@ -118,9 +118,9 @@ abstract final class SEn {
   static const String levelLabel = 'Level';
   static const String lineDiscountOptional = 'Line discount (optional)';
   static String lineTotal(Object? p1) => 'Line total: ${p1}';
-  static const String linesBaseUnitOnly = 'Lines — entry in base unit only';
+  static const String linesBaseUnitOnly = 'Lines';
   static const String newInvoice = 'New invoice';
-  static const String newInvoiceChooseType = 'New invoice — pick the type by tapping';
+  static const String newInvoiceChooseType = 'New invoice';
   static String newInvoiceOfType(Object? p1) => 'New invoice — ${p1}';
   static const String noInvoiceWithId = 'No invoice with this ID';
   static const String noInvoicesYet = 'No invoices yet — add the first with "New invoice"';
@@ -208,7 +208,6 @@ abstract final class SEn {
   static const String todayPreset = 'Today';
   static const String totalQuantities = 'Total quantities';
   static String totalWithAmount(Object? p1, Object? p2) => 'Total ${p1} ${p2}';
-  static const String typeFromEntryButton = 'Type is set by the entry button — no switcher here';
   static const String typeLabel = 'Type';
   static String unitBase(Object? p1) => 'Unit: ${p1} (base)';
   static const String unitLabel = 'Unit';
@@ -339,7 +338,6 @@ abstract final class SEn {
   static const String lockSwitchUser = 'Lock and switch user';
   static String megabytesCount(Object? p1) => '${p1} MB';
   static String minutesCount(Object? p1) => '${p1} minutes';
-  static const String mobileBrowseHint = 'On the phone, use the browse button instead of typing by hand';
   static const String monthNamesInternational = 'International';
   static const String monthNamesLabel = 'Month names';
   static const String monthNamesShami = 'Levantine';
@@ -642,7 +640,7 @@ abstract final class SEn {
   static const String gateMustChangeBody =
       'Your password verifies the gate — just type the new one.';
   static const String gateLockedSessionLine =
-      'The session is locked — enter your login name and password';
+      'The session is locked';
   static const String gateNoActiveUsers = 'No active users on this device';
   static const String gateLoginNameLabel = 'Login name';
   static const String gatePasswordLabel = 'Password';
@@ -1046,7 +1044,6 @@ abstract final class SEn {
   static const String inputDecimalSeparators = '[.,]';
   static const String itemCropConfirm = 'Confirm frame';
   static const String itemCropFullImage = 'Full image';
-  static const String itemCropHint = 'The full image fits the frame by default — zoom with the slider or two fingers and drag to frame what you want then confirm';
   static const String itemCropTitle = 'Item image frame';
   static const String itemImagesNotReady = 'The images folder is not ready — reopen the app then retry';
   static const String itemMediaCameraFailed = 'Failed to open the camera — check camera permission or close an app holding it then retry';
@@ -1059,7 +1056,6 @@ abstract final class SEn {
   static const String itemsAutoModeNote = 'The minor unit is for writing and levels are read-only, derived as base × factor';
   static const String itemsBarcodeAlreadyAdded = 'The code is already added to this item';
   static const String itemsBarcodeField = 'Barcode';
-  static const String itemsBarcodeHint = 'Type the code or scan it, then add';
   static const String itemsBarcodeNote = 'More than one code per item is possible — uniqueness is guaranteed. A Bluetooth scanner writes into the field directly, and mobile-camera scanning has its button';
   static const String itemsBarcodeSection = 'Barcode';
   static String itemsBarcodeUsedBy(Object? p1) => 'The code is already used by item: ${p1}';
@@ -1106,7 +1102,7 @@ abstract final class SEn {
   static const String itemsNoPackGroup = 'No packing group';
   static const String itemsNoUnitsHint = 'No units yet — add a unit of measure first';
   static const String itemsOpenItem = 'Open item';
-  static const String itemsPackGroupNote = 'Packing units sit above the base with fixed factors — managed from the "Packing groups" button in the items screen';
+  static const String itemsPackGroupNote = 'Packing units sit above the base with fixed factors';
   static const String itemsPackGroupOptional = 'Packing group (optional)';
   static const String itemsPackLevelPricePositive = 'Packing level price is a positive number if entered — empty means no price yet';
   static const String itemsPickComponentEachRow = 'Pick the component in each row — or remove the empty row';
@@ -1133,7 +1129,6 @@ abstract final class SEn {
   static const String itemsServiceSuffix = ' (service)';
   static const String itemsSyrianPoundBase = 'Syrian pound (base)';
   static const String itemsUnitNameField = 'Unit name *';
-  static const String itemsUnitNameHint = 'Pick the finest split you measure with (grams, not kilograms); and an exact match to an existing unit is rejected';
   static String itemsUnitNameMatchesExisting(Object? p1) => 'The name exactly matches an existing unit: ${p1} — choose another name';
   static const String itemsUnitNameRequired = 'Unit name is mandatory';
   static String ledgerChartSummary(Object? p1, Object? p2) => 'The chart of accounts — ${p1} account(s) of which ${p2} sheets open their statements';
@@ -1191,7 +1186,6 @@ abstract final class SEn {
   static const String ordersDetailsTitle = 'Order details';
   static String ordersDocAndNumber(Object? p1, Object? p2) => '${p1} No. ${p2}';
   static String ordersDraft(Object? p1) => 'Draft ${p1}';
-  static const String ordersDraftNote = 'A draft order is an operational commitment — no journal entry and no stock movement. Numbering happens only at confirmation.';
   static const String ordersEditAction = 'Edit';
   static String ordersEditDraftBadge(Object? p1) => '${p1} — edit draft';
   static const String ordersEmptyHint = 'No orders yet — start with "New order"';
@@ -1209,10 +1203,9 @@ abstract final class SEn {
   static const String ordersLinesCount = 'Lines';
   static const String ordersLinesEmpty = 'Order lines are empty — no order without at least one item';
   static String ordersLoadFailed(Object? p1, Object? p2) => 'Failed to load orders: ${p1}${p2}';
-  static const String ordersNatureNote = 'An order is an operational commitment document — no journal entry and no stock movement until its invoice, and the invoice is the financial document.';
   static const String ordersNewAction = 'New order';
   static String ordersNewBadge(Object? p1) => '${p1} — new';
-  static const String ordersNewPickDirection = 'New order — pick the direction by tapping';
+  static const String ordersNewPickDirection = 'New order';
   static const String ordersNoSelection = 'None selected';
   static const String ordersNotFound = 'Order not found or deleted';
   static const String ordersNoteOptional = 'Note (optional)';
@@ -1431,10 +1424,9 @@ abstract final class SEn {
   static const String quotationsEmptyHint = 'No quotations yet — start with a new pricing promise';
   static const String quotationsFrozen = 'A sent quotation is frozen — editing and deletion are for drafts only';
   static const String quotationsGone = 'Quotation not found';
-  static const String quotationsNatureNote = 'A quotation is a promise, not a commitment — no entry and no stock movement until the invoice.';
   static const String quotationsNewAction = 'New quotation';
   static String quotationsNewBadge(Object? p1) => 'New ${p1} quotation';
-  static const String quotationsNewPickDirection = 'New quotation — pick the side by tapping';
+  static const String quotationsNewPickDirection = 'New quotation';
   static const String quotationsNotFound = 'Quotation not found or deleted';
   static const String quotationsOpenOrderForm = 'Open order form';
   static const String quotationsOriginLabel = 'Origin quotation';
@@ -1567,7 +1559,6 @@ abstract final class SEn {
   static const String stockCountCancelTitle = 'Cancel the counting session';
   static String stockCountCancelledDone(Object? p1) => 'Counting session ${p1} cancelled — no ledger or stock effect';
   static const String stockCountCategoryGroup = 'Category group';
-  static const String stockCountCountAllHint = 'Count every row — zero means "shelf empty"';
   static const String stockCountCountUnit = 'Count unit';
   static const String stockCountCountedLabel = 'Counted';
   static String stockCountCountedLevelEq(Object? p1, Object? p2) => 'Counted ${p1} (at level) = ${p2}';
@@ -1612,9 +1603,7 @@ abstract final class SEn {
   static String stockCountSystemVsCounted(Object? p1, Object? p2, Object? p3, Object? p4) => 'System ${p1} / counted ${p2} — ${p3} valued at ${p4}';
   static String stockCountUncountedRows(Object? p1) => '${p1} row(s) uncounted — posting is rejected (no partial settlement)';
   static const String stockCountWarehouseLabel = 'Warehouse';
-  static const String stockDocsAddItemsHint = 'Add the permit items (in the base unit)';
   static const String stockDocsAddLine = 'Add line';
-  static const String stockDocsAvailableHint = 'Warehouse availability appears beside the line';
   static String stockDocsAvailableOf(Object? p1) => 'Available in warehouse: ${p1}';
   static const String stockDocsFromWarehouse = 'From warehouse';
   static const String stockDocsInCounterAccount = 'Counter account (defaults to 43 other revenues)';
@@ -1717,8 +1706,6 @@ abstract final class SEn {
   static const String themeDark = 'Dark';
   static const String themeLight = 'Light';
   static const String themeSystem = 'System (follows device)';
-  static const String transfersAddItemsHint = 'Add the transfer items (in the base unit)';
-  static const String transfersAvailableHint = 'Source availability appears beside the line';
   static String transfersAvailableOf(Object? p1) => 'Available at source: ${p1}';
   static String transfersPostedDone(Object? p1) => 'Transfer ${p1} posted — and both parties\' balances update immediately';
   static const String transfersQtyPositive = 'The quantity must be positive in the base unit';

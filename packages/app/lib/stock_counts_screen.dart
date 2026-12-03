@@ -504,9 +504,6 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
                       ),
                     ),
                   ),
-                  Text(S.stockCountCountAllHint,
-                      style: Theme.of(context).textTheme.titleSmall),
-                  const SizedBox(height: 8),
                   for (final line in _lines)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),

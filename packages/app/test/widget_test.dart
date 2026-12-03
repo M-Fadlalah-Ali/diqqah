@@ -84,9 +84,10 @@ void main() {
     // التمرير (النبض Wrap فوق الشبكة لا Scrollable أصلاً) — و20 بلاطة
     // ببلاطة «العروض» رابعة الشبكة س246 (و«المستخدمون» قبل نهايتها
     // س211) — وس212: شارة الجلسة صارت قائمة أفعال D-215 بتلميحها
-    // فالواحد والعشرون (20 بلاطة + الجلسة).
+    // فالواحد والعشرون (20 بلاطة + الجلسة) — وس270 (D-270): ترويسة
+    // الوصول السريع بتلميح التثبيت فالاثنان والعشرون.
     expect(find.byKey(const Key('home_modules_grid')), findsOneWidget);
-    expect(find.byType(Tooltip), findsNWidgets(21));
+    expect(find.byType(Tooltip), findsNWidgets(22));
 
     // F-015: device_id وُلد خلال التهيئة وأصبح في القاعدة
     expect(await db.deviceId(), hasLength(36));

@@ -1277,12 +1277,6 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                       ? S.ordersSaveDraft
                       : S.ordersSaveEdit),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  S.ordersDraftNote,
-                  style: Theme.of(context).textTheme.bodySmall,
-                  textAlign: TextAlign.center,
-                ),
               ],
             ),
     );
@@ -2064,12 +2058,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       label:       Text(S.ordersShareAction),
                     ),
                   ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  S.ordersNatureNote,
-                  style: Theme.of(context).textTheme.bodySmall,
-                  textAlign: TextAlign.center,
                 ),
               ],
             ),

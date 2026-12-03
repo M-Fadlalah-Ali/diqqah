@@ -88,7 +88,7 @@ abstract final class SAr {
   static const String documentCurrency = 'عملة المستند';
   static const String documentLabel = 'المستند';
   static const String draftBanner = 'مسودة — لم تُرحّل بعد فلا تمس المخزون والدفتر.';
-  static String draftExplainer(Object? p1) => 'المسودة المحفوظة لا تمس المخزون والدفتر والذمة حتى تُرحَّل — وترحيلها بيده من التفاصيل أو بيد من مُنح بوابة «ترحيل مسودات الآخرين».${p1}';
+  static String draftExplainer(Object? p1) => 'المسودة المحفوظة لا تمس المخزون والدفتر والذمة حتى تُرحَّل.${p1}';
   static const String draftHoldsStockNote = ' وبالإعداد المعتمد تحجز كمياتها من المخزون فلا تُباع لغيرها حتى الترحيل أو الحذف.';
   static const String draftLabel = 'مسودة';
   static String draftSavedBy(Object? p1, Object? p2) => 'مسودة حفظها ${p1} (بدور «${p2}») — ترحيلها بيده أو بيد من مُنح البوابة.';
@@ -126,9 +126,9 @@ abstract final class SAr {
   static const String levelLabel = 'المستوى';
   static const String lineDiscountOptional = 'خصم السطر (اختياري)';
   static String lineTotal(Object? p1) => 'إجمالي السطر: ${p1}';
-  static const String linesBaseUnitOnly = 'البنود — الإدخال بالوحدة الأساسية حصراً';
+  static const String linesBaseUnitOnly = 'البنود';
   static const String newInvoice = 'فاتورة جديدة';
-  static const String newInvoiceChooseType = 'فاتورة جديدة — اختر النوع بالضغط';
+  static const String newInvoiceChooseType = 'فاتورة جديدة';
   static String newInvoiceOfType(Object? p1) => 'فاتورة جديدة — ${p1}';
   static const String noInvoiceWithId = 'لا فاتورة بهذا المعرف';
   static const String noInvoicesYet = 'لا فواتير بعد — أضف أول فاتورة بزر «فاتورة جديدة»';
@@ -216,7 +216,6 @@ abstract final class SAr {
   static const String todayPreset = 'اليوم';
   static const String totalQuantities = 'مجموع الكميات';
   static String totalWithAmount(Object? p1, Object? p2) => 'الإجمالي ${p1} ${p2}';
-  static const String typeFromEntryButton = 'النوع يُحدد من زر الدخول — لا مبدّل هنا';
   static const String typeLabel = 'النوع';
   static String unitBase(Object? p1) => 'الوحدة: ${p1} (الأساسية)';
   static const String unitLabel = 'الوحدة';
@@ -347,7 +346,6 @@ abstract final class SAr {
   static const String lockSwitchUser = 'قفل وتبديل المستخدم';
   static String megabytesCount(Object? p1) => '${p1} ميغابايت';
   static String minutesCount(Object? p1) => '${p1} دقائق';
-  static const String mobileBrowseHint = 'على الهاتف استخدم زر التصفح بدل الكتابة اليدوية';
   static const String monthNamesInternational = 'دولية';
   static const String monthNamesLabel = 'أسماء الأشهر';
   static const String monthNamesShami = 'شامية';
@@ -650,7 +648,7 @@ abstract final class SAr {
   static const String gateMustChangeBody =
       'كلمتك تحقق البوابة — اكتب الجديدة فقط.';
   static const String gateLockedSessionLine =
-      'الجلسة مقفلة — أدخل اسم الدخول وكلمة المرور';
+      'الجلسة مقفلة';
   static const String gateNoActiveUsers = 'لا مستخدمين نشطين على هذا الجهاز';
   static const String gateLoginNameLabel = 'اسم الدخول';
   static const String gatePasswordLabel = 'كلمة المرور';
@@ -1053,7 +1051,6 @@ abstract final class SAr {
   static const String inputDecimalSeparators = '[٫،,]';
   static const String itemCropConfirm = 'تأكيد الإطار';
   static const String itemCropFullImage = 'الصورة كاملة';
-  static const String itemCropHint = 'الصورة كاملة داخل الإطار افتراضياً — قرّب بالشريط أو بإصبعين واسحب لتأطير ما تشاء ثم أكّد';
   static const String itemCropTitle = 'إطار صورة الصنف';
   static const String itemImagesNotReady = 'مجلد الصور غير مهيأ — أعد فتح التطبيق ثم أعد المحاولة';
   static const String itemMediaCameraFailed = 'تعذر فتح الكاميرا — تحقق من إذن الكاميرا أو أغلق تطبيقاً يحتجزها ثم أعد المحاولة';
@@ -1066,7 +1063,6 @@ abstract final class SAr {
   static const String itemsAutoModeNote = 'الوحدة الصغرى للكتابة والمستويات للقراءة تُشتق بالأساس × العامل';
   static const String itemsBarcodeAlreadyAdded = 'الرمز مضاف لهذا الصنف مسبقاً';
   static const String itemsBarcodeField = 'رمز الباركود';
-  static const String itemsBarcodeHint = 'اكتب الرمز أو امسحه ثم أضف';
   static const String itemsBarcodeNote = 'أكثر من رمز للصنف ممكن — والتفرد مضمون. قارئ البلوتوث يكتب في الخانة مباشرة، والمسح بكاميرا الجوال بزره';
   static const String itemsBarcodeSection = 'الباركود';
   static String itemsBarcodeUsedBy(Object? p1) => 'الرمز مستخدم للصنف: ${p1}';
@@ -1113,7 +1109,7 @@ abstract final class SAr {
   static const String itemsNoPackGroup = 'بلا مجموعة تعبئة';
   static const String itemsNoUnitsHint = 'لا وحدات بعد — أضف وحدة قياس أولاً';
   static const String itemsOpenItem = 'فتح الصنف';
-  static const String itemsPackGroupNote = 'وحدات التعبئة أعلى الأساسية بعوامل ثابتة — تُدار من زر «مجموعات التعبئة» بشاشة الأصناف';
+  static const String itemsPackGroupNote = 'وحدات التعبئة أعلى الأساسية بعوامل ثابتة';
   static const String itemsPackGroupOptional = 'مجموعة التعبئة (اختياري)';
   static const String itemsPackLevelPricePositive = 'سعر مستوى التعبئة عدد موجب إن أُدخل — والفراغ يعني بلا سعر بعد';
   static const String itemsPickComponentEachRow = 'اختَر المكوّن في كل صف — أو أزِل الصف الفارغ';
@@ -1140,7 +1136,6 @@ abstract final class SAr {
   static const String itemsServiceSuffix = ' (خدمة)';
   static const String itemsSyrianPoundBase = 'ليرة سورية (الأساسية)';
   static const String itemsUnitNameField = 'اسم الوحدة *';
-  static const String itemsUnitNameHint = 'اختر أدق تجزئة تقيس بها (غرام لا كيلو)؛ والمطابق حرفياً لوحدة قائمة مرفوض';
   static String itemsUnitNameMatchesExisting(Object? p1) => 'الاسم مطابق حرفياً لوحدة قائمة: ${p1} — اختر اسماً آخر';
   static const String itemsUnitNameRequired = 'اسم الوحدة إلزامي';
   static String ledgerChartSummary(Object? p1, Object? p2) => 'دليل الحسابات — ${p1} حساباً منها ${p2} ورقة تفتح كشف حسابها';
@@ -1198,7 +1193,6 @@ abstract final class SAr {
   static const String ordersDetailsTitle = 'تفاصيل الأمر';
   static String ordersDocAndNumber(Object? p1, Object? p2) => '${p1} رقم ${p2}';
   static String ordersDraft(Object? p1) => 'مسودة ${p1}';
-  static const String ordersDraftNote = 'الأمر مسودة التزام تشغيلي — لا قيد ولا حركة مخزون. الترقيم لحظة التأكيد حصراً.';
   static const String ordersEditAction = 'تعديل';
   static String ordersEditDraftBadge(Object? p1) => '${p1} — تعديل مسودة';
   static const String ordersEmptyHint = 'لا أوامر بعد — ابدأ بـ«أمر جديد»';
@@ -1216,10 +1210,9 @@ abstract final class SAr {
   static const String ordersLinesCount = 'عدد الأسطر';
   static const String ordersLinesEmpty = 'أسطر الأمر فارغة — لا أمر بلا صنف واحد على الأقل';
   static String ordersLoadFailed(Object? p1, Object? p2) => 'تعذر قراءة الطلبات: ${p1}${p2}';
-  static const String ordersNatureNote = 'الأمر وثيقة التزام تشغيلية — لا قيد ولا حركة مخزون حتى فاتورته، والفاتورة هي المستند المالي.';
   static const String ordersNewAction = 'أمر جديد';
   static String ordersNewBadge(Object? p1) => '${p1} — جديد';
-  static const String ordersNewPickDirection = 'أمر جديد — اختر الاتجاه بالضغط';
+  static const String ordersNewPickDirection = 'أمر جديد';
   static const String ordersNoSelection = 'بلا تحديد';
   static const String ordersNotFound = 'الأمر غير موجود أو محذوف';
   static const String ordersNoteOptional = 'الملاحظة (اختياري)';
@@ -1438,10 +1431,9 @@ abstract final class SAr {
   static const String quotationsEmptyHint = 'لا عروض بعد — ابدأ بوعد أسعار جديد';
   static const String quotationsFrozen = 'العرض المُرسل مجمّد — التعديل والحذف للمسودة وحدها';
   static const String quotationsGone = 'العرض غير موجود';
-  static const String quotationsNatureNote = 'العرض وعد لا التزام — لا قيد ولا حركة مخزون حتى الفاتورة.';
   static const String quotationsNewAction = 'عرض جديد';
   static String quotationsNewBadge(Object? p1) => 'عرض ${p1} جديد';
-  static const String quotationsNewPickDirection = 'عرض جديد — اختر الجهة بالضغط';
+  static const String quotationsNewPickDirection = 'عرض جديد';
   static const String quotationsNotFound = 'العرض غير موجود أو محذوف';
   static const String quotationsOpenOrderForm = 'فتح نموذج الأمر';
   static const String quotationsOriginLabel = 'عرض السعر الأصل';
@@ -1574,7 +1566,6 @@ abstract final class SAr {
   static const String stockCountCancelTitle = 'إلغاء جلسة الجرد';
   static String stockCountCancelledDone(Object? p1) => 'أُلغيت جلسة الجرد ${p1} — بلا أثر قيدي ولا مخزني';
   static const String stockCountCategoryGroup = 'مجموعة تصنيف';
-  static const String stockCountCountAllHint = 'عدّ كل الأسطر — الصفر يعني «الرف فارغ»';
   static const String stockCountCountUnit = 'وحدة العدّ';
   static const String stockCountCountedLabel = 'المعدود';
   static String stockCountCountedLevelEq(Object? p1, Object? p2) => 'المعدود ${p1} (بالمستوى) = ${p2}';
@@ -1619,9 +1610,7 @@ abstract final class SAr {
   static String stockCountSystemVsCounted(Object? p1, Object? p2, Object? p3, Object? p4) => 'النظام ${p1} / المعدود ${p2} — ${p3} بقيمة ${p4}';
   static String stockCountUncountedRows(Object? p1) => 'لم يُعدّ ${p1} سطراً — الترحيل يرفض (لا تسوية جزئية)';
   static const String stockCountWarehouseLabel = 'المستودع';
-  static const String stockDocsAddItemsHint = 'أضف أصناف الإذن (بالوحدة الأساسية)';
   static const String stockDocsAddLine = 'أضف السطر';
-  static const String stockDocsAvailableHint = 'المتاح بالمستودع يظهر بجانب السطر';
   static String stockDocsAvailableOf(Object? p1) => 'المتاح بالمستودع: ${p1}';
   static const String stockDocsFromWarehouse = 'من مستودع';
   static const String stockDocsInCounterAccount = 'الحساب المقابل (افتراضه 43 إيرادات أخرى)';
@@ -1724,8 +1713,6 @@ abstract final class SAr {
   static const String themeDark = 'ليلي';
   static const String themeLight = 'نهاري';
   static const String themeSystem = 'نظام (يتبع الجهاز)';
-  static const String transfersAddItemsHint = 'أضف أصناف التحويل (بالوحدة الأساسية)';
-  static const String transfersAvailableHint = 'المتاح بالمصدر يظهر بجانب السطر';
   static String transfersAvailableOf(Object? p1) => 'المتاح بالمصدر: ${p1}';
   static String transfersPostedDone(Object? p1) => 'رُحّل التحويل ${p1} — ورصيد الطرفين تحدث فوراً';
   static const String transfersQtyPositive = 'الكمية يجب أن تكون موجبة بالوحدة الأساسية';

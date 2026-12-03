@@ -81,10 +81,11 @@ void main() {
           .widgetList<Tooltip>(find.byType(Tooltip))
           .map((t) => t.message ?? '')
           .toList();
-      expect(tips.length, 21,
+      expect(tips.length, 22,
           reason: 'بلاطة لكل تلميح — 19 وحدة + الإعدادات '
               '(س211: المستخدمون) (س246: العروض) (س212: شارة الجلسة '
-              'قائمة أفعال D-215 بتلميحها)');
+              'قائمة أفعال D-215 بتلميحها) (س270: ترويسة الوصول '
+              'السريع بتلميح التثبيت)');
       for (final m in tips) {
         expect(m, isNot(contains('متاحة الآن')),
             reason: 'البادئة زالت والتلميح بلسان الوصف ذاته: $m');
@@ -111,7 +112,12 @@ void main() {
 
       // الفارغ إرشاد لا صندوق ميت (F-162 روحاً) — ولا Wrap ثانٍ
       // حتى يُثبت (عرف Scrollable الواحد والشبكة.Wrap الواحدة)
-      expect(find.textContaining('اضغط مطولاً'), findsOneWidget);
+      // — وس270 (D-270): الإرشاد صار Tooltip طويل الضغط على ترويسة
+      // القسم فلا نص ظاهر بلا تثبيت (ناسخ شطر الواجهة من F-162).
+      expect(
+          find.byTooltip(
+              'اضغط مطولاً على أي بلاطة لتثبيتها هنا — الحد أربعة'),
+          findsOneWidget);
       expect(find.byKey(const Key('home_quick_access')), findsNothing);
 
       // التثبيت بالضغطة المطولة على بلاطة ظاهرة
@@ -121,7 +127,7 @@ void main() {
       expect(find.byKey(const Key('home_quick_access')), findsOneWidget,
           reason: 'اللاصقة ظهرت والصندوق بحِدوده');
       expect(find.textContaining('اضغط مطولاً'), findsNothing,
-          reason: 'الإرشاد زال ما دام فيه مثبت');
+          reason: 'س270: الإرشاد Tooltip على الترويسة — لا نص ظاهر');
       expect(find.text('الأطراف'), findsNWidgets(2),
           reason: 'بلاطة الشبكة ولاصقة الصندوق');
       // والتخزين المحلي كتب المفتاح (نمط D-104)
@@ -400,7 +406,8 @@ void main() {
       expect(find.byType(InvoiceEditScreen), findsOneWidget);
       // النوع من زر الدخول حصراً — لا مبدّل بالنموذج (س-163)
       expect(find.text('النوع يُحدد من زر الدخول — لا مبدّل هنا'),
-          findsOneWidget);
+          findsNothing,
+          reason: 'س270 (D-270): الواجهة تشرح نفسها — الوصف نُزع');
       // ومعرّف الأصل معبّأً حرفاً فلا إدخال يدوي لما هو مرئي أماماً
       // — ولسانه اختياري بعد اليوم (D-253/س244: نسخ إلزامية س-05).
       expect(

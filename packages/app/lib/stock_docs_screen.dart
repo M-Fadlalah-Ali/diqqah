@@ -342,9 +342,6 @@ class _StockDocScreenState extends State<StockDocScreen> {
             }),
           ),
           const SizedBox(height: 12),
-          Text(S.stockDocsAddItemsHint,
-              style: Theme.of(context).textTheme.titleSmall),
-          const SizedBox(height: 8),
           DropdownButtonFormField<int>(
             initialValue: _pickerItemId,
             decoration:       InputDecoration(labelText: S.printItemCol),
@@ -388,8 +385,7 @@ class _StockDocScreenState extends State<StockDocScreen> {
                   controller: _qty,
                   keyboardType: TextInputType.number,
                   decoration:       InputDecoration(
-                      labelText: S.printQtyCol,
-                      helperText: S.stockDocsAvailableHint),
+                      labelText: S.printQtyCol),
                 ),
               ),
               const SizedBox(width: 8),

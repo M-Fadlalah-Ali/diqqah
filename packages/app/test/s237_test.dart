@@ -190,11 +190,14 @@ void main() {
 
       // كتابة اسم غير موجود ثم Enter — النافذة بخياراتها الثلاثة
       // (الحقل بتلميحه — الوسم نص مستقل فوقه بعرف الجذر).
+      // س270 (D-270): هوية الحقل سارت بلسان البحث القائم وتلميح
+      // التمكين (Enter يثبت) صار Tooltip على أيقونة العدسة — وأول
+      // تطابق شجرةً حقل السطر قبل خانة البحث السريع تحتها.
       await tester.enterText(
-          find.widgetWithText(
-              TextField,
-              'اكتب ثم Enter لتثبيت أعلى المطابقات — أو اختر من '
-              'الاقتراحات'),
+          find
+              .widgetWithText(
+                  TextField, 'بحث سريع بالاسم أو الكود أو الباركود')
+              .first,
           'قهوة تركية');
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pump();
