@@ -100,6 +100,9 @@ abstract final class SAr {
   static String equivalentInBase(Object? p1, Object? p2) => 'المكافئ بالأساسية: ${p1} ${p2}';
   static String equivalentTrailing(Object? p1, Object? p2) => 'المكافئ ب${p1} ${p2} · ';
   static const String exchangeRateScaleHint = 'لقطة الصرف مكبرة ×1,000,000 (مثال: 15000000 = 15)';
+  // D-273 (س250): لسان قُمع الفلاتر بالشريط العلوي ولسان عدسة البحث.
+  static const String filtersAction = 'الفلاتر';
+  static const String searchAction = 'بحث';
   static const String fullCodeBluetoothHint = 'الرمز الكامل يجلب الصنف مباشرة — قارئ البلوتوث يكتب فيه ويعطي Enter';
   static const String fullyReceived = 'مكتمل الاستلام';
   static const String inDocumentCurrency = 'بعملة المستند';

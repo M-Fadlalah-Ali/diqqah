@@ -81,6 +81,12 @@ void main() {
           home: QuotationsScreen(
               db: db, initialDatePreset: DiqqahRangePreset.today)));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      // س250 (D-273): شريط المدى انتقل إلى ورقة القُمع — القُمع يفتحها
+      // ثم يقرأ حقليها (والافتراض «اليوم» يملأ الحقلين قبله كما كان).
+      await tester.tap(find.byKey(const ValueKey('archive_filter_funnel')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       expect(
           tester
               .widget<TextField>(
@@ -105,6 +111,11 @@ void main() {
       await tester.pumpWidget(MaterialApp(
           home: QuotationsScreen(db: db, initialDatePreset: null)));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      // س250 (D-273): فتح ورقة القُمع لقراءة حقلي المدى بالعقد ذاته.
+      await tester.tap(find.byKey(const ValueKey('archive_filter_funnel')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       expect(
           tester
               .widget<TextField>(

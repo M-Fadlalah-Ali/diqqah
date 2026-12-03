@@ -205,6 +205,13 @@ class DiqqahInstantRangeBar extends StatefulWidget {
   /// حكم لا زينة (السذاجة الأولى صارت «اليوم» بالسجلات التي تمرره).
   final DiqqahRangePreset? initialPreset;
 
+  /// D-273 (س250): التلوين عند فتح ورقة القُمع — الشريط يعاد بناؤه كل
+  /// فتح للورقة فلا يعرف تلوينه السابق: تمرّر الشاشة الاختصار الموافق
+  /// لمداها الحالي (طابقت موعديه أو null لمدى مخصص) فيفتح الشريط
+  /// بتلوينٍ صادق لما في الحقلين — وinitialPreset يبقى وحده هدف المسح
+  /// (السذاجة الأولى) فلا يختلط الحكمان.
+  final DiqqahRangePreset? selectedPreset;
+
   const DiqqahInstantRangeBar({
     super.key,
     required this.from,
@@ -212,6 +219,7 @@ class DiqqahInstantRangeBar extends StatefulWidget {
     required this.onReload,
     this.presets,
     this.initialPreset,
+    this.selectedPreset,
   });
 
   @override
@@ -268,12 +276,20 @@ class DiqqahInstantRangeBarState extends State<DiqqahInstantRangeBar> {
     widget.to.addListener(_onRangeTyped);
     // س245 (D-261): الافتراض المختار عند الافتتاح — بلا ملء ولا
     // تحميل (الشاشة ملأت الحقلين قبله فلا ازدواج استعلام).
-    _preset = widget.initialPreset;
+    // D-273 (س250): التلوين الصادق عند فتح ورقة القُمع — اختصار المدى
+    // الحالي إن مرّرته الشاشة وإلا فالافتراض.
+    _preset = widget.selectedPreset ?? widget.initialPreset;
   }
 
   @override
   void dispose() {
     _applyDebounce?.cancel();
+    // س250 (D-273 — درس اختبارات الجولة): الشريط صار يُبنى ويُفكك مع
+    // ورقة القُمع (كان دائماً مركباً بجسم الشاشة فلم يظهر النقص) — فمستمعه
+    // على المتحكمين يُنزع عند الفك وإلا نام ميتاً يسمع الكتابة ويجدول
+    // ديبونساً لا يُلغى أبداً (Timer معلق بعد الفك — درس الجولة).
+    widget.from.removeListener(_onRangeTyped);
+    widget.to.removeListener(_onRangeTyped);
     super.dispose();
   }
 

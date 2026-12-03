@@ -57,7 +57,11 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      await tester.tap(find.text('المبيعات كلها (البيع ومردوده)'));
+      // س250 (D-273): خيارات النوع رقائق بورقة القُمع — القُمع يفتحها
+      // فتُقرأ الرقائق كافة بضغطة واحدة (لا قائمة منسدلة تُفتح لخيار).
+      await tester.tap(find.byKey(const ValueKey('archive_filter_funnel')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.pumpAndSettle();
 
       // جهة المبيعات ببيعها ومردوده حصراً — لا شراء ولا مردود شراء.
@@ -88,7 +92,10 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      await tester.tap(find.text('المشتريات كلها (الشراء ومردوده)'));
+      // س250 (D-273): رقائق النوع بورقة القُمع — القُمع يفتحها.
+      await tester.tap(find.byKey(const ValueKey('archive_filter_funnel')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.pumpAndSettle();
 
       expect(find.text('فاتورة شراء'), findsOneWidget);
@@ -109,11 +116,13 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      await tester.tap(find.text('كل الأنواع'));
+      // س250 (D-273): الرقائق السبع بألسنتها المعلمة بورقة القُمع —
+      // مجموعتا الجهة مع الأنواع الفردية المعلومة بالجهة (س202
+      // بالتمييز الجديد س221).
+      await tester.tap(find.byKey(const ValueKey('archive_filter_funnel')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.pumpAndSettle();
-
-      // الخيارات السبعة بألسنتها المعلمة — مجموعتا الجهة فوق الأنواع
-      // الفردية المعلومة بالجهة (س202 بالتمييز الجديد س221).
       expect(find.text('بيعي (البيع ومردوده)'), findsOneWidget);
       expect(find.text('شرائي (الشراء ومردوده)'), findsOneWidget);
       expect(find.text('فاتورة بيع — مبيعات'), findsOneWidget);

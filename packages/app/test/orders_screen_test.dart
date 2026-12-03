@@ -114,10 +114,12 @@ void main() {
     expect(find.text('مؤكدة'), findsOneWidget);
 
     // فلتر الاتجاه: أمر بيع يعزل بيعه — والعد بالعناوين لا بالعدّادات.
-    await tester.tap(find.text('كل الاتجاهات'));
+    // س250 (D-273): منسدلتا الاتجاه والحالة انتقلتا رقائق إلى ورقة
+    // القُمع — القُمع يفتحها والرقاقة تطبق لحظتها.
+    await tester.tap(find.byKey(const ValueKey('archive_filter_funnel')));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.tap(find.text('أمر بيع').last);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const ValueKey('filter_chip_direction_sale')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));

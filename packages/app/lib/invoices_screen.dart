@@ -28,6 +28,7 @@ import 'context_menu.dart';
 import 'hijri_display.dart';
 import 'list_display.dart';
 import 'empty_state.dart';
+import 'filter_sheet.dart';
 import 'l10n/app_strings.dart';
 
 /// قراءة بايتات صورة صنف للمطبوع — المسار النسبي مع جذر المجلد، والغائب
@@ -65,6 +66,16 @@ IconData invoiceKindIcon(InvoiceKind kind) => switch (kind) {
       InvoiceKind.purchase => Icons.shopping_cart_outlined,
       InvoiceKind.saleReturn => Icons.redo_outlined,
       InvoiceKind.purchaseReturn => Icons.undo_outlined,
+    };
+
+/// D-273 (س250): أيقونة رقائق فلتر النوع بورقة القُمع — للأنواع
+/// أيقونتها القائمة، ولجهتي المبيعات والمشتريات سهم خروج القيم
+/// ودخولها، وللكل لانهاية القياسية (رقائق أيقونة+لسان حرفاً).
+IconData invoiceKindFilterIcon(String? value) => switch (value) {
+      null => Icons.all_inclusive_outlined,
+      kSideFilterSales => Icons.north_east_outlined,
+      kSideFilterPurchases => Icons.south_west_outlined,
+      _ => invoiceKindIcon(InvoiceKind.fromStorage(value)),
     };
 
 /// لسان حالة سطر الاستلام بتفاصيل الفاتورة (الدفعة 21/F-168 — تعميم
@@ -448,6 +459,19 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
   final TextEditingController _from = TextEditingController();
   final TextEditingController _to = TextEditingController();
 
+  /// D-273 (س250 — بكلمة المالك «إذن انقل الأيقونات إلى الشريط العلوي»
+  /// وهدفه «الهدف من ذلك ضغط ما يعرض قدر الإمكان»): لقطة السذاجة الأولى
+  /// — المدى والنوع كما دخل السجل — يُحاسب عليها عدّاد القُمع فلا يعدّ
+  /// الافتراض («اليوم» وفلتر جهة الدخول) نشطاً ويعدّ كل انحراف عنه
+  /// (العدّاد يصعد بمدى أو فلتر وينزل بالمسح إلى صفره).
+  late final String _initialFrom;
+  late final String _initialTo;
+  late final String? _initialKind;
+
+  /// D-273: عدسة البحث — حقل البحث يقيم مكان عنوان الشريط العلوي
+  /// (الإغلاق يمسح الكلمة فلا يبقى شرط تصفية خفي) والجسم للقائمة وحده.
+  bool _searchOpen = false;
+
   /// س210 (بحث م11 — بأمر المالك «انتقال أرشيف الفواتير للقاعدة
   /// الزمنية الموحدة مع بحث م11»): حقل البحث المكتوب ينتظر زر
   /// «عرض» بعرف D-077 (الجاهز لحظي والمكتوب بزر عرض — قرار س208
@@ -565,6 +589,11 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       _from.text = f;
       _to.text = t;
     }
+    // D-273 (س250): لقطة السذاجة الأولى بعد ملء الافتراضات — عدّاد
+    // القُمع يحاسب الانحراف عنها فلا يعدّ الافتراض فلتراً نشطاً.
+    _initialFrom = _from.text;
+    _initialTo = _to.text;
+    _initialKind = _kind;
     _reload();
     _loadSession();
     // س234 (المرحلة ب/3): التطبيق الفوري — البحث يستمع للكتابة
@@ -590,16 +619,149 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
     });
   }
 
+  /// D-273 (س250): إغلاق عدسة البحث — يمسح الكلمة فلا يبقى شرط تصفية
+  /// خفي بعد إخفاء الحقل، ويلغي الديبونس المعلق ثم يطبق الفراغ فوره
+  /// (لا عودة متأخرة بعد الإغلاق).
+  void _closeSearch() {
+    setState(() => _searchOpen = false);
+    _search.clear();
+    _applyDebounce?.cancel();
+    _reload();
+  }
+
+  /// D-273 (س250): اختصار المدى الحالي — أيّ قائمة القانون الخمسة
+  /// يطابق موعدي الحقلين حرفاً (للتلوين الصادق عند فتح ورقة القُمع)،
+  /// وnull لمدى مخصص أو فارغ.
+  DiqqahRangePreset? get _currentRangePreset {
+    final f = _from.text.trim();
+    final t = _to.text.trim();
+    for (final p in const [
+      DiqqahRangePreset.today,
+      DiqqahRangePreset.yesterday,
+      DiqqahRangePreset.last7Days,
+      DiqqahRangePreset.thisMonth,
+      DiqqahRangePreset.lastMonth,
+    ]) {
+      final (pf, pt) = diqqahRangeShortcutDates(p);
+      if (f == pf && t == pt) return p;
+    }
+    return null;
+  }
+
+  /// D-273 (س250): عدّاد الفلاتر النشطة على القُمع — الانحراف عن السذاجة
+  /// الأولى: المدى إن خالف موعدي الافتتاح، والنوع إن خالف جهة الدخول،
+  /// والاستلام والحالة إن خُتما بغير الكل — يصعد بواحد وينزل بالمسح
+  /// الشامل (البحث ليس فلتر قُمع — للعدسة إغلاقها ومسحها المستقلان).
+  int get _activeFilterCount {
+    var n = 0;
+    if (_from.text.trim() != _initialFrom || _to.text.trim() != _initialTo) {
+      n++;
+    }
+    if (_kind != _initialKind) n++;
+    if (_receipt != null) n++;
+    if (_state != null) n++;
+    return n;
+  }
+
+  /// D-273 (س250): ورقة القُمع الموحدة — ورقة سفلية واحدة تجمع المدى
+  /// بشريطه القائم والفلاتر الثلاثة رقائق أيقونة+لسان بلا زر تطبيق
+  /// (عقد D-234 يسري داخلها كما يسري خارجها)، و«مسح الفلاتر» بالقاع
+  /// عقداً واحداً موحداً (يمسح ويغلق) — والجسم للقائمة وحده لا سطر
+  /// قبله.
+  Future<void> _openFilterSheet() {
+    return showDiqqahFilterSheet(
+      context: context,
+      title: Text(S.filtersAction),
+      rangeBar: DiqqahInstantRangeBar(
+        key: _rangeBarKey,
+        from: _from,
+        to: _to,
+        onReload: _reload,
+        initialPreset: widget.initialDatePreset,
+        selectedPreset: _currentRangePreset,
+        presets: const [
+          DiqqahRangePreset.today,
+          DiqqahRangePreset.yesterday,
+          DiqqahRangePreset.last7Days,
+          DiqqahRangePreset.thisMonth,
+          DiqqahRangePreset.lastMonth,
+        ],
+      ),
+      sectionsBuilder: () => [
+        DiqqahFilterSection(
+          keyName: 'kind',
+          label: S.typeLabel,
+          selected: _kind,
+          choices: [
+            for (final (v, label) in _kindChoices)
+              DiqqahFilterChoice(
+                value: v,
+                label: label,
+                icon: invoiceKindFilterIcon(v),
+                keyName: v ?? 'all',
+              ),
+          ],
+          onSelected: (v) {
+            setState(() => _kind = v as String?);
+            _reload();
+          },
+        ),
+        DiqqahFilterSection(
+          keyName: 'receipt',
+          label: S.receiptLabel,
+          selected: _receipt,
+          choices: [
+            for (final (v, label) in _receiptChoices)
+              DiqqahFilterChoice(
+                value: v,
+                label: label,
+                icon: v == null
+                    ? Icons.all_inclusive_outlined
+                    : Icons.local_shipping_outlined,
+                keyName: v ?? 'all',
+              ),
+          ],
+          onSelected: (v) {
+            setState(() => _receipt = v as String?);
+            _reload();
+          },
+        ),
+        DiqqahFilterSection(
+          keyName: 'state',
+          label: S.statusLabel,
+          selected: _state,
+          choices: [
+            for (final (v, label) in _stateChoices)
+              DiqqahFilterChoice(
+                value: v,
+                label: label,
+                icon: v == null
+                    ? Icons.all_inclusive_outlined
+                    : Icons.description_outlined,
+                keyName: v ?? 'all',
+              ),
+          ],
+          onSelected: (v) {
+            setState(() => _state = v as String?);
+            _reload();
+          },
+        ),
+      ],
+      onClear: _clearFilters,
+    );
+  }
 
   /// س234 (المرحلة ب/3): مسح الفلاتر — البحث والمدى والنوع والاستلام
   /// والحالة إلى سذاجتها الأولى (النوع بجهة الدخول إن دخل ببلاطة
   /// جهة) ثم التحميل — فالبداية النظيفة بضغطة واحدة بلا تفكيك يدوي.
   void _clearFilters() {
+    // D-273 (س250): المسح يستدعي مستمع البحث فيجدول ديبونساً جديداً —
+    // فالإلغاء بعد المسح لا قبله (لا عودة متأخرة بعد الضغطة).
+    _search.clear();
     _applyDebounce?.cancel();
     // س235: الشريط الموحد يفرّغ حقليه وتلوينه بلا تحميل (clear)
     // — والشاشة تفرغ ما عندها وتحمل مرة واحدة.
     _rangeBarKey.currentState?.clear();
-    _search.clear();
     setState(() {
       _kind = switch (widget.initialSide) {
         InvoiceArchiveSide.sales => kSideFilterSales,
@@ -1081,8 +1243,46 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       appBar: AppBar(
         // س202: عنوان الجهة بلسان بلاطتها — المبيعات/المشتريات من البلاطتين
         // والأرشيف المحايد بلسانه القائم.
-        title: Text(widget.initialSide?.title ?? S.invoicesTitle),
+        // D-273 (س250 — بكلمة المالك «إذن انقل الأيقونات إلى الشريط العلوي»):
+        // العدسة تفتح البحث مكان العنوان (الإغلاق يمسح الكلمة فلا يبقى شرط
+        // تصفية خفي) والقُمع يفتح ورقة الفلاتر الموحدة — والجسم للقائمة
+        // وحده لا سطر قبله (ضغط ما يعرض قدر الإمكان).
+        title: _searchOpen
+            ? TextField(
+                key: const ValueKey('archive_search_field'),
+                controller: _search,
+                autofocus: true,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  hintText: S.searchPartyOrNumber,
+                  isDense: true,
+                  border: InputBorder.none,
+                ),
+              )
+            : Text(widget.initialSide?.title ?? S.invoicesTitle),
         actions: [
+          // D-273: العدسة والإغلاق وجهان لعملة واحدة — الفتح يقيم الحقل
+          // والإغلاق يمسح كلمته فلا يبقى شرط تصفية خفي بعد إخفائه.
+          if (_searchOpen)
+            IconButton(
+              key: const ValueKey('archive_search_close'),
+              tooltip: S.searchAction,
+              icon: const Icon(Icons.close),
+              onPressed: _closeSearch,
+            )
+          else
+            IconButton(
+              key: const ValueKey('archive_search_open'),
+              tooltip: S.searchAction,
+              icon: const Icon(Icons.search),
+              onPressed: () => setState(() => _searchOpen = true),
+            ),
+          // D-273: القُمع وعلى كتفه عدّاد الفلاتر النشطة — لا زر ولا
+          // سطر بالجسم (يصعد بمدى أو فلتر وينزل بالمسح الشامل).
+          DiqqahFilterFunnelButton(
+            activeCount: _activeFilterCount,
+            onPressed: _openFilterSheet,
+          ),
           // D-258 (س244): مسار المشاركة الثنائي — أيقونة مشاركة واحدة
           // بالشريط العلوي سطراً مستقلاً لا حشواً بصف فلاتر (درس س67)،
           // تفتح الخطوتين (الصيغة PDF/CSV فالوجهة تنزيل/حفظ) — وتعطيلها
@@ -1102,131 +1302,13 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
         icon: const Icon(Icons.receipt_long_outlined),
         label:  Text(S.newInvoice),
       ),
-      body: Column(
-        children: [
-          Padding(
-            // س210 (قانون العرض): هامش التكيف الأفقي على قسم الفلاتر
-            // — القائمة بعرفها الموثق والقسم بحد القانون ذاته.
-            padding: EdgeInsets.fromLTRB(
-                diqqahAdaptiveHorizontalMargin(context), 12,
-                diqqahAdaptiveHorizontalMargin(context), 4),
-            child: Column(
-              children: [
-                // س234 (المرحلة ب/3): البحث ومسح الفلاتر بسطر واحد —
-                // البحث يطبَّق بتأخير قصير (لا زر عرض بعد اليوم) والمسح
-                // بداية نظيفة بضغطة واحدة.
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _search,
-                        decoration:  InputDecoration(
-                          prefixIcon: Icon(Icons.search),
-                          labelText: S.searchPartyOrNumber,
-                          isDense: true,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    OutlinedButton.icon(
-                      key: const ValueKey('invoices_clear_filters'),
-                      onPressed: _clearFilters,
-                      icon: const Icon(Icons.filter_alt_off_outlined),
-                      label:  Text(S.clearFiltersLabel),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                // س235: شريط المدى الفوري الموحد — أزرار التاريخ
-                // بسطورها الصغيرة وتلوين المختار وحقلا من/إلى
-                // بديبونسهما وحرس زواجهما (المصدر الواحد بdate_picker).
-                // س242 (D-247 — قانون النطاقات الست بسجلات المستندات):
-                // قائمة القانون الخمسة — اليوم/أمس/آخر ٧ أيام/هذا الشهر/
-                // الشهر السابق، و«مخصص» هما حقلا من/إلى أنفسهما.
-                DiqqahInstantRangeBar(
-                  key: _rangeBarKey,
-                  from: _from,
-                  to: _to,
-                  onReload: _reload,
-                  // س245 (D-261): «اليوم» الافتراض — يتلون اختصاره من
-                  // أول بناء ومسح الفلاتر يعيده.
-                  initialPreset: widget.initialDatePreset,
-                  presets: const [
-                    DiqqahRangePreset.today,
-                    DiqqahRangePreset.yesterday,
-                    DiqqahRangePreset.last7Days,
-                    DiqqahRangePreset.thisMonth,
-                    DiqqahRangePreset.lastMonth,
-                  ],
-                ),
-                const SizedBox(height: 8),
-                // س234 (المرحلة ب/3): الفلاتر الثلاثة بسطر واحد —
-                // النوع والاستلام والحالة — وزر «عرض» رُفع فالتطبيق
-                // فوري بالاختيار (نمط الطلبات الموثق س208 يسري هنا).
-                Row(
-                  children: [
-                    Expanded(
-                      child: DropdownButtonFormField<String>(
-                        initialValue: _kind,
-                        isExpanded: true,
-                        decoration:
-                             InputDecoration(labelText: S.typeLabel),
-                        items: [
-                          for (final (value, label) in _kindChoices)
-                            DropdownMenuItem<String>(
-                                value: value, child: Text(label)),
-                        ],
-                        // س234: التطبيق الفوري — الاختيار الجاهز يحمل
-                        // لحظته فلا زر عرض أصلاً (عقد D-234).
-                        onChanged: (value) {
-                          _kind = value;
-                          _reload();
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: DropdownButtonFormField<String>(
-                        initialValue: _receipt,
-                        isExpanded: true,
-                        decoration:  InputDecoration(
-                            labelText: S.receiptLabel),
-                        items: [
-                          for (final (value, label) in _receiptChoices)
-                            DropdownMenuItem<String>(
-                                value: value, child: Text(label)),
-                        ],
-                        onChanged: (value) {
-                          _receipt = value;
-                          _reload();
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: DropdownButtonFormField<String>(
-                        initialValue: _state,
-                        isExpanded: true,
-                        decoration:  InputDecoration(
-                            labelText: S.statusLabel),
-                        items: [
-                          for (final (value, label) in _stateChoices)
-                            DropdownMenuItem<String>(
-                                value: value, child: Text(label)),
-                        ],
-                        onChanged: (value) {
-                          _state = value;
-                          _reload();
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: FutureBuilder<List<InvoiceListRow>>(
+      // D-273 (س250 — بكلمة المالك «إذن انقل الأيقونات إلى الشريط العلوي»
+      // وهدفه «الهدف من ذلك ضغط ما يعرض قدر الإمكان»): الجسم للقائمة
+      // وحده لا سطر قبله — البحث خلف العدسة بالشريط العلوي والمدى
+      // والفلاتر الثلاثة خلف القُمع بورقة سفلية واحدة فورية الاختيار
+      // — وسطر الجسم القديم (البحث والمدى والمنسدلات الثلاث) انتقل
+      // كله فلا يعود له موضع هنا (عقد D-257: مكان واحد للسجلات الثلاثة).
+      body: FutureBuilder<List<InvoiceListRow>>(
               future: _rows,
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
@@ -1294,9 +1376,6 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                   ],
                 );
               },
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -1573,10 +1652,14 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   //   (ويندوز) — وShift+نقر يمدّ التحديد لمجال متتالٍ (عرف المنصتين).
   // - النقر التبعي داخل الوضع يضيف وينقص، وخارجه المسار الواحد
   //   القائم حرفاً (س-132) فلا سلوك قديم ينكسر.
-  // - «إضافة المحدد» يصبّ المحدد أسطراً بكمية 1 وسعرها الافتراضي
-  //   بترتيب الاختيار ذاته، والتركيز يجري على كمية أول مضاف فتمرّ
-  //   الكميات بالتوالي (عقد س-109/D-110 باقٍ: الكمية بوحدة الاختيار
-  //   والتركيز الآلي) — الجرد سريع باللمس والتدقيق الكمي بعده.
+  // - «إضافة المحدد» يصبّ المحدد أسطراً بحقول كمية فارغة يملؤها
+  //   المستخدم بنفسه (D-274 — س250 بكلمة المالك «نفّذ الأولى ولكن لا
+  //   أوافق على كمية افتراضية»: كانت تُدرج بكمية الواحدة الافتراضية)
+  //   وسعرها الافتراضي بترتيب الاختيار ذاته، والتركيز يجري على كمية
+  //   أول مضاف فتمرّ الكميات بالتوالي (عقد س-109/D-110 باقٍ: الكمية
+  //   بوحدة الاختيار والتركيز الآلي) — الجرد سريع باللمس والتدقيق
+  //   الكمي بعده، وحرس الحفظ القائم يمنع الكمية الصفر أو السالبة
+  //   فلا يُحفظ سطر بلا كمية.
   // - محايد الطبعات: يخدم المحل والشركة معاً بلا شرط نسخة، ومكرر
   //   الصنف القائم يوسم «موجود» ويُضاف تعمداً إن اختير.
   final List<int> _quickSelected = <int>[];
@@ -2205,9 +2288,12 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   }
 
   /// س225 — صبّ المحدد أسطراً: كل صنف بترتيب اختياره، يملأ أول سطر
-  /// فارغ أولاً ثم يضيف الجديد، بكمية 1 وسعره الافتراضي (س-108)،
-  /// والتركيز بعد البناء على كمية أول مضاف فتمرّ الكميات بالتوالي —
-  /// والخروج من الوضع ومحو خانة البحث بعده بعرف المسار الواحد.
+  /// فارغ أولاً ثم يضيف الجديد، بحقل كمية فارغ يملؤه المستخدم بنفسه
+  /// (D-274 — س250: بلا كمية افتراضية بعد اليوم) وسعره الافتراضي
+  /// (س-108)، والتركيز بعد البناء على كمية أول مضاف فتمرّ الكميات
+  /// بالتوالي — والخروج من الوضع ومحو خانة البحث بعده بعرف المسار
+  /// الواحد، وحرس الحفظ القائم يمنع الصفر والسالب فلا يُحفظ سطر بلا
+  /// كمية.
   void _addSelectedToLines() {
     if (_quickSelected.isEmpty) return;
     _LineUi? firstAdded;
@@ -2223,7 +2309,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
         target.itemId = id;
         target.unitLevelId = null; // تغيير الصنف يعيد الوحدة للأساسية
         _fillDefaultPrice(target);
-        target.qty.text = '1';
+        // D-274 (س250): حقل الكمية فارغ يملؤه المستخدم — بلا كمية
+        // افتراضية بكلمة المالك (كانت الواحدة الافتراضية) وحرس
+        // الحفظ القائم يمنع الصفر والسالب فلا يُحفظ سطر بلا كمية.
+        target.qty.text = '';
         firstAdded ??= target;
       }
       _quickSelectMode = false;
@@ -2756,6 +2845,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 // موضعها بعد البنود كي لا تزيح حقول النماذج المعروفة
                 // عن مواضعها المجرَّبة (درس كسر CI).
                 TextField(
+                  key: const ValueKey('quick_search_field'),
                   controller: _quickSearch,
                   decoration: InputDecoration(
                     labelText:
@@ -2814,6 +2904,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                     .asMap()
                     .entries)
                   ListTile(
+                    key: ValueKey('quick_suggestion_${entry.value.id}'),
                     dense: true,
                     // س225: بلاطة التحديد تتوهج بدور المخطط (عرف M3).
                     selected: _quickSelectMode &&
@@ -2878,8 +2969,14 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                       _setLineItem(target, entry.value.id);
                       _quickSearch.clear();
                     },
-                    onLongPress: () => _toggleQuickSelect(
-                        entry.value.id, entry.key),
+                    // س225 (عقد الدخول باللمس الطويل — درس اختبارات س250:
+                    // اللمس الطويل لم يكن يدخل الوضع أصلاً بل يقلب
+                    // تحديداً في وضعٍ لم يفتح قط فلا تُرى عدّادته — فالدخول
+                    // مع التحديد هو العقد الموثق «لمسة طويلة على اقتراح»).
+                    onLongPress: () {
+                      setState(() => _quickSelectMode = true);
+                      _toggleQuickSelect(entry.value.id, entry.key);
+                    },
                   ),
                 TextField(
                   controller: _discount,

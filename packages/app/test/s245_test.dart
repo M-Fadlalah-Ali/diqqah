@@ -67,6 +67,11 @@ void main() {
 
       await tester.pumpWidget(MaterialApp(home: InvoicesScreen(db: db)));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      // س250 (D-273): شريط المدى انتقل إلى ورقة القُمع — القُمع يفتحها.
+      await tester.tap(find.byKey(const ValueKey('archive_filter_funnel')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       expect(
           tester
               .widget<TextField>(
@@ -91,6 +96,11 @@ void main() {
       await tester.pumpWidget(
           MaterialApp(home: InvoicesScreen(db: db, initialDatePreset: null)));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      // س250 (D-273): فتح الورقة لقراءة الحقلين بالعقد ذاته.
+      await tester.tap(find.byKey(const ValueKey('archive_filter_funnel')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       expect(
           tester
               .widget<TextField>(
@@ -108,6 +118,11 @@ void main() {
 
       await tester.pumpWidget(MaterialApp(home: OrdersScreen(db: db)));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      // س250 (D-273): القائمة الخمسة وحقلا المدى انتقلتا إلى ورقة القُمع.
+      await tester.tap(find.byKey(const ValueKey('archive_filter_funnel')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       for (final label
           in ['اليوم', 'أمس', 'آخر ٧ أيام', 'هذا الشهر', 'الشهر الماضي']) {
         expect(find.text(label), findsOneWidget,

@@ -22,6 +22,10 @@ void main() {
 
   testWidgets('F-168: فلتر الاستلام بالأرشيف — لسان الحالة بالصف '
       'والفلترة تحسم المكتمل من غير المستلم', (tester) async {
+    // س250 (D-273): عرض كبير — رقائق ورقة القُمع كلها ظاهرة بلا تمرير.
+    tester.view.physicalSize = const Size(1600, 2800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
     await seedKnownCycle(db);
@@ -44,10 +48,19 @@ void main() {
     expect(find.textContaining('غير مستلم'), findsWidgets);
 
     // ═══ الفلتر «مكتمل الاستلام» يبقي البيع ويُسقط الشراء ═══
-    await tester.tap(find.text('الكل'));
+    // س250 (D-273): فلتر الاستلام انتقل رقاقة إلى ورقة القُمع — القُمع
+    // يفتحها والرقاقة تطبق لحظتها (والبطاقة خلفها تتحدث فوراً).
+    await tester.tap(find.byKey(const ValueKey('archive_filter_funnel')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('مكتمل الاستلام').last);
+    // الرقاقة بمفتاحها — لسان البطاقة خلف الورقة يحمل النص ذاته فالمفتاح
+    // هو الفاصل (و«مكتمل الاستلام» قيمة الفلتر 'received').
+    await tester.tap(find.byKey(const ValueKey('filter_chip_receipt_received')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    // س250 (D-273): إغلاق الورقة قبل العدّ — رقاقة النوع للشراء تحمل
+    // أيقونتها داخل الورقة فتُعدّ لو كانت باقية (البطاقة خلفها حكمها).
+    await tester.tapAt(const Offset(5, 5));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     // س234 (D-234 — المرحلة ب/3): التطبيق الفوري — زر عرض رُفع فاختيار

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'dart:async' show Timer;
+
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
@@ -18,6 +20,7 @@ import 'share_flow.dart';
 // س223: الحد المتدرج الموحد لقوائم المستندات.
 import 'list_display.dart';
 import 'empty_state.dart';
+import 'filter_sheet.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'l10n/app_strings.dart';
 
@@ -246,6 +249,25 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
   QuotationDirection? _direction;
   QuotationState? _state;
 
+  /// D-273 (س250 — سجل العروض توأم سجلّي الفواتير والطلبات بعقد الشريط
+  /// العلوي ذاته: توحيد D-257): عدسة البحث تقيم حقل البحث مكان العنوان
+  /// (الإغلاق يمسح الكلمة فلا يبقى شرط تصفية خفي) — والبحث رشحُ عرض
+  /// بالطرف والرقم بتطبيع المجال (نمط أرشيف الفواتير حرفاً).
+  final TextEditingController _search = TextEditingController();
+  String _appliedQuery = '';
+  Timer? _applyDebounce;
+  bool _searchOpen = false;
+
+  /// D-273: لقطة السذاجة الأولى — المدى وفلترا الاتجاه والحالة عند
+  /// الافتتاح — يُحاسب عليها عدّاد القُمع فالافتراض «اليوم» ليس فلتراً.
+  late final String _initialFrom;
+  late final String _initialTo;
+
+  /// D-273: مفتاح شريط المدى داخل ورقة القُمع — مسح الفلاتر الشامل
+  /// يفرغه بمفتاحه (clear) فلا تكرار تحميل.
+  final GlobalKey<DiqqahInstantRangeBarState> _rangeBarKey =
+      GlobalKey<DiqqahInstantRangeBarState>();
+
   static final List<(QuotationDirection?, String)> _directionChoices = [
     (null, S.ordersAllDirections),
     (QuotationDirection.sale, QuotationDirection.sale.label),
@@ -284,19 +306,169 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
       _from.text = f;
       _to.text = t;
     }
+    // D-273 (س250): لقطة السذاجة الأولى بعد ملء الافتراض — عدّاد القُمع
+    // يحاسب الانحراف عنها فلا يعدّ الافتراض فلتراً نشطاً.
+    _initialFrom = _from.text;
+    _initialTo = _to.text;
+    // D-273: البحث يستمع للكتابة فيطبقها بتأخير قصير (نمط الفواتير).
+    _search.addListener(_onSearchTyped);
     _reload();
   }
 
   @override
   void dispose() {
+    _applyDebounce?.cancel();
     _from.dispose();
     _to.dispose();
+    _search.dispose();
     super.dispose();
+  }
+
+  /// D-273: الكتابة بالبحث — تأخير قصير ثم التحميل (ديبونس بلا ضغطة).
+  void _onSearchTyped() {
+    _applyDebounce?.cancel();
+    _applyDebounce = Timer(const Duration(milliseconds: 500), () {
+      if (!mounted) return;
+      _reload();
+    });
+  }
+
+  /// D-273: إغلاق العدسة — يمسح الكلمة فلا يبقى شرط تصفية خفي ويلغي
+  /// الديبونس المعلق ويطبق الفراغ فوره.
+  void _closeSearch() {
+    setState(() => _searchOpen = false);
+    _search.clear();
+    _applyDebounce?.cancel();
+    _reload();
+  }
+
+  /// D-273: مطابقة صف الأرشيف بالبحث — الطرف والرقم بتطبيع المجال
+  /// (نمط أرشيف الفواتير حرفاً: عرضٌ حصر لا مساس بالاستعلام).
+  static bool _matchesQuery(QuotationListRow row, String query) {
+    final q = normalizeArabicForSearch(query);
+    return normalizeArabicForSearch(row.partyName ?? '').contains(q) ||
+        normalizeArabicForSearch(row.number).contains(q);
+  }
+
+  /// D-273: اختصار المدى الحالي — للتلوين الصادق عند فتح ورقة القُمع.
+  DiqqahRangePreset? get _currentRangePreset {
+    final f = _from.text.trim();
+    final t = _to.text.trim();
+    for (final p in const [
+      DiqqahRangePreset.today,
+      DiqqahRangePreset.yesterday,
+      DiqqahRangePreset.last7Days,
+      DiqqahRangePreset.thisMonth,
+      DiqqahRangePreset.lastMonth,
+    ]) {
+      final (pf, pt) = diqqahRangeShortcutDates(p);
+      if (f == pf && t == pt) return p;
+    }
+    return null;
+  }
+
+  /// D-273: عدّاد الفلاتر النشطة على القُمع — المدى والاتجاه والحالة
+  /// (البحث للعدسة لا القُمع) — يصعد بمدى أو فلتر وينزل بالمسح الشامل.
+  int get _activeFilterCount {
+    var n = 0;
+    if (_from.text.trim() != _initialFrom || _to.text.trim() != _initialTo) {
+      n++;
+    }
+    if (_direction != null) n++;
+    if (_state != null) n++;
+    return n;
+  }
+
+  /// D-273: مسح الفلاتر الشامل — البحث والمدى والاتجاه والحالة إلى
+  /// سذاجتها الأولى ثم تحميل واحد (عقد موحد بين السجلات الثلاثة).
+  void _clearFilters() {
+    // D-273 (س250): الإلغاء بعد المسح — فلا عودة متأخرة بعد الضغطة.
+    _search.clear();
+    _applyDebounce?.cancel();
+    _rangeBarKey.currentState?.clear();
+    setState(() {
+      _direction = null;
+      _state = null;
+    });
+    _reload();
+  }
+
+  /// D-273 (س250): ورقة القُمع الموحدة — السجل توأم سجلّي الفواتير
+  /// والطلبات بعقد الورقة ذاته: المدى بشريطه القائم والاتجاه والحالة
+  /// رقائق أيقونة+لسان لحظية بلا زر تطبيق، و«مسح الفلاتر» بالقاع
+  /// (يمسح ويغلق).
+  Future<void> _openFilterSheet() {
+    return showDiqqahFilterSheet(
+      context: context,
+      title: Text(S.filtersAction),
+      rangeBar: DiqqahInstantRangeBar(
+        key: _rangeBarKey,
+        from: _from,
+        to: _to,
+        onReload: _reload,
+        initialPreset: widget.initialDatePreset,
+        selectedPreset: _currentRangePreset,
+        presets: const [
+          DiqqahRangePreset.today,
+          DiqqahRangePreset.yesterday,
+          DiqqahRangePreset.last7Days,
+          DiqqahRangePreset.thisMonth,
+          DiqqahRangePreset.lastMonth,
+        ],
+      ),
+      sectionsBuilder: () => [
+        DiqqahFilterSection(
+          keyName: 'direction',
+          label: S.printOrientation,
+          selected: _direction,
+          choices: [
+            for (final (v, label) in _directionChoices)
+              DiqqahFilterChoice(
+                value: v,
+                label: label,
+                icon: v == null
+                    ? Icons.all_inclusive_outlined
+                    : (v == QuotationDirection.sale
+                        ? Icons.north_east_outlined
+                        : Icons.south_west_outlined),
+                keyName: v?.storageValue ?? 'all',
+              ),
+          ],
+          onSelected: (v) {
+            setState(() => _direction = v as QuotationDirection?);
+            _reload();
+          },
+        ),
+        DiqqahFilterSection(
+          keyName: 'state',
+          label: S.vouchersStatusLabel,
+          selected: _state,
+          choices: [
+            for (final (v, label) in _stateChoices)
+              DiqqahFilterChoice(
+                value: v,
+                label: label,
+                icon: v == null
+                    ? Icons.all_inclusive_outlined
+                    : Icons.description_outlined,
+                keyName: v?.storageValue ?? 'all',
+              ),
+          ],
+          onSelected: (v) {
+            setState(() => _state = v as QuotationState?);
+            _reload();
+          },
+        ),
+      ],
+      onClear: _clearFilters,
+    );
   }
 
   void _reload() {
     setState(() {
       _displayLimit = kListDisplayPageSize;
+      // D-273: البحث المكتوب يُطبّق لحظة إعادة التحميل حصراً.
+      _appliedQuery = _search.text.trim();
       _rows = () async {
         final rows = await widget.db.listQuotations(
           direction: _direction,
@@ -381,74 +553,52 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(S.quotationsTitle)),
+      // D-273 (س250 — السجل توأم سجلّي الفواتير والطلبات بعقد الشريط
+      // العلوي ذاته: توحيد D-257): العدسة تقيم حقل البحث مكان العنوان
+      // (الإغلاق يمسح الكلمة فلا يبقى شرط تصفية خفي) والقُمع يفتح ورقة
+      // الفلاتر الموحدة — والجسم للقائمة وحده لا سطر قبله (سطر
+      // المنسدلتين وشريط المدى القديمان انتقلا إلى الورقة).
+      appBar: AppBar(
+        title: _searchOpen
+            ? TextField(
+                key: const ValueKey('archive_search_field'),
+                controller: _search,
+                autofocus: true,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  hintText: S.searchPartyOrNumber,
+                  isDense: true,
+                  border: InputBorder.none,
+                ),
+              )
+            : Text(S.quotationsTitle),
+        actions: [
+          if (_searchOpen)
+            IconButton(
+              key: const ValueKey('archive_search_close'),
+              tooltip: S.searchAction,
+              icon: const Icon(Icons.close),
+              onPressed: _closeSearch,
+            )
+          else
+            IconButton(
+              key: const ValueKey('archive_search_open'),
+              tooltip: S.searchAction,
+              icon: const Icon(Icons.search),
+              onPressed: () => setState(() => _searchOpen = true),
+            ),
+          DiqqahFilterFunnelButton(
+            activeCount: _activeFilterCount,
+            onPressed: _openFilterSheet,
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _newQuotation,
         icon: const Icon(Icons.add),
         label: Text(S.quotationsNewAction),
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-            child: Column(children: [
-              Row(children: [
-                Expanded(
-                  child: DropdownButtonFormField<QuotationDirection?>(
-                    initialValue: _direction,
-                    isExpanded: true,
-                    decoration:
-                        InputDecoration(labelText: S.printOrientation),
-                    items: [
-                      for (final (v, label) in _directionChoices)
-                        DropdownMenuItem<QuotationDirection?>(
-                            value: v, child: Text(label)),
-                    ],
-                    onChanged: (v) {
-                      setState(() => _direction = v);
-                      _reload();
-                    },
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: DropdownButtonFormField<QuotationState?>(
-                    initialValue: _state,
-                    isExpanded: true,
-                    decoration:
-                        InputDecoration(labelText: S.vouchersStatusLabel),
-                    items: [
-                      for (final (v, label) in _stateChoices)
-                        DropdownMenuItem<QuotationState?>(
-                            value: v, child: Text(label)),
-                    ],
-                    onChanged: (v) {
-                      setState(() => _state = v);
-                      _reload();
-                    },
-                  ),
-                ),
-              ]),
-              const SizedBox(height: 8),
-              // س246 (D-261): شريط المدى بقائمة القانون الخمسة توحيداً
-              // مع سجلّي الفواتير والطلبات — فالسجلات الثلاثة توائم.
-              DiqqahInstantRangeBar(
-                from: _from,
-                to: _to,
-                onReload: _reload,
-                initialPreset: widget.initialDatePreset,
-                presets: const [
-                  DiqqahRangePreset.today,
-                  DiqqahRangePreset.yesterday,
-                  DiqqahRangePreset.last7Days,
-                  DiqqahRangePreset.thisMonth,
-                  DiqqahRangePreset.lastMonth,
-                ],
-              ),
-            ]),
-          ),
-          Expanded(
-            child: FutureBuilder<List<QuotationListRow>>(
+      body: FutureBuilder<List<QuotationListRow>>(
               future: _rows,
               builder: (context, snap) {
                 if (snap.connectionState != ConnectionState.done) {
@@ -463,12 +613,24 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
                     ),
                   );
                 }
-                final rows = snap.data ?? const <QuotationListRow>[];
+                // D-273: البحث المطبّق يرشّح ألسنة العرض (الطرف والرقم)
+                // بتطبيع المجال — رشحُ عرضٍ لا مساس بالاستعلام.
+                final q = _appliedQuery;
+                final allRows = snap.data ?? const <QuotationListRow>[];
+                final rows = q.isEmpty
+                    ? allRows
+                    : allRows
+                        .where((r) => _matchesQuery(r, q))
+                        .toList();
                 if (rows.isEmpty) {
                   return Center(
                     child: DiqqahEmptyState(
-                      icon: Icons.price_check_outlined,
-                      message: S.quotationsEmptyHint,
+                      icon: allRows.isEmpty
+                          ? Icons.price_check_outlined
+                          : Icons.search_off,
+                      message: allRows.isEmpty
+                          ? S.quotationsEmptyHint
+                          : S.noSearchResults,
                     ),
                   );
                 }
@@ -489,14 +651,11 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
                             () => _displayLimit += kListDisplayPageSize),
                       );
                     }
-                    final q = shown[i];
-                    return _quotationCard(context, q);
+                    final row = shown[i];
+                    return _quotationCard(context, row);
                   },
                 );
               },
-            ),
-          ),
-        ],
       ),
     );
   }

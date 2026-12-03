@@ -130,10 +130,14 @@ void main() {
       await tester.pumpWidget(MaterialApp(home: InvoicesScreen(db: db)));
       await settle(tester);
 
+      // س250 (D-273): شريط المدى انتقل إلى ورقة القُمع — فالقُمع يفتحها
+      // أولاً ثم تُقرأ أزرار التاريخ بقانونها.
       // س242 (D-247 — قانون النطاقات الست بسجلات المستندات): قائمة
       // القانون الخمسة — اليوم/أمس/آخر ٧ أيام/هذا الشهر/الشهر السابق
       // (و«مخصص» هما حقلا من/إلى) — و«هذا العام» و«السنة السابقة»
       // زالا من سجل الفواتير (العام السابق انحراف نُسخ).
+      await tester.tap(find.byKey(const ValueKey('archive_filter_funnel')));
+      await settle(tester);
       for (final label in [
         'اليوم',
         'أمس',
@@ -163,8 +167,9 @@ void main() {
       // زر عرض رُفع — لا نص «عرض» بالشاشة أصلاً.
       expect(find.text('عرض'), findsNothing,
           reason: 'التطبيق الفوري بلا زر عرض (D-234/3)');
-      expect(find.byKey(const ValueKey('invoices_clear_filters')),
-          findsOneWidget);
+      expect(find.byKey(const ValueKey('filter_sheet_clear')),
+          findsOneWidget,
+          reason: 'س250/D-273: مسح الفلاتر انتقل إلى قاع ورقة القُمع');
     });
 
     testWidgets('التطبيق الفوري للاختصار: الحقلان يمتلئان والقائمة تصفّي '
@@ -183,6 +188,9 @@ void main() {
           reason: 'س245/D-260: بطاقتا الشراء بلا اسم نوع بادئ السطر — '
               'عدّهما بأيقونة (⋯) لكل بطاقة');
 
+      // س250 (D-273): المدى خلف القُمع — فتح الورقة قبل الضغط.
+      await tester.tap(find.byKey(const ValueKey('archive_filter_funnel')));
+      await settle(tester);
       // الضغط على «الشهر الماضي» يطبق فوراً: يملا الحقلين ويحمل.
       await tester.tap(find.text('الشهر الماضي'));
       await settle(tester);
@@ -205,8 +213,13 @@ void main() {
           findsOneWidget,
           reason: 'تلوين المحدد (D-234/2)');
 
+      // س250 (D-273): التحرير اليدوي داخل ورقة القُمع — الورقة باقية
+      // مفتوحة بعد اختيار الاختصار فالحقلاان أمامهما.
       // التحرير اليدوي يفرغ التلوين بتأخير قصير — والزوج يُفرَّغ معاً
       // (كلاهما أو لا: الناقص انتظار كتابة لا تطبيق).
+      expect(find.byKey(const ValueKey('archive_filter_sheet')),
+          findsOneWidget,
+          reason: 'الورقة باقية بعد اختيار الاختصار (الرقاقة لحظية لا تُغلقها)');
       await tester.enterText(
           find.widgetWithText(TextField, 'من (YYYY-MM-DD)'), '');
       await tester.pump(const Duration(milliseconds: 600));
@@ -234,22 +247,31 @@ void main() {
       await tester.pumpWidget(MaterialApp(home: InvoicesScreen(db: db)));
       await settle(tester);
 
+      // س250 (D-273): البحث خلف عدسة الشريط العلوي — الفتح يقيّم الحقل.
+      await tester.tap(find.byKey(const ValueKey('archive_search_open')));
+      await settle(tester);
       // قبل التأخير القصير لا يطبق شيء (القاعدة الزمنية بثوبها الجديد).
       await tester.enterText(
-          find.widgetWithText(TextField, 'بحث بالطرف أو الرقم'), 'طرف');
+          find.byKey(const ValueKey('archive_search_field')), 'طرف');
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byIcon(Icons.more_vert_outlined), findsOneWidget);
 
-      // مسح الفلاتر من البداية النظيفة — بضغطة واحدة.
-      await tester.tap(find.byKey(const ValueKey('invoices_clear_filters')));
+      // مسح الفلاتر من البداية النظيفة — بضغطة واحدة بقاع ورقة القُمع
+      // (يمسح البحث أيضاً ويغلقها فعقد المسح الموحد يسري على الكل).
+      await tester.tap(find.byKey(const ValueKey('archive_filter_funnel')));
       await settle(tester);
-      expect(find.widgetWithText(TextField, 'بحث بالطرف أو الرقم'),
-          findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('filter_sheet_clear')));
+      await settle(tester);
       final search = tester.widget<TextField>(
-          find.widgetWithText(TextField, 'بحث بالطرف أو الرقم'));
+          find.byKey(const ValueKey('archive_search_field')));
       expect(search.controller!.text, '',
           reason: 'المسح يفرغ البحث (والديبونس ملغى فلا عودة متأخرة)');
+      expect(find.byIcon(Icons.more_vert_outlined), findsOneWidget);
+      // والإغلاق يعيد العنوان — لا شرط تصفية خفي بعده.
+      await tester.tap(find.byKey(const ValueKey('archive_search_close')));
+      await settle(tester);
+      expect(find.byKey(const ValueKey('archive_search_field')), findsNothing);
       expect(find.byIcon(Icons.more_vert_outlined), findsOneWidget);
     });
 

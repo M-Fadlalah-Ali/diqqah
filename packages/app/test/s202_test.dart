@@ -79,9 +79,24 @@ void main() {
 
       expect(find.text('المبيعات'), findsOneWidget,
           reason: 'عنوان الجهة بلسان بلاطتها (س202)');
+      // س250 (D-273): الفلتر انتقل رقاقة إلى ورقة القُمع — القُمع يفتحها
+      // فرقاقة جهة البلاطة (س221: عزل النوع — «الكل» فيها جهتها كلها)
+      // معبأة من أول لحظة قبل أي لمس.
+      await tester.tap(find.byKey(const ValueKey('archive_filter_funnel')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 100));
+      final sideChip = tester.widget<FilterChip>(
+          find.byKey(const ValueKey('filter_chip_kind_sales')));
+      expect(sideChip.selected, isTrue,
+          reason: 'الفلتر مضبوط بجهة البلاطة قبل أي لمس (رقاقة «المبيعات '
+              'كلها (البيع ومردوده)» معبأة)');
       expect(find.text('المبيعات كلها (البيع ومردوده)'), findsOneWidget,
-          reason: 'الفلتر مضبوط بجهة البلاطة قبل أي لمس — واللسان بجهة '
-              'الأرشيف بعقد س221 (عزل النوع: «الكل» فيها جهتها كلها)');
+          reason: 'رقاقة جهة البلاطة حاضرة بورقة القُمع');
+      // والورقة تُغلق والقائمة خلفها كانت محكومة بجهتها طوال الوقت.
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       expect(
           find.textContaining('26000001'),
           findsOneWidget,

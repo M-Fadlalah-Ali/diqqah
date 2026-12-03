@@ -89,8 +89,8 @@ void main() {
               'الهامش الأساسي 12 الموثق');
     });
 
-    testWidgets('أرشيف الفواتير على العريض 1600: قسم الفلاتر بهامش '
-        'القانون — البت الأيسر لحقل البحث 400 بالضبط', (tester) async {
+    testWidgets('أرشيف الفواتير على العريض 1600: الشريط العلوي بأيقونتيه '
+        '— والجسم للقائمة وحده بلا سطر فلاتر (D-273)', (tester) async {
       _bigView(tester);
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
@@ -100,12 +100,23 @@ void main() {
           MaterialApp(home: InvoicesScreen(db: db, initialDatePreset: null)));
       await _settle(tester);
 
-      final search = tester
-          .getRect(find.widgetWithText(TextField, 'بحث بالطرف أو الرقم'));
-      expect(search.left, 400,
-          reason: 'قسم الفلاتر بهامش التكيف الأفقي بندي القانون الأول '
-              '(آلية م06 الموثقة للقوائم — نصف الفائض 400 بالضبط '
-              'والضيّق بقيمته الأصلية 12)');
+      // س250 (D-273 — «ضغط ما يعرض قدر الإمكان»): قسم فلاتر الجسم زال —
+      // عدسة البحث وقُمع الفلاتر بالشريط العلوي والقائمة وحدها بالجسم،
+      // والقائمة بهامش التكيف الأفقي (م06) وبدون فيض على العريض.
+      expect(find.byKey(const ValueKey('archive_search_open')),
+          findsOneWidget,
+          reason: 'عدسة البحث بالشريط العلوي');
+      expect(find.byKey(const ValueKey('archive_filter_funnel')),
+          findsOneWidget,
+          reason: 'قُمع الفلاتر بالشريط العلوي');
+      expect(find.widgetWithText(TextField, 'بحث بالطرف أو الرقم'),
+          findsNothing,
+          reason: 'لا حقل بحث بالجسم — خلف العدسة');
+      expect(find.byKey(const ValueKey('date_range_from_field')),
+          findsNothing,
+          reason: 'لا شريط مدى بالجسم — خلف القُمع');
+      expect(tester.takeException(), isNull,
+          reason: 'القائمة على العريض بنية موثوقة — لا فيض RenderFlex');
     });
 
     testWidgets('دخان العريض 1600 على القوائم المموّهة بالهامش: '
@@ -128,6 +139,8 @@ void main() {
     testWidgets('الاختيار الجاهز بالمنسدلة يعيد التحميل لحظياً بنمط '
         'الطلبات — المسودات فارغة بلا ضغطة عرض والمرحّلة تعود',
         (tester) async {
+      // س250 (D-273): عرض كبير — رقائق الحالة (القسم الثالث) ظاهرة.
+      _bigView(tester);
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
       await seedKnownCycle(db);
@@ -142,39 +155,24 @@ void main() {
           reason: 'س245/D-260: بطاقتا الدورة برقميهما المتطابقين '
               '(تسلسلان مستقلان D-080) — الرقم وحده بادئ السطر');
 
-      // درس س207: القوائم المنسدلة لا تستقبل اللمس قبل اكتمال الحركة
-      // — واللمس على الحقل ذاته لا ملصقه العائم (الصمّ على الهدف).
-      await tester.tap(find.byType(DropdownButtonFormField<String>).at(2));
-      // ضخّات الفتح الكاملة — القائمة لا تستقبل اللمس قبل اكتمال حركة
-      // دخولها (درس س207 الموثق: IgnorePointer حتى isCompleted).
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.pump(const Duration(milliseconds: 200));
-      await tester.tap(find.text('المسودات').last);
-      // الاختيار الجاهز يعيد التحميل لحظياً — لا زر عرض بينهما (س210).
-      // وضخّات أطول لانقضاء حركة إغلاق القائمة قبل لمس لاحق (درس س207
-      // بامتداده: IgnorePointer حتى اكتمال الخروج).
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pump(const Duration(milliseconds: 100));
+      // س250 (D-273): فلتر الحالة انتقل رقاقة إلى ورقة القُمع — القُمع
+      // يفتحها والرقاقة تطبق لحظتها (لا زر عرض ولا حركة قائمة منسدلة).
+      await tester.tap(find.byKey(const ValueKey('archive_filter_funnel')));
+      await _settle(tester);
+      await tester.tap(find.byKey(const ValueKey('filter_chip_state_draft')));
+      await _settle(tester);
       expect(
           find.text('لا فواتير بعد — أضف أول فاتورة بزر «فاتورة جديدة»'),
           findsOneWidget,
-          reason: 'المنسدلة الجاهزة لحظية — المسودات لا دورة بذرة فيها');
+          reason: 'الرقاقة الجاهزة لحظية — المسودات لا دورة بذرة فيها');
 
-      // والعودة للمرحّلة لحظياً كذلك — فاتورتا الدورة تعودان.
-      await tester.tap(find.byType(DropdownButtonFormField<String>).at(2));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.pump(const Duration(milliseconds: 200));
-      await tester.tap(find.text('المرحّلة').last);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pump(const Duration(milliseconds: 100));
+      // والعودة للمرحّلة لحظياً كذلك — فاتورتا الدورة تعودان، ثم تُغلق
+      // الورقة قبل عدّ أيقونات البطاقات (رقاقة النوع للشراء داخل الورقة
+      // تحمل أيقونتها فتُعدّ لو كانت باقية — س250/D-273).
+      await tester.tap(find.byKey(const ValueKey('filter_chip_state_posted')));
+      await _settle(tester);
+      await tester.tapAt(const Offset(5, 5));
+      await _settle(tester);
       expect(
           find.byIcon(Icons.shopping_cart_outlined),
           findsOneWidget,
@@ -195,13 +193,19 @@ void main() {
           MaterialApp(home: InvoicesScreen(db: db, initialDatePreset: null)));
       await _settle(tester);
 
-      // النمط م11: العنوان الدائم والأيقونة المسبقة بنمط بحث الأطراف.
-      expect(find.text('بحث بالطرف أو الرقم'), findsOneWidget);
-      expect(find.byIcon(Icons.search), findsOneWidget);
+      // س250 (D-273): حقل البحث خلف عدسة الشريط العلوي — الفتح يقيمه
+      // مكان العنوان (والإغلاق يمسح كلمته فلا شرط خفي).
+      await tester.tap(find.byKey(const ValueKey('archive_search_open')));
+      await _settle(tester);
+      expect(find.byKey(const ValueKey('archive_search_field')),
+          findsOneWidget,
+          reason: 'العدسة أقامت حقل البحث مكان العنوان');
+      expect(find.byIcon(Icons.search), findsWidgets,
+          reason: 'الأيقونة المسبقة بحقل البحث');
 
       // الكتابة وحدها لا تعيد التحميل — القاعدة الزمنية الموحدة.
       await tester.enterText(
-          find.widgetWithText(TextField, 'بحث بالطرف أو الرقم'), 'امل');
+          find.byKey(const ValueKey('archive_search_field')), 'امل');
       await _settle(tester);
       expect(find.byIcon(Icons.shopping_cart_outlined), findsOneWidget,
           reason: 'الكتابة لا تُطبَّق — الجاهز لحظي والمكتوب بزر عرض '
@@ -222,7 +226,7 @@ void main() {
 
       // والفراغ المُرشَّح بلسانه الموثق — لا نتائج مطابقة.
       await tester.enterText(
-          find.widgetWithText(TextField, 'بحث بالطرف أو الرقم'),
+          find.byKey(const ValueKey('archive_search_field')),
           'لا شيء بهذا الاسم');
       // س234: التطبيق الفوري — مرور التأخير القصير يطبق البحث بلا ضغطة.
       await tester.pump();

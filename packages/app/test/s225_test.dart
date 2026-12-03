@@ -91,8 +91,9 @@ void main() {
         reason: 'الدخول بالنقر مع Ctrl على ويندوز');
     expect(invoices.contains('_toggleQuickSelect'), isTrue,
         reason: 'اللمس الطويل يدخل الوضع على أندرويد');
-    expect(invoices.contains('qty.text = \'1\''), isTrue,
-        reason: 'الصبّ بكمية الواحدة والتركيز على أول مضاف');
+    expect(invoices.contains("qty.text = ''"), isTrue,
+        reason: 'D-274 (س250): الصبّ بحقل كمية فارغ يملؤه المستخدم '
+            'والتركيز على أول مضاف — بلا كمية افتراضية بكلمة المالك');
     // خ6: الحالات الفارغة الحية بالأسطر الست.
     final empty = File('$root/packages/app/lib/empty_state.dart')
         .readAsStringSync();

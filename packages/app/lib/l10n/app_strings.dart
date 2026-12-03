@@ -112,6 +112,8 @@ abstract final class S {
   static String equivalentInBase(Object? p1, Object? p2) => _code == 'en' ? SEn.equivalentInBase(p1, p2) : SAr.equivalentInBase(p1, p2);
   static String equivalentTrailing(Object? p1, Object? p2) => _code == 'en' ? SEn.equivalentTrailing(p1, p2) : SAr.equivalentTrailing(p1, p2);
   static String get exchangeRateScaleHint => _code == 'en' ? SEn.exchangeRateScaleHint : SAr.exchangeRateScaleHint;
+  static String get filtersAction => _code == 'en' ? SEn.filtersAction : SAr.filtersAction;
+  static String get searchAction => _code == 'en' ? SEn.searchAction : SAr.searchAction;
   static String get fullCodeBluetoothHint => _code == 'en' ? SEn.fullCodeBluetoothHint : SAr.fullCodeBluetoothHint;
   static String get fullyReceived => _code == 'en' ? SEn.fullyReceived : SAr.fullyReceived;
   static String get inDocumentCurrency => _code == 'en' ? SEn.inDocumentCurrency : SAr.inDocumentCurrency;

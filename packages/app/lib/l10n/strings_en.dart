@@ -92,6 +92,9 @@ abstract final class SEn {
   static String equivalentInBase(Object? p1, Object? p2) => 'Equivalent in base: ${p1} ${p2}';
   static String equivalentTrailing(Object? p1, Object? p2) => 'Equivalent in ${p1} ${p2} · ';
   static const String exchangeRateScaleHint = 'Rate snapshot scaled ×1,000,000 (e.g. 15000000 = 15)';
+  // D-273 (س250): funnel tooltip and search-lens tooltip on the top bar.
+  static const String filtersAction = 'Filters';
+  static const String searchAction = 'Search';
   static const String fullCodeBluetoothHint = 'A full code fetches the item directly — a Bluetooth scanner types into it and sends Enter';
   static const String fullyReceived = 'Fully received';
   static const String inDocumentCurrency = 'In document currency';
