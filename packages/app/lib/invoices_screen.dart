@@ -707,14 +707,15 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
   }
 
   void _openNew() async {
-    // عزل الإدخال من الأرشيف أيضاً (س-163/D-161): أزرار تُحدد النوع بالضغط
-    // لا قائمة منسدلة — نمط القائمة الرئيسية ذاته، واختيار النوع هنا
-    // يفتح النموذج بنوعه المثبت.
+    // عزل الإدخال من الأرشيف أيضاً (س-163/D-161): النوع بالضغط الصريح لا
+    // قائمة انتقاء بالنموذج، وورقة الاختيار سطور قائمة (D-272) بنمط
+    // الطلبات وعروض الأسعار ذاته لا أزرار — فالورقة قائمة اختيار لا
+    // إجراء موضعي، وبالأسر الأربعة نمط واحد: ورقة الإنشاء سطور.
     // س202: ورقة الاختيار بإدراك الجهة — من بلاطة المبيعات نوعاها حصراً
     // (البيع ثم مردوده) ومن المشتريات نوعاها، والبلا المحايد الأربعة
     // عرف س-163 — والضغط الصريح لا يزال هو التحديد لا انتقاء بالنموذج.
-    final kinds = <List<InvoiceKind>>[
-      switch (widget.initialSide) {
+    final kinds = <InvoiceKind>[
+      ...switch (widget.initialSide) {
         InvoiceArchiveSide.sales => [
             InvoiceKind.sale,
             InvoiceKind.saleReturn,
@@ -726,38 +727,29 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
         null => [
             InvoiceKind.sale,
             InvoiceKind.purchase,
+            InvoiceKind.saleReturn,
+            InvoiceKind.purchaseReturn,
           ],
       },
-      if (widget.initialSide == null)
-        [InvoiceKind.saleReturn, InvoiceKind.purchaseReturn],
     ];
     final kind = await showModalBottomSheet<InvoiceKind>(
       context: context,
       builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // س202: ورقة الجهة بلسان جهتها والمعايد بلسانه القائم.
-              Text(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // س249/D-272: ترويسة عادية كترقيمة الطلبات وعروض الأسعار —
+            // بلا عريض فالورقة سطور هادئة والجاذب الأوحد زر الإضافة.
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(
                 widget.initialSide == null
                     ? S.newInvoiceChooseType
                     : S.newInvoiceOfType(widget.initialSide!.laneLabel),
-                style: const TextStyle(fontWeight: FontWeight.bold),
               ),
-              const SizedBox(height: 12),
-              for (var i = 0; i < kinds.length; i++) ...[
-                if (i > 0) const SizedBox(height: 10),
-                Row(children: [
-                  for (final k in kinds[i]) ...[
-                    if (k != kinds[i].first) const SizedBox(width: 10),
-                    _sheetKindButton(sheetContext, k),
-                  ],
-                ]),
-              ],
-            ],
-          ),
+            ),
+            for (final k in kinds) _sheetKindRow(sheetContext, k),
+          ],
         ),
       ),
     );
@@ -777,29 +769,17 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
     }
   }
 
-  /// زر نوع بقائمة الأرشيف السفلية — بزوق نوعه الدلالي وأيقونته عرف
-  /// الرئيسية، والمردود مخطط الإطار بلا تعبئة (س186).
-  Widget _sheetKindButton(BuildContext sheetContext, InvoiceKind kind) {
+  /// سطر نوع بورقة الإنشاء السفلية — س249/D-272: نمط سطور الطلبات
+  /// وعروض الأسعار (اختيار بقائمة لا أزرار — الورقة قائمة اختيار لا
+  /// إجراء موضعي)، والأيقونة بلون عائلة النوع (س186) إشارة دلالية
+  /// هادئة بلا تلوين السطر كله، وبلا عنوان فرعي — فالفرق بين الفاتورة
+  /// ومردودها بديهي لمحاسب (اتساقاً مع قوس تقليم النصوص D-270).
+  Widget _sheetKindRow(BuildContext sheetContext, InvoiceKind kind) {
     final lane = invoiceKindLane(sheetContext, kind);
-    return Expanded(
-      child: OutlinedButton(
-        style: OutlinedButton.styleFrom(
-          backgroundColor: lane.bg,
-          side: BorderSide(color: lane.border),
-          padding: const EdgeInsets.symmetric(vertical: 14),
-        ),
-        onPressed: () => Navigator.of(sheetContext).pop(kind),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(invoiceKindIcon(kind), color: lane.fg),
-            const SizedBox(height: 6),
-            Text(kind.label,
-                style:
-                    TextStyle(color: lane.fg, fontWeight: FontWeight.bold)),
-          ],
-        ),
-      ),
+    return ListTile(
+      leading: Icon(invoiceKindIcon(kind), color: lane.fg),
+      title: Text(kind.label),
+      onTap: () => Navigator.of(sheetContext).pop(kind),
     );
   }
 
