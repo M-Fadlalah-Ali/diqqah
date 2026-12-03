@@ -449,4 +449,55 @@ void main() {
       expect(kDiqqahFamilyStripWidth, 4, reason: 'الشريط الرفيع 4px بحرف القانون');
     });
   });
+
+  group('س248 (D-271): قاعدة حواف 12 — أزرار الإجراءات الرئيسية', () {
+    test('الثيم بالوضعين: Filled وOutlined وElevated بزوايا 12 كالبطاقات',
+        () {
+      for (final theme in [buildLightTheme('Sahel'), buildDarkTheme('Sahel')]) {
+        OutlinedBorder? shapeOf(ButtonStyle? style) =>
+            style?.shape?.resolve(const <WidgetState>{});
+        final families = <String, ButtonStyle?>{
+          'Filled': theme.filledButtonTheme.style,
+          'Outlined': theme.outlinedButtonTheme.style,
+          'Elevated': theme.elevatedButtonTheme.style,
+        };
+        for (final name in families.keys) {
+          final shape = shapeOf(families[name]);
+          expect(shape, isA<RoundedRectangleBorder>(),
+              reason: '$name بأسلوب البطاقة لا البيضوي (ممنوع بأمر المالك)');
+          expect((shape! as RoundedRectangleBorder).borderRadius,
+              BorderRadius.circular(12),
+              reason: '$name زوايا 12 حرفاً — ذات زوايا البطاقات (س203)');
+        }
+        // TextButton مستثنى بكلمة المالك «لا تحوّله إلى بطاقة، ولا إلى أي
+        // شكل آخر» — حوارات M3 نصاً صافياً: لا نضبط له شكلاً أصلاً
+        // (الثيم الذي يملؤه MaterialApp بلا شكل — فيبقى نصاً صافياً).
+        expect(theme.textButtonTheme.style?.shape, isNull,
+            reason: 'TextButton نص صافٍ — لا ضبط شكل له منا أصلاً');
+      }
+    });
+
+    testWidgets('الزر المعبأ داخل الثيم يرث زوايا 12 فعلاً — لا البيضوي',
+        (tester) async {
+      late BuildContext captured;
+      await tester.pumpWidget(MaterialApp(
+        theme: buildLightTheme('Sahel'),
+        home: Builder(builder: (ctx) {
+          captured = ctx;
+          return const Scaffold(
+            body: Center(
+                child: FilledButton(onPressed: null, child: Text('ترحيل'))),
+          );
+        }),
+      ));
+      final style = FilledButtonTheme.of(captured).style;
+      final shape =
+          style?.shape?.resolve(const <WidgetState>{});
+      expect(shape, isA<RoundedRectangleBorder>(),
+          reason: 'الزر الفعلي يرث شكل الثيم لا افتراضي M3 البيضوي');
+      expect((shape as RoundedRectangleBorder).borderRadius,
+          BorderRadius.circular(12),
+          reason: 'قاعدة حواف 12 تصل الزر المضخوخ فعلاً');
+    });
+  });
 }

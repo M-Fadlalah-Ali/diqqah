@@ -165,6 +165,31 @@ const TooltipThemeData kDiqqahTooltipTheme = TooltipThemeData(
   preferBelow: false,
 );
 
+// ── قاعدة حواف 12 (س248 — D-271 بتوجيه المالك التنفيذي لتوحيد
+// شكل أزرار الإجراءات، وأحكامه الستة على أسئلة التنفيذ) ──
+//
+// الشكل البيضوي (Stadium — نصف القطر الدائري الكامل) ممنوع على
+// أزرار الإجراءات الرئيسية منعاً باتاً: هو شكل الفلاتر والوسوم في
+// معايير Material Design، وشكل البطاقة (زوايا معتدلة) أوفر مساحة
+// لمس وأليق بطابع تطبيق محاسبي مؤسسي — والقاعدة: زوايا 12 هي ذات
+// زوايا البطاقات (س203) فلا قامتان بصريتان في التطبيق.
+//
+// النطاق بكلمة المالك حرفاً: Filled وOutlined (وElevated بموضعه
+// الوحيد بشاشة الخطأ عملاً بالحظر الأصلي للبيضوي على أزرار الإجراءات
+// — وإن أراده المالك بيضوياً فكلمته الناسخة تنسخه فوراً) —
+// **ولا تشمل القاعدة**: TextButton (حوارات M3 نصاً صافياً بلا خلفية
+// بيضوية — بكلمته «لا تحوّله إلى بطاقة، ولا إلى أي شكل آخر»)،
+// وSegmentedButton ومكوّنات الاختيار (Chips وTabs — «دلالتها
+// مختلفة»)، والشارات (عرفها الدائري/50%)، والأيقونات القرصية.
+//
+// التنفيذ مركزي بالثيمين معاً حصراً: لا موضعاً واحداً في الشاشات
+// يضبط شكل زر بنفسه (جرد س271: صفر تجاوز شكل محلي) فالثيم هو
+// المصدر الأوحد — و12 قيمة ثابتة في دستور التصميم لا استثناءات
+// فيها بكلمة المالك «لا استثناءات».
+const OutlinedBorder kDiqqahActionButtonShape = RoundedRectangleBorder(
+  borderRadius: BorderRadius.all(Radius.circular(12)),
+);
+
 /// خلفية النهار المعتمدة: أبيض خالص.
 const Color kLightBackground = Color(0xFFFFFFFF);
 
@@ -199,6 +224,27 @@ ThemeData buildLightTheme(String fontFamily) {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(12)),
+      ),
+    ),
+    // س248 (D-271): قاعدة حواف 12 لأزرار الإجراءات الرئيسية —
+    // الثيم المصدر الأوحد فلا بيضوي بإجراء، والاستثناءات بالنطاق
+    // المقنن حرفاً (TextButton وSegmentedButton والوسوم والشارات).
+    filledButtonTheme: const FilledButtonThemeData(
+      style: ButtonStyle(
+        shape: WidgetStatePropertyAll<OutlinedBorder>(
+            kDiqqahActionButtonShape),
+      ),
+    ),
+    outlinedButtonTheme: const OutlinedButtonThemeData(
+      style: ButtonStyle(
+        shape: WidgetStatePropertyAll<OutlinedBorder>(
+            kDiqqahActionButtonShape),
+      ),
+    ),
+    elevatedButtonTheme: const ElevatedButtonThemeData(
+      style: ButtonStyle(
+        shape: WidgetStatePropertyAll<OutlinedBorder>(
+            kDiqqahActionButtonShape),
       ),
     ),
     // س207: قواعد التلميح المركزية — فوق الأيقونة لا تحت فلا تلميح
@@ -255,6 +301,25 @@ ThemeData buildDarkTheme(String fontFamily) {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(12)),
+      ),
+    ),
+    // س248 (D-271): ذات قاعدة حواف 12 بالليل — الثيمان بتطابق حرفي.
+    filledButtonTheme: const FilledButtonThemeData(
+      style: ButtonStyle(
+        shape: WidgetStatePropertyAll<OutlinedBorder>(
+            kDiqqahActionButtonShape),
+      ),
+    ),
+    outlinedButtonTheme: const OutlinedButtonThemeData(
+      style: ButtonStyle(
+        shape: WidgetStatePropertyAll<OutlinedBorder>(
+            kDiqqahActionButtonShape),
+      ),
+    ),
+    elevatedButtonTheme: const ElevatedButtonThemeData(
+      style: ButtonStyle(
+        shape: WidgetStatePropertyAll<OutlinedBorder>(
+            kDiqqahActionButtonShape),
       ),
     ),
     // س207: قواعد التلميح المركزية — نفس السمة بالوضعين حرفاً.

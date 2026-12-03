@@ -2527,11 +2527,14 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 Builder(builder: (laneContext) {
                   final lane = invoiceKindLane(laneContext, _kind);
                   // لافتة النوع بزوقه الدلالي (س186): الأصل معبأ والمردود
-                  // مخطط الإطار بلا تعبئة.
+                  // مخطط الإطار بلا تعبئة — وزواياها 12 كالبطاقات سواء
+                  // (س248/D-271: كانت حادة صفراً خرقاً لقاعدة حواف 12
+                  // فصُححت بأمر المالك «هذا خرق مباشر لقاعدة التوحيد»).
                   return Card(
                     color: lane.bg,
                     shape: lane.outlined
                         ? RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
                             side: BorderSide(color: lane.border))
                         : null,
                     margin: const EdgeInsets.only(bottom: 12),
