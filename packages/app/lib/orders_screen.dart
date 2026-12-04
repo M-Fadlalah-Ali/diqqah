@@ -1288,7 +1288,9 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
   OrderSpec _buildSpec() {
     final lines = <OrderLineSpec>[
       for (final l in _lines)
-        if (l.itemId != null && _parsedQty(l) > 0)
+        // D-292 (س273): بضاعة بالسطر تبقى بالمواصفة ولو كمية الصفر —
+        // المدقق يسمّي السطر بالإشعار فلا حفظ صامت بضاعة ضائعة.
+        if (l.itemId != null)
           OrderLineSpec(
             itemId: l.itemId!,
             unitId: _baseUnitIdOf(l.itemId) ?? 0,
@@ -1578,7 +1580,9 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                       controller: _date,
                       decoration: InputDecoration(
                           // D-288: النجمة للإلزامي بلون النص نفسه.
-                          label: requiredLabel(S.ordersDateHint),
+                          // D-291 (س273): التسمية قصيرة والصيغة بالتلميح.
+                          label: requiredLabel(S.orderDateLabel),
+                          hintText: S.dateFormatHint,
                           suffixIcon:
                               calendarPickerSuffix(context, _date)),
                     ),

@@ -24,20 +24,23 @@ import 'package:flutter/material.dart';
 
 import 'l10n/app_strings.dart';
 
-/// التسمية الإلزامية — النجمة بلون النص نفسه وعريضة على النهاية.
+/// التسمية الإلزامية — النجمة بلون النص نفسه وعريضة بجانب التسمية.
 ///
-/// تُمرر لِـ `InputDecoration.label` (لا `labelText` — فالنجمة العريضة
-/// نص غني داخل التسمية الواحدة).
-Widget requiredLabel(String text) => Text.rich(
-      TextSpan(
-        text: text,
-        children: const [
-          TextSpan(
-            text: ' *',
-            style: TextStyle(fontWeight: FontWeight.bold),
+/// تُمرر لِـ `InputDecoration.label` (لا `labelText`). النص مرن يُقص
+/// بـ«…» إن طال فلا يلتف على سطرين، والنجمة بنيةً مستقلة خارجه فلا
+/// تضيع مع الالتفاف أبداً (D-291/س273 — كانت ذيلاً بنص غني فتضيع).
+Widget requiredLabel(String text) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-        ],
-      ),
+        ),
+        const Text(' *', style: TextStyle(fontWeight: FontWeight.bold)),
+      ],
     );
 
 /// إشعار فشل الحفظ الموحد — أسفل الشاشة قرب موضع الضغط: أول خطأ

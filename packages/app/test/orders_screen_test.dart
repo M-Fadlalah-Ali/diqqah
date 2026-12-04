@@ -165,7 +165,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     await tester.enterText(
-        find.widgetWithText(TextField, 'الكمية *'), '10');
+        find.widgetWithText(TextField, 'الكمية'), '10');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
@@ -275,9 +275,9 @@ void main() {
     // النموذج المبذر: عنوانه بأمره وكمية السطر المتبقي بسعر الأمر
     // المرجعي — بذرة قابلة للتعديل قبل الترحيل.
     expect(find.text('فاتورة من أمر 26000001'), findsOneWidget);
-    expect(find.widgetWithText(TextField, 'الكمية *'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'الكمية'), findsOneWidget);
     final qtyField = tester.widget<TextField>(
-        find.widgetWithText(TextField, 'الكمية *'));
+        find.widgetWithText(TextField, 'الكمية'));
     expect(qtyField.controller!.text, '4');
     final priceField = tester.widget<TextField>(find.widgetWithText(
         TextField, 'سعر الوحدة بوحدة صغرى'));
@@ -286,7 +286,7 @@ void main() {
     // التاريخ داخل سنة الدورة كي يمر ترحيلُ المسودات لا — حفظ مسودة
     // كافٍ والتحقق بمرجع الأمر وكميته الأساسية.
     await tester.enterText(
-        find.widgetWithText(TextField, 'التاريخ (YYYY-MM-DD) *'),
+        find.widgetWithText(TextField, 'التاريخ'),
         '2026-03-16');
     // حلقة التمرير الموثقة (درس السرد الكسول س35/س36): القائمة تُبنى
     // للظاهر حصراً فالزر أسفل النموذج غير مبني قبل تمريره إليه.

@@ -208,7 +208,6 @@ abstract final class S {
   static String get searchPartyOrNumber => _code == 'en' ? SEn.searchPartyOrNumber : SAr.searchPartyOrNumber;
   static String get searchReturnOriginHint => _code == 'en' ? SEn.searchReturnOriginHint : SAr.searchReturnOriginHint;
   static String get selectAllResults => _code == 'en' ? SEn.selectAllResults : SAr.selectAllResults;
-  static String selectedCount(Object? p1) => _code == 'en' ? SEn.selectedCount(p1) : SAr.selectedCount(p1);
   static String get serviceSuffix => _code == 'en' ? SEn.serviceSuffix : SAr.serviceSuffix;
   static String get shareAction => _code == 'en' ? SEn.shareAction : SAr.shareAction;
   static String get shareDestinationDownload => _code == 'en' ? SEn.shareDestinationDownload : SAr.shareDestinationDownload;
@@ -1170,7 +1169,6 @@ abstract final class S {
   static String get ordersConvertShortAction => _code == 'en' ? SEn.ordersConvertShortAction : SAr.ordersConvertShortAction;
   static String get ordersConvertTitle => _code == 'en' ? SEn.ordersConvertTitle : SAr.ordersConvertTitle;
   static String get ordersCustomerLabel => _code == 'en' ? SEn.ordersCustomerLabel : SAr.ordersCustomerLabel;
-  static String get ordersDateHint => _code == 'en' ? SEn.ordersDateHint : SAr.ordersDateHint;
   static String get ordersDeleteDraftAction => _code == 'en' ? SEn.ordersDeleteDraftAction : SAr.ordersDeleteDraftAction;
   static String get ordersDeleteDraftBody => _code == 'en' ? SEn.ordersDeleteDraftBody : SAr.ordersDeleteDraftBody;
   static String get ordersDeleteDraftTitle => _code == 'en' ? SEn.ordersDeleteDraftTitle : SAr.ordersDeleteDraftTitle;
@@ -1878,4 +1876,13 @@ abstract final class S {
   static String saveFailedWith(Object? p1) => _code == 'en' ? SEn.saveFailedWith(p1) : SAr.saveFailedWith(p1);
   static String moreErrorsCount(Object? p1) => _code == 'en' ? SEn.moreErrorsCount(p1) : SAr.moreErrorsCount(p1);
   static String get multiItemPick => _code == 'en' ? SEn.multiItemPick : SAr.multiItemPick;
+  static String get dateFormatHint => _code == 'en' ? SEn.dateFormatHint : SAr.dateFormatHint;
+  static String get orderDateLabel => _code == 'en' ? SEn.orderDateLabel : SAr.orderDateLabel;
+  static String get itemsPurchasePriceLabel => _code == 'en' ? SEn.itemsPurchasePriceLabel : SAr.itemsPurchasePriceLabel;
+  static String get itemsSalePriceLabel => _code == 'en' ? SEn.itemsSalePriceLabel : SAr.itemsSalePriceLabel;
+  static String get itemsPriceCurrencyNote => _code == 'en' ? SEn.itemsPriceCurrencyNote : SAr.itemsPriceCurrencyNote;
+  static String get addSelectedOne => _code == 'en' ? SEn.addSelectedOne : SAr.addSelectedOne;
+  static String get addSelectedTwo => _code == 'en' ? SEn.addSelectedTwo : SAr.addSelectedTwo;
+  static String addSelectedFew(Object? p1) => _code == 'en' ? SEn.addSelectedFew(p1) : SAr.addSelectedFew(p1);
+  static String addSelectedMany(Object? p1) => _code == 'en' ? SEn.addSelectedMany(p1) : SAr.addSelectedMany(p1);
 }

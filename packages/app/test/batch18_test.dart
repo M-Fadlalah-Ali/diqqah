@@ -94,7 +94,7 @@ void main() {
 
     // التاريخ من فترات الدورة
     await tester.enterText(
-        find.widgetWithText(TextField, 'التاريخ (YYYY-MM-DD) *'), '2026-03-15');
+        find.widgetWithText(TextField, 'التاريخ'), '2026-03-15');
 
     // الصنف الوحيد بالدورة — والسعر الافتراضي بسعر البيع (س-108)
     await tester.enterText(
@@ -110,7 +110,7 @@ void main() {
     // بيع نقدي 2×15,000 = 30,000 (النقدي افتراضياً والصندوق والمستودع
     // مختاران افتراضياً — عرف س-88)
     await tester.enterText(
-        find.widgetWithText(TextField, 'الكمية *'), '2');
+        find.widgetWithText(TextField, 'الكمية'), '2');
     await tester.enterText(
         find.widgetWithText(TextField, 'سعر الوحدة بوحدة صغرى'), '15000');
     await tester.pump();

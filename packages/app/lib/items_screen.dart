@@ -1205,7 +1205,9 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
               setState(() {}); // المعاينة اللحظية (D-102)
             },
             decoration: InputDecoration(
-              labelText: S.priceUpdatePurchasePrice,
+              // D-290 (س273 — بكلمة المالك): رمز العملة داخل التسمية
+              // نفسها بدل صف العملة المعطَّل الكامل.
+              labelText: S.itemsPurchasePriceLabel,
               helperText: S.itemsPriceMinorIntHint,
               // D-102: معاينة مفصولة أسفل الحقل — الإدخال يبقى رقماً
               // والفواصل طبقة عرض حتى أثناء الكتابة.
@@ -1225,11 +1227,21 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
               setState(() {}); // المعاينة اللحظية (D-102)
             },
             decoration: InputDecoration(
-              labelText: S.priceUpdateSalePrice,
+              // D-290 (س273): الرمز بالتسمية — وسطر العملة حُذف كاملاً.
+              labelText: S.itemsSalePriceLabel,
               helperText: S.itemsSalePriceNote,
               suffixText: parseGroupedInt(_sale.text) > 0
                   ? S.itemsEqualsInBase(formatMinorAmount(parseGroupedInt(_sale.text)))
                   : null,
+            ),
+          ),
+          // D-290 (س273): ملاحظة العملة سطر صغير أسفل حقلي السعر —
+          // خلف ما كان صف العملة المعطَّل كاملاً (ربح صف بإسقاطه).
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              S.itemsPriceCurrencyNote,
+              style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
           const SizedBox(height: 12),
@@ -1317,15 +1329,6 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                 ),
               ),
           ],
-          const SizedBox(height: 16),
-          TextFormField(
-            enabled: false,
-            initialValue: S.itemsSyrianPoundBase,
-            decoration:       InputDecoration(
-              labelText: S.itemsPriceCurrency,
-              helperText: S.partiesCurrencyNote,
-            ),
-          ),
           // ── وصفة المكونات (F-034/F-212، الدفعة 28) — التجميعي حصراً ──
           if (_kind == ItemKind.bundle) ...[
             const SizedBox(height: 24),

@@ -150,7 +150,7 @@ void main() {
     // بيع نقدي مكتمل بنمط س-88 — الصندوق والمستودع مختاران افتراضياً،
     // وحقول الأعلى مبنية أولاً فيُدخل فيها قبل التمرير (درس السرد الكسول)
     await tester.enterText(
-        find.widgetWithText(TextField, 'التاريخ (YYYY-MM-DD) *'), '2026-03-15');
+        find.widgetWithText(TextField, 'التاريخ'), '2026-03-15');
     await tester.enterText(
         find.byKey(const ValueKey('item_search_field')), 'زيت محلي');
     await tester.pump();
@@ -160,7 +160,7 @@ void main() {
     await tester.tap(find.textContaining('Z-100 زيت محلي').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.enterText(find.widgetWithText(TextField, 'الكمية *'), '2');
+    await tester.enterText(find.widgetWithText(TextField, 'الكمية'), '2');
     await tester.enterText(
         find.widgetWithText(TextField, 'سعر الوحدة بوحدة صغرى'), '15000');
     await tester.pump();

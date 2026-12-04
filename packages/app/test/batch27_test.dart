@@ -61,7 +61,7 @@ Future<void> _openCardWithGroup(WidgetTester tester, DiqqahDatabase db,
   await tester.pump(const Duration(milliseconds: 300));
   await tester.tap(find.text('تعبئة عامة').last);
   await tester.pump(const Duration(milliseconds: 300));
-  await tester.enterText(_fieldByLabel('سعر البيع'), sale);
+  await tester.enterText(_fieldByLabel('سعر البيع (ل.س)'), sale);
   await tester.pump();
 }
 
@@ -86,7 +86,7 @@ void main() {
     expect(levelField.enabled, isFalse,
         reason: 'آلياً: الوحدة الصغرى للكتابة والمستويات للقراءة');
     // والاشتقاق لحظي: تغيير الأساس يحدّث المشتق فوراً (درس س79).
-    await tester.enterText(_fieldByLabel('سعر البيع'), '2000');
+    await tester.enterText(_fieldByLabel('سعر البيع (ل.س)'), '2000');
     await tester.pump();
     expect(find.text('24,000'), findsOneWidget);
   });

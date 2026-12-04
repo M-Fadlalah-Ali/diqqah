@@ -1219,7 +1219,9 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
   QuotationSpec _buildSpec() {
     final lines = <QuotationLineSpec>[
       for (final l in _lines)
-        if (l.itemId != null && _parsedQty(l) > 0)
+        // D-292 (س273): بضاعة بالسطر تبقى بالمواصفة ولو كمية الصفر —
+        // المدقق يسمّي السطر بالإشعار فلا حفظ صامت بضاعة ضائعة.
+        if (l.itemId != null)
           QuotationLineSpec(
             itemId: l.itemId!,
             unitId: _baseUnitIdOf(l.itemId) ?? 0,

@@ -18,14 +18,24 @@ Finder _fieldByLabel(String label) => find.byWidgetPredicate((w) {
       final d = w.decoration;
       if (d == null) return false;
       if (d.labelText == label) return true;
-      // س272 (D-288): requiredLabel نص غني — نجمة عريضة على النهاية.
+      // س272 (D-288) ثم س273 (D-291): requiredLabel بنية صف — النص المرن
+      // والنجمة عنصران فتُجمع نصوص الصف نصاً واحداً للمطابقة.
       final l = d.label;
-      if (l is Text) {
-        final span = l.textSpan;
-        if (span != null) return span.toPlainText() == label;
-        return l.data == label;
+      if (l == null) return false;
+      final parts = <String>[];
+      void walk(Widget x) {
+        if (x is Text) {
+          parts.add(x.data ?? x.textSpan?.toPlainText() ?? '');
+        } else if (x is Flexible) {
+          walk(x.child);
+        } else if (x is Row) {
+          for (final c in x.children) {
+            walk(c);
+          }
+        }
       }
-      return false;
+      walk(l);
+      return parts.isNotEmpty && parts.join() == label;
     });
 
 Finder _dropdownByLabel(String label) => find.byWidgetPredicate(
@@ -175,7 +185,7 @@ void main() {
 
     // تاريخ داخل فترة البذر المفتوحة — درس س-111/D-108 الموثق.
     await tester.enterText(
-        find.widgetWithText(TextField, 'التاريخ (YYYY-MM-DD) *'),
+        find.widgetWithText(TextField, 'التاريخ'),
         '$year-03-15');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));

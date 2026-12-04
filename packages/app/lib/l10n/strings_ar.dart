@@ -201,7 +201,6 @@ abstract final class SAr {
   static const String searchPartyOrNumber = 'بحث بالطرف أو الرقم';
   static const String searchReturnOriginHint = 'بحث بالرقم أو الطرف أو المادة';
   static const String selectAllResults = 'تحديد كل النتائج';
-  static String selectedCount(Object? p1) => 'المحدد: ${p1}';
   static const String serviceSuffix = ' (خدمة)';
   // D-258 (س244): مسار المشاركة الثنائي — الصيغة فالوجهة — وD-257:
   // الأيقونة أولاً واللسان ثانياً.
@@ -1196,7 +1195,6 @@ abstract final class SAr {
   static const String ordersConvertShortAction = 'تحويل لفاتورة';
   static const String ordersConvertTitle = 'تحويل الأمر لفاتورة';
   static const String ordersCustomerLabel = 'الزبون';
-  static const String ordersDateHint = 'تاريخ الأمر (YYYY-MM-DD)';
   static const String ordersDeleteDraftAction = 'حذف المسودة';
   static const String ordersDeleteDraftBody = 'المسودة التزام غير معلن فحذفها لا أثر له — والمرقّم لا يُحذف أبدًا (الحذف للمسودة حصراً).';
   static const String ordersDeleteDraftTitle = 'حذف المسودة؟';
@@ -1907,5 +1905,16 @@ abstract final class SAr {
   static String saveFailedWith(Object? p1) => 'تعذّر الحفظ: ${p1}';
   static String moreErrorsCount(Object? p1) => ' (+${p1} أخرى)';
   static const String multiItemPick = 'اختيار أصناف متعددة';
+
+  // ===== س273 — إصلاحات الواجهة (D-289..D-292) =====
+  static const String dateFormatHint = 'YYYY-MM-DD';
+  static const String orderDateLabel = 'تاريخ الأمر';
+  static const String itemsPurchasePriceLabel = 'سعر الشراء (ل.س)';
+  static const String itemsSalePriceLabel = 'سعر البيع (ل.س)';
+  static const String itemsPriceCurrencyNote = 'الأسعار بالليرة السورية الافتراضية — التغيير يُفتح مع دفعة العملات';
+  static const String addSelectedOne = 'إضافة المحدد — صنف واحد';
+  static const String addSelectedTwo = 'إضافة المحدد — صنفان';
+  static String addSelectedFew(Object? p1) => 'إضافة المحدد — ${p1} أصناف';
+  static String addSelectedMany(Object? p1) => 'إضافة المحدد — ${p1} صنفًا';
 
 }

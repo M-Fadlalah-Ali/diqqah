@@ -2798,7 +2798,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                         keyboardType: TextInputType.datetime,
                         decoration: InputDecoration(
                             // D-288: النجمة للإلزامي بلون النص نفسه.
-                            label: requiredLabel(S.dateWithFormatHint),
+                            // D-291 (س273): التسمية قصيرة فلا تلتف بنصف
+                            // العرض — والصيغة انتقلت إلى التلميح.
+                            label: requiredLabel(S.dateLabel),
+                            hintText: S.dateFormatHint,
                             errorText: _dateError,
                             suffixIcon:
                                 calendarPickerSuffix(context, _date)),

@@ -92,7 +92,7 @@ void main() {
 
     // الكمية والسعر — وبطاقة السطر تعرض إجماليه لحظياً (س-120)
     await tester.enterText(
-        find.widgetWithText(TextField, 'الكمية *').first, '2');
+        find.widgetWithText(TextField, 'الكمية').first, '2');
     await tester.pump();
     await tester.enterText(
         find.widgetWithText(TextField, 'سعر الوحدة بوحدة صغرى').first,
@@ -217,7 +217,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     await tester.enterText(
-        find.widgetWithText(TextField, 'الكمية *').first, '2');
+        find.widgetWithText(TextField, 'الكمية').first, '2');
     await tester.pump();
     expect(find.textContaining('إجمالي السطر: 50,000'), findsOneWidget,
         reason: 'السعر الافتراضي عُبّئ بسعر الجهة 25,000 (س-108/D-107) — '

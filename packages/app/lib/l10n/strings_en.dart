@@ -192,7 +192,6 @@ abstract final class SEn {
   static const String searchPartyOrNumber = 'Search by party or number';
   static const String searchReturnOriginHint = 'Search by number, party, or item';
   static const String selectAllResults = 'Select all results';
-  static String selectedCount(Object? p1) => 'Selected: ${p1}';
   static const String serviceSuffix = ' (service)';
   // D-258 (س244): two-step share flow — format first, then destination —
   // and D-257: icon first, label second.
@@ -1188,7 +1187,6 @@ abstract final class SEn {
   static const String ordersConvertShortAction = 'Convert to invoice';
   static const String ordersConvertTitle = 'Convert the order to an invoice';
   static const String ordersCustomerLabel = 'Customer';
-  static const String ordersDateHint = 'Order date (YYYY-MM-DD)';
   static const String ordersDeleteDraftAction = 'Delete draft';
   static const String ordersDeleteDraftBody = 'A draft is an undeclared commitment so deleting it leaves no trace — and a numbered order is never deleted (deletion is for drafts only).';
   static const String ordersDeleteDraftTitle = 'Delete the draft?';
@@ -1899,5 +1897,16 @@ abstract final class SEn {
   static String saveFailedWith(Object? p1) => 'Save failed: ${p1}';
   static String moreErrorsCount(Object? p1) => ' (+${p1} more)';
   static const String multiItemPick = 'Choose multiple items';
+
+  // ===== س273 — interface fixes (D-289..D-292) =====
+  static const String dateFormatHint = 'YYYY-MM-DD';
+  static const String orderDateLabel = 'Order date';
+  static const String itemsPurchasePriceLabel = 'Purchase price (SYP)';
+  static const String itemsSalePriceLabel = 'Sale price (SYP)';
+  static const String itemsPriceCurrencyNote = 'Prices are in the default Syrian pound — changing it opens with the currencies batch';
+  static const String addSelectedOne = 'Add selected — 1 item';
+  static const String addSelectedTwo = 'Add selected — 2 items';
+  static String addSelectedFew(Object? p1) => 'Add selected — ${p1} items';
+  static String addSelectedMany(Object? p1) => 'Add selected — ${p1} items';
 
 }

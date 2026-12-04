@@ -55,7 +55,7 @@ void main() {
   /// الفاتورة 55,000 على ذمة 40,000 (بأرقام الدورة المعروفة).
   Future<void> fillCreditSale(WidgetTester tester) async {
     await tester.enterText(
-        find.widgetWithText(TextField, 'التاريخ (YYYY-MM-DD) *'),
+        find.widgetWithText(TextField, 'التاريخ'),
         '2026-03-15');
 
     // الآجل بطرفه (س-07): من قائمة النقدية إلى «آجل» فيظهر خانة العميل
@@ -93,7 +93,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     await tester.enterText(
-        find.widgetWithText(TextField, 'الكمية *'), '1');
+        find.widgetWithText(TextField, 'الكمية'), '1');
     await tester.enterText(
         find.widgetWithText(TextField, 'سعر الوحدة بوحدة صغرى'), '15000');
     await tester.pump();

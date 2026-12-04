@@ -218,7 +218,7 @@ void main() {
       expect(
           tester
               .widget<TextField>(find.widgetWithText(
-                  TextField, 'وصف السطر الحر *'))
+                  TextField, 'وصف السطر الحر'))
               .controller!
               .text,
           'قهوة تركية');

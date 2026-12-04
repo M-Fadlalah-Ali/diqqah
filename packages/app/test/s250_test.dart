@@ -436,14 +436,15 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
-    expect(find.text('المحدد: 1'), findsOneWidget);
+    expect(find.text('إضافة المحدد — صنف واحد'), findsOneWidget,
+        reason: 'D-289 (س273): الزر يحمل العدد وحده فلا سطر باهت');
 
     // تحديد الثاني — ثم الصبّ الجماعي.
     await tester.tap(find.byKey(ValueKey('item_picker_row_$oilId')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
-    expect(find.text('المحدد: 2'), findsOneWidget);
+    expect(find.text('إضافة المحدد — صنفان'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('item_picker_add')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -452,7 +453,7 @@ void main() {
     // السطران المضافان بحقلَي كمية فارغين — لا كمية افتراضية بعد اليوم.
     final qtyFields = tester
         .widgetList<TextField>(
-            find.widgetWithText(TextField, 'الكمية *'))
+            find.widgetWithText(TextField, 'الكمية'))
         .toList();
     expect(qtyFields.length, greaterThanOrEqualTo(2),
         reason: 'سطرا الصبّ الجماعي موجودان');

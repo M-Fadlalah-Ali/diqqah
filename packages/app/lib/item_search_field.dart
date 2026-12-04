@@ -334,6 +334,18 @@ class _ItemPickerSheetState extends State<ItemPickerSheet> {
     );
   }
 
+  /// D-289 (س273): تسمية الزر بعدد المحدد — الواحد والاثنان بالتثنية
+  /// وقواعد العدد العربية: 3–10 بجمع «أصناف» و11+ بمفرد المنصوب
+  /// «صنفًا» (بمصطلح «صنف» اتساقاً مع واجهات التطبيق كلها).
+  String _addSelectedLabel() {
+    final n = _selected.length;
+    if (n == 1) return S.addSelectedOne;
+    if (n == 2) return S.addSelectedTwo;
+    if (n >= 3 && n <= 10) return S.addSelectedFew(n);
+    if (n >= 11) return S.addSelectedMany(n);
+    return S.addSelected;
+  }
+
   @override
   Widget build(BuildContext context) {
     final matches = _matches;
@@ -377,13 +389,6 @@ class _ItemPickerSheetState extends State<ItemPickerSheet> {
                       ),
               ),
               onChanged: (_) => setState(() {}),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(S.selectedCount(_selected.length)),
             ),
           ),
           Expanded(
@@ -440,7 +445,10 @@ class _ItemPickerSheetState extends State<ItemPickerSheet> {
                 ? null
                 : () => Navigator.of(context).pop(_selected.toList()),
             icon: const Icon(Icons.playlist_add),
-            label: Text(S.addSelected),
+            // D-289 (س273 — بكلمة المالك «أبقِ العدد بذيل زر الإضافة
+            // نفسه بدل السطر الباهت فوقه»): الزر يحمل العدد وحده فلا
+            // سطر يزاحم القائمة — صفر معطل بتسمية «إضافة المحدد» الخالية.
+            label: Text(_addSelectedLabel()),
           ),
         ),
       ),

@@ -335,16 +335,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     int countQtyFields() =>
-        find.widgetWithText(TextField, 'الكمية *').evaluate().length;
+        find.widgetWithText(TextField, 'الكمية').evaluate().length;
     await _scrollTo(tester, 'الكمية');
     expect(countQtyFields(), 1);
 
     // ensureVisible كي يكون الحقل كله داخل النافذة قبل الضغط — درس CI:
     // tap على حقل نصفه خارج الشاشة (Offset 610>600) فات فلم يتركز الحقل
     await tester.ensureVisible(
-        find.widgetWithText(TextField, 'الكمية *').first);
+        find.widgetWithText(TextField, 'الكمية').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextField, 'الكمية *').first);
+    await tester.tap(find.widgetWithText(TextField, 'الكمية').first);
     await tester.pump();
     // الحدث عبر قناة العتاد — Tab مُعترضه بwrapper KeyboardAddLine
     // (onKeyEvent) فقناتها HardwareChannel التي يغذيها sendKeyEvent،

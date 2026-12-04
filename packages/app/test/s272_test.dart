@@ -224,12 +224,20 @@ void main() {
         home: InvoiceEditScreen(db: db, initialKind: InvoiceKind.sale)));
     await settle(tester);
 
-    // النجمة على تسمية التاريخ الإلزامي (بلون النص نفسه وعريضة).
-    expect(find.textContaining(' (YYYY-MM-DD) *'), findsOneWidget);
+    // النجمة على تسمية التاريخ الإلزامي (بلون النص نفسه وعريضة) —
+    // س273 (D-291): بنيةً مستقلة بجوار التسمية لا ذيلاً فيها، والتسمية
+    // قصيرة «التاريخ» والصيغة تلميح داخل الحقل فلا التفاف بنصف العرض.
+    expect(find.widgetWithText(TextField, 'التاريخ'), findsOneWidget);
+    expect(find.text(' *'), findsWidgets,
+        reason: 'النجمة عنصر مستقل بجوار التسمية — لا تضيع بالالتفاف');
+    final dateField = tester.widget<TextField>(
+        find.widgetWithText(TextField, 'التاريخ'));
+    expect(dateField.decoration!.hintText, 'YYYY-MM-DD',
+        reason: 'D-291: الصيغة انتقلت إلى تلميح الحقل');
 
     // تفريغ التاريخ ثم الحفظ — الإشعار يسمّي السبب قرب الزر.
     await tester.enterText(
-        find.widgetWithText(TextField, 'التاريخ (YYYY-MM-DD) *'), '');
+        find.widgetWithText(TextField, 'التاريخ'), '');
     await tester.tap(find.text('حفظ وترحيل'));
     await settle(tester);
     expect(find.textContaining('تعذّر الحفظ:'), findsOneWidget,
