@@ -23,6 +23,7 @@ export 'src/reports.dart';
 export 'src/bulk_price.dart';
 export 'src/hijri.dart';
 export 'src/suggest.dart';
+export 'src/search_order.dart';
 export 'src/orders.dart';
 export 'src/quotations.dart';
 export 'src/stock_count.dart';

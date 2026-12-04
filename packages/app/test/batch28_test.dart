@@ -217,8 +217,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
 
-    // س237: حقل الصنف كتابي — لا منسدلة تفتح (الاقتراح ظاهر دوماً).
+    // س272 (D-284): الحقل الموحد — الكتابة تجيء بلوحة النتائج.
     await tester.pump(const Duration(milliseconds: 300));
+    await tester.enterText(
+        find.byKey(const ValueKey('item_search_field')), 'سلّة');
+    await tester.pumpAndSettle();
     expect(find.textContaining('(تجميعي)'), findsWidgets,
         reason: 'التجميعي بعلامته في القائمة لا صمتاً');
     expect(find.textContaining('المتاح (الجاهز)'), findsWidgets,

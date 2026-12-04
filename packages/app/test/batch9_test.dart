@@ -82,14 +82,17 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     // اختيار الصنف
-    await tester.tap(find.text('الصنف').first);
+    await tester.enterText(
+        find.byKey(const ValueKey('item_search_field')).first, 'زيت');
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.textContaining('زيت محلي').last);
+    await tester.pump();
     await tester.tap(find.textContaining('زيت محلي').last);
     await tester.pump(const Duration(milliseconds: 100));
 
     // الكمية والسعر — وبطاقة السطر تعرض إجماليه لحظياً (س-120)
     await tester.enterText(
-        find.widgetWithText(TextField, 'الكمية').first, '2');
+        find.widgetWithText(TextField, 'الكمية *').first, '2');
     await tester.pump();
     await tester.enterText(
         find.widgetWithText(TextField, 'سعر الوحدة بوحدة صغرى').first,
@@ -98,9 +101,9 @@ void main() {
     expect(find.textContaining('إجمالي السطر: 30,000'), findsOneWidget);
 
     // الخصم العشري 3.5 — مثال المالك الذي فتح هذه الدفعة
-    await _scrollToText(tester, 'خصم الفاتورة نسبةً 0..100 (اختياري)');
+    await _scrollToText(tester, 'خصم الفاتورة بالنسبة');
     await tester.enterText(
-        find.widgetWithText(TextField, 'خصم الفاتورة نسبةً 0..100 (اختياري)'),
+        find.widgetWithText(TextField, 'خصم الفاتورة بالنسبة'),
         '3.5');
     await tester.pump();
 
@@ -184,8 +187,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
 
-    // فتح القائمة مباشرة — كانت العلة تُظهر خريطة فارغة أول فتح
-    await tester.tap(find.text('الصنف').first);
+    // س272 (D-284): الكتابة تفتح لوحة النتائج بلسان المتاح — كانت
+    // العلة تُظهر خريطة فارغة أول فتح فالمكشوف أول نظرة الآن بالكتابة.
+    await tester.enterText(
+        find.byKey(const ValueKey('item_search_field')).first, 'زيت');
     await tester.pumpAndSettle();
     expect(find.textContaining('المتاح: 4'), findsWidgets,
         reason: 'المخزون المترحل مرئي من أول فتح (كان صفراً بالعلة)');
@@ -203,13 +208,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
 
-    await tester.tap(find.text('الصنف').first);
+    await tester.enterText(
+        find.byKey(const ValueKey('item_search_field')).first, 'زيت');
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.textContaining('زيت محلي').last);
+    await tester.pump();
     await tester.tap(find.textContaining('زيت محلي').last);
     await tester.pump(const Duration(milliseconds: 100));
 
     await tester.enterText(
-        find.widgetWithText(TextField, 'الكمية').first, '2');
+        find.widgetWithText(TextField, 'الكمية *').first, '2');
     await tester.pump();
     expect(find.textContaining('إجمالي السطر: 50,000'), findsOneWidget,
         reason: 'السعر الافتراضي عُبّئ بسعر الجهة 25,000 (س-108/D-107) — '
@@ -222,7 +230,7 @@ void main() {
     expect(find.textContaining('إجمالي السطر: 30,000'), findsOneWidget);
 
     await tester.enterText(
-        find.widgetWithText(TextField, 'خصم السطر (اختياري)').first,
+        find.widgetWithText(TextField, 'خصم السطر').first,
         '1,000');
     await tester.pump();
     expect(find.textContaining('إجمالي السطر: 29,000'), findsOneWidget,

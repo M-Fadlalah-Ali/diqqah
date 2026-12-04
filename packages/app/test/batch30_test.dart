@@ -13,8 +13,20 @@ import 'test_guard.dart';
 /// (درس س22..س26)، وقوائم الاختيار ليست TextField فبُنيتها بـInputDecorator
 /// حول DropdownButton (نمط مُجدئ منفصل — درس س86)، والعريضة الكبيرة
 /// لأزرار النموذج (درس س86: الإطار الافتراضي يقتص حافة الأفعال).
-Finder _fieldByLabel(String label) => find.byWidgetPredicate(
-    (w) => w is TextField && (w.decoration?.labelText == label));
+Finder _fieldByLabel(String label) => find.byWidgetPredicate((w) {
+      if (w is! TextField) return false;
+      final d = w.decoration;
+      if (d == null) return false;
+      if (d.labelText == label) return true;
+      // س272 (D-288): requiredLabel نص غني — نجمة عريضة على النهاية.
+      final l = d.label;
+      if (l is Text) {
+        final span = l.textSpan;
+        if (span != null) return span.toPlainText() == label;
+        return l.data == label;
+      }
+      return false;
+    });
 
 Finder _dropdownByLabel(String label) => find.byWidgetPredicate(
     (w) => w is DropdownButtonFormField && (w.decoration.labelText == label));
@@ -84,8 +96,13 @@ Future<void> _pumpEdit(WidgetTester tester, DiqqahDatabase db) async {
 }
 
 Future<void> _chooseItem(WidgetTester tester, String itemText) async {
-  // س237 (المرحلة ج): حقل الصنف كتابي فوري — الاقتراح ظاهر دوماً
-  // فلا قائمة تُفتح، والاختيار نقرة على رقاقته مباشرة.
+  // س272 (D-284): الحقل الموحد — الكتابة تجيء بلوحة النتائج فالصف.
+  await tester.enterText(
+      find.byKey(const ValueKey('item_search_field')).first,
+      itemText.split(' ').last);
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.textContaining(itemText).last);
+  await tester.pump();
   await tester.tap(find.textContaining(itemText).last);
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
@@ -146,7 +163,7 @@ void main() {
     expect(find.text('300,000'), findsOneWidget);
     expect(find.text('سعر علبة المخزن'), findsOneWidget);
 
-    await tester.enterText(_fieldByLabel('الكمية'), '2');
+    await tester.enterText(_fieldByLabel('الكمية *'), '2');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
@@ -158,7 +175,7 @@ void main() {
 
     // تاريخ داخل فترة البذر المفتوحة — درس س-111/D-108 الموثق.
     await tester.enterText(
-        find.widgetWithText(TextField, 'التاريخ (YYYY-MM-DD)'),
+        find.widgetWithText(TextField, 'التاريخ (YYYY-MM-DD) *'),
         '$year-03-15');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
@@ -171,7 +188,9 @@ void main() {
     await tester.tap(find.text('آجل').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.tap(find.textContaining('الآجل يطلب طرفاً'));
+    // س272 (D-285): حقل الطرف قابل للكتابة — اكتب فاختر الصف.
+    await tester.enterText(
+        find.byKey(const ValueKey('party_search_field')), 'مورد');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(find.textContaining('مورد الشرق').last);
@@ -214,7 +233,7 @@ void main() {
     await _chooseUnit(tester, 'علبة ×12');
     expect(find.text('300,000'), findsOneWidget);
 
-    await tester.enterText(_fieldByLabel('الكمية'), '2');
+    await tester.enterText(_fieldByLabel('الكمية *'), '2');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('المكافئ بالأساسية: 24 قطعة'), findsOneWidget);

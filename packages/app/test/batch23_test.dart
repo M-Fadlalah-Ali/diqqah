@@ -52,16 +52,27 @@ void main() {
 
   /// اختيار الطرف ثم الصنف بنمط batch22.
   Future<void> pickPartyAndItem(WidgetTester tester) async {
-    await tester.tap(find.text('العميل (الآجل يطلب طرفاً)'));
+    await tester.enterText(
+        find.byKey(const ValueKey('party_search_field')), 'عميل');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.tap(find.textContaining('عميل الأمل').last);
+    // صف الطرف من لوحة النتائج — لا رقاقة «الأكثر تداولاً»
+    // (بمفتاح الصف حصراً فلا اشتراك مع لسانها).
+    final partyRow = find.byWidgetPredicate((w) =>
+        w.key is ValueKey &&
+        (w.key as ValueKey).value.toString().startsWith('party_suggest_'));
+    await tester.ensureVisible(partyRow.last);
+    await tester.pump();
+    await tester.tap(partyRow.last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    await tester.tap(find.text('الصنف'));
+    await tester.enterText(
+        find.byKey(const ValueKey('item_search_field')), 'زيت محلي');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
+    await tester.ensureVisible(find.textContaining('Z-100 زيت محلي').last);
+    await tester.pump();
     await tester.tap(find.textContaining('Z-100 زيت محلي').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
@@ -199,17 +210,18 @@ void main() {
     await switchToCredit(tester);
     await pickPartyAndItem(tester);
 
-    // آخر سعر مرحّل مع عميل الأمل 15,000 يُقدَّم على المرجعي 40,000 —
-    // ووسم المصدر يظهر ليُعرف من أين جاء الاقتراح (الصدق أولاً).
+    // D-287 (س272 — بكلمة المالك «الافتراضي دائماً سعر البطاقة»):
+    // المرجعي 40,000 هو الافتراضي — لا وسم مصدر بلا اقتراض.
     expect(
         find.widgetWithText(
             TextField, 'سعر الوحدة بوحدة صغرى'),
         findsOneWidget);
     final priceField = tester.widget<TextField>(find.widgetWithText(
         TextField, 'سعر الوحدة بوحدة صغرى'));
-    expect(priceField.controller!.text, '15,000',
-        reason: 'آخر سعر فعلي 15,000 لا المرجعي 40,000');
-    expect(find.textContaining('آخر سعر مع عميل الأمل'), findsOneWidget);
+    expect(priceField.controller!.text, '40,000',
+        reason: 'D-287: الافتراضي دوماً سعر البطاقة 40,000');
+    expect(find.textContaining('آخر سعر مع عميل الأمل'), findsNothing,
+        reason: 'لا وسم مصدر بلا اقتراض بالخيار');
   });
 
   testWidgets('F-146: رقاقة «الأكثر تداولاً» تُقبل بضغطة — والقائمة '

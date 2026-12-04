@@ -47,6 +47,10 @@ class _OperationsSectionState extends State<OperationsSection> {
   final _counterWidthController = TextEditingController();
   int _counterWidth = kDefaultCounterWidth;
 
+  /// D-283 (س272): خيار ترتيب نتائج البحث الموحد — خيار عالمي واحد
+  /// يسري على الأطراف والأصناف معاً (يُقرأ عند الفتح).
+  SearchResultOrder _searchOrder = SearchResultOrder.closest;
+
   @override
   void initState() {
     super.initState();
@@ -62,9 +66,12 @@ class _OperationsSectionState extends State<OperationsSection> {
   /// قراءة العرض النافذ (D-169) عند الفتح وبعد كل استعادة.
   Future<void> _loadCounterWidth() async {
     final width = await widget.db.counterWidth();
+    // D-283: خيار الترتيب الموحد مع قراءة العدّاد الأولى.
+    final orderKey = await widget.db.searchResultOrderKey();
     if (!mounted) return;
     setState(() {
       _counterWidth = width;
+      _searchOrder = SearchResultOrder.fromStorage(orderKey);
       _counterWidthController.text = '$width';
     });
   }
@@ -148,6 +155,54 @@ class _OperationsSectionState extends State<OperationsSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // ── D-283 (س272): بطاقة ترتيب نتائج البحث الموحد — خيار عالمي
+        // واحد يسري على الأطراف والأصناف معاً (بكلمة المالك: «أفضل وجود
+        // خيار في الإعدادات لترتيب نتائج البحث هذه حسب الرقم أو حسب
+        // اسم المادة» وبموافقته على الثلاثة) — الافتراضي «الأقرب
+        // مطابقة» — و«الأكثر تداولاً» منسوخ من الترتيب نهائياً (بكلمته
+        // «لا أفضل فكرة الأكثر تداولاً لا في الأطراف ولا الأصناف»).
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  S.searchOrderSettingTitle,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 4),
+                Text(S.searchOrderSettingBody),
+                // RadioGroup (جيل M3 الحديث) — بلا أعضاء مهجورة فبلا
+                // ملاحظات (عرف المشروع: analyze بلا أي ملاحظة).
+                RadioGroup<SearchResultOrder>(
+                  groupValue: _searchOrder,
+                  onChanged: (v) async {
+                    if (v == null) return;
+                    await widget.db.setSearchResultOrderKey(v.storageKey);
+                    if (!mounted) return;
+                    setState(() => _searchOrder = v);
+                  },
+                  child: Column(
+                    children: [
+                      for (final order in SearchResultOrder.values)
+                        RadioListTile<SearchResultOrder>(
+                          contentPadding: EdgeInsets.zero,
+                          value: order,
+                          title: Text(switch (order) {
+                            SearchResultOrder.closest => S.searchOrderClosest,
+                            SearchResultOrder.name => S.searchOrderName,
+                            SearchResultOrder.number => S.searchOrderNumber,
+                          }),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
         // ── بطاقة الترقيم (D-169 — س56): سنة برقمين فالعدّاد بلا فاصل،
         // وعرض العدّاد بعد السنة خانة إعداد المالك (3..8) بمعاينة حية —
         // والأرقام الصادرة لا تُمس فالتغيير للوثائق الجديدة حصراً.

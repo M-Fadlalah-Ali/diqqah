@@ -66,8 +66,9 @@ void main() {
 
   group('س237/التخزين: الترحيلة v39 والمحرك يقبل الحر', () {
     test('المخطط 39: الأعمدة الثلاثة على invoice_lines', () async {
-      // س246: الترقيم يقتضي الكتالوج وحارسه معاً — v40 عروض الأسعار.
-      expect(DiqqahDatabase.schemaVersionValue, 40);
+      // س246 ثم س272/D-286: الترقيم يقتضي الكتالوج وحارسه معاً — v41 وسم
+      // العجالة على items وparties بعد v40 عروض الأسعار.
+      expect(DiqqahDatabase.schemaVersionValue, 41);
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
       final cols = (await db.customSelect(
@@ -188,36 +189,36 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(milliseconds: 100));
 
-      // كتابة اسم غير موجود ثم Enter — النافذة بخياراتها الثلاثة
-      // (الحقل بتلميحه — الوسم نص مستقل فوقه بعرف الجذر).
-      // س270 (D-270): هوية الحقل سارت بلسان البحث القائم وتلميح
-      // التمكين (Enter يثبت) صار Tooltip على أيقونة العدسة — وأول
-      // تطابق شجرةً حقل السطر قبل خانة البحث السريع تحتها.
+      // س272 (D-284/D-286): النافذة ألغيت — لوحة النتائج بحقل السطر
+      // نفسه: لا نتائج للغائب فحالة الفراغ وصفا السطر الحر والإضافة
+      // الفورية ظاهران — وEnter بلا مطابقة برسالة الرمز غير المرتبط
+      // (س-132 حرفه).
       await tester.enterText(
-          find
-              .widgetWithText(
-                  TextField, 'بحث سريع بالاسم أو الكود أو الباركود')
-              .first,
+          find.byKey(const ValueKey('item_search_field')).first,
           'قهوة تركية');
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      expect(find.textContaining('الصنف غير موجود'), findsOneWidget);
-      expect(find.text('إضافة بطاقة صنف'), findsOneWidget);
+      expect(find.text('لا نتائج مطابقة للبحث'), findsOneWidget,
+          reason: 'حالة الفراغ بلوحة النتائج الموحدة');
+      expect(find.byKey(const ValueKey('item_create_new')), findsOneWidget,
+          reason: 'صف الإضافة الفورية آخر الصفوف دوماً');
       expect(find.text('إدراج صنف حر'), findsOneWidget,
           reason: 'الخيار ظاهر — الخيار نافذ بسياسات البيع');
 
+      await tester.ensureVisible(find.text('إدراج صنف حر'));
+      await tester.pump();
       await tester.tap(find.text('إدراج صنف حر'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
       // السطر صار حرّاً: حقل وصفه معبأ بلسان البحث وشارة الحر ظاهرة.
-      expect(find.text('وصف السطر الحر (إلزامي)'), findsOneWidget);
+      expect(find.textContaining('وصف السطر الحر'), findsOneWidget);
       expect(
           tester
               .widget<TextField>(find.widgetWithText(
-                  TextField, 'وصف السطر الحر (إلزامي)'))
+                  TextField, 'وصف السطر الحر *'))
               .controller!
               .text,
           'قهوة تركية');

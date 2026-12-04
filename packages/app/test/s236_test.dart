@@ -103,8 +103,9 @@ void main() {
           .data
           .values
           .first as int;
-      expect(ver, 40,
+      expect(ver, 41,
           reason: 'v38 بالسجل وقد جاءت بعدها v39 بس237 ثم v40 بس246 '
+              'ثم v41 بس272 (وسم العجالة) '
               '(عروض الأسعار)');
     });
 

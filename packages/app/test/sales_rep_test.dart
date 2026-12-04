@@ -150,14 +150,17 @@ void main() {
     // بيع نقدي مكتمل بنمط س-88 — الصندوق والمستودع مختاران افتراضياً،
     // وحقول الأعلى مبنية أولاً فيُدخل فيها قبل التمرير (درس السرد الكسول)
     await tester.enterText(
-        find.widgetWithText(TextField, 'التاريخ (YYYY-MM-DD)'), '2026-03-15');
-    await tester.tap(find.text('الصنف'));
+        find.widgetWithText(TextField, 'التاريخ (YYYY-MM-DD) *'), '2026-03-15');
+    await tester.enterText(
+        find.byKey(const ValueKey('item_search_field')), 'زيت محلي');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
+    await tester.ensureVisible(find.textContaining('Z-100 زيت محلي').last);
+    await tester.pump();
     await tester.tap(find.textContaining('Z-100 زيت محلي').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.enterText(find.widgetWithText(TextField, 'الكمية'), '2');
+    await tester.enterText(find.widgetWithText(TextField, 'الكمية *'), '2');
     await tester.enterText(
         find.widgetWithText(TextField, 'سعر الوحدة بوحدة صغرى'), '15000');
     await tester.pump();
@@ -355,7 +358,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
 
-    await tester.tap(find.text('الصنف'));
+    // س272 (D-284): لوحة النتائج المصغرة أثناء الكتابة تحمل لسان
+    // المتاح والمحجوز — فالكتابة بدل نقر الوسم الملغى.
+    await tester.enterText(
+        find.byKey(const ValueKey('item_search_field')), 'زيت');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     // بذرة الدورة تزرع رصيداً سابقاً فصار المتاح بعد الحجز 14: معلقة

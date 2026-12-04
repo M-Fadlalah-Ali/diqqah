@@ -11,7 +11,6 @@ import 'item_images.dart';
 import 'app_theme.dart';
 import 'adaptive.dart';
 import 'dq_log.dart';
-import 'item_media.dart';
 import 'print_copies.dart';
 import 'print_image_prefs.dart';
 import 'print_service.dart';
@@ -30,6 +29,12 @@ import 'list_display.dart';
 import 'empty_state.dart';
 import 'filter_sheet.dart';
 import 'form_guard.dart';
+import 'form_feedback.dart';
+import 'item_search_field.dart';
+import 'party_search_field.dart';
+// D-286: بطاقتا الإضافة الفورية — الكاملتان القائمتان نفسهما.
+import 'items_screen.dart' show ItemEditScreen;
+import 'parties_screen.dart' show PartyEditScreen;
 import 'l10n/app_strings.dart';
 
 /// قراءة بايتات صورة صنف للمطبوع — المسار النسبي مع جذر المجلد، والغائب
@@ -661,6 +666,8 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
     if (_kind != _initialKind) n++;
     if (_receipt != null) n++;
     if (_state != null) n++;
+    // D-285: فلتر الطرف فلتر قُمع كامل العدّ (عقد D-273).
+    if (_partyFilterId != null) n++;
     return n;
   }
 
@@ -673,6 +680,16 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
     return showDiqqahFilterSheet(
       context: context,
       title: Text(S.filtersAction),
+      // D-285 (س272): خانة الطرف — المكوّن المحلي المستقل يحمل حالته
+      // داخل الورقة (الفوري كالرقائق بعقد D-273) ويبلغ الشاشة فتطبق.
+      partySection: _ArchivePartyFilter(
+        db: widget.db,
+        initialPartyId: _partyFilterId,
+        onChanged: (partyId) {
+          setState(() => _partyFilterId = partyId);
+          _reload();
+        },
+      ),
       rangeBar: DiqqahInstantRangeBar(
         key: _rangeBarKey,
         from: _from,
@@ -771,6 +788,8 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       };
       _receipt = null;
       _state = null;
+      // D-285: الطرف مع المسح الشامل.
+      _partyFilterId = null;
     });
     _reload();
   }
@@ -796,9 +815,14 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
         receiptFilter: _receipt,
         // س101: فلتر الحالة — معلّقات المندوبين بلسان المعتمد.
         stateFilter: _state,
+        // D-285 (س272): فلتر الطرف بعينه — بوابة س-147 القائمة.
+        partyId: _partyFilterId,
       );
     });
   }
+
+  /// D-285 (س272): فلتر الطرف المختار بعينه (null الكل).
+  int? _partyFilterId;
 
   /// س101: قراءة الجلسة مرة واحدة — من يملك الاعتماد يرى زره.
   Future<void> _loadSession() async {
@@ -1387,6 +1411,79 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
 /// وتاريخه وطرفه وإجماله بعملة المستند، والاختيار يعيد معرف الأصل
 /// للنموذج فيبذره. لا قراءة داخل البناء — المرشحون محمّلون سلفاً
 /// (درس لا Future داخل build).
+/// D-285 (س272): خانة الطرف بورقة قُمع سجل الفواتير — مكوّن محلي
+/// مستقل يحمل حالته داخل الورقة (الاختيار الفوري بعقد D-273: النقر
+/// يطبق لحظته بالشاشة) — الحقل القابل للكتابة بتصفية فورية وتطبيع
+/// عربي وترتيب الإعدادات الموحد و«عرض الكل» بمنتقي ملء الشاشة،
+/// والمسح يعيد الكل — ولا إضافة فورية هنا (فلتر استعلام لا مستند).
+class _ArchivePartyFilter extends StatefulWidget {
+  final DiqqahDatabase db;
+  final int? initialPartyId;
+  final void Function(int? partyId) onChanged;
+
+  const _ArchivePartyFilter({
+    required this.db,
+    this.initialPartyId,
+    required this.onChanged,
+  });
+
+  @override
+  State<_ArchivePartyFilter> createState() => _ArchivePartyFilterState();
+}
+
+class _ArchivePartyFilterState extends State<_ArchivePartyFilter> {
+  List<Party> _parties = const [];
+  SearchResultOrder _order = SearchResultOrder.closest;
+  Party? _selected;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final rows = await widget.db.select(widget.db.parties).get();
+    final orderKey = await widget.db.searchResultOrderKey();
+    if (!mounted) return;
+    setState(() {
+      _parties = rows.where((p) => p.isActive).toList();
+      _order = SearchResultOrder.fromStorage(orderKey);
+      if (widget.initialPartyId != null) {
+        for (final p in _parties) {
+          if (p.id == widget.initialPartyId) _selected = p;
+        }
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(S.partyFilterSectionTitle,
+            style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 4),
+        PartySearchField(
+          parties: _parties,
+          selected: _selected,
+          order: _order,
+          label: S.partyFilterSectionTitle,
+          onSelected: (p) {
+            setState(() => _selected = p);
+            widget.onChanged(p.id);
+          },
+          onCleared: () {
+            setState(() => _selected = null);
+            widget.onChanged(null);
+          },
+        ),
+      ],
+    );
+  }
+}
+
 class _ReturnPickerSheet extends StatefulWidget {
   final List<InvoiceReturnCandidate> candidates;
   final String searchHint;
@@ -1504,10 +1601,17 @@ class _LineUi {
   /// لقطة الوحدة والعامل في السطر). تغيير الصنف يعيده للأساسية.
   int? unitLevelId;
 
-  /// وسم مصدر السعر حين جاء اقتراح «آخر سعر فعلي» (F-146/D-183) —
-  /// يُعرض صغيراً ليصدر الاقتراح من أين جاء، ويصمت حين عدّله الإنسان
-  /// أو جاء من المرجعي كالعادة.
+  /// وسم مصدر السعر حين جاء اقتراح «آخر سعر فعلي» أو اختير من قائمة
+  /// آخر ثلاثة أسعار (F-146/D-183 → D-287) — يُعرض صغيراً ليصدر السعر
+  /// من أين جاء، ويصمت حين عدّله الإنسان أو جاء من المرجعي كالعادة.
   String? priceSource;
+
+  // ── D-288 (س272): وسم حقول السطر الناقصة عند فشل الحفظ — الإشارة
+  // تظهر تحت حقلها ذاته والكشف التلقائي يصل إليها.
+  final GlobalKey<State<StatefulWidget>> lineKey = GlobalKey();
+  String? qtyError;
+  String? priceError;
+  String? descError;
 
   final TextEditingController qty = TextEditingController();
   final TextEditingController price = TextEditingController();
@@ -1607,7 +1711,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   /// واحدة عند الفتح من المرحّل) وآخر سعر فعلي لكل صنف مع الطرف المختار
   /// (يُحمّل عند تعيينه ويُمسح مع تغيّره) — اقتراح بقبول بشري لا قرار.
   int? _mostActivePartyId;
-  Map<int, LastPriceSuggestion> _lastPrices = {};
+  Map<int, List<LastPriceSuggestion>> _lastPrices = {};
 
   final List<_LineUi> _lines = [_LineUi()];
 
@@ -1639,38 +1743,33 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   /// بقارئ البلوتوث.
   Map<int, List<String>> _barcodesByItem = {};
 
-  /// خانة بحث بنود الفواتير السريعة (س-132): تطابق الاسم والكود
-  /// والباركود، والرمز الكامل يجلب الصنف مباشرة.
-  final TextEditingController _quickSearch = TextEditingController();
+  // ── D-284 (س272): حقل الصنف الموحد — لا بحث سريع مستقل بعد اليوم
+  // (بكلمة المالك: «حقل إدخال الصنف هو بحث بالرقم والاسم والباركود،
+  // ومن خلاله تعرض شاشة المنتقي لاختيار أكثر من صنف») ولا اقتراحات
+  // مسبقة بالفراغ («تستهلك المساحة ولا تقدم فائدة تذكر») — النتائج
+  // المصغرة أثناء الكتابة حصراً (خمسة + عرض الكل + الإضافة الفورية)
+  // والمنتقي ملء الشاشة للصبّ الجماعي بعقد س225/D-274 حرفاً.
+  // والتحديد المتعدد والصبّ انتقلا إلى منتقي ملء الشاشة (س225
+  // بمعقده: لمسة طويلة تدخل الوضع ثم النقر يحدد — والدخول مع
+  // التحديد) — فالوضع القديم بأسطر النموذج زال بزوال حقله.
 
-  // ── س225: التحديد المتعدد الجماعي (بديل لوح الفئة بأمر المالك
-  // «أطلب منك بديلاً عنها أن تتاح الفرصة للمستخدم أن يختار أكثر من
-  // مادة بالنقر عليها في ويندوز أو النقر الطويل للتحديد المتعدد
-  // في اندرويد») ──
-  //
-  // العقد:
-  // - الدخول للوضع: لمسة طويلة على اقتراح (أندرويد) أو نقر مع Ctrl
-  //   (ويندوز) — وShift+نقر يمدّ التحديد لمجال متتالٍ (عرف المنصتين).
-  // - النقر التبعي داخل الوضع يضيف وينقص، وخارجه المسار الواحد
-  //   القائم حرفاً (س-132) فلا سلوك قديم ينكسر.
-  // - «إضافة المحدد» يصبّ المحدد أسطراً بحقول كمية فارغة يملؤها
-  //   المستخدم بنفسه (D-274 — س250 بكلمة المالك «نفّذ الأولى ولكن لا
-  //   أوافق على كمية افتراضية»: كانت تُدرج بكمية الواحدة الافتراضية)
-  //   وسعرها الافتراضي بترتيب الاختيار ذاته، والتركيز يجري على كمية
-  //   أول مضاف فتمرّ الكميات بالتوالي (عقد س-109/D-110 باقٍ: الكمية
-  //   بوحدة الاختيار والتركيز الآلي) — الجرد سريع باللمس والتدقيق
-  //   الكمي بعده، وحرس الحفظ القائم يمنع الكمية الصفر أو السالبة
-  //   فلا يُحفظ سطر بلا كمية.
-  // - محايد الطبعات: يخدم المحل والشركة معاً بلا شرط نسخة، ومكرر
-  //   الصنف القائم يوسم «موجود» ويُضاف تعمداً إن اختير.
-  final List<int> _quickSelected = <int>[];
-  bool _quickSelectMode = false;
-  int? _lastSelectIndex;
+  /// D-283 (س272): خيار الترتيب الموحد من الإعدادات — يسري على
+  /// الأصناف والأطراف معاً (يُقرأ عند الفتح: «الأقرب مطابقة» افتراضاً).
+  SearchResultOrder _searchOrder = SearchResultOrder.closest;
 
-  /// الصنف المقترح مسجلٌّ أصلاً بسطر من أسطر النموذج — وسم إفصاح لا
-  /// منع: التكرار المتعمد بالتحديد مشروع (نمط أرجّاع الأصناف).
-  bool _itemAlreadyInLines(int itemId) =>
-      _lines.any((l) => l.itemId == itemId);
+  /// D-287 (س272): خيار «تبنّي آخر سعر للطرف» — الافتراضي المعتمد
+  /// بكلمة المالك سعر البطاقة دائماً («الافتراضي دائماً سعر البطاقة»).
+  bool _adoptLastPrice = false;
+
+  // ── D-288 (س272): وسم حقول الرأس الناقصة + مفاتيح الكشف التلقائي.
+  final GlobalKey<State<StatefulWidget>> _dateKey = GlobalKey();
+  final GlobalKey<State<StatefulWidget>> _partyKey = GlobalKey();
+  final GlobalKey<State<StatefulWidget>> _boxKey = GlobalKey();
+  final GlobalKey<State<StatefulWidget>> _fxKey = GlobalKey();
+  String? _dateError;
+  String? _partyError;
+  String? _boxError;
+  String? _fxError;
 
 
   /// المتاح لكل صنف من المستودع المختار (D-106 قراءة خالصة — س-108).
@@ -1683,7 +1782,6 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   bool _reserveEnabled = false;
   Map<int, int> _reservedQty = const {};
 
-  List<String>? _errors;
   bool _busy = false;
 
   /// بوابة التحميل: النموذج لا يُبنى قبل اكتمال القوائم الأولية —
@@ -1932,6 +2030,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     // الأولى — السطر الحر وملاحظات السطور.
     final freeLineAllowed = await widget.db.invoiceFreeLineAllowed();
     final lineNotesEnabled = await widget.db.invoiceLineNotesEnabled();
+    // D-283/D-287 (س272): خيارا الترتيب الموحد وتبنّي آخر سعر.
+    final searchOrderKey = await widget.db.searchResultOrderKey();
+    final adoptLast = await widget.db.adoptLastPartyPrice();
     if (!mounted) return;
     setState(() {
       _boxes = boxes;
@@ -1952,6 +2053,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       // س237: الخياران مع أخويهما في الحالة.
       _freeLineAllowed = freeLineAllowed;
       _lineNotesEnabled = lineNotesEnabled;
+      // D-283/D-287 (س272): الخياران الموحدان مع أخويهما.
+      _searchOrder = SearchResultOrder.fromStorage(searchOrderKey);
+      _adoptLastPrice = adoptLast;
       // الافتراضي المعقول لصاحب المنشأة: أول صندوق وأول مستودع نشط —
       // والمستودع المعين قبل قراءة المتاح (إصلاح س-119/D-114 أعلاه).
       _boxId = _boxes.isEmpty ? null : _boxes.first.boxId;
@@ -2055,7 +2159,6 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     _discount.dispose();
     _original.dispose();
     _narration.dispose();
-    _quickSearch.dispose();
     for (final l in _lines) {
       l.dispose();
     }
@@ -2115,23 +2218,29 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
 
   int _parsed(TextEditingController c) => parseGroupedInt(c.text.trim());
 
-  /// السعر الافتراضي: آخر سعر فعلي مع الطرف يقدَّم على المرجعي (F-146/
-  /// D-183) بلسان س-108/D-107 ذاته: بيع ومردوده ← اتجاه البيع، شراء
+  /// السعر الافتراضي (D-287 بس272 — بكلمة المالك «الافتراضي دائماً
+  /// سعر البطاقة» وبموافقته): **المرجعي (سعر البطاقة) هو الافتراضي
+  /// دوماً** وآخر سعر فعلي مع الطرف لا يُقترض إلا بخيار الإعدادات
+  /// «تبنّي آخر سعر للطرف» (نسخٌ لافتراض F-146/D-183 القديم بلا خيار)
+  /// — بلسان س-108/D-107 ذاته: بيع ومردوده ← اتجاه البيع، شراء
   /// ومردوده ← اتجاه الشراء — و«بلا سعر بعد» (الصفر س6) يبقى الحقل
-  /// فارغاً لا صفراً. ومصدر الاقتراح يوسم على السطر ليُرى لا يُخفى،
-  /// وبعد تعديل الإنسان يبقى رقمه هو رقمه (قبول بشري دائماً).
+  /// فارغاً لا صفراً. ومصدر السعر المُقترض أو المختار من قائمة آخر
+  /// ثلاثة يوسم على السطر ليُرى لا يُخفى، وبعد تعديل الإنسان يبقى
+  /// رقمه هو رقمه (قبول بشري دائماً) — والقائمة نفسها معروضة تحت
+  /// حقل السعر للطرف فالاختيار منها صريح بنقرة.
   void _fillDefaultPrice(_LineUi line) {
     final item = _itemOf(line.itemId);
     if (item == null) return;
     final reference =
         _kind.isSalesSide ? item.salePriceMinor : item.purchasePriceMinor;
-    final last = _lastPrices[line.itemId];
+    final last = _lastPrices[line.itemId]?.firstOrNull;
     final minor = suggestLinePriceMinor(
         lastActualPriceMinor: last?.priceMinor,
-        referencePriceMinor: reference);
+        referencePriceMinor: reference,
+        adoptLastPartyPrice: _adoptLastPrice);
     line.price.text = minor > 0 ? groupDigits(minor) : '';
     line.priceSource =
-        (last != null && last.priceMinor > 0 && minor == last.priceMinor)
+        (_adoptLastPrice && last != null && last.priceMinor > 0 && minor == last.priceMinor)
             ? S.lastPriceWithParty(_partyName(_partyId) ?? S.partyLabel, last.docLabel)
             : null;
   }
@@ -2189,17 +2298,6 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     });
   }
 
-  /// تعيين صنف بند بأي مسار (القائمة أو البحث السريع) — تعبئة السعر
-  /// الافتراضي س-108 سارية في كل المسارات، وتغيير الصنف يعيد الوحدة
-  /// للأساسية (س-10: مستوى مجموعةٍ آخر لا يصح على صنفٍ آخر).
-  void _setLineItem(_LineUi line, int itemId) {
-    setState(() {
-      line.itemId = itemId;
-      line.unitLevelId = null;
-      _fillDefaultPrice(line);
-    });
-  }
-
   /// البنود ذات الصنف الفارغ — مسار البحث السريع يملأ الأول أولاً.
   _LineUi? get _firstEmptyLine {
     for (final l in _lines) {
@@ -2208,130 +2306,17 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     return null;
   }
 
-  /// س-132: خانة بحث البنود — الرمز الكامل يجلب الصنف مباشرة (قارئ
-  /// البلوتوث يكتب الرمز ويعطي Enter بلا كاميرا أصلاً)، ورمز غير
-  /// مرتبط برسالته الحرفية، والبحث الجزئي يبقى للاقتراحات.
-  void _applyQuickSearch({required bool fromSubmit}) {
-    final q = _quickSearch.text.trim();
-    if (q.isEmpty) return;
-    final exact = itemIdByExactBarcode(q, _barcodesByItem);
-    if (exact == null) {
-      if (fromSubmit && _quickSuggestions(q).isEmpty) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-               SnackBar(content: Text(S.barcodeNotLinked)));
-      }
-      setState(() {}); // لا مطابقة كاملة — الاقتراحات تبقى معروضة
-      return;
-    }
-    var target = _firstEmptyLine;
-    if (target == null) {
-      _addLineFocused();
-      target = _lines.last;
-    }
-    _setLineItem(target, exact);
-    _quickSearch.clear();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        FocusScope.of(context).requestFocus(target!.qtyFocus);
-      }
-    });
-  }
-
-  /// اقتراحات البحث الجزئي — الاسم والكود والباركود (س-132) بحد أعلى
-  /// للقائمة كي لا تطغى على النموذج.
-  List<Item> _quickSuggestions(String query) {
-    if (query.trim().isEmpty) return const [];
-    final out = <Item>[];
-    for (final it in _items) {
-      if (ItemSearchFields(
-        name: it.name,
-        sku: it.sku,
-        category: it.category ?? '',
-        barcodes: _barcodesByItem[it.id] ?? const [],
-      ).matchesQuery(query)) {
-        out.add(it);
-        if (out.length >= 5) break;
-      }
-    }
-    return out;
-  }
-
-  /// مسح باركود من خانة البحث (أندرويد — س-132): الرمز يعود فالمطابقة
-  /// تجري كسرها البلوتوث ذاتها، وغير المرتبط برسالته.
-  Future<void> _scanFromQuickSearch() async {
-    final code = await scanBarcode(context);
-    if (code == null || !mounted) return;
-    _quickSearch.text = code;
-    _applyQuickSearch(fromSubmit: true);
-  }
-
-  /// س225 — إدخال/إخمار صنف من وضع التحديد، وفهرس آخر لمسة يحفظ
-  /// لتمديد المجال بShift على ويندوز.
-  void _toggleQuickSelect(int itemId, int index) {
-    setState(() {
-      if (_quickSelected.contains(itemId)) {
-        _quickSelected.remove(itemId);
-      } else {
-        _quickSelected.add(itemId); // ترتيب الاختيار هو ترتيب الصبّ
-      }
-      _lastSelectIndex = index;
-    });
-  }
-
-  /// س225 — تمديد التحديد لمجال متتالٍ بShift+نقر (ويندوز).
-  void _selectRangeTo(int index, List<Item> suggestions) {
-    final last = _lastSelectIndex;
-    if (last == null ||
-        index < 0 ||
-        index >= suggestions.length ||
-        last >= suggestions.length) {
-      return;
-    }
-    final lo = last <= index ? last : index;
-    final hi = last <= index ? index : last;
-    setState(() {
-      for (var i = lo; i <= hi; i++) {
-        final id = suggestions[i].id;
-        if (!_quickSelected.contains(id)) _quickSelected.add(id);
-      }
-      _lastSelectIndex = index;
-    });
-  }
-
-  /// س225 — خروج الوضع ومحو التحديد، بلا أثر إذا كان خاملاً.
-  void _exitQuickSelect() {
-    if (!_quickSelectMode && _quickSelected.isEmpty) return;
-    setState(() {
-      _quickSelectMode = false;
-      _quickSelected.clear();
-      _lastSelectIndex = null;
-    });
-  }
-
-  /// س225 — «تحديد كل النتائج»: اقتراحات المرشّح الحالي كلها (حد
-  /// س-132 القائم باقٍ — خمسة أقصى القائمة لا أقل منه).
-  void _selectAllQuickSuggestions(List<Item> suggestions) {
-    setState(() {
-      for (final it in suggestions) {
-        if (!_quickSelected.contains(it.id)) _quickSelected.add(it.id);
-      }
-    });
-  }
-
-  /// س225 — صبّ المحدد أسطراً: كل صنف بترتيب اختياره، يملأ أول سطر
-  /// فارغ أولاً ثم يضيف الجديد، بحقل كمية فارغ يملؤه المستخدم بنفسه
-  /// (D-274 — س250: بلا كمية افتراضية بعد اليوم) وسعره الافتراضي
-  /// (س-108)، والتركيز بعد البناء على كمية أول مضاف فتمرّ الكميات
-  /// بالتوالي — والخروج من الوضع ومحو خانة البحث بعده بعرف المسار
-  /// الواحد، وحرس الحفظ القائم يمنع الصفر والسالب فلا يُحفظ سطر بلا
-  /// كمية.
-  void _addSelectedToLines() {
-    if (_quickSelected.isEmpty) return;
+  /// D-274 (عقد الصبّ القائم حرفاً بس225): صبّ المحدد من منتقي ملء
+  /// الشاشة أسطراً — كل صنف بترتيب اختياره، يملأ أول سطر فارغ أولاً
+  /// ثم يضيف الجديد، بحقل كمية فارغ يملؤه المستخدم بنفسه (بلا كمية
+  /// افتراضية) وسعره الافتراضي (س-108/D-287)، والتركيز بعد البناء
+  /// على كمية أول مضاف فتمرّ الكميات بالتوالي — وحرس الحفظ القائم
+  /// يمنع الصفر والسالب فلا يُحفظ سطر بلا كمية.
+  void _addItemsToLines(List<int> itemIds) {
+    if (itemIds.isEmpty) return;
     _LineUi? firstAdded;
     setState(() {
-      for (final id in _quickSelected) {
+      for (final id in itemIds) {
         var target = _firstEmptyLine;
         if (target == null) {
           final line = _LineUi();
@@ -2342,27 +2327,110 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
         target.itemId = id;
         target.unitLevelId = null; // تغيير الصنف يعيد الوحدة للأساسية
         _fillDefaultPrice(target);
-        // D-274 (س250): حقل الكمية فارغ يملؤه المستخدم — بلا كمية
-        // افتراضية بكلمة المالك (كانت الواحدة الافتراضية) وحرس
-        // الحفظ القائم يمنع الصفر والسالب فلا يُحفظ سطر بلا كمية.
         target.qty.text = '';
         firstAdded ??= target;
       }
-      _quickSelectMode = false;
-      _quickSelected.clear();
-      _lastSelectIndex = null;
     });
-    _quickSearch.clear();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      // س225 (درس الجولة #457): الإسناد داخل إغلاق setState يقتل
-      // الترقية الصفرية للمُلتقَط في الإغلاق المؤجل — فالالتقاط المحلي
-      // غير المُسند بعدها هو ما يروّج فلا ولا `!` ولا تردية تحليل.
       final added = firstAdded;
       if (added != null) {
         FocusScope.of(context).requestFocus(added.qtyFocus);
       }
     });
+  }
+
+  /// D-284 (س272): بوابة الصبّ الجماعي المستقلة — زر «اختيار أصناف
+  /// متعددة» بجوار «إضافة سطر» يفتح المنتقي بلا مرشّح (من دون نص
+  /// بحث يبدأ المستخدم من القائمة كلها).
+  Future<void> _openMultiPick() async {
+    final picked = await Navigator.of(context).push<List<int>>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => ItemPickerSheet(
+          items: _items,
+          barcodesByItem: _barcodesByItem,
+          order: _searchOrder,
+          subtitleOf: _itemSubtitle,
+        ),
+      ),
+    );
+    if (picked != null && picked.isNotEmpty) {
+      _addItemsToLines(picked);
+    }
+  }
+
+  /// D-286 (س272 — الإضافة الفورية للصنف): بطاقة الصنف **الكاملة**
+  /// القائمة نفسها (بلا نموذج مكرر — وفاء «عرض البطاقة كاملة» بكلمة
+  /// المالك «لأن المستخدم كسول وقد لا يعود») معبأة الاسم من البحث،
+  /// موسومة العجالة للمتابعة — وبعد الحفظ يعود معرفها فيثبت في سطره
+  /// الطالب فوراً بلا فقد سياق.
+  Future<int?> _quickCreateItemFor(int index, String typed) async {
+    final id = await Navigator.of(context).push<int>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => ItemEditScreen(
+          db: widget.db,
+          prefillName: typed,
+          quickCreate: true,
+        ),
+      ),
+    );
+    if (id == null || !mounted) return null;
+    await _load();
+    if (!mounted) return null;
+    final it = _itemOf(id);
+    if (it != null && index >= 0 && index < _lines.length) {
+      _fixItemLine(index, it);
+    }
+    return id;
+  }
+
+  /// D-286 (س272 — الإضافة الفورية للطرف): بطاقة الطرف الكاملة معبأة
+  /// الاسم والنوع من جهة المستند (بيع ← عميل، شراء ← مورد — استنتاج
+  /// قابل للتغيير بيد المستخدم) — وبعد الحفظ يعود معرفها فيُختار في
+  /// الحقل فوراً.
+  Future<int?> _quickCreateParty(String typed) async {
+    final id = await Navigator.of(context).push<int>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => PartyEditScreen(
+          db: widget.db,
+          prefillName: typed,
+          prefillKind: _kind.isSalesSide ? 'customer' : 'supplier',
+          quickCreate: true,
+        ),
+      ),
+    );
+    if (id == null || !mounted) return null;
+    await _load();
+    if (!mounted) return null;
+    setState(() => _partyId = id);
+    await _reloadLastPrices();
+    return id;
+  }
+
+  /// D-286: السطر الحر من صفه في لوحة النتائج (س237 D-235 بنمطه
+  /// القائم — الوصف معبأ من النص المدخل).
+  void _makeFreeLine(int index, String typed) {
+    final line = _lines[index];
+    setState(() {
+      line.isFree = true;
+      line.description.text = typed;
+      line.itemId = null;
+      line.unitLevelId = null;
+      line.itemQuery.clear();
+    });
+    FocusScope.of(context).requestFocus(line.qtyFocus);
+  }
+
+  /// D-285: الطرف المختار من قائمة الجهة (لسان الحقل الموحد).
+  Party? _partyOf(int? id) {
+    if (id == null) return null;
+    for (final p in _parties) {
+      if (p.id == id) return p;
+    }
+    return null;
   }
 
   Item? _itemOf(int? itemId) {
@@ -2515,9 +2583,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     // فتُعرض الأخطاء العربية ذاتها مرتين متسقتين لا اختلافَ بينهما.
     final structure = validateInvoiceDraftStructure(draft);
     if (structure.isNotEmpty) {
-      setState(() => _errors = [
-            for (final e in structure) describeInvoiceValidationError(e)
-          ]);
+      // D-288 (س272): الأخطاء الموحدة — لا بطاقة صامتة بأعلى النموذج
+      // (شكوى المالك: «تظهر رسالة الخطأ في أعلى الشاشة وهي غير مرئية،
+      // أكرر الضغط دون استجابة») بل إشعار قرب الزر يسمّي السبب ووسم
+      // الحقل تحت نفسه والكشف التلقائي إلى أوله.
+      _applySaveErrors(structure);
       return;
     }
     // F-164: تنبيه حد الائتمان عند الترحيل حصراً — المسودة لا تولد ذمة
@@ -2532,7 +2602,6 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     }
     setState(() {
       _busy = true;
-      _errors = null;
     });
     try {
       final id = await widget.db.createInvoiceDraft(draft);
@@ -2560,18 +2629,87 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     } on InvoiceValidationException catch (e) {
       await dqLog(widget.db, e, context: 'invoice.save');
       if (!mounted) return;
-      setState(() {
-        _errors = [
-          for (final err in e.errors) describeInvoiceValidationError(err)
-        ];
-        _busy = false;
-      });
+      // D-288: أخطاء المحرك بالإشعار الموحد كذلك — الزر لا يفشل
+      // صامتاً أبداً.
+      setState(() => _busy = false);
+      showSaveErrorsBar(context,
+          [for (final err in e.errors) describeInvoiceValidationError(err)]);
     } catch (e) {
       await dqLog(widget.db, e, context: 'invoice.save');
       if (!mounted) return;
-      setState(() {
-        _errors = ['$e${dqTag(e)}'];
-        _busy = false;
+      setState(() => _busy = false);
+      showSaveErrorsBar(context, ['$e${dqTag(e)}']);
+    }
+  }
+
+  /// D-288 (س272): تطبيق أخطاء الحفظ — الإشعار يسمّي أولها ويلحق
+  /// عدد البقية، وكل خطأ يوسم حقل نفسه (الرأس أو سطره)، والكشف
+  /// التلقائي إلى أول حقل موسوم (بحسب ترتيب الأخطاء ذاته).
+  void _applySaveErrors(List<InvoiceValidationError> errors) {
+    final texts = [
+      for (final e in errors) describeInvoiceValidationError(e)
+    ];
+    final ordered = <GlobalKey<State<StatefulWidget>>>[];
+    setState(() {
+      _dateError = null;
+      _partyError = null;
+      _boxError = null;
+      _fxError = null;
+      for (final l in _lines) {
+        l.qtyError = null;
+        l.priceError = null;
+        l.descError = null;
+      }
+      for (var i = 0; i < errors.length; i++) {
+        final e = errors[i];
+        final t = texts[i];
+        if (e is InvoiceDateInvalid) {
+          _dateError = t;
+          ordered.add(_dateKey);
+        } else if (e is InvoiceMissingPaymentSide) {
+          if (_isCash) {
+            _boxError = t;
+            ordered.add(_boxKey);
+          } else {
+            _partyError = t;
+            ordered.add(_partyKey);
+          }
+        } else if (e is InvoiceFxRateInvalid) {
+          _fxError = t;
+          ordered.add(_fxKey);
+        } else if (e is InvoiceLineQtyInvalid) {
+          final idx = e.lineIndex;
+          if (idx >= 0 && idx < _lines.length) {
+            _lines[idx].qtyError = t;
+            ordered.add(_lines[idx].lineKey);
+          }
+        } else if (e is InvoiceFreeLinePriceRequired) {
+          final idx = e.lineIndex;
+          if (idx >= 0 && idx < _lines.length) {
+            _lines[idx].priceError = t;
+            ordered.add(_lines[idx].lineKey);
+          }
+        } else if (e is InvoiceLinePriceInvalid) {
+          final idx = e.lineIndex;
+          if (idx >= 0 && idx < _lines.length) {
+            _lines[idx].priceError = t;
+            ordered.add(_lines[idx].lineKey);
+          }
+        } else if (e is InvoiceLineDescriptionRequired) {
+          final idx = e.lineIndex;
+          if (idx >= 0 && idx < _lines.length) {
+            _lines[idx].descError = t;
+            ordered.add(_lines[idx].lineKey);
+          }
+        }
+        // ما سوى ذلك (لا أسطر، والصفر الإجمالي، والخصم الكلي،
+        // والعملة، وأخطاء المجاميع) بالإشعار وحده — لا حقل له بعينه.
+      }
+    });
+    showSaveErrorsBar(context, texts);
+    if (ordered.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) revealFirstInvalid(ordered);
       });
     }
   }
@@ -2618,25 +2756,12 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                   horizontal: diqqahAdaptiveHorizontalMargin(context),
                   vertical: 12),
               children: [
-                if (_errors != null)
-                  Card(
-                    color: Theme.of(context).colorScheme.errorContainer,
-                    margin: const EdgeInsets.only(bottom: 12),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (final e in _errors!)
-                            Text(e,
-                                style: TextStyle(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onErrorContainer)),
-                        ],
-                      ),
-                    ),
-                  ),
+                // D-288 (س272): لا بطاقة أخطاء علوية بعد اليوم — شكوى
+                // المالك حرفاً: «أضغط مثلاً حفظ وترحيل ... فتظهر رسالة
+                // الخطأ في أعلى الشاشة وهي غير مرئية، أكرر الضغط دون
+                // استجابة للتنفيذ» — فالإشعار الآن أسفل الشاشة قرب
+                // موضع الضغط يسمّي السبب، وكل حقل ناقص موسوم تحت نفسه،
+                // والكشف التلقائي ينقل إلى أوله (_applySaveErrors).
                 // عزل الإدخال (س-163/D-161): لا مبدّل نوع بالنموذج حصراً —
                 // النوع من زر الدخول (بلاطة الرئيسية ثم ورقة الأرشيف —
                 // س202) فلا انزلاق جهة بعد كتابة الأسطر، وعلة س-113
@@ -2668,10 +2793,13 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                   children: [
                     Expanded(
                       child: TextField(
+                        key: _dateKey,
                         controller: _date,
                         keyboardType: TextInputType.datetime,
                         decoration: InputDecoration(
-                            labelText: S.dateWithFormatHint,
+                            // D-288: النجمة للإلزامي بلون النص نفسه.
+                            label: requiredLabel(S.dateWithFormatHint),
+                            errorText: _dateError,
                             suffixIcon:
                                 calendarPickerSuffix(context, _date)),
                       ),
@@ -2689,10 +2817,17 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                     ),
                   ],
                 ),
+                // D-288 (س272 — طريقة الدفع بتصميم قابل للتوسع، بكلمة
+                // المالك «أوافقك على طريقة الدفع من أجل التوسع مستقبلاً»):
+                // التسمية الصريحة «طريقة الدفع» وقيمتها قائمة خيارات
+                // قابلة للزيادة (بطاقة/حوالة/شيك بكلمته لاحقاً) لا مبدّل
+                // نقدية ضمني — والتخزين القائم (صندوق = نقد، بلا صندوق
+                // وطرف = آجل) لا يمس حرفاً في هذه الدفعة، فالتوسع
+                // المستقبلي يضيف خياراً بعموده حين يبنيه بقراره.
                 DropdownButtonFormField<bool>(
                   initialValue: _isCash,
                   decoration:  InputDecoration(
-                      labelText: S.cashCreditExplainer),
+                      labelText: S.paymentMethodLabel),
                   items:  [
                     DropdownMenuItem<bool>(value: true, child: Text(S.cashOption)),
                     DropdownMenuItem<bool>(value: false, child: Text(S.creditOption)),
@@ -2701,9 +2836,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 ),
                 if (_isCash) ...[
                   DropdownButtonFormField<int>(
+                    key: _boxKey,
                     initialValue: _boxId,
                     decoration:  InputDecoration(
-                        labelText: S.cashBoxLabel),
+                        label: requiredLabel(S.cashBoxLabel),
+                        errorText: _boxError),
                     items: [
                       for (final b in _boxes)
                         DropdownMenuItem<int>(
@@ -2727,6 +2864,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                   // اقتراح «الأكثر تداولاً» (F-146/D-183): رقاقة قبول
                   // بضغطة فوق القائمة — والقائمة تبقى يدوية كاملة،
                   // والاقتراح من المرحّل خلال آخر 90 يوماً لا قرار.
+                  // (س272: اقتراحٌ واحد استباقي باقٍ بعقده — ليس ترتيب
+                  // نتائج بحث فلا تمسه D-283 التي تنسخ «الأكثر تداولاً»
+                  // من الترتيب حصراً بلسان المالك «لا أفضل فكرة الأكثر
+                  // تداولاً لا في الأطراف ولا الأصناف» على الترتيب.)
                   if (_partyId == null && _mostActivePartyId != null)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 4),
@@ -2745,23 +2886,33 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                         ),
                       ),
                     ),
-                  DropdownButtonFormField<int>(
-                    initialValue: _partyId,
-                    decoration: InputDecoration(
-                        labelText: _kind.isSalesSide
-                            ? S.customerNeedsParty
-                            : S.supplierNeedsParty),
-                    items: [
-                      for (final p in _sideParties)
-                        DropdownMenuItem<int>(
-                            value: p.id,
-                            child: Text('${p.number} ${p.name}')),
-                    ],
-                    onChanged: (value) {
-                      setState(() => _partyId = value);
-                      // إعادة تحميل آخر الأسعار للطرف الجديد (F-146).
-                      _reloadLastPrices();
-                    },
+                  // D-285 (س272): حقل الطرف القابل للكتابة — تصفية فورية
+                  // أثناء الكتابة بالتطبيع العربي القائم (PartySearchFields)
+                  // وترتيب الإعدادات الموحد و«عرض الكل» بمنتقي ملء
+                  // الشاشة والإضافة الفورية آخر الصفوف (استنساخ شكوى
+                  // المالك: حقل الطرف كان قائمة منسدلة بلا كتابة).
+                  KeyedSubtree(
+                    key: _partyKey,
+                    child: PartySearchField(
+                      parties: _sideParties,
+                      selected: _partyOf(_partyId),
+                      order: _searchOrder,
+                      label: _kind.isSalesSide
+                          ? S.customerNeedsParty
+                          : S.supplierNeedsParty,
+                      requiredField: true,
+                      errorText: _partyError,
+                      onSelected: (p) {
+                        setState(() => _partyId = p.id);
+                        // إعادة تحميل آخر الأسعار للطرف الجديد (F-146).
+                        _reloadLastPrices();
+                      },
+                      onCleared: () {
+                        setState(() => _partyId = null);
+                        _reloadLastPrices();
+                      },
+                      onQuickCreate: _quickCreateParty,
+                    ),
                   ),
                 ],
                 // م10 نموذج الفاتورة (س205 — الدفعة الثالثة من فحص
@@ -2817,6 +2968,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                     if (showFx)
                       Expanded(
                         child: TextField(
+                          key: _fxKey,
                           controller: _fxRate,
                           keyboardType: TextInputType.number,
                           inputFormatters: [
@@ -2824,7 +2976,8 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                           ],
                           decoration:  InputDecoration(
                               labelText:
-                                  S.exchangeRateScaleHint),
+                                  S.exchangeRateScaleHint,
+                              errorText: _fxError),
                         ),
                       ),
                     if (showFx && _kind.isReturn)
@@ -2875,158 +3028,38 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 Text(S.linesBaseUnitOnly,
                     style: Theme.of(context).textTheme.titleMedium),
                 for (var i = 0; i < _lines.length; i++) _lineCard(i),
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton.icon(
-                    onPressed: _addLineFocused,
-                    icon: const Icon(Icons.add),
-                    label:  Text(S.addLine),
-                  ),
+                // D-284 (س272): بوابتا الإضافة جنباً إلى جنب — «إضافة
+                // سطر» (سطر فارغ واحد) و«اختيار أصناف متعددة» (المنتقي
+                // ملء الشاشة باب الصبّ الجماعي الذي كان للبحث السريع
+                // الملغى — عقد س225/D-274 باقٍ حرفاً ببابه الجديد).
+                Row(
+                  children: [
+                    TextButton.icon(
+                      onPressed: _addLineFocused,
+                      icon: const Icon(Icons.add),
+                      label:  Text(S.addLine),
+                    ),
+                    const SizedBox(width: 12),
+                    TextButton.icon(
+                      key: const ValueKey('multi_item_pick_button'),
+                      onPressed: _openMultiPick,
+                      icon: const Icon(Icons.grid_view_outlined),
+                      label:  Text(S.multiItemPick),
+                    ),
+                  ],
                 ),
                 // س-110 (D-109): حقل الخصم إلى جانب بطاقة المجاميع في
                 // التذييل — نسبة لا مبلغ فلا فواصل ألوف (D-102).
                 // س-117 (D-112): الفاصلة العشرية مقبولة حتى خانتين
                 // (3.5% مثال المالك) — ولا تناقض مع منع فواصل الألوف
                 // عن النسب فهما فاصلتان مختلفتان.
-                // س-132: خانة بحث بنود الفواتير — الاسم والكود والباركود،
-                // والرمز الكامل يجلب الصنف مباشرة (قارئ بلوتوث بلا
-                // كاميرا أصلاً)، وزر المسح بكاميرا الجوال على أندرويد.
-                // موضعها بعد البنود كي لا تزيح حقول النماذج المعروفة
-                // عن مواضعها المجرَّبة (درس كسر CI).
-                TextField(
-                  key: const ValueKey('quick_search_field'),
-                  controller: _quickSearch,
-                  decoration: InputDecoration(
-                    labelText:
-                        S.quickSearchNameCodeBarcode,
-                    // س270 (D-270): تلميح التمكين (الرمز الكامل يجلب
-                    // الصنف وقارئ البلوتوث يعطي Enter) صار Tooltip طويل
-                    // الضغط على أيقونة العدسة — والوسم القائم باقٍ حرفاً.
-                    prefixIcon: Tooltip(
-                      message: S.fullCodeBluetoothHint,
-                      child: const Icon(Icons.search),
-                    ),
-                    suffixIcon: supportsCameraScan
-                        ? IconButton(
-                            tooltip: S.clearBarcode,
-                            icon: const Icon(Icons.qr_code_scanner),
-                            onPressed: _scanFromQuickSearch,
-                          )
-                        : null,
-                  ),
-                  onChanged: (_) => setState(() {}),
-                  onSubmitted: (_) =>
-                      _applyQuickSearch(fromSubmit: true),
-                ),
-                // س225 — شريط وضع التحديد المتعدد: يظهر بندخول الوضع
-                // حصراً، والعدّاد و«تحديد كل النتائج» و«إلغاء»
-                // و«إضافة المحدد» بالعقد الموثق أعلاه.
-                if (_quickSelectMode)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Row(
-                      children: [
-                        Text(S.selectedCount(_quickSelected.length),
-                            style:
-                                Theme.of(context).textTheme.labelLarge),
-                        const Spacer(),
-                        TextButton(
-                          onPressed: () => _selectAllQuickSuggestions(
-                              _quickSuggestions(_quickSearch.text)),
-                          child:  Text(S.selectAllResults),
-                        ),
-                        TextButton(
-                          onPressed: _exitQuickSelect,
-                          child:  Text(S.cancelAction),
-                        ),
-                        FilledButton.icon(
-                          onPressed: _quickSelected.isEmpty
-                              ? null
-                              : _addSelectedToLines,
-                          icon: const Icon(Icons.playlist_add),
-                          label:  Text(S.addSelected),
-                        ),
-                      ],
-                    ),
-                  ),
-                for (final entry in _quickSuggestions(_quickSearch.text)
-                    .asMap()
-                    .entries)
-                  ListTile(
-                    key: ValueKey('quick_suggestion_${entry.value.id}'),
-                    dense: true,
-                    // س225: بلاطة التحديد تتوهج بدور المخطط (عرف M3).
-                    selected: _quickSelectMode &&
-                        _quickSelected.contains(entry.value.id),
-                    leading: ItemImageBox(
-                      imagePath: entry.value.imageThumb,
-                      itemName: entry.value.name,
-                      size: 36,
-                    ),
-                    title: Text('${entry.value.sku} ${entry.value.name}'),
-                    subtitle: Text(_itemSubtitle(entry.value)),
-                    trailing: _quickSelectMode
-                        ? Icon(
-                            _quickSelected.contains(entry.value.id)
-                                ? Icons.check_box_outlined
-                                : Icons.check_box_outline_blank,
-                            color:
-                                Theme.of(context).colorScheme.primary,
-                          )
-                        : (_itemAlreadyInLines(entry.value.id)
-                            ? Text(S.inStockShort,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
-                                    ?.copyWith(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurfaceVariant))
-                            : null),
-                    // المسار الواحد القائم حرفاً خارج وضع التحديد وبلا
-                    // مماسات — والوضع يدخل باللمس الطويل أو Ctrl.
-                    onTap: () {
-                      if (_quickSelectMode) {
-                        if (HardwareKeyboard.instance.isShiftPressed &&
-                            _lastSelectIndex != null) {
-                          _selectRangeTo(
-                              entry.key,
-                              _quickSuggestions(
-                                  _quickSearch.text));
-                        } else {
-                          _toggleQuickSelect(
-                              entry.value.id, entry.key);
-                        }
-                        return;
-                      }
-                      if (HardwareKeyboard.instance.isControlPressed) {
-                        setState(() {
-                          _quickSelectMode = true;
-                          if (!_quickSelected
-                              .contains(entry.value.id)) {
-                            _quickSelected.add(entry.value.id);
-                          }
-                          _lastSelectIndex = entry.key;
-                        });
-                        return;
-                      }
-                      var target = _firstEmptyLine;
-                      if (target == null) {
-                        _addLineFocused();
-                        target = _lines.last;
-                      }
-                      _setLineItem(target, entry.value.id);
-                      _quickSearch.clear();
-                    },
-                    // س225 (عقد الدخول باللمس الطويل — درس اختبارات س250:
-                    // اللمس الطويل لم يكن يدخل الوضع أصلاً بل يقلب
-                    // تحديداً في وضعٍ لم يفتح قط فلا تُرى عدّادته — فالدخول
-                    // مع التحديد هو العقد الموثق «لمسة طويلة على اقتراح»).
-                    onLongPress: () {
-                      setState(() => _quickSelectMode = true);
-                      _toggleQuickSelect(entry.value.id, entry.key);
-                    },
-                  ),
+                //
+                // D-284 (س272): خانة البحث السريع المستقلة أُلغيت بكلمة
+                // المالك («أريد دمج خصائصه كاملة في حقل إدخال الصنف»)
+                // — البحث بالاسم والكود والباركود والرمز الكامل يجلب
+                // الصنف والمسح بكاميرا الجوال: كله الآن في حقل السطر
+                // نفسه (ItemSearchField) ومنتقاه ملء الشاشة — فما بعد
+                // البنود نظيف لا خانة عائمة.
                 TextField(
                   controller: _discount,
                   keyboardType:
@@ -3108,35 +3141,12 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   }
 
 
-  /// س237: اقتراحات الصنف الفورية — تطابق الاسم أو الرمز احتواءً،
-  /// خمسة أولاً (بترتيب المعرف — الأقدم أسهل الوصول).
-  List<Item> _itemSuggestions(_LineUi line) {
-    final q = line.itemQuery.text.trim();
-    // الفراغ يعرض الخمسة الأوائل — فالاقتراح فوري من أول نظرة
-    // (وبضغطة على الرقاقة يثبت الصنف بلا قائمة تفتح).
-    if (q.isEmpty) return _items.take(5).toList();
-    final ql = q.toLowerCase();
-    return _items
-        .where((it) =>
-            it.name.toLowerCase().contains(ql) ||
-            it.sku.toLowerCase().contains(ql))
-        .take(5)
-        .toList();
-  }
-
-  /// س237: Enter يثبت الصنف — أعلى المطابقات، والغائب يفتح النافذة.
-  void _onItemQuerySubmitted(int index) {
-    final line = _lines[index];
-    final s = _itemSuggestions(line);
-    if (s.isNotEmpty) {
-      // بمسار Enter حصراً يجهز سطراً تالياً (D-235: Enter يثبت وينتقل
-      // ويجهز) — فنقر الرقاقة بالفأرة اختيار لا إدخال سلسلة (درس
-      // batch30: التجهيز مع النقر يضيف سطراً يربك توقعات الواحد).
-      _fixItemLine(index, s.first, prepareNext: true);
-    } else {
-      _itemNotFoundDialog(index);
-    }
-  }
+  // D-284 (س272): اقتراحات الصنف الفورية وEnter وثبوت الأعلى — كلها
+  // انتقلت إلى حقل السطر الموحد (ItemSearchField) بتطبيع المجال
+  // القائم (ItemSearchFields — الاسم والكود والتصنيف والباركود
+  // بالتطبيع العربي) بدل المطابقة الخام الحرفية القديمة، وبترتيب
+  // الإعدادات الموحد (D-283) وبسلوك Enter الموحد (الباركود الكامل
+  // فالمطابق الوحيد فالمنتقي) — وبلا اقتراحات مسبقة بالفراغ (D-284).
 
   /// س237: تثبيت الصنف — ينتقل للكمية (وبمسار Enter يجهز سطراً تالياً
   /// إن كان الأخير).
@@ -3152,126 +3162,12 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     FocusScope.of(context).requestFocus(line.qtyFocus);
   }
 
-  /// س237: نافذة الصنف غير الموجود — عند البحث الصريح حصراً: إضافة
-  /// بطاقة صنف (الاسم معبأ) أو إدراج صنف حر (إن نافذ خيار سياسات
-  /// البيع) أو إلغاء (D-235).
-  Future<void> _itemNotFoundDialog(int index) async {
-    final line = _lines[index];
-    final typed = line.itemQuery.text.trim();
-    if (typed.isEmpty) return;
-    final choice = await showDialog<String>(
-      context: context,
-      builder: (ctx) => SimpleDialog(
-        title: Text('${S.itemNotFoundTitle}: $typed'),
-        children: [
-          SimpleDialogOption(
-            onPressed: () => Navigator.of(ctx).pop('card'),
-            child: Text(S.addNewItemCard),
-          ),
-          if (_freeLineAllowed)
-            SimpleDialogOption(
-              onPressed: () => Navigator.of(ctx).pop('free'),
-              child: Text(S.insertFreeLine),
-            ),
-          SimpleDialogOption(
-            onPressed: () => Navigator.of(ctx).pop('cancel'),
-            child:  Text(S.cancelAction),
-          ),
-        ],
-      ),
-    );
-    if (!mounted || choice == null || choice == 'cancel') return;
-    if (choice == 'free') {
-      setState(() {
-        line.isFree = true;
-        line.description.text = typed;
-        line.itemId = null;
-        line.unitLevelId = null;
-        line.itemQuery.clear();
-      });
-      FocusScope.of(context).requestFocus(line.qtyFocus);
-      return;
-    }
-    await _quickItemCardDialog(index, typed);
-  }
-
-  /// س237: بطاقة الصنف السريعة — الاسم معبأ من البحث، والرمز إلزامي،
-  /// وسعر البيع اختياري — تصنع الصنف وتثبته في السطر فوراً.
-  Future<void> _quickItemCardDialog(int index, String typed) async {
-    final sku = TextEditingController();
-    final price = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(S.addNewItemCard),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: TextEditingController(text: typed),
-              readOnly: true,
-              decoration:  InputDecoration(labelText: S.itemNameLabel),
-            ),
-            TextField(
-              controller: sku,
-              decoration:  InputDecoration(labelText: S.itemSkuRequired),
-            ),
-            TextField(
-              controller: price,
-              keyboardType: TextInputType.number,
-              decoration:  InputDecoration(
-                  labelText: S.quickItemPriceLabel),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child:  Text(S.cancelAction),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child:  Text(S.saveAction),
-          ),
-        ],
-      ),
-    );
-    if (!mounted || ok != true) {
-      sku.dispose();
-      price.dispose();
-      return;
-    }
-    final sale = parseGroupedInt(price.text.trim());
-    final skuText = sku.text.trim();
-    if (skuText.isEmpty) {
-      setState(() => _errors = [S.skuRequiredError]);
-      return;
-    }
-    try {
-      final firstUnit = (await widget.db.customSelect(
-              'SELECT id FROM units WHERE is_deleted = 0 ORDER BY id LIMIT 1')
-          .getSingle()).data['id'] as int;
-      final id = await widget.db.insertItem(
-        sku: skuText,
-        name: typed,
-        kind: 'good',
-        baseUnitId: firstUnit,
-        purchasePriceMinor: 0,
-        salePriceMinor: sale,
-        priceCurrencyId: 1,
-      );
-      await _load();
-      if (!mounted) return;
-      _fixItemLine(index, _items.firstWhere((it) => it.id == id));
-    } catch (e) {
-      await dqLog(widget.db, e, context: 'invoice.quick_item');
-      if (!mounted) return;
-      setState(() => _errors = ['$e${dqTag(e)}']);
-    } finally {
-      sku.dispose();
-      price.dispose();
-    }
-  }
+  // D-286 (س272): نافذتا «الصنف غير الموجود» و«البطاقة السريعة»
+  // أُلغيتا — الإضافة الفورية صارت صفاً في لوحة نتائج حقل السطر
+  // نفسه («إنشاء «X» صنفاً جديداً» آخر الصفوف دوماً — يظهر بلا نتائج
+  // وبوجودها) وتفتح **البطاقة الكاملة** القائمة نفسها معبأة الاسم
+  // (بكلمة المالك: «لأن المستخدم كسول وقد لا يعود» — فالبطاقة كاملة
+  // أمامه من أول مرة) — والسطر الحر صفاً كذلك إن نافذ خياره.
 
   Widget _lineCard(int index) {
     final line = _lines[index];
@@ -3279,6 +3175,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     final unitName =
         unitId == null ? '' : (_unitNames[unitId] ?? '');
     return Card(
+      key: line.lineKey,
       margin: const EdgeInsets.symmetric(vertical: 6),
       child: Padding(
         padding: const EdgeInsets.all(8),
@@ -3293,79 +3190,34 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
               TextField(
                 controller: line.description,
                 decoration:  InputDecoration(
-                    labelText: S.freeLineDescriptionLabel,
-                    helperText: S.freeLineBadge),
+                    label: requiredLabel(S.freeLineDescriptionLabel),
+                    helperText: S.freeLineBadge,
+                    errorText: line.descError),
                 onSubmitted: (_) =>
                     FocusScope.of(context).requestFocus(line.qtyFocus),
               )
             else if (line.itemId == null)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // س237: الوسم نصاً مستقلاً فوق البطاقة — نقرة لا تركز
-                  // الحقل فلا تمرير تلقائي يحرك الرقاقات (الجذر أعلاه).
-                   Text(S.itemLabel,
-                      style: TextStyle(fontWeight: FontWeight.w500)),
-                  // س237: الاقتراحات الفورية فوق الحقل لا تحته — فحقل
-                  // الصنف بقاع النموذج تجعل ما تحته خارج الطية (درس
-                  // الاختبارات: النقر على ما وراء الطية صمت لا إصابة)،
-                  // وفوقه مرئي دائماً بلا تمرير — والخمسة الأوائل مع
-                  // الفراغ فالاختيار من أول نظرة.
-                  if (_itemSuggestions(line).isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
-                        children: [
-                          for (final it in _itemSuggestions(line))
-                            ActionChip(
-                              // س198 (م16) بعينه على الرقاقات: سطران
-                              // بنيويان بلا قص — الاسم بلواحقه علوية
-                              // ومعلوماته (المتاح والسعر) سطراً فرعياً.
-                              label: Column(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    '${it.sku} ${it.name}'
-                                    '${it.kind == 'service' ? S.serviceSuffix : it.kind == 'bundle' ? S.assemblySuffix : ''}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  Text(_itemSubtitle(it),
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall),
-                                ],
-                              ),
-                              onPressed: () => _fixItemLine(index, it),
-                            ),
-                        ],
-                      ),
-                    ),
-                  TextField(
-                    controller: line.itemQuery,
-                    decoration:  InputDecoration(
-                        // س237 (درس الجذر): الحقل بتلميح لا بوسم —
-                        // فالوسم نص مستقل فوقه لا يركّز الحقل بنقرته،
-                        // وتركيز حقل تحت الطية كان يمرّر الصفحة تلقائياً
-                        // فتتحرك الرقاقة عن نقطة النقر قبل هبوطها
-                        // (الاختيار يصمت) — وبالوسم المستقل يبقى مكانه.
-                        // س270 (D-270): الهوية سارت بلسان البحث القائم
-                        // وتلميح التمكين (Enter يثبت أعلى المطابقات) صار
-                        // Tooltip طويل الضغط على أيقونة العدسة — فلا وسم
-                        // مستقل فوقه فدرس س237 باقٍ حرفاً.
-                        hintText: S.quickSearchNameCodeBarcode,
-                        prefixIcon: Tooltip(
-                          message: S.itemSearchHelper,
-                          child: const Icon(Icons.search),
-                        )),
-                    onChanged: (_) => setState(() {}),
-                    onSubmitted: (_) => _onItemQuerySubmitted(index),
-                  ),
-                ],
+              // D-284 (س272): حقل الصنف الموحد — بحث بالاسم والكود
+              // والتصنيف والباركود بتطبيع المجال القائم (بلا اقتراحات
+              // مسبقة بالفراغ — «تستهلك المساحة ولا تقدم فائدة تذكر»
+              // بلفظ المالك)، ونتائج مصغرة أثناء الكتابة (خمسة +
+              // «عرض الكل» + السطر الحر إن نافذ + الإضافة الفورية
+              // آخراً) وEnter الموحد والمنتقي ملء الشاشة للصبّ
+              // الجماعي — موحد في البيع والشراء والطلب والعرض
+              // (وفاء توحيد D-257 الذي نقصته الطلبات والعروض).
+              ItemSearchField(
+                controller: line.itemQuery,
+                items: _items,
+                barcodesByItem: _barcodesByItem,
+                order: _searchOrder,
+                subtitleOf: _itemSubtitle,
+                onSelected: (it, prepareNext) =>
+                    _fixItemLine(index, it, prepareNext: prepareNext),
+                onMultiSelected: _addItemsToLines,
+                onQueryChanged: () => setState(() {}),
+                onQuickCreate: (typed) => _quickCreateItemFor(index, typed),
+                freeLineAllowed: _freeLineAllowed,
+                onFreeLine: (typed) => _makeFreeLine(index, typed),
               )
             else
               InputDecorator(
@@ -3513,7 +3365,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                         ThousandsSeparatorInputFormatter(),
                       ],
                       decoration: InputDecoration(
-                        labelText: S.quantityLabel,
+                        // D-288: النجمة للإلزامي بلون النص نفسه.
+                        label: requiredLabel(S.quantityLabel),
+                        errorText: line.qtyError,
                         // س-10: الكمية بوحدة الاختيار حينها — واسمها على
                         // الحقل ليُدخل بها لا بالأساسية.
                         helperText: line.unitLevelId == null
@@ -3538,8 +3392,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                       ],
                       decoration: InputDecoration(
                         labelText: S.unitPriceMinorUnit,
-                        // F-146/D-183: وسم مصدر الاقتراح يُرى لا يُخفى،
-                        // ويصمت بأول تعديل بشري فالرقم بعده رقمه هو.
+                        errorText: line.priceError,
+                        // F-146/D-183 → D-287: وسم مصدر السعر (المُقترض
+                        // بالخيار أو المختار من قائمة آخر ثلاثة) يُرى لا
+                        // يُخفى، ويصمت بأول تعديل بشري فالرقم بعده رقمه هو.
                         helperText: line.priceSource,
                         helperMaxLines: 2,
                       ),
@@ -3587,17 +3443,80 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                   onPressed: _lines.length <= 1
                       ? null
                       : () => setState(() {
-                          _lines[index].dispose();
-                          _lines.removeAt(index);
-                        }),
+                            _lines[index].dispose();
+                            _lines.removeAt(index);
+                          }),
                 ),
               ],
             ),
+            // D-287 (س272 — قائمة آخر ثلاثة أسعار مع الطرف، بكلمة
+            // المالك «يمكن عرض آخر 3 أسعار مع كمياتها وتواريخها فقط»
+            // وبموافقته على الترتيب والتمييز): تحت حقل السعر بلسان
+            // الصف — كل سطر «كمية · سعر · تاريخ» بالترتيب المحاسبي
+            // (الكمية سابقة)، السعر بلون النص الأساسي شبه عريض
+            // (متغير القرار) والكمية والتاريخ بلون ثانوي أضعف مقروء
+            // (تمييز لا إخفاء) — والنقر يختار السعر صراحة بلسان مصدره.
+            // وبلا طرف لا قائمة (بكلمته: «الفاتورة بدون طرف بدون تاريخ
+            // للأسعار») وبلا سجل كذلك.
+            ..._priceHistoryBlock(line),
           ],
         ),
       ),
     );
   }
+
+  /// D-287: كتلة تاريخ الأسعار — آخر ثلاثة أسعار فعلية مع هذا الطرف
+  /// لهذا الصنف (الأحدث أولاً)، أو قائمة فارغة حين لا تُعرض (بلا طرف
+  /// أو بلا سجل — بكلمة المالك: «الفاتورة بدون طرف بدون تاريخ للأسعار»).
+  List<Widget> _priceHistoryBlock(_LineUi line) {
+    if (_partyId == null || line.itemId == null) return const [];
+    final list = _lastPrices[line.itemId];
+    if (list == null || list.isEmpty) return const [];
+    final secondary = Theme.of(context).colorScheme.onSurfaceVariant;
+    final primary = Theme.of(context).colorScheme.onSurface;
+    return [
+      Padding(
+        padding: const EdgeInsets.only(top: 2),
+        child: Text(S.priceHistoryCaption,
+            style: Theme.of(context).textTheme.bodySmall),
+      ),
+      for (var i = 0; i < list.length; i++)
+        InkWell(
+          key: ValueKey('price_history_${line.itemId}_$i'),
+          borderRadius: BorderRadius.circular(6),
+          onTap: () {
+            final p = list[i];
+            setState(() {
+              line.price.text = groupDigits(p.priceMinor);
+              line.priceSource = S.lastPriceWithParty(
+                  _partyName(_partyId) ?? S.partyLabel, p.docLabel);
+            });
+          },
+          child: Padding(
+            padding:
+                const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            child: Row(
+              children: [
+                Text(groupDigits(list[i].qty),
+                    style: TextStyle(
+                        color: secondary,
+                        fontSize: 13)),
+                const Text(' · '),
+                Text(formatMinorAmount(list[i].priceMinor),
+                    style: TextStyle(
+                        color: primary,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13)),
+                Text(' · ${list[i].date}',
+                    style: TextStyle(
+                        color: secondary, fontSize: 13)),
+              ],
+            ),
+          ),
+        ),
+    ];
+  }
+
 
   /// المجاميع اللحظية بحساب المجال ذاته (computeInvoiceTotals) — تظهر
   /// حين تكتمل المدخلات فترى الإجمالي قبل الحفظ، وصمتها لا خطأ.

@@ -141,22 +141,31 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     // الطرف بأهليته: الزبون حاضر والمورد لا يصلح لأمر بيع.
-    await tester.tap(find.text('الزبون'));
+    await tester.enterText(
+        find.byKey(const ValueKey('party_search_field')), 'عميل');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.tap(find.text('0001 عميل الأمل').last);
+    final partyRow = find.byWidgetPredicate((w) =>
+        w.key is ValueKey &&
+        (w.key as ValueKey).value.toString().startsWith('party_suggest_'));
+    await tester.ensureVisible(partyRow.last);
+    await tester.pump();
+    await tester.tap(partyRow.last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
     // الصنف والكمية — السعر المرجعي يُعبأ آلياً من سعر البيع (40,000).
-    await tester.tap(find.text('الصنف'));
+    await tester.enterText(
+        find.byKey(const ValueKey('item_search_field')), 'زيت محلي');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
+    await tester.ensureVisible(find.textContaining('Z-100 زيت محلي').last);
+    await tester.pump();
     await tester.tap(find.textContaining('Z-100 زيت محلي').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     await tester.enterText(
-        find.widgetWithText(TextField, 'الكمية'), '10');
+        find.widgetWithText(TextField, 'الكمية *'), '10');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
@@ -266,9 +275,9 @@ void main() {
     // النموذج المبذر: عنوانه بأمره وكمية السطر المتبقي بسعر الأمر
     // المرجعي — بذرة قابلة للتعديل قبل الترحيل.
     expect(find.text('فاتورة من أمر 26000001'), findsOneWidget);
-    expect(find.widgetWithText(TextField, 'الكمية'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'الكمية *'), findsOneWidget);
     final qtyField = tester.widget<TextField>(
-        find.widgetWithText(TextField, 'الكمية'));
+        find.widgetWithText(TextField, 'الكمية *'));
     expect(qtyField.controller!.text, '4');
     final priceField = tester.widget<TextField>(find.widgetWithText(
         TextField, 'سعر الوحدة بوحدة صغرى'));
@@ -277,7 +286,7 @@ void main() {
     // التاريخ داخل سنة الدورة كي يمر ترحيلُ المسودات لا — حفظ مسودة
     // كافٍ والتحقق بمرجع الأمر وكميته الأساسية.
     await tester.enterText(
-        find.widgetWithText(TextField, 'التاريخ (YYYY-MM-DD)'),
+        find.widgetWithText(TextField, 'التاريخ (YYYY-MM-DD) *'),
         '2026-03-16');
     // حلقة التمرير الموثقة (درس السرد الكسول س35/س36): القائمة تُبنى
     // للظاهر حصراً فالزر أسفل النموذج غير مبني قبل تمريره إليه.

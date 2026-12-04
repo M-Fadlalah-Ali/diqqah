@@ -65,7 +65,7 @@ abstract final class SEn {
   static String creditLimitExceededBody(Object? p1, Object? p2, Object? p3, Object? p4) => 'The balance of "${p1}" after this invoice is ${p2} — it exceeds the allowed limit ${p3} by ${p4}.\nThis is an advisory, not a block — the decision is yours.';
   static const String creditLimitExceededTitle = 'Credit limit exceeded';
   static const String creditOption = 'Credit';
-  static const String customerNeedsParty = 'Customer (credit requires a party)';
+  static const String customerNeedsParty = 'Customer';
   static String dateAndPayment(Object? p1, Object? p2, Object? p3) => 'Date ${p1} · Payment ${p2}${p3}';
   static const String dateWithFormatHint = 'Date (YYYY-MM-DD)';
   static const String deleteLine = 'Delete line';
@@ -75,7 +75,7 @@ abstract final class SEn {
   static String deliveryFlagFailed(Object? p1) => 'Could not update the delivery flag — ${p1}';
   static const String deliveryNoteKeeperCopyTitle = 'Delivery note — storekeeper copy (no prices)';
   static String derivedFromBase(Object? p1) => 'Derived from base ×${p1}';
-  static const String descriptionOptional = 'Description (optional)';
+  static const String descriptionOptional = 'Description';
   static const String discountLabel = 'Discount';
   static const String documentCurrency = 'Document currency';
   static const String documentLabel = 'Document';
@@ -91,7 +91,7 @@ abstract final class SEn {
   static const String discardEditsBody = 'Leaving the form discards what you typed but have not saved.';
   static const String keepEditingAction = 'Keep editing';
   static const String discardAndLeaveAction = 'Discard and leave';
-  static const String dueDateOptional = 'Due date (optional)';
+  static const String dueDateOptional = 'Due date';
   static String equalsInBase(Object? p1, Object? p2) => 'Equals ${p1} ${p2} in base';
   static String equivalentIn(Object? p1) => 'Equivalent in ${p1}';
   static String equivalentInBase(Object? p1, Object? p2) => 'Equivalent in base: ${p1} ${p2}';
@@ -106,7 +106,7 @@ abstract final class SEn {
   static const String inStockShort = 'In stock';
   static String inUnit(Object? p1) => 'In ${p1}';
   static const String invoiceDetailsTitle = 'Invoice details';
-  static const String invoiceDiscountPercentHint = 'Invoice discount percent 0..100 (optional)';
+  static const String invoiceDiscountPercentHint = 'Invoice discount percent';
   static String invoiceFromOrder(Object? p1) => 'Invoice from order ${p1}';
   static String invoiceOfNumber(Object? p1, Object? p2) => 'Invoice ${p1} — ${p2}';
   static const String invoicePosted = 'Invoice posted';
@@ -126,7 +126,7 @@ abstract final class SEn {
   // the invoice number with the quantity).
   static String lastPriceWithParty(Object? p1, Object? p2) => 'Last price with ${p1} — ${p2}';
   static const String levelLabel = 'Level';
-  static const String lineDiscountOptional = 'Line discount (optional)';
+  static const String lineDiscountOptional = 'Line discount';
   static String lineTotal(Object? p1) => 'Line total: ${p1}';
   static const String linesBaseUnitOnly = 'Lines';
   static const String newInvoice = 'New invoice';
@@ -144,7 +144,7 @@ abstract final class SEn {
   static const String numberLabel = 'Number';
   static const String onAccountLabel = 'On account';
   static String orderReferencePrice(Object? p1) => 'Order ${p1} reference price';
-  static const String originInvoiceIdOptional = 'Origin invoice ID (optional for returns)';
+  static const String originInvoiceIdOptional = 'Origin invoice (for returns)';
   static const String originReferencePrice = 'Origin reference price';
   static String paidAndRemaining(Object? p1, Object? p2, Object? p3) => '${p1}Paid ${p2} · Remaining ${p3}';
   static const String paidLabel = 'Paid';
@@ -212,7 +212,7 @@ abstract final class SEn {
   static String suggestedLastPurchase(Object? p1) => 'Suggested (last purchase): ${p1}';
   static String suggestionMostUsed(Object? p1) => 'Suggestion: ${p1} (most used)';
   static const String sumLabel = 'Sum';
-  static const String supplierNeedsParty = 'Supplier (credit requires a party)';
+  static const String supplierNeedsParty = 'Supplier';
   static const String thisMonthPreset = 'This month';
   static const String thisYearPreset = 'This year';
   static const String todayPreset = 'Today';
@@ -601,7 +601,7 @@ abstract final class SEn {
   static const String addNewItemCard = 'Add an item card';
   static const String changeItemTooltip = 'Change the item';
   static const String freeLineBadge = 'Free line — no item, no stock movement';
-  static const String freeLineDescriptionLabel = 'Free-line description (required)';
+  static const String freeLineDescriptionLabel = 'Free-line description';
   static const String freeLineSettingBody = 'A line with a description and a manual price, with no item and no stock movement — entered from the item-not-found window on an explicit search';
   static const String freeLineSettingTitle = 'Free lines in invoices';
   static const String insertFreeLine = 'Insert a free line';
@@ -609,7 +609,7 @@ abstract final class SEn {
   static const String itemNotFoundTitle = 'Item not found';
   static const String itemSearchHelper = 'Type then Enter to pin the top match — or pick from the suggestions';
   static const String itemSearchLabel = 'Item — type the name or code';
-  static const String itemSkuRequired = 'Item code (required)';
+  static const String itemSkuRequired = 'Item code';
   static const String lineNoteLabel = 'Line note';
   static const String lineNotesSettingBody = 'A short note per line in a small expandable field — pure line detail with no ledger effect';
   static const String lineNotesSettingTitle = 'Line notes in invoices';
@@ -1076,7 +1076,7 @@ abstract final class SEn {
   static const String itemsCaptureAction = 'Capture';
   static const String itemsCardTitle = 'Item card';
   static const String itemsCategoryNote = 'The basis for later bulk price updates';
-  static const String itemsCategoryOptional = 'Category (optional)';
+  static const String itemsCategoryOptional = 'Category';
   static String itemsCodeCharset(Object? p1) => 'The code ${p1} accepts letters, digits, and - _ . only — no spaces or other symbols';
   static const String itemsCodeEditableNote = 'The code is editable — invoices are bound to its hidden id, not to the code';
   static const String itemsCodeField = 'Item code (base)';
@@ -1101,7 +1101,7 @@ abstract final class SEn {
   static const String itemsItemWord = 'Item';
   static const String itemsManualModeNote = 'All price fields are editable — an independent field per level';
   static const String itemsMinLevelNote = 'For goods only — shown in the daily follow-up line if available drops below the level';
-  static const String itemsMinLevelOptional = 'Minimum level (optional)';
+  static const String itemsMinLevelOptional = 'Minimum level';
   static const String itemsNameField = 'Name *';
   static const String itemsNameHint = 'The name is the only mandatory field — and an exact match to an existing item is rejected';
   static String itemsNameMatchesExisting(Object? p1) => 'The name exactly matches an existing item: ${p1} — choose another name';
@@ -1878,5 +1878,26 @@ abstract final class SEn {
   static String warehousesTransferOf(Object? p1) => 'Transfer ${p1}';
   static String warehousesTransferSummary(Object? p1, Object? p2, Object? p3, Object? p4) => '${p1} — ${p2} item(s) — quantity ${p3} — value ${p4}';
   static const String warehousesTransfersLog = 'Transfers log';
+
+  // ===== س272 — unified search and picking wave (D-283..D-288) =====
+  static const String searchOrderSettingTitle = 'Search result order';
+  static const String searchOrderSettingBody = 'One option for parties and items alike: closest match (default), name alphabetically, or number.';
+  static const String searchOrderClosest = 'Closest match';
+  static const String searchOrderName = 'Name (alphabetical)';
+  static const String searchOrderNumber = 'Number';
+  static const String adoptLastPriceTitle = 'Adopt last price with party';
+  static const String adoptLastPriceBody = 'When on, the item line is pre-filled with the last actual price with that party instead of the card price — picking from the last three prices list stays always available.';
+  static const String paymentMethodLabel = 'Payment method';
+  static const String viewAllResults = 'View all';
+  static String createItemAsNew(Object? p1) => 'Create “${p1}” as a new item';
+  static String createPartyAsNew(Object? p1) => 'Create “${p1}” as a new party';
+  static const String itemPickerTitle = 'Choose items';
+  static const String partyPickerTitle = 'Choose party';
+  static const String partyFilterSectionTitle = 'Party';
+  static const String priceHistoryCaption = 'Recent prices with this party';
+  static const String requiredFieldsNote = '* Required fields';
+  static String saveFailedWith(Object? p1) => 'Save failed: ${p1}';
+  static String moreErrorsCount(Object? p1) => ' (+${p1} more)';
+  static const String multiItemPick = 'Choose multiple items';
 
 }

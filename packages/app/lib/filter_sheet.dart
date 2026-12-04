@@ -149,6 +149,11 @@ Future<void> showDiqqahFilterSheet({
   required Widget rangeBar,
   required List<DiqqahFilterSection> Function() sectionsBuilder,
   required VoidCallback onClear,
+
+  /// D-285 (س272): خانة الطرف الموحدة — حقل قابل للكتابة بتصفية فورية
+  /// (اختيار الطرف بعينه من المشتبهات — سجل الفواتير حصراً الآن) —
+  /// اختيار فوري كالرقائق (عقد D-273 يسري داخلها).
+  Widget? partySection,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -179,6 +184,13 @@ Future<void> showDiqqahFilterSheet({
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           child: rangeBar,
                         ),
+                        // D-285: خانة الطرف الموحدة بعد المدى (إن
+                        // مررتها الشاشة) — اختيار فوري كالرقائق.
+                        if (partySection != null)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                            child: partySection,
+                          ),
                         // D-273: التطبيق الفوري داخل الورقة — كل رقيقة
                         // تبلغ الشاشة فتطبق خلفها ثم تبني الورقة
                         // (فترى المختار معبأ لحظته بلا زر تطبيق).

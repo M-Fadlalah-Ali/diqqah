@@ -326,8 +326,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
 
-    await tester.tap(find.text('الصنف').first);
+    await tester.enterText(
+        find.byKey(const ValueKey('item_search_field')).first, 'زيت');
     await _pump(tester);
+    await tester.ensureVisible(find.textContaining('Z-100 زيت محلي').last);
+    await tester.pump();
     await tester.tap(find.textContaining('Z-100 زيت محلي').last);
     await tester.pump(const Duration(milliseconds: 100));
 

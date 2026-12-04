@@ -1859,4 +1859,23 @@ abstract final class S {
   static String warehousesTransferOf(Object? p1) => _code == 'en' ? SEn.warehousesTransferOf(p1) : SAr.warehousesTransferOf(p1);
   static String warehousesTransferSummary(Object? p1, Object? p2, Object? p3, Object? p4) => _code == 'en' ? SEn.warehousesTransferSummary(p1, p2, p3, p4) : SAr.warehousesTransferSummary(p1, p2, p3, p4);
   static String get warehousesTransfersLog => _code == 'en' ? SEn.warehousesTransfersLog : SAr.warehousesTransfersLog;
+  static String get searchOrderSettingTitle => _code == 'en' ? SEn.searchOrderSettingTitle : SAr.searchOrderSettingTitle;
+  static String get searchOrderSettingBody => _code == 'en' ? SEn.searchOrderSettingBody : SAr.searchOrderSettingBody;
+  static String get searchOrderClosest => _code == 'en' ? SEn.searchOrderClosest : SAr.searchOrderClosest;
+  static String get searchOrderName => _code == 'en' ? SEn.searchOrderName : SAr.searchOrderName;
+  static String get searchOrderNumber => _code == 'en' ? SEn.searchOrderNumber : SAr.searchOrderNumber;
+  static String get adoptLastPriceTitle => _code == 'en' ? SEn.adoptLastPriceTitle : SAr.adoptLastPriceTitle;
+  static String get adoptLastPriceBody => _code == 'en' ? SEn.adoptLastPriceBody : SAr.adoptLastPriceBody;
+  static String get paymentMethodLabel => _code == 'en' ? SEn.paymentMethodLabel : SAr.paymentMethodLabel;
+  static String get viewAllResults => _code == 'en' ? SEn.viewAllResults : SAr.viewAllResults;
+  static String createItemAsNew(Object? p1) => _code == 'en' ? SEn.createItemAsNew(p1) : SAr.createItemAsNew(p1);
+  static String createPartyAsNew(Object? p1) => _code == 'en' ? SEn.createPartyAsNew(p1) : SAr.createPartyAsNew(p1);
+  static String get itemPickerTitle => _code == 'en' ? SEn.itemPickerTitle : SAr.itemPickerTitle;
+  static String get partyPickerTitle => _code == 'en' ? SEn.partyPickerTitle : SAr.partyPickerTitle;
+  static String get partyFilterSectionTitle => _code == 'en' ? SEn.partyFilterSectionTitle : SAr.partyFilterSectionTitle;
+  static String get priceHistoryCaption => _code == 'en' ? SEn.priceHistoryCaption : SAr.priceHistoryCaption;
+  static String get requiredFieldsNote => _code == 'en' ? SEn.requiredFieldsNote : SAr.requiredFieldsNote;
+  static String saveFailedWith(Object? p1) => _code == 'en' ? SEn.saveFailedWith(p1) : SAr.saveFailedWith(p1);
+  static String moreErrorsCount(Object? p1) => _code == 'en' ? SEn.moreErrorsCount(p1) : SAr.moreErrorsCount(p1);
+  static String get multiItemPick => _code == 'en' ? SEn.multiItemPick : SAr.multiItemPick;
 }

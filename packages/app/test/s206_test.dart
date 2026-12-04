@@ -124,16 +124,25 @@ void main() {
 
     // دورة س123-2 حرفاً: الطرف أولاً بأهليته ثم الصنف فتظهر بطاقة
     // السطر بعناصرها الثانوية الثلاثة.
-    await tester.tap(find.text('الزبون'));
+    await tester.enterText(
+        find.byKey(const ValueKey('party_search_field')), 'عميل');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.tap(find.text('0001 عميل الأمل').last);
+    final partyRow = find.byWidgetPredicate((w) =>
+        w.key is ValueKey &&
+        (w.key as ValueKey).value.toString().startsWith('party_suggest_'));
+    await tester.ensureVisible(partyRow.last);
+    await tester.pump();
+    await tester.tap(partyRow.last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    await tester.tap(find.text('الصنف'));
+    await tester.enterText(
+        find.byKey(const ValueKey('item_search_field')), 'زيت محلي');
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.ensureVisible(find.textContaining('Z-100 زيت محلي').last);
+    await tester.pump();
     await tester.tap(find.textContaining('Z-100 زيت محلي').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -155,15 +164,22 @@ void main() {
         AlignmentDirectional.centerStart,
         reason: 'م18: قيمة السطر المرجعية اتجاهية');
 
-    // درس الجولة #381: الصعود إلى الزر أولاً (فالزر الداخلي يغلف نصه
-    // بـAlign نمطه) ثم أول Align فوقه وهو غلافنا الاتجاهي.
+    // س272 (D-284): بوابتا الإضافة بصف واحد — «إضافة بند» و«اختيار
+    // أصناف متعددة» جنباً إلى جنب (الصف اتجاهي البداية بنمط م14 —
+    // بنية Row بعمود الشاشة الممدود يبدأ من بدايته الاتجاهية).
     final addBtn = find.ancestor(
         of: find.text('إضافة بند'),
         matching: find.byWidgetPredicate((w) => w is TextButton)).first;
-    final addAlign =
-        find.ancestor(of: addBtn, matching: find.byType(Align)).first;
-    expect(tester.widget<Align>(addAlign).alignment,
-        AlignmentDirectional.centerStart,
-        reason: 'م18: إضافة البند اتجاهية بنمط م14 حرفاً');
+    final addRow =
+        find.ancestor(of: addBtn, matching: find.byType(Row)).first;
+    expect(
+        tester
+            .widgetList<TextButton>(find.descendant(
+                of: addRow, matching: find.byType(TextButton)))
+            .length,
+        2,
+        reason: 'م18: بوابتا الإضافة بصف واحد اتجاهي');
+    expect(find.text('اختيار أصناف متعددة'), findsOneWidget,
+        reason: 'بوابة الصبّ الجماعي بجوارها بعقد س225/D-274');
   });
 }

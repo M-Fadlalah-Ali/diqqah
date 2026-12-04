@@ -67,6 +67,9 @@ Future<FollowUpsSnapshot> loadFollowUps(DiqqahDatabase db) async {
           .length;
     }
   }
+  // D-286 (س272): بطاقات العجالة غير المكتملة — عدّاها من القاعدة.
+  final incompleteItems = await db.incompleteItemCardsCount();
+  final incompleteParties = await db.incompletePartyCardsCount();
   final input = FollowUpsInput(
     openingUndistributedBaseMinor: undistributed,
     importEventsAwaitingReview: events.length,
@@ -108,6 +111,9 @@ Future<FollowUpsSnapshot> loadFollowUps(DiqqahDatabase db) async {
           termDays: r.termDays,
         ),
     ],
+    // D-286: عدّا البطاقات غير المكتملة.
+    incompleteItemCards: incompleteItems,
+    incompletePartyCards: incompleteParties,
   );
   return FollowUpsSnapshot(input, buildFollowUps(input));
 }
@@ -295,6 +301,12 @@ class _FollowUpsScreenState extends State<FollowUpsScreen> {
 
   Future<void> _entryAction(FollowUpEntry entry) async {
     switch (entry.id) {
+      case 'incomplete_cards':
+        // D-286: مراجعة البطاقات — شاشة الأصناف (فعل النمط ذاته).
+        await _run(() async {
+          await Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => ItemsScreen(db: widget.db)));
+        });
       case 'import_auto_created':
       case 'import_skipped_existing':
         await _run(widget.onConfirmReview ??

@@ -105,6 +105,15 @@ class FollowUpsInput {
   /// المتابعات اليومية — أرصدة تجاوزت مدة السداد زمناً (س74/D-184).
   final List<OverTimeCapBalance> overTimeCapBalances;
 
+
+  /// D-286 (س272 — الإضافة الفورية): بطاقات أصناف أُنشئت عاجلةً من
+  /// مستند (بالبطاقة الكاملة) ولم تُفتح وتُحفظ بعد — «المستخدم كسول
+  /// وقد لا يعود» بلفظ المالك فيُذكَّر — والفتح والحفظ يسقط الوسم.
+  final int incompleteItemCards;
+
+  /// D-286: بطاقات أطراف كذلك — موسومة العجالة ولم تُستكمل.
+  final int incompletePartyCards;
+
   const FollowUpsInput({
     this.openingUndistributedBaseMinor,
     this.importEventsAwaitingReview = 0,
@@ -122,6 +131,8 @@ class FollowUpsInput {
     this.belowMinimumItems = const [],
     this.overAmountCapBalances = const [],
     this.overTimeCapBalances = const [],
+    this.incompleteItemCards = 0,
+    this.incompletePartyCards = 0,
   });
 }
 
@@ -279,6 +290,29 @@ List<FollowUpEntry> buildFollowUps(FollowUpsInput input) {
       description: 'التراجع عن آخر استعادة متاح حتى أول عملية كتابة — '
           'قرارك الآن: تراجع أو أقدم على العمل.',
       actionLabel: 'تراجع أو أقدم',
+    ));
+  }
+
+  // 5.5 D-286 (س272 — الإضافة الفورية): بطاقات غير مكتملة — أُنشئت
+  //     عاجلةً من مستند ولم تُفتح وتُحفظ بعد («المستخدم كسول وقد لا
+  //     يعود» بلفظ المالك — فالفتح والحفظ يسقط الوسم والمتابعة تذكر).
+  final incompleteCards =
+      input.incompleteItemCards + input.incompletePartyCards;
+  if (incompleteCards > 0) {
+    final parts = <String>[
+      if (input.incompleteItemCards > 0)
+        '${input.incompleteItemCards} بطاقة صنف',
+      if (input.incompletePartyCards > 0)
+        '${input.incompletePartyCards} بطاقة طرف',
+    ];
+    entries.add(FollowUpEntry(
+      id: 'incomplete_cards',
+      severity: FollowUpSeverity.attention,
+      title: 'بطاقات غير مكتملة: $incompleteCards',
+      description: 'أُنشئت عاجلةً من مستند (${parts.join(' و')}) ولم '
+          'تُفتح وتُحفظ بعد — راجعها واستكمل بياناتها (الفتح والحفظ '
+          'يسقطها من المتابعة).',
+      actionLabel: 'راجع البطاقات',
     ));
   }
 

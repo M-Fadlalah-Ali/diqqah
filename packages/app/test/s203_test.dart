@@ -412,7 +412,7 @@ void main() {
       // — ولسانه اختياري بعد اليوم (D-253/س244: نسخ إلزامية س-05).
       expect(
         find.widgetWithText(
-            TextField, 'معرف الفاتورة الأصلية (اختياري للمردود)'),
+            TextField, 'الفاتورة الأصلية (للمردود)'),
         findsOneWidget,
       );
       expect(find.text('$saleId'), findsOneWidget,

@@ -176,6 +176,13 @@ class Items extends Table {
   /// الأساسية على السلع حصراً (الخدمات بلا مخزون أصلاً).
   IntColumn get minQty => integer().nullable().named('min_qty')();
 
+  /// D-286 (س272 — الإضافة الفورية): الصنف أُنشئ عاجلاً من مستند
+  /// (فاتورة/طلب/عرض) ببطاقته الكاملة — «المستخدم كسول وقد لا يعود»
+  /// بلفظ المالك، فيُوسم للمتابعة حتى يُفتح ويُحفظ فيسقط الوسم.
+  /// البطاقة المنشأة من شاشتها الأصيلة لا تُوسم أبداً (صفر حرفاً).
+  BoolColumn get quickCreated =>
+      boolean().named('quick_created').withDefault(const Constant(false))();
+
   BoolColumn get isActive => boolean().named('is_active')();
 
   /// اصطلاح «كل جدول» (D-055) — uuid إلزامي عند كل إدراج.
@@ -499,6 +506,11 @@ class Parties extends Table {
   /// الزمني هذه المدة، وnull يعني بلا مدة فلا متابعة زمنية.
   IntColumn get paymentTermDays =>
       integer().nullable().named('payment_term_days')();
+
+  /// D-286 (س272 — الإضافة الفورية): الطرف أُنشئ عاجلاً من مستند
+  /// ببطاقته الكاملة — يُوسم للمتابعة حتى يُفتح ويُحفظ فيسقط الوسم.
+  BoolColumn get quickCreated =>
+      boolean().named('quick_created').withDefault(const Constant(false))();
 
   BoolColumn get isActive => boolean().named('is_active')();
 
@@ -1456,7 +1468,11 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   /// جاهزة من أول يوم»): v40 — جدولا العروض quotation_lines وquotations
   /// خالصان بنمط الطلبات (آمنا التكرار بIF NOT EXISTS) وعمود
   /// orders.quotation_id لمرجع التحويل المزدوج بحرس pragma.
-  static const int schemaVersionValue = 40;
+  ///
+  /// وأحدثتها س272 (الإضافة الفورية D-286 بعرف الترحيلات الجاهزة):
+  /// v41 — عمودا quick_created على items وparties (وسم البطاقات
+  /// المُنشأة عاجلاً من مستند للمتابعة) بحرس pragma ذاته.
+  static const int schemaVersionValue = 41;
 
   @override
   int get schemaVersion => schemaVersionValue;
@@ -2284,6 +2300,29 @@ class DiqqahDatabase extends _$DiqqahDatabase {
               }
               await _createQuotationTables();
               await _createQuotationTriggers();
+            }
+            // 40→41 (ومن إصدار أدنى مباشرة): س272 (D-286 — الإضافة
+            // الفورية): عمودا وسم العجالة على الأصناف والأطراف بحرس
+            // pragma (آمن التكرار أي كان مسار الوصول — بنمط v40 ذاته).
+            if (version == 41) {
+              final itemCols = (await customSelect(
+                      "SELECT name FROM pragma_table_info('items')")
+                    .get())
+                  .map((r) => r.data['name'] as String)
+                  .toSet();
+              if (!itemCols.contains('quick_created')) {
+                await customStatement(
+                    'ALTER TABLE items ADD COLUMN quick_created INTEGER NOT NULL DEFAULT 0');
+              }
+              final partyCols = (await customSelect(
+                      "SELECT name FROM pragma_table_info('parties')")
+                    .get())
+                  .map((r) => r.data['name'] as String)
+                  .toSet();
+              if (!partyCols.contains('quick_created')) {
+                await customStatement(
+                    'ALTER TABLE parties ADD COLUMN quick_created INTEGER NOT NULL DEFAULT 0');
+              }
             }
           }
         },
@@ -3300,6 +3339,13 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   /// محجوزة تُنسى.
   static const String heldReserveQtyMetaKey = 'invoices.held_reserve_qty';
 
+  /// D-283 (س272): خيار ترتيب نتائج البحث الموحد (الأقرب مطابقة/الاسم/
+  /// الرقم) — مفتاح عالمي واحد للأطراف والأصناف معاً.
+  static const String searchResultOrderMetaKey = 'search.result_order';
+
+  /// D-287 (س272): خيار «تبنّي آخر سعر للطرف» في إدراج سطور الفواتير.
+  static const String adoptLastPriceMetaKey = 'invoices.adopt_last_price';
+
   /// القراءة المعلنة — هل مسودات البيع تحجز كمية أسطرها (س164)؟
   /// القيمة الفاسدة كالغائب (D-169): لا '1' تعني مطفأً بلا سحر.
   Future<bool> heldInvoicesReserveQty() async {
@@ -3334,6 +3380,51 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   /// س237: ضبط ملاحظات السطور — '1'/'0' حرفاً.
   Future<void> setInvoiceLineNotesEnabled(bool enabled) async {
     await _setAppMetaFlag(lineNotesMetaKey, enabled);
+  }
+
+  /// D-283 (س272): ترتيب نتائج البحث الموحد — مفتاح خيار عالمي واحد
+  /// (يسري على الأطراف والأصناف معاً بقرار المالك): القيمة مفتاح
+  /// SearchResultOrder النصي والغائب «closest» الافتراضي المعتمد.
+  Future<String?> searchResultOrderKey() async {
+    return _readAppMetaValue(searchResultOrderMetaKey);
+  }
+
+  /// D-283: ضبط ترتيب نتائج البحث — القيمة النصية حرفاً كما قرئت
+  /// (التفسير بSearchResultOrder.fromStorage في المجال).
+  Future<void> setSearchResultOrderKey(String key) async {
+    await _writeAppMetaValue(searchResultOrderMetaKey, key);
+  }
+
+  /// D-287 (س272): خيار «تبنّي آخر سعر للطرف» — هل يُقترض آخر سعر
+  /// فعلي بذلك الطرف عند إدراج السطر؟ الافتراضي المعتمد (بكلمة
+  /// المالك) سعر البطاقة دائماً — فالخيار استثناء يفعله من شاء.
+  Future<bool> adoptLastPartyPrice() async {
+    final v = await _readAppMetaValue(adoptLastPriceMetaKey);
+    return v == '1';
+  }
+
+  /// D-287: ضبط «تبنّي آخر سعر» — '1'/'0' حرفاً كأخوته.
+  Future<void> setAdoptLastPartyPrice(bool enabled) async {
+    await _setAppMetaFlag(adoptLastPriceMetaKey, enabled);
+  }
+
+  /// D-286 (س272): عدد بطاقات الأصناف الموسومة «عجلة من مستند» ولم
+  /// تُستكمل — يغذي متابعة «بطاقات غير مكتملة» (قراءة خالصة).
+  Future<int> incompleteItemCardsCount() async {
+    final row = await customSelect(
+            'SELECT COUNT(*) AS c FROM items '
+            'WHERE quick_created = 1 AND is_deleted = 0')
+        .getSingle();
+    return row.data['c'] as int? ?? 0;
+  }
+
+  /// D-286: عدد بطاقات الأطراف الموسومة «عجلة من مستند» ولم تُستكمل.
+  Future<int> incompletePartyCardsCount() async {
+    final row = await customSelect(
+            'SELECT COUNT(*) AS c FROM parties '
+            'WHERE quick_created = 1 AND is_deleted = 0')
+        .getSingle();
+    return row.data['c'] as int? ?? 0;
   }
 
   /// س238 (D-241/2): لغة الواجهة المعتمدة على هذا الجهاز (يكتبها مبدّل
@@ -3649,6 +3740,10 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     required int defaultCurrencyId,
     int? creditLimitBaseMinor,
     int? paymentTermDays,
+
+    /// D-286 (س272): الأطراف المُنشأة عاجلةً من مستند تُوسم للمتابعة
+    /// (البطاقة الكاملة تُنشأ من شاشتها بلا وسم — الغائب صفر حرفاً).
+    bool quickCreated = false,
   }) async {
     assert(defaultCurrencyId > 0, 'D-066: عملة الطرف لا تصل فارغة أبداً');
     final now = DateTime.now().millisecondsSinceEpoch;
@@ -3662,6 +3757,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         defaultCurrencyId: defaultCurrencyId,
         creditLimitBaseMinor: Value(creditLimitBaseMinor),
         paymentTermDays: Value(_positiveOrNull(paymentTermDays)),
+        quickCreated: Value(quickCreated),
         isActive: true,
         uuid: const Uuid().v4(),
         createdAt: Value(now),
@@ -3699,6 +3795,8 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         defaultCurrencyId: Value(defaultCurrencyId),
         creditLimitBaseMinor: Value(creditLimitBaseMinor),
         paymentTermDays: Value(_positiveOrNull(paymentTermDays)),
+        // D-286 (س272): فتح البطاقة وحفظها استكمال — يسقط وسم العجالة.
+        quickCreated: const Value(false),
         updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
       ),
     );
@@ -3769,6 +3867,10 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     int? unitGroupId,
     bool priceAuto = true,
     int? minQty,
+
+    /// D-286 (س272): الصنوف المُنشأة عاجلةً من مستند تُوسم للمتابعة
+    /// (البطاقة الكاملة تُنشأ من شاشتها بلا وسم — الغائب صفر حرفاً).
+    bool quickCreated = false,
   }) async {
     assert(baseUnitId > 0, 'F-031: الوحدة الأساسية إلزامية');
     assert(priceCurrencyId > 0, 'D-066: عملة السعر لا تصل فارغة أبداً');
@@ -3788,6 +3890,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         unitGroupId: Value(unitGroupId),
         priceAuto: Value(priceAuto),
         minQty: Value(_positiveOrNull(minQty)),
+        quickCreated: Value(quickCreated),
         isActive: true,
         uuid: const Uuid().v4(),
         createdAt: Value(now),
@@ -3834,6 +3937,9 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         priceAuto:
             priceAuto == null ? const Value.absent() : Value(priceAuto),
         minQty: Value(_positiveOrNull(minQty)),
+        // D-286 (س272): فتح البطاقة وحفظها استكمال — يسقط وسم العجالة
+        // فتخرج من متابعة «بطاقات غير مكتملة» بقلم من أكملها بيده.
+        quickCreated: const Value(false),
         updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
       ),
     );
@@ -4323,10 +4429,13 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     };
   }
 
-  /// آخر سعر فعلي لكل صنف مع طرف (F-146) — من فواتير عائلة الجهة
-  /// المرحّلة بأسعار موجبة حصراً، والأحدث فوزاً (أول ظهور بعد الترتيب
-  /// التنازلي). قراءة لا كتابة — القبول بشري بالواجهة.
-  Future<Map<int, LastPriceSuggestion>> lastPricesForParty({
+  /// آخر الأسعار الفعلية لكل صنف مع طرف (F-146 → D-287 بس272): من
+  /// فواتير عائلة الجهة المرحّلة بأسعار موجبة حصراً، والأحدث فوزاً
+  /// (أول ظهور بعد الترتيب التنازلي) — **ثلاثة أسعار لكل صنف أقصى**
+  /// (بموافقة المالك على «آخر 3 أسعار مع كمياتها وتواريخها فقط»)،
+  /// وأحدثها أولاً. قراءة لا كتابة — الافتراضي الآن سعر البطاقة
+  /// (D-287) والاختيار من القائمة بنقرة صريحة أو بخيار التبنّي.
+  Future<Map<int, List<LastPriceSuggestion>>> lastPricesForParty({
     required int partyId,
     required bool salesSide,
   }) async {
@@ -4350,20 +4459,24 @@ class DiqqahDatabase extends _$DiqqahDatabase {
       'ORDER BY inv.id DESC, il.id DESC',
       variables: [Variable.withInt(partyId)],
     ).get();
-    final out = <int, LastPriceSuggestion>{};
+    final out = <int, List<LastPriceSuggestion>>{};
     for (final r in rows) {
       final itemId = r.data['item_id'] as int;
-      if (out.containsKey(itemId)) continue;
+      final list = out.putIfAbsent(itemId, () => []);
+      if (list.length >= 3) continue;
       final factor = (r.data['factor'] as int) > 0
           ? (r.data['factor'] as int)
           : 1;
       final qtyBase = r.data['qty_base'] as int;
-      out[itemId] = LastPriceSuggestion(
+      final qty = qtyBase ~/ factor;
+      final date = (r.data['doc_date'] as String?) ?? '';
+      list.add(LastPriceSuggestion(
         itemId: itemId,
         priceMinor: r.data['price_minor'] as int,
-        docLabel:
-            'الكمية ${qtyBase ~/ factor} بتاريخ ${r.data['doc_date']}',
-      );
+        qty: qty,
+        date: date,
+        docLabel: 'الكمية $qty بتاريخ $date',
+      ));
     }
     return out;
   }
@@ -18584,20 +18697,30 @@ class _StockLinePlan {
 }
 
 /// اقتراح آخر سعر فعلي لصنف مع طرف (F-146/D-183) — قراءة خالصة.
+/// D-287 (س272): القائمة صارت ثلاثة أسعار لكل صنف (بموافقة المالك:
+/// «عدد 10 أسعار كثير، يمكن عرض آخر 3 أسعار مع كمياتها وتواريخها
+/// فقط») — الكمية والتاريخ حقول صريحة للعرض والاختيار لا لساناً
+/// مركباً وحده، واللسان باقٍ لوسم مصدر السعر المختار (D-278 حرفه).
 class LastPriceSuggestion {
   final int itemId;
   final int priceMinor;
 
-  /// لسان المصدر: «الكمية 5 بتاريخ 2026-03-15» — يعرض ليبين الاقتراح
-  /// من أين جاء (الصدق أولاً) ويبقى الحقل حراً بعدوه. س251/D-278 بكلمة
-  /// المالك «أوافق مع استبدال رقم الفاتورة بالكمية»: الكمية (بوحدة
-  /// الإدخال وقت السطر — وحدة السعر ذاتها) بدل رقم الفاتورة — فالكمية
-  /// قرارُ شراءٍ يُقارن به والرقمُ مرجعٌ يُفتح به التفاصيل عند الحاجة.
+  /// الكمية بلسان وحدة الإدخال وقت السطر (D-278) — لوحة العرض.
+  final int qty;
+
+  /// تاريخ المستند (ISO) — لوحة العرض.
+  final String date;
+
+  /// لسان المصدر: «الكمية 5 بتاريخ 2026-03-15» (D-278 بكلمة المالك
+  /// «أوافق مع استبدال رقم الفاتورة بالكمية») — يبقى لسان وسم مصدر
+  /// السعر المختار من القائمة أو المُقترض بالخيار.
   final String docLabel;
 
   const LastPriceSuggestion({
     required this.itemId,
     required this.priceMinor,
+    required this.qty,
+    required this.date,
     required this.docLabel,
   });
 }

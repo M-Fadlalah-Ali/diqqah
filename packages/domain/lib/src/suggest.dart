@@ -25,14 +25,20 @@ int? suggestMostActiveParty(Map<int, int> usageCounts) {
   return best;
 }
 
-/// سعر سطر الفاتورة المقترح — آخر سعر فعلي مع هذا الطرف يقدَّم على
-/// السعر المرجعي، والصفر ليس سعراً (س6 «بلا سعر بعد») فلا اقتراح
-/// بلا سعر: المرجعي هو المخرج حينئذٍ حتى لو كان صفراً. القبول بشري
-/// دائماً: الحقل حُرّه بعد الاقتراح ولا يُعاد اقتراحه خفية.
+/// سعر سطر الفاتورة المقترح — D-287 (س272، بكلمة المالك «الافتراضي
+/// دائماً سعر البطاقة» وبموافقته): **المرجعي (سعر البطاقة) هو
+/// الافتراضي دائماً**، وآخر سعر فعلي مع الطرف لا يُقترض إلا بخيار
+/// الإعدادات «تبنّي آخر سعر للطرف» (نسخٌ لافتراض F-146/D-183 القديم
+/// الذي كان يقدّم الأخير على المرجعي بلا خيار). القبول بشري دائماً:
+/// الحقل حُرّه بعد الاقتراح ولا يُعاد اقتراحه خفية — ومن المنتقي
+/// (آخر ثلاثة أسعار معروضة تُختار بنقرة) يختار ما شاء صراحة.
 int suggestLinePriceMinor({
   required int? lastActualPriceMinor,
   required int referencePriceMinor,
+  bool adoptLastPartyPrice = false,
 }) =>
-    (lastActualPriceMinor != null && lastActualPriceMinor > 0)
+    (adoptLastPartyPrice &&
+            lastActualPriceMinor != null &&
+            lastActualPriceMinor > 0)
         ? lastActualPriceMinor
         : referencePriceMinor;

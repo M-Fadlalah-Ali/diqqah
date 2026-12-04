@@ -397,7 +397,7 @@ void main() {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
     final unitId = await db.insertUnit(name: 'قطعة س250-صب');
-    await db.insertItem(
+    final oilId = await db.insertItem(
       sku: 'Z-250-A',
       name: 'زيت الصب أ',
       kind: 'good',
@@ -421,27 +421,30 @@ void main() {
         home: InvoiceEditScreen(db: db, initialKind: InvoiceKind.sale)));
     await settle(tester);
 
-    // البحث الجزئي يجلب الاقتراحين — والدخول لوضع التحديد باللمس الطويل.
+    // س272 (D-284): الصبّ الجماعي من منتقي ملء الشاشة — الكتابة بحقل
+    // السطر تفتح لوحة النتائج فـ«عرض الكل» يفتح المنتقي (عقد س225 ببابه
+    // الجديد: الدخول باللمس الطويل على الصف الأول).
     await tester.enterText(
-        find.byKey(const ValueKey('quick_search_field')), 'الصب');
+        find.byKey(const ValueKey('item_search_field')), 'الصب');
     await tester.pump();
     await tester.pumpAndSettle();
-    // مفاتيح اقتراحات البحث السريع — لا الاشتراك مع اقتراحات سطر الإدخال
-    // الفارغ (س237 أعلى النموذج — كلاهما يحمل العنوان ذاته).
-    await tester.longPress(
-        find.byKey(const ValueKey('quick_suggestion_1')));
+    await tester.tap(find.byKey(const ValueKey('item_view_all')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.byKey(ValueKey('item_picker_row_$riceId')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
     expect(find.text('المحدد: 1'), findsOneWidget);
 
     // تحديد الثاني — ثم الصبّ الجماعي.
-    await tester.tap(find.byKey(const ValueKey('quick_suggestion_2')));
+    await tester.tap(find.byKey(ValueKey('item_picker_row_$oilId')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
     expect(find.text('المحدد: 2'), findsOneWidget);
-    await tester.tap(find.text('إضافة المحدد'));
+    await tester.tap(find.byKey(const ValueKey('item_picker_add')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
@@ -449,7 +452,7 @@ void main() {
     // السطران المضافان بحقلَي كمية فارغين — لا كمية افتراضية بعد اليوم.
     final qtyFields = tester
         .widgetList<TextField>(
-            find.widgetWithText(TextField, 'الكمية'))
+            find.widgetWithText(TextField, 'الكمية *'))
         .toList();
     expect(qtyFields.length, greaterThanOrEqualTo(2),
         reason: 'سطرا الصبّ الجماعي موجودان');

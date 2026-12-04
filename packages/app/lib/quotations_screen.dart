@@ -12,6 +12,12 @@ import 'adaptive.dart';
 import 'delivery_summary.dart';
 import 'input_formatters.dart';
 import 'orders_screen.dart';
+// س272: موجة توحيد البحث والاختيار (D-284..D-288).
+import 'form_feedback.dart' show requiredLabel, showSaveErrorsBar;
+import 'item_search_field.dart';
+import 'party_search_field.dart';
+import 'items_screen.dart' show ItemEditScreen;
+import 'parties_screen.dart' show PartyEditScreen;
 import 'date_picker.dart';
 import 'context_menu.dart';
 import 'hijri_display.dart';
@@ -793,11 +799,15 @@ class _QuotationLineUi {
 
   final TextEditingController qty = TextEditingController();
   final TextEditingController price = TextEditingController();
+
+  /// س272 (D-284): كتابة الصنف الفورية بالسطر — بحث الموحد.
+  final TextEditingController itemQuery = TextEditingController();
   final FocusNode qtyFocus = FocusNode();
 
   void dispose() {
     qty.dispose();
     price.dispose();
+    itemQuery.dispose();
     qtyFocus.dispose();
   }
 }
@@ -850,7 +860,9 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
   Map<int, Map<int, (int, int)>> _levelPrices = {};
   Map<int, String> _levelNameById = {};
 
-  List<String>? _errors;
+  // س272 (D-283/D-284): خيار الترتيب الموحد وفهرس الباركودات.
+  SearchResultOrder _searchOrder = SearchResultOrder.closest;
+  Map<int, List<String>> _barcodesByItem = {};
   bool _busy = false;
   bool _loaded = false;
 
@@ -916,6 +928,9 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
         await widget.db.select(widget.db.unitGroupLevels).get();
     final levelPrices = await widget.db
         .itemLevelPricesForItems([for (final i in items) i.id]);
+    // س272 (D-283/D-284): الباركودات وخيار الترتيب الموحد.
+    final barcodes = await widget.db.barcodeIndexByItem();
+    final searchOrderKey = await widget.db.searchResultOrderKey();
     if (!mounted) return;
     setState(() {
       _parties = parties.where((p) => p.isActive).toList();
@@ -925,6 +940,9 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
       _groupLevels = groupLevels;
       _levelPrices = levelPrices;
       _levelNameById = {for (final l in groupLevels) l.id: l.name};
+      // س272: الترتيب الموحد والباركودات مع القراءات الأولى.
+      _searchOrder = SearchResultOrder.fromStorage(searchOrderKey);
+      _barcodesByItem = barcodes;
       final base = _currencies.where((c) => c.isBase).toList();
       _currencyId = base.isEmpty ? 1 : base.first.id;
       _loaded = true;
@@ -1063,6 +1081,121 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
     });
   }
 
+  // ── س272: موجة توحيد البحث والاختيار (D-284/D-286) ──
+
+  /// لسان نتيجة الصنف — السعر المعروض بنوع اتجاه العرض (عرف
+  /// _fillReferencePrice القائم بلسان سطر العرض نفسه).
+  String _itemSubtitleFor(Item it) {
+    final forSale = _direction != QuotationDirection.purchase;
+    final minor = forSale ? it.salePriceMinor : it.purchasePriceMinor;
+    final label = forSale ? S.salePriceLabel : S.purchasePriceLabel;
+    return minor > 0
+        ? '$label: ${formatMinorAmount(minor)}'
+        : S.noPriceYet;
+  }
+
+  /// D-274 (عقد الصبّ بس225 حرفه): المحدد أسطراً جديدة بكميات فارغة.
+  void _addItemsToLines(List<int> itemIds) {
+    if (itemIds.isEmpty) return;
+    _QuotationLineUi? firstAdded;
+    setState(() {
+      for (final id in itemIds) {
+        final line = _QuotationLineUi();
+        _lines.add(line);
+        line.itemId = id;
+        line.unitLevelId = null;
+        _fillReferencePrice(line);
+        line.qty.text = '';
+        firstAdded ??= line;
+      }
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final added = firstAdded;
+      if (added != null) {
+        FocusScope.of(context).requestFocus(added.qtyFocus);
+      }
+    });
+  }
+
+  /// D-284: بوابة الصبّ الجماعي بلا مرشح.
+  Future<void> _openMultiPick() async {
+    final picked = await Navigator.of(context).push<List<int>>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => ItemPickerSheet(
+          items: _items,
+          barcodesByItem: _barcodesByItem,
+          order: _searchOrder,
+          subtitleOf: _itemSubtitleFor,
+        ),
+      ),
+    );
+    if (picked != null && picked.isNotEmpty) {
+      _addItemsToLines(picked);
+    }
+  }
+
+  /// D-286: الإضافة الفورية ببطاقة الصنف الكاملة — الاسم معبأ والمُنشأ
+  /// موسوم العجالة ويثبت في السطر الطالب فوراً (بكلمة المالك «لأن
+  /// المستخدم كسول وقد لا يعود»: البطاقة كاملة من أول مرة).
+  Future<int?> _quickCreateItemFor(
+      _QuotationLineUi line, String typed) async {
+    final id = await Navigator.of(context).push<int>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => ItemEditScreen(
+          db: widget.db,
+          prefillName: typed,
+          quickCreate: true,
+        ),
+      ),
+    );
+    if (id == null || !mounted) return null;
+    await _load();
+    if (!mounted) return null;
+    setState(() {
+      final fresh = _items.where((it) => it.id == id).toList();
+      if (fresh.isNotEmpty) {
+        line.itemId = id;
+        line.unitLevelId = null;
+        _fillReferencePrice(line);
+        line.qty.text = '';
+      }
+    });
+    return id;
+  }
+
+  /// D-286: الإضافة الفورية للطرف — النوع من اتجاه العرض.
+  Future<int?> _quickCreateParty(String typed) async {
+    final id = await Navigator.of(context).push<int>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => PartyEditScreen(
+          db: widget.db,
+          prefillName: typed,
+          prefillKind: _direction == QuotationDirection.purchase
+              ? 'supplier'
+              : 'customer',
+          quickCreate: true,
+        ),
+      ),
+    );
+    if (id == null || !mounted) return null;
+    await _load();
+    if (!mounted) return null;
+    setState(() => _partyId = id);
+    return id;
+  }
+
+  /// D-285: الطرف المختار من القائمة.
+  Party? _partyOf(int? id) {
+    if (id == null) return null;
+    for (final p in _parties) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
   void _addLine() {
     setState(() {
       _lines.add(_QuotationLineUi());
@@ -1114,16 +1247,13 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
     final spec = _buildSpec();
     final structure = validateQuotationSpec(spec);
     if (structure.isNotEmpty) {
-      setState(() {
-        _errors = [
-          for (final e in structure) quotationValidationErrorText(e)
-        ];
-      });
+      // D-288 (س272): الإشعار الموحد قرب الزر يسمّي السبب.
+      showSaveErrorsBar(
+          context, [for (final e in structure) quotationValidationErrorText(e)]);
       return;
     }
     setState(() {
       _busy = true;
-      _errors = null;
     });
     try {
       final draft = QuotationDraft(
@@ -1157,15 +1287,12 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
     } on QuotationValidationException catch (e) {
       await dqLog(widget.db, e, context: 'quotation.save');
       if (!mounted) return;
-      setState(() {
-        _errors = quotationValidationErrorsText(e);
-        _busy = false;
-      });
+      setState(() => _busy = false);
+      showSaveErrorsBar(context, quotationValidationErrorsText(e));
     } catch (e) {
       await dqLog(widget.db, e, context: 'quotation.save');
       if (!mounted) return;
       setState(() {
-        _errors = ['$e${dqTag(e)}'];
         _busy = false;
       });
     }
@@ -1181,22 +1308,40 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
       child: Padding(
         padding: const EdgeInsets.all(8),
         child: Column(children: [
-          DropdownButtonFormField<int>(
-            initialValue: line.itemId,
-            isExpanded: true,
-            decoration: InputDecoration(labelText: S.printItemCol),
-            items: [
-              for (final it in _items)
-                DropdownMenuItem<int>(
-                  value: it.id,
-                  child: Text('${it.sku} ${it.name}',
-                      maxLines: 2, overflow: TextOverflow.ellipsis),
+          // D-284 (س272): حقل الصنف الموحد — نفس المكوّن بالفواتير
+          // والطلبات حرفاً (وفاء توحيد D-257).
+          if (line.itemId == null)
+            ItemSearchField(
+              controller: line.itemQuery,
+              items: _items,
+              barcodesByItem: _barcodesByItem,
+              order: _searchOrder,
+              subtitleOf: _itemSubtitleFor,
+              onSelected: (it, _) => _setLineItem(line, it.id),
+              onMultiSelected: _addItemsToLines,
+              onQueryChanged: () => setState(() {}),
+              onQuickCreate: (typed) => _quickCreateItemFor(line, typed),
+            )
+          else
+            InputDecorator(
+              decoration: InputDecoration(
+                labelText: S.printItemCol,
+                border: const OutlineInputBorder(),
+                suffixIcon: IconButton(
+                  tooltip: S.changeItemTooltip,
+                  icon: const Icon(Icons.close),
+                  onPressed: () => setState(() {
+                    line.itemId = null;
+                    line.unitLevelId = null;
+                    line.itemQuery.clear();
+                  }),
                 ),
-            ],
-            onChanged: (value) {
-              if (value != null) _setLineItem(line, value);
-            },
-          ),
+              ),
+              child: Text(
+                  '${_itemOf(line.itemId)!.sku} ${_itemOf(line.itemId)!.name}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis),
+            ),
           if (line.itemId != null &&
               _levelsOfItem(line.itemId).isNotEmpty)
             Padding(
@@ -1231,7 +1376,9 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
                 focusNode: line.qtyFocus,
                 keyboardType: TextInputType.number,
                 inputFormatters: [ThousandsSeparatorInputFormatter()],
-                decoration: InputDecoration(labelText: S.printQtyCol),
+                decoration: InputDecoration(
+                    // D-288: النجمة للإلزامي بلون النص نفسه.
+                    label: requiredLabel(S.printQtyCol)),
                 onChanged: (_) => setState(() {}),
               ),
             ),
@@ -1320,44 +1467,28 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
           : ListView(
               padding: const EdgeInsets.all(12),
               children: [
-                if (_errors != null)
-                  Card(
-                    color: Theme.of(context).colorScheme.errorContainer,
-                    margin: const EdgeInsets.only(bottom: 12),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (final e in _errors!) Text('• $e'),
-                        ],
-                      ),
-                    ),
-                  ),
-                DropdownButtonFormField<int>(
-                  initialValue: _partyId,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: _direction == QuotationDirection.sale
-                        ? S.ordersCustomerLabel
-                        : S.ordersSupplierLabel,
-                  ),
-                  items: [
-                    for (final p in fittingParties)
-                      DropdownMenuItem<int>(
-                        value: p.id,
-                        child: Text('${p.number} ${p.name}'),
-                      ),
-                  ],
-                  onChanged: (value) =>
-                      setState(() => _partyId = value),
+                // D-288 (س272): لا بطاقة أخطاء علوية — الإشعار الموحد
+                // قرب الزر يسمّي السبب.
+                // D-285 (س272): حقل الطرف القابل للكتابة بتصفية فورية
+                // وتطبيع عربي وترتيب الإعدادات والإضافة الفورية.
+                PartySearchField(
+                  parties: fittingParties,
+                  selected: _partyOf(_partyId),
+                  order: _searchOrder,
+                  label: _direction == QuotationDirection.sale
+                      ? S.ordersCustomerLabel
+                      : S.ordersSupplierLabel,
+                  onSelected: (p) => setState(() => _partyId = p.id),
+                  onCleared: () => setState(() => _partyId = null),
+                  onQuickCreate: _quickCreateParty,
                 ),
                 Row(children: [
                   Expanded(
                     child: TextField(
                       controller: _date,
                       decoration: InputDecoration(
-                          labelText: S.quotationsDateLabel,
+                          // D-288: النجمة للإلزامي بلون النص نفسه.
+                      label: requiredLabel(S.quotationsDateLabel),
                           suffixIcon:
                               calendarPickerSuffix(context, _date)),
                     ),
@@ -1439,13 +1570,23 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
                 Text(S.deliverySummaryLines,
                     style: Theme.of(context).textTheme.titleSmall),
                 for (var i = 0; i < _lines.length; i++) _lineCard(i),
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton.icon(
-                    onPressed: _addLine,
-                    icon: const Icon(Icons.add),
-                    label: Text(S.ordersAddLine),
-                  ),
+                // D-284: بوابتا الإضافة — سطر واحد أو اختيار متعدد
+                // بالمنتقي (عقد س225/D-274 ببابه الجديد).
+                Row(
+                  children: [
+                    TextButton.icon(
+                      onPressed: _addLine,
+                      icon: const Icon(Icons.add),
+                      label: Text(S.ordersAddLine),
+                    ),
+                    const SizedBox(width: 12),
+                    TextButton.icon(
+                      key: const ValueKey('multi_item_pick_button'),
+                      onPressed: _openMultiPick,
+                      icon: const Icon(Icons.grid_view_outlined),
+                      label: Text(S.multiItemPick),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 8),
                 FilledButton.icon(

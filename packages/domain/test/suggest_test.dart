@@ -23,11 +23,20 @@ void main() {
     });
   });
 
-  group('suggestLinePriceMinor — آخر سعر فعلي على المرجعي', () {
-    test('آخر سعر فعلي موجب يقدم', () {
+  group('suggestLinePriceMinor — D-287 (س272): المرجعي افتراضاً '
+      'والأخير بخيار التبنّي حصراً', () {
+    test('آخر سعر فعلي موجب يقدم — بخيار التبنّي حصراً', () {
+      expect(
+        suggestLinePriceMinor(lastActualPriceMinor: 15000, referencePriceMinor: 12000, adoptLastPartyPrice: true),
+        15000,
+      );
+    });
+
+    test('D-287: الافتراضي سعر البطاقة دوماً — لا اقتراض بلا خيار', () {
       expect(
         suggestLinePriceMinor(lastActualPriceMinor: 15000, referencePriceMinor: 12000),
-        15000,
+        12000,
+        reason: 'الافتراضي المعتمد بكلمة المالك «الافتراضي دائماً سعر البطاقة»',
       );
     });
 

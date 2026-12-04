@@ -73,7 +73,7 @@ abstract final class SAr {
   static String creditLimitExceededBody(Object? p1, Object? p2, Object? p3, Object? p4) => 'رصيد «${p1}» بعد هذه الفاتورة ${p2} — يتجاوز الحد المسموح ${p3} بفائض ${p4}.\nالتنبيه إرشاد لا منع — القرار لك.';
   static const String creditLimitExceededTitle = 'تجاوز حد الائتمان';
   static const String creditOption = 'آجل';
-  static const String customerNeedsParty = 'العميل (الآجل يطلب طرفاً)';
+  static const String customerNeedsParty = 'العميل';
   static String dateAndPayment(Object? p1, Object? p2, Object? p3) => 'التاريخ ${p1} · السداد ${p2}${p3}';
   static const String dateWithFormatHint = 'التاريخ (YYYY-MM-DD)';
   static const String deleteLine = 'حذف البند';
@@ -83,7 +83,7 @@ abstract final class SAr {
   static String deliveryFlagFailed(Object? p1) => 'تعذر تحديث علم التسليم — ${p1}';
   static const String deliveryNoteKeeperCopyTitle = 'إذن تسليم — نسخة أمين المستودع (بلا أسعار)';
   static String derivedFromBase(Object? p1) => 'مشتق من الأساسية ×${p1}';
-  static const String descriptionOptional = 'الوصف (اختياري)';
+  static const String descriptionOptional = 'الوصف';
   static const String discountLabel = 'الخصم';
   static const String documentCurrency = 'عملة المستند';
   static const String documentLabel = 'المستند';
@@ -100,7 +100,7 @@ abstract final class SAr {
   static const String discardEditsBody = 'مغادرة النموذج تُضيع ما كتبتَه ولم تحفظه.';
   static const String keepEditingAction = 'متابعة التحرير';
   static const String discardAndLeaveAction = 'تجاهل والمغادرة';
-  static const String dueDateOptional = 'الاستحقاق (اختياري)';
+  static const String dueDateOptional = 'تاريخ الاستحقاق';
   static String equalsInBase(Object? p1, Object? p2) => 'تعادل ${p1} ${p2} بالأساسية';
   static String equivalentIn(Object? p1) => 'المكافئ ب${p1}';
   static String equivalentInBase(Object? p1, Object? p2) => 'المكافئ بالأساسية: ${p1} ${p2}';
@@ -115,7 +115,7 @@ abstract final class SAr {
   static const String inStockShort = 'موجود';
   static String inUnit(Object? p1) => 'بوحدة ${p1}';
   static const String invoiceDetailsTitle = 'تفاصيل الفاتورة';
-  static const String invoiceDiscountPercentHint = 'خصم الفاتورة نسبةً 0..100 (اختياري)';
+  static const String invoiceDiscountPercentHint = 'خصم الفاتورة بالنسبة';
   static String invoiceFromOrder(Object? p1) => 'فاتورة من أمر ${p1}';
   static String invoiceOfNumber(Object? p1, Object? p2) => 'فاتورة ${p1} — ${p2}';
   static const String invoicePosted = 'رُحّلت الفاتورة';
@@ -135,7 +135,7 @@ abstract final class SAr {
   // بالكمية») فبطل شطر «من فاتورة» — الكمية بوحدة الإدخال ذاتها.
   static String lastPriceWithParty(Object? p1, Object? p2) => 'آخر سعر مع ${p1} — ${p2}';
   static const String levelLabel = 'المستوى';
-  static const String lineDiscountOptional = 'خصم السطر (اختياري)';
+  static const String lineDiscountOptional = 'خصم السطر';
   static String lineTotal(Object? p1) => 'إجمالي السطر: ${p1}';
   static const String linesBaseUnitOnly = 'البنود';
   static const String newInvoice = 'فاتورة جديدة';
@@ -153,7 +153,7 @@ abstract final class SAr {
   static const String numberLabel = 'الرقم';
   static const String onAccountLabel = 'ذمة';
   static String orderReferencePrice(Object? p1) => 'سعر الأمر ${p1} المرجعي';
-  static const String originInvoiceIdOptional = 'معرف الفاتورة الأصلية (اختياري للمردود)';
+  static const String originInvoiceIdOptional = 'الفاتورة الأصلية (للمردود)';
   static const String originReferencePrice = 'سعر الأصل المرجعي';
   static String paidAndRemaining(Object? p1, Object? p2, Object? p3) => '${p1}المدفوع ${p2} · الباقي ${p3}';
   static const String paidLabel = 'المدفوع';
@@ -221,7 +221,7 @@ abstract final class SAr {
   static String suggestedLastPurchase(Object? p1) => 'مقترح (آخر شراء): ${p1}';
   static String suggestionMostUsed(Object? p1) => 'اقتراح: ${p1} (الأكثر تداولاً)';
   static const String sumLabel = 'المجموع';
-  static const String supplierNeedsParty = 'المورد (الآجل يطلب طرفاً)';
+  static const String supplierNeedsParty = 'المورد';
   static const String thisMonthPreset = 'هذا الشهر';
   static const String thisYearPreset = 'هذا العام';
   static const String todayPreset = 'اليوم';
@@ -610,7 +610,7 @@ abstract final class SAr {
   static const String addNewItemCard = 'إضافة بطاقة صنف';
   static const String changeItemTooltip = 'تغيير الصنف';
   static const String freeLineBadge = 'سطر حر — بلا صنف ولا حركة مخزون';
-  static const String freeLineDescriptionLabel = 'وصف السطر الحر (إلزامي)';
+  static const String freeLineDescriptionLabel = 'وصف السطر الحر';
   static const String freeLineSettingBody = 'سطر بوصف وسعر يدوي بلا صنف ولا حركة مخزون — يدخل من نافذة الصنف غير الموجود عند البحث الصريح';
   static const String freeLineSettingTitle = 'السطر الحر بالفواتير';
   static const String insertFreeLine = 'إدراج صنف حر';
@@ -618,7 +618,7 @@ abstract final class SAr {
   static const String itemNotFoundTitle = 'الصنف غير موجود';
   static const String itemSearchHelper = 'اكتب ثم Enter لتثبيت أعلى المطابقات — أو اختر من الاقتراحات';
   static const String itemSearchLabel = 'الصنف — اكتب الاسم أو الرمز';
-  static const String itemSkuRequired = 'رمز الصنف (إلزامي)';
+  static const String itemSkuRequired = 'رمز الصنف';
   static const String lineNoteLabel = 'ملاحظة السطر';
   static const String lineNotesSettingBody = 'ملاحظة قصيرة لكل سطر بحقل صغير قابل للتوسيع — بيان سطر خالص لا أثر له بالقيد';
   static const String lineNotesSettingTitle = 'ملاحظات السطور بالفواتير';
@@ -1084,7 +1084,7 @@ abstract final class SAr {
   static const String itemsCaptureAction = 'التقاط';
   static const String itemsCardTitle = 'بطاقة صنف';
   static const String itemsCategoryNote = 'أساس الرفع الجماعي للأسعار لاحقاً';
-  static const String itemsCategoryOptional = 'التصنيف (اختياري)';
+  static const String itemsCategoryOptional = 'التصنيف';
   static String itemsCodeCharset(Object? p1) => 'الكود ${p1} يقبل الحروف والأرقام و - _ . حصراً — بلا مسافات ولا رموز أخرى';
   static const String itemsCodeEditableNote = 'الكود قابل للتعديل — والفواتير مربوطة بمعرفه الخفي لا بالكود';
   static const String itemsCodeField = 'كود الصنف (الأساس)';
@@ -1109,7 +1109,7 @@ abstract final class SAr {
   static const String itemsItemWord = 'صنف';
   static const String itemsManualModeNote = 'كل خانات الأسعار للكتابة — خانة مستقلة لكل مستوى';
   static const String itemsMinLevelNote = 'على السلع حصراً — يظهر ببند المتابعات اليومية إذا نزل المتاح دون الحد';
-  static const String itemsMinLevelOptional = 'الحد الأدنى (اختياري)';
+  static const String itemsMinLevelOptional = 'الحد الأدنى';
   static const String itemsNameField = 'الاسم *';
   static const String itemsNameHint = 'الاسم إلزامي وحده — والمطابق حرفياً لصنف قائم مرفوض';
   static String itemsNameMatchesExisting(Object? p1) => 'الاسم مطابق حرفياً لصنف قائم: ${p1} — اختر اسماً آخر';
@@ -1886,5 +1886,26 @@ abstract final class SAr {
   static String warehousesTransferOf(Object? p1) => 'التحويل ${p1}';
   static String warehousesTransferSummary(Object? p1, Object? p2, Object? p3, Object? p4) => '${p1} — ${p2} صنف — الكمية ${p3} — القيمة ${p4}';
   static const String warehousesTransfersLog = 'سجل التحويلات';
+
+  // ===== س272 — موجة توحيد البحث والاختيار (D-283..D-288) =====
+  static const String searchOrderSettingTitle = 'ترتيب نتائج البحث';
+  static const String searchOrderSettingBody = 'خيار واحد يسري على الأطراف والأصناف معاً: الأقرب مطابقة (الافتراضي) أو الاسم أبجدياً أو الرقم.';
+  static const String searchOrderClosest = 'الأقرب مطابقة';
+  static const String searchOrderName = 'الاسم (أبجدياً)';
+  static const String searchOrderNumber = 'الرقم';
+  static const String adoptLastPriceTitle = 'تبنّي آخر سعر للطرف';
+  static const String adoptLastPriceBody = 'عند التفعيل يُعبّأ سطر الصنف بآخر سعر فعلي بذلك الطرف بدل سعر البطاقة — والاختيار من قائمة آخر ثلاثة أسعار متاح دائماً.';
+  static const String paymentMethodLabel = 'طريقة الدفع';
+  static const String viewAllResults = 'عرض الكل';
+  static String createItemAsNew(Object? p1) => 'إنشاء «${p1}» صنفاً جديداً';
+  static String createPartyAsNew(Object? p1) => 'إنشاء «${p1}» طرفاً جديداً';
+  static const String itemPickerTitle = 'اختيار أصناف';
+  static const String partyPickerTitle = 'اختيار الطرف';
+  static const String partyFilterSectionTitle = 'الطرف';
+  static const String priceHistoryCaption = 'آخر أسعاره مع الطرف';
+  static const String requiredFieldsNote = '* حقول إلزامية';
+  static String saveFailedWith(Object? p1) => 'تعذّر الحفظ: ${p1}';
+  static String moreErrorsCount(Object? p1) => ' (+${p1} أخرى)';
+  static const String multiItemPick = 'اختيار أصناف متعددة';
 
 }

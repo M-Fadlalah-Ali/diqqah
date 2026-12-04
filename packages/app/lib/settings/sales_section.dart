@@ -41,6 +41,11 @@ class _SalesSectionState extends State<SalesSection> {
   /// س105: سقف عهدة المندوبين — يُقرأ النافذ عند الفتح (نمط العدّاد
   /// D-169)، والفراغ أو الصفر بلا سقف (سلوك س104 القائم افتراضاً).
   final _custodyCapController = TextEditingController();
+
+  /// D-287 (س272): خيار «تبنّي آخر سعر للطرف» — الافتراضي المعتمد
+  /// بكلمة المالك سعر البطاقة دائماً («الافتراضي دائماً سعر البطاقة»)
+  /// — فالخيار استثناء يفعله من شاء.
+  bool _adoptLastPrice = false;
   String? _custodyCapResult;
 
   @override
@@ -64,12 +69,15 @@ class _SalesSectionState extends State<SalesSection> {
     // س237 (المرحلة ج): خانتا سطور الفاتورة تُقرآن معهما.
     final free = await widget.db.invoiceFreeLineAllowed();
     final notes = await widget.db.invoiceLineNotesEnabled();
+    // D-287: خيار تبنّي آخر سعر مع القراءات الأولى.
+    final adoptLast = await widget.db.adoptLastPartyPrice();
     if (!mounted) return;
     setState(() {
       _heldReserve = on;
       _draftOverStock = over;
       _freeLine = free;
       _lineNotes = notes;
+      _adoptLastPrice = adoptLast;
     });
   }
 
@@ -146,6 +154,20 @@ class _SalesSectionState extends State<SalesSection> {
                     await widget.db.setInvoiceLineNotesEnabled(v);
                     if (!mounted) return;
                     setState(() => _lineNotes = v);
+                  },
+                ),
+                // D-287 (س272): تبنّي آخر سعر للطرف — الافتراضي سعر
+                // البطاقة (نسخٌ لافتراض F-146/D-183 القديم الذي كان
+                // يقدّم الأخير على المرجعي بلا خيار).
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(S.adoptLastPriceTitle),
+                  subtitle: Text(S.adoptLastPriceBody),
+                  value: _adoptLastPrice,
+                  onChanged: (v) async {
+                    await widget.db.setAdoptLastPartyPrice(v);
+                    if (!mounted) return;
+                    setState(() => _adoptLastPrice = v);
                   },
                 ),
               ],

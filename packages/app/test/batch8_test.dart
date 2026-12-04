@@ -170,9 +170,12 @@ void main() {
 
     // النوع الافتراضي شراء — فتح القائمة يبني عناصرها فتظهر سطور
     // المعلومات (س-108) ثم اختيار الصنف يعبّئ السعر الافتراضي بسعر الشراء
-    await tester.tap(find.text('الصنف').first);
+    await tester.enterText(
+        find.byKey(const ValueKey('item_search_field')).first, 'زيت');
     await tester.pumpAndSettle();
     expect(find.textContaining('سعر شراء: 25,000'), findsWidgets);
+    await tester.ensureVisible(find.textContaining('زيت محلي').last);
+    await tester.pump();
     await tester.tap(find.textContaining('زيت محلي').last);
     await tester.pump(const Duration(milliseconds: 100));
     await _scrollTo(tester, 'سعر الوحدة بوحدة صغرى');
@@ -194,8 +197,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.tap(find.text('الصنف').first);
+    await tester.enterText(
+        find.byKey(const ValueKey('item_search_field')).first, 'زيت');
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.textContaining('زيت محلي').last);
+    await tester.pump();
     await tester.tap(find.textContaining('زيت محلي').last);
     await tester.pump(const Duration(milliseconds: 100));
     await _scrollTo(tester, 'سعر الوحدة بوحدة صغرى');
@@ -259,9 +265,18 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('آجل').last);
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.tap(find.textContaining('العميل (الآجل يطلب طرفاً)'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('عميل الأمل').last);
+    await tester.enterText(
+        find.byKey(const ValueKey('party_search_field')), 'عميل');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    // صف الطرف من لوحة النتائج — لا رقاقة «الأكثر تداولاً»
+    // (بمفتاح الصف حصراً فلا اشتراك مع لسانها).
+    final partyRow = find.byWidgetPredicate((w) =>
+        w.key is ValueKey &&
+        (w.key as ValueKey).value.toString().startsWith('party_suggest_'));
+    await tester.ensureVisible(partyRow.last);
+    await tester.pump();
+    await tester.tap(partyRow.last);
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.textContaining('عميل الأمل'), findsWidgets);
   });
@@ -320,16 +335,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     int countQtyFields() =>
-        find.widgetWithText(TextField, 'الكمية').evaluate().length;
+        find.widgetWithText(TextField, 'الكمية *').evaluate().length;
     await _scrollTo(tester, 'الكمية');
     expect(countQtyFields(), 1);
 
     // ensureVisible كي يكون الحقل كله داخل النافذة قبل الضغط — درس CI:
     // tap على حقل نصفه خارج الشاشة (Offset 610>600) فات فلم يتركز الحقل
     await tester.ensureVisible(
-        find.widgetWithText(TextField, 'الكمية').first);
+        find.widgetWithText(TextField, 'الكمية *').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextField, 'الكمية').first);
+    await tester.tap(find.widgetWithText(TextField, 'الكمية *').first);
     await tester.pump();
     // الحدث عبر قناة العتاد — Tab مُعترضه بwrapper KeyboardAddLine
     // (onKeyEvent) فقناتها HardwareChannel التي يغذيها sendKeyEvent،

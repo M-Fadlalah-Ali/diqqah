@@ -77,20 +77,28 @@ void main() {
         reason: 'إجماليات الجدول بخط مزدوج المحاسبي');
     expect(table.contains('fontWeight: bold ? FontWeight.w700 : null'),
         isTrue, reason: 'سطر الإجماليات عريض');
-    // التحديد المتعدد الجماعي بمسار البحث السريع.
+    // التحديد المتعدد الجماعي — س272 (D-284): انتقل من أسطر النموذج
+    // (البحث السريع الملغى بدمجه بالحقل الموحد) إلى منتقي ملء الشاشة
+    // بعقده حرفاً: الدخول باللمس الطويل مع التحديد، و«تحديد كل النتائج»،
+    // و«إضافة المحدد» بصبه الجماعي بحقول كمية فارغة (D-274).
     final invoices = File(
             '$root/packages/app/lib/invoices_screen.dart')
         .readAsStringSync();
-    expect(invoices.contains('_quickSelectMode'), isTrue,
-        reason: 'وضع التحديد داخل الاقتراحات لا شاشة جديدة');
-    expect(invoices.contains('إضافة المحدد'), isTrue,
-        reason: 'زر الصبّ الموثق');
-    expect(invoices.contains('تحديد كل النتائج'), isTrue,
-        reason: 'تحديد نتائج المرشّح كلها');
-    expect(invoices.contains('isControlPressed'), isTrue,
-        reason: 'الدخول بالنقر مع Ctrl على ويندوز');
-    expect(invoices.contains('_toggleQuickSelect'), isTrue,
-        reason: 'اللمس الطويل يدخل الوضع على أندرويد');
+    final picker = File(
+            '$root/packages/app/lib/item_search_field.dart')
+        .readAsStringSync();
+    expect(invoices.contains('_addItemsToLines'), isTrue,
+        reason: 'الصبّ الجماعي بمحرر الفاتورة ببابه الجديد');
+    expect(invoices.contains('_openMultiPick'), isTrue,
+        reason: 'بوابة الصبّ الجماعي المستقلة بجانب إضافة السطر');
+    expect(picker.contains('_selectMode'), isTrue,
+        reason: 'وضع التحديد داخل منتقي ملء الشاشة لا أسطر النموذج');
+    expect(picker.contains('onLongPress'), isTrue,
+        reason: 'الدخول باللمس الطويل على صف بالمنتقي');
+    expect(picker.contains('item_picker_select_all'), isTrue,
+        reason: 'تحديد نتائج المرشّح كلها ببابه الجديد');
+    expect(picker.contains('item_picker_add'), isTrue,
+        reason: 'زر الصبّ الموثق ببابه الجديد');
     expect(invoices.contains("qty.text = ''"), isTrue,
         reason: 'D-274 (س250): الصبّ بحقل كمية فارغ يملؤه المستخدم '
             'والتركيز على أول مضاف — بلا كمية افتراضية بكلمة المالك');

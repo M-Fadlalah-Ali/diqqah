@@ -211,11 +211,17 @@ void main() {
       final addBtn = find.ancestor(
           of: find.text('إضافة بند'),
           matching: find.byWidgetPredicate((w) => w is TextButton)).first;
-      final addAlign = find.ancestor(
-          of: addBtn, matching: find.byType(Align)).first;
-      expect(tester.widget<Align>(addAlign).alignment,
-          AlignmentDirectional.centerStart,
-          reason: 'م14: العناصر الثانوية لبداية السطر العربية دومًا');
+      // س272 (D-284): بوابتا الإضافة بصف واحد اتجاهي — بنية Row بعمود
+      // الشاشة الممدود تبدأ من بدايتها الاتجاهية (نمط م14 بنائياً).
+      final addRow =
+          find.ancestor(of: addBtn, matching: find.byType(Row)).first;
+      expect(
+          tester
+              .widgetList<TextButton>(find.descendant(
+                  of: addRow, matching: find.byType(TextButton)))
+              .length,
+          2,
+          reason: 'م14: بوابتا الإضافة بصف واحد ببداية السطر العربية');
     });
 
     testWidgets('كتلة معلومات السطر بعد اختيار الصنف كلها اتجاهية — '
@@ -225,9 +231,13 @@ void main() {
           MaterialApp(home: InvoiceEditScreen(db: db)));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      // س237 (المرحلة ج): حقل الصنف كتابي فوري — الاقتراحات ظاهرة
-      // دوماً فلا منسدلة تُفتح.
+      // س272 (D-284): الحقل الموحد — الكتابة تجيء بلوحة النتائج.
       await tester.pump(const Duration(milliseconds: 300));
+      await tester.enterText(
+          find.byKey(const ValueKey('item_search_field')), 'زيت');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.textContaining('Z-100 زيت محلي').last);
+      await tester.pump();
       await tester.tap(find.textContaining('Z-100 زيت محلي').last);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -301,16 +311,25 @@ void main() {
           MaterialApp(home: InvoiceEditScreen(db: db)));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      // س237 (المرحلة ج): حقل الصنف كتابي فوري — الاقتراحات ظاهرة
-      // دوماً فلا منسدلة تُفتح.
+      // س272 (D-284): الحقل الموحد — الكتابة تجيء بلوحة النتائج.
       await tester.pump(const Duration(milliseconds: 300));
+      await tester.enterText(
+          find.byKey(const ValueKey('item_search_field')), 'زيت');
+      await tester.pumpAndSettle();
       // القائمة المفتوحة: العنوان نص مستقل بلا لحاق معلوماته —
       // والسطر الفرعي نص مستقل آخر فلا قص يفقد المتاح أو السعر.
       expect(find.text('Z-100 زيت محلي'), findsOneWidget,
           reason: 'م16: العنوان نصاً مستقلاً بلا لحاق معلوماته');
-      expect(find.text('P-1 صنف بلا مجموعة'), findsOneWidget);
-      expect(find.textContaining('المتاح'), findsNWidgets(2),
+      expect(find.textContaining('المتاح'), findsWidgets,
           reason: 'م16: المتاح بسطر فرعي مستقل بلا قص');
+      // والصنف الآخر باستعلامه ذاته — العنوان المستقل عقد العرض.
+      await tester.enterText(
+          find.byKey(const ValueKey('item_search_field')), 'بلا مجموعة');
+      await tester.pumpAndSettle();
+      expect(find.text('P-1 صنف بلا مجموعة'), findsOneWidget);
+      await tester.enterText(
+          find.byKey(const ValueKey('item_search_field')), 'زيت');
+      await tester.pumpAndSettle();
       // الاختيار بنمط batch30 القائم — العنوان الحي بالقائمة.
       await tester.tap(find.text('Z-100 زيت محلي'));
       await tester.pump();

@@ -224,6 +224,15 @@ class ItemEditScreen extends StatefulWidget {
   final DiqqahDatabase db;
   final Item? existing;
 
+  /// D-286 (س272 — الإضافة الفورية): تعبئة مسبقة بالاسم من بحث
+  /// المستند — يستدعيها محررو المستندات عند «إنشاء صنفاً جديداً»
+  /// فتفتح البطاقة الكاملة نفسها بلا نموذج مكرر، والاسم معبأ.
+  final String? prefillName;
+
+  /// D-286: وسم العجالة — البطاقة المفتوحة من مستند تُوسم للمتابعة
+  /// (فتحها وحفظها يسقط الوسم بقلم من أكملها بيده).
+  final bool quickCreate;
+
   /// فواصل الاختبارات حصراً — الإنتاج يستدعي مسارات المنصة الحقيقية
   /// (image_picker/mobile_scanner) بلا قنوات في الاختبارات (نمط الحقن).
   final Future<List<int>?> Function({required bool fromCamera})? onPickSource;
@@ -233,6 +242,8 @@ class ItemEditScreen extends StatefulWidget {
     super.key,
     required this.db,
     this.existing,
+    this.prefillName,
+    this.quickCreate = false,
     this.onPickSource,
     this.onScanBarcode,
   });
@@ -341,6 +352,11 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
       _priceAuto = item.priceAuto;
     } else {
       _kind = ItemKind.good;
+      // D-286: تعبئة الاسم من بحث المستند — والباقي حقول مفتوحة
+      // يراها المستخدم فيكملها في جلسته الأولى (علاج «الكسل» من المنبع).
+      if (widget.prefillName != null && widget.prefillName!.trim().isNotEmpty) {
+        _name.text = widget.prefillName!.trim();
+      }
     }
     _loadUnits();
     _loadUnitGroups();
@@ -927,6 +943,8 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
           unitGroupId: _unitGroupId,
           priceAuto: _priceAuto,
           minQty: minQty,
+          // D-286: وسم العجالة للمتابعة — من شاشة الأصناف صفر حرفاً.
+          quickCreated: widget.quickCreate,
         );
         // س-131: رموز الصنف الجديد تُدرج بعد نجاح الإدراج حصراً.
         for (final code in _pendingBarcodes) {
@@ -988,7 +1006,9 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
         await _writeImagesFor(savedItemId);
       }
       if (!mounted) return;
-      Navigator.of(context).pop();
+      // D-286: معرف المنشأ يعود لطالبه — المحررون يثبتونه في سطرهم
+      // فوراً فلا يفقد المستخدم موضعَه في مستنده (pop لا يضر من يتجاهل).
+      Navigator.of(context).pop(savedItemId);
     } finally {
       if (mounted) setState(() => _saving = false);
     }

@@ -91,7 +91,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       // الأصل اختياري بعد اليوم (نسخ س-05/س-11/F-056).
-      expect(find.text('معرف الفاتورة الأصلية (اختياري للمردود)'),
+      expect(find.text('الفاتورة الأصلية (للمردود)'),
           findsOneWidget,
           reason: 'D-253: لسان حقل الأصل اختياري لا إلزامي');
 

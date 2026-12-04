@@ -74,7 +74,7 @@ void main() {
     // البذور — فنُدخل تاريخ الدورة صراحة كي يجري حرس الكمية (موضع
     // هذا الاختبار) لا حرس الدورة، والحفظ الفارغ كما هو.
     await tester.enterText(
-        find.widgetWithText(TextField, 'التاريخ (YYYY-MM-DD)'),
+        find.widgetWithText(TextField, 'التاريخ (YYYY-MM-DD) *'),
         '2026-03-15');
 
     await _scrollTo(tester, 'حفظ كمسودة');
@@ -124,13 +124,16 @@ void main() {
 
     // التاريخ من فترات الدورة
     await tester.enterText(
-        find.widgetWithText(TextField, 'التاريخ (YYYY-MM-DD)'), '2026-03-15');
+        find.widgetWithText(TextField, 'التاريخ (YYYY-MM-DD) *'), '2026-03-15');
 
     // الصنف: قائمة الأصناف ثم البند الوحيد — العنصر صار سطراً مركّباً
     // بمعلوماته (س-108) فالفINDER نصاً محتوياً لا مطابقة كاملة
-    await tester.tap(find.text('الصنف'));
+    await tester.enterText(
+        find.byKey(const ValueKey('item_search_field')), 'زيت محلي');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
+    await tester.ensureVisible(find.textContaining('Z-100 زيت محلي').last);
+    await tester.pump();
     await tester.tap(find.textContaining('Z-100 زيت محلي').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
@@ -138,7 +141,7 @@ void main() {
     // الكمية والسعر — بيع نقدي 2×15,000 = 30,000 (النقدي افتراضياً
     // والصندوق والمستودع مختاران افتراضياً)
     await tester.enterText(
-        find.widgetWithText(TextField, 'الكمية'), '2');
+        find.widgetWithText(TextField, 'الكمية *'), '2');
     await tester.enterText(
         find.widgetWithText(TextField, 'سعر الوحدة بوحدة صغرى'), '15000');
     await tester.pump();

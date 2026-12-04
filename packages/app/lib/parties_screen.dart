@@ -177,7 +177,21 @@ class PartyEditScreen extends StatefulWidget {
   final DiqqahDatabase db;
   final Party? existing;
 
-  const PartyEditScreen({super.key, required this.db, this.existing});
+  /// D-286 (س272 — الإضافة الفورية): تعبئة مسبقة بالاسم والنوع من
+  /// جهة المستند الطالب (بيع ← عميل، شراء ← مورد) — البطاقة الكاملة
+  /// نفسها بلا نموذج مكرر، والنوع مستنتج قابل للتغيير بيد المستخدم.
+  final String? prefillName;
+  final String? prefillKind;
+  final bool quickCreate;
+
+  const PartyEditScreen({
+    super.key,
+    required this.db,
+    this.existing,
+    this.prefillName,
+    this.prefillKind,
+    this.quickCreate = false,
+  });
 
   @override
   State<PartyEditScreen> createState() => _PartyEditScreenState();
@@ -221,6 +235,15 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
     } else {
       _number = TextEditingController();
       _kind = PartyKind.customer;
+      // D-286: الاسم من بحث المستند والنوع من جهته — والباقي حقول
+      // مفتوحة يراها المستخدم فيكملها في جلسته الأولى.
+      if (widget.prefillName != null &&
+          widget.prefillName!.trim().isNotEmpty) {
+        _name.text = widget.prefillName!.trim();
+      }
+      if (widget.prefillKind == 'supplier') {
+        _kind = PartyKind.supplier;
+      }
       _suggestNumber();
     }
   }
@@ -316,7 +339,7 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
           paymentTermDays: _parseTermDays(),
         );
       } else {
-        await widget.db.insertParty(
+        final partyId = await widget.db.insertParty(
           number: sanitizeFreeName(draft.number),
           name: sanitizeFreeName(draft.name),
           kind: _kind.storageValue,
@@ -325,7 +348,13 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
           defaultCurrencyId: _baseCurrencyId,
           creditLimitBaseMinor: draft.creditLimitBaseMinor,
           paymentTermDays: _parseTermDays(),
+          // D-286: وسم العجالة للمتابعة — من شاشة الأطراف صفر حرفاً.
+          quickCreated: widget.quickCreate,
         );
+        if (!mounted) return;
+        // D-286: معرف المنشأ يعود لطالبه من المستند.
+        Navigator.of(context).pop(partyId);
+        return;
       }
       if (!mounted) return;
       Navigator.of(context).pop();

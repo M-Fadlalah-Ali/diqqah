@@ -12,6 +12,16 @@ import 'adaptive.dart';
 import 'delivery_summary.dart';
 import 'input_formatters.dart';
 import 'invoices_screen.dart';
+// س272: موجة توحيد البحث والاختيار (D-284..D-288).
+import 'form_feedback.dart' show requiredLabel, showSaveErrorsBar;
+import 'item_search_field.dart';
+import 'party_search_field.dart';
+import 'items_screen.dart' show ItemEditScreen;
+import 'parties_screen.dart' show PartyEditScreen;
+import 'reports_screen.dart' show formatMinorAmount;
+// س272: موجة توحيد البحث والاختيار (D-284..D-288).
+// س272: موجة توحيد البحث والاختيار (D-284..D-288).
+// س272: موجة توحيد البحث والاختيار (D-284..D-288).
 import 'date_picker.dart';
 import 'context_menu.dart';
 import 'print_service.dart';
@@ -21,7 +31,6 @@ import 'list_display.dart';
 import 'empty_state.dart';
 import 'filter_sheet.dart';
 import 'form_guard.dart';
-import 'reports_screen.dart' show formatMinorAmount;
 import 'l10n/app_strings.dart';
 
 /// طلبات البيع والشراء — الواجهة (س123 — الدفعة الثانية لتفعيل الطلبات
@@ -809,11 +818,15 @@ class _OrderLineUi {
 
   final TextEditingController qty = TextEditingController();
   final TextEditingController price = TextEditingController();
+
+  /// س272 (D-284): كتابة الصنف الفورية بالسطر — بحث الموحد.
+  final TextEditingController itemQuery = TextEditingController();
   final FocusNode qtyFocus = FocusNode();
 
   void dispose() {
     qty.dispose();
     price.dispose();
+    itemQuery.dispose();
     qtyFocus.dispose();
   }
 }
@@ -887,7 +900,10 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
   Map<int, Map<int, (int, int)>> _levelPrices = {};
   Map<int, String> _levelNameById = {};
 
-  List<String>? _errors;
+  // س272 (D-283/D-284): خيار الترتيب الموحد وفهرس الباركودات لحقل
+  // الصنف الموحد (الباركود الكامل يجلب الصنف — س-132 بعقد D-284).
+  SearchResultOrder _searchOrder = SearchResultOrder.closest;
+  Map<int, List<String>> _barcodesByItem = {};
   bool _busy = false;
 
   /// بوابة التحميل — النموذج لا يُبنى قبل اكتمال القوائم الأولية
@@ -937,6 +953,9 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
         await widget.db.select(widget.db.unitGroupLevels).get();
     final levelPrices = await widget.db
         .itemLevelPricesForItems([for (final i in items) i.id]);
+    // س272 (D-283/D-284): الباركودات وخيار الترتيب الموحد.
+    final barcodes = await widget.db.barcodeIndexByItem();
+    final searchOrderKey = await widget.db.searchResultOrderKey();
     if (!mounted) return;
     setState(() {
       _parties = parties.where((p) => p.isActive).toList();
@@ -947,6 +966,12 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       _groupLevels = groupLevels;
       _levelPrices = levelPrices;
       _levelNameById = {for (final l in groupLevels) l.id: l.name};
+      // س272: الترتيب الموحد والباركودات.
+      _searchOrder = SearchResultOrder.fromStorage(searchOrderKey);
+      _barcodesByItem = barcodes;
+      // س272: الترتيب الموحد والباركودات.
+      _searchOrder = SearchResultOrder.fromStorage(searchOrderKey);
+      _barcodesByItem = barcodes;
       final base = _currencies.where((c) => c.isBase).toList();
       _currencyId = base.isEmpty ? 1 : base.first.id;
       _warehouseId = _warehouses.isEmpty ? null : _warehouses.first.id;
@@ -1123,6 +1148,123 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     });
   }
 
+  // ── س272: موجة توحيد البحث والاختيار (D-284/D-286) ──
+
+  /// لسان نتيجة الصنف بالطلب — السعر المرجعي بنوع اتجاهه (سعر البيع
+  /// لطلب الشراء وسعر الشراء لطلب البيع إن عكسَ — بنمط _fillReferencePrice
+  /// القائم بلسان سطر الطلب نفسه).
+  String _itemSubtitleFor(Item it) {
+    final forSale = _direction != OrderDirection.purchase;
+    final minor = forSale ? it.salePriceMinor : it.purchasePriceMinor;
+    final label = forSale ? S.salePriceLabel : S.purchasePriceLabel;
+    return minor > 0
+        ? '$label: ${formatMinorAmount(minor)}'
+        : S.noPriceYet;
+  }
+
+  /// D-274 (عقد الصبّ بس225 حرفه): المحدد من المنتقي أسطراً جديدة بحقول
+  /// كمية فارغة يملؤها المستخدم — التركيز على كمية أول مضاف.
+  void _addItemsToLines(List<int> itemIds) {
+    if (itemIds.isEmpty) return;
+    _OrderLineUi? firstAdded;
+    setState(() {
+      for (final id in itemIds) {
+        final line = _OrderLineUi();
+        _lines.add(line);
+        line.itemId = id;
+        line.unitLevelId = null;
+        _fillReferencePrice(line);
+        line.qty.text = '';
+        firstAdded ??= line;
+      }
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final added = firstAdded;
+      if (added != null) {
+        FocusScope.of(context).requestFocus(added.qtyFocus);
+      }
+    });
+  }
+
+  /// D-284: بوابة الصبّ الجماعي بلا مرشح.
+  Future<void> _openMultiPick() async {
+    final picked = await Navigator.of(context).push<List<int>>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => ItemPickerSheet(
+          items: _items,
+          barcodesByItem: _barcodesByItem,
+          order: _searchOrder,
+          subtitleOf: _itemSubtitleFor,
+        ),
+      ),
+    );
+    if (picked != null && picked.isNotEmpty) {
+      _addItemsToLines(picked);
+    }
+  }
+
+  /// D-286: الإضافة الفورية ببطاقة الصنف الكاملة — الاسم معبأ من البحث
+  /// والمُنشأ موسوم العجالة ويثبت في السطر الطالب فوراً (بكلمة المالك
+  /// «لأن المستخدم كسول وقد لا يعود»: البطاقة كاملة من أول مرة).
+  Future<int?> _quickCreateItemFor(_OrderLineUi line, String typed) async {
+    final id = await Navigator.of(context).push<int>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => ItemEditScreen(
+          db: widget.db,
+          prefillName: typed,
+          quickCreate: true,
+        ),
+      ),
+    );
+    if (id == null || !mounted) return null;
+    await _load();
+    if (!mounted) return null;
+    setState(() {
+      final fresh = _items.where((it) => it.id == id).toList();
+      if (fresh.isNotEmpty) {
+        line.itemId = id;
+        line.unitLevelId = null;
+        _fillReferencePrice(line);
+        line.qty.text = '';
+      }
+    });
+    return id;
+  }
+
+  /// D-286: الإضافة الفورية للطرف — النوع من اتجاه الطلب.
+  Future<int?> _quickCreateParty(String typed) async {
+    final id = await Navigator.of(context).push<int>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => PartyEditScreen(
+          db: widget.db,
+          prefillName: typed,
+          prefillKind: _direction == OrderDirection.purchase
+              ? 'supplier'
+              : 'customer',
+          quickCreate: true,
+        ),
+      ),
+    );
+    if (id == null || !mounted) return null;
+    await _load();
+    if (!mounted) return null;
+    setState(() => _partyId = id);
+    return id;
+  }
+
+  /// D-285: الطرف المختار من القائمة.
+  Party? _partyOf(int? id) {
+    if (id == null) return null;
+    for (final p in _parties) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
   void _addLine() {
     setState(() {
       _lines.add(_OrderLineUi());
@@ -1177,14 +1319,15 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     // فتُعرض الأخطاء العربية ذاتها مرتين متسقتين لا اختلاف بينهما.
     final structure = validateOrderSpec(spec);
     if (structure.isNotEmpty) {
-      setState(() {
-        _errors = [for (final e in structure) orderValidationErrorText(e)];
-      });
+      // D-288 (س272): الإشعار الموحد قرب الزر يسمّي السبب — لا بطاقة
+      // علوية صامتة لا يراها من بأسفل النموذج (شكوى المالك بالفاتورة
+      // عممت على النماذج الثلاثة).
+      showSaveErrorsBar(
+          context, [for (final e in structure) orderValidationErrorText(e)]);
       return;
     }
     setState(() {
       _busy = true;
-      _errors = null;
     });
     try {
       final draft = OrderDraft(
@@ -1222,17 +1365,13 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     } on OrderValidationException catch (e) {
       await dqLog(widget.db, e, context: 'order.save');
       if (!mounted) return;
-      setState(() {
-        _errors = orderValidationErrorsText(e);
-        _busy = false;
-      });
+      setState(() => _busy = false);
+      showSaveErrorsBar(context, orderValidationErrorsText(e));
     } catch (e) {
       await dqLog(widget.db, e, context: 'order.save');
       if (!mounted) return;
-      setState(() {
-        _errors = ['$e${dqTag(e)}'];
-        _busy = false;
-      });
+      setState(() => _busy = false);
+      showSaveErrorsBar(context, ['$e${dqTag(e)}']);
     }
   }
 
@@ -1246,22 +1385,43 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       child: Padding(
         padding: const EdgeInsets.all(8),
         child: Column(children: [
-          DropdownButtonFormField<int>(
-            initialValue: line.itemId,
-            isExpanded: true,
-            decoration:       InputDecoration(labelText: S.printItemCol),
-            items: [
-              for (final it in _items)
-                DropdownMenuItem<int>(
-                  value: it.id,
-                  child: Text('${it.sku} ${it.name}',
-                      maxLines: 2, overflow: TextOverflow.ellipsis),
+          // D-284 (س272): حقل الصنف الموحد — نفس المكوّن بالفواتير حرفاً
+          // (وفاء توحيد D-257 الذي نقص الطلباتُ بحثه): بحث بالاسم والكود
+          // والتصنيف والباركود بتطبيع المجال، ونتائج مصغرة أثناء الكتابة
+          // (بلا اقتراحات مسبقة بالفراغ)، وEnter الموحد، والمنتقي ملء
+          // الشاشة للصبّ الجماعي، والإضافة الفورية آخر الصفوف.
+          if (line.itemId == null)
+            ItemSearchField(
+              controller: line.itemQuery,
+              items: _items,
+              barcodesByItem: _barcodesByItem,
+              order: _searchOrder,
+              subtitleOf: _itemSubtitleFor,
+              onSelected: (it, _) => _setLineItem(line, it.id),
+              onMultiSelected: _addItemsToLines,
+              onQueryChanged: () => setState(() {}),
+              onQuickCreate: (typed) => _quickCreateItemFor(line, typed),
+            )
+          else
+            InputDecorator(
+              decoration: InputDecoration(
+                labelText: S.printItemCol,
+                border: const OutlineInputBorder(),
+                suffixIcon: IconButton(
+                  tooltip: S.changeItemTooltip,
+                  icon: const Icon(Icons.close),
+                  onPressed: () => setState(() {
+                    line.itemId = null;
+                    line.unitLevelId = null;
+                    line.itemQuery.clear();
+                  }),
                 ),
-            ],
-            onChanged: (value) {
-              if (value != null) _setLineItem(line, value);
-            },
-          ),
+              ),
+              child: Text(
+                  '${_itemOf(line.itemId)!.sku} ${_itemOf(line.itemId)!.name}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis),
+            ),
           if (line.itemId != null &&
               _levelsOfItem(line.itemId).isNotEmpty)
             Padding(
@@ -1295,7 +1455,9 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                 focusNode: line.qtyFocus,
                 keyboardType: TextInputType.number,
                 inputFormatters: [ThousandsSeparatorInputFormatter()],
-                decoration:       InputDecoration(labelText: S.printQtyCol),
+                decoration:       InputDecoration(
+                    // D-288: النجمة للإلزامي بلون النص نفسه.
+                    label: requiredLabel(S.printQtyCol)),
                 onChanged: (_) => setState(() {}),
               ),
             ),
@@ -1380,36 +1542,21 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
           : ListView(
               padding: const EdgeInsets.all(12),
               children: [
-                if (_errors != null)
-                  Card(
-                    color: Theme.of(context).colorScheme.errorContainer,
-                    margin: const EdgeInsets.only(bottom: 12),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (final e in _errors!) Text('• $e'),
-                        ],
-                      ),
-                    ),
-                  ),
-                DropdownButtonFormField<int>(
-                  initialValue: _partyId,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: _direction == OrderDirection.sale
-                        ? S.ordersCustomerLabel
-                        : S.ordersSupplierLabel,
-                  ),
-                  items: [
-                    for (final p in fittingParties)
-                      DropdownMenuItem<int>(
-                        value: p.id,
-                        child: Text('${p.number} ${p.name}'),
-                      ),
-                  ],
-                  onChanged: (value) => setState(() => _partyId = value),
+                // D-288 (س272): لا بطاقة أخطاء علوية — الإشعار الموحد
+                // قرب الزر يسمّي السبب (لا شكوى «أكرر الضغط دون استجابة»).
+                // D-285 (س272): حقل الطرف القابل للكتابة بتصفية فورية
+                // وتطبيع عربي وترتيب الإعدادات والإضافة الفورية — والإضافة
+                // الفورية ببطاقة كاملة معبأة الاسم والنوع من الاتجاه.
+                PartySearchField(
+                  parties: fittingParties,
+                  selected: _partyOf(_partyId),
+                  order: _searchOrder,
+                  label: _direction == OrderDirection.sale
+                      ? S.ordersCustomerLabel
+                      : S.ordersSupplierLabel,
+                  onSelected: (p) => setState(() => _partyId = p.id),
+                  onCleared: () => setState(() => _partyId = null),
+                  onQuickCreate: _quickCreateParty,
                 ),
                 DropdownButtonFormField<int?>(
                   initialValue: _warehouseId,
@@ -1430,7 +1577,8 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                     child: TextField(
                       controller: _date,
                       decoration: InputDecoration(
-                          labelText: S.ordersDateHint,
+                          // D-288: النجمة للإلزامي بلون النص نفسه.
+                          label: requiredLabel(S.ordersDateHint),
                           suffixIcon:
                               calendarPickerSuffix(context, _date)),
                     ),
@@ -1466,13 +1614,23 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                 Text(S.deliverySummaryLines,
                     style: Theme.of(context).textTheme.titleSmall),
                 for (var i = 0; i < _lines.length; i++) _lineCard(i),
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton.icon(
-                    onPressed: _addLine,
-                    icon: const Icon(Icons.add),
-                    label:       Text(S.ordersAddLine),
-                  ),
+                // D-284: بوابتا الإضافة — سطر واحد أو اختيار متعدد
+                // بالمنتقي (عقد س225/D-274 ببابه الجديد).
+                Row(
+                  children: [
+                    TextButton.icon(
+                      onPressed: _addLine,
+                      icon: const Icon(Icons.add),
+                      label:       Text(S.ordersAddLine),
+                    ),
+                    const SizedBox(width: 12),
+                    TextButton.icon(
+                      key: const ValueKey('multi_item_pick_button'),
+                      onPressed: _openMultiPick,
+                      icon: const Icon(Icons.grid_view_outlined),
+                      label:       Text(S.multiItemPick),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 8),
                 FilledButton.icon(

@@ -55,7 +55,7 @@ void main() {
   /// الفاتورة 55,000 على ذمة 40,000 (بأرقام الدورة المعروفة).
   Future<void> fillCreditSale(WidgetTester tester) async {
     await tester.enterText(
-        find.widgetWithText(TextField, 'التاريخ (YYYY-MM-DD)'),
+        find.widgetWithText(TextField, 'التاريخ (YYYY-MM-DD) *'),
         '2026-03-15');
 
     // الآجل بطرفه (س-07): من قائمة النقدية إلى «آجل» فيظهر خانة العميل
@@ -66,23 +66,34 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    await tester.tap(find.text('العميل (الآجل يطلب طرفاً)'));
+    await tester.enterText(
+        find.byKey(const ValueKey('party_search_field')), 'عميل');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.tap(find.textContaining('عميل الأمل').last);
+    // صف الطرف من لوحة النتائج — لا رقاقة «الأكثر تداولاً»
+    // (بمفتاح الصف حصراً فلا اشتراك مع لسانها).
+    final partyRow = find.byWidgetPredicate((w) =>
+        w.key is ValueKey &&
+        (w.key as ValueKey).value.toString().startsWith('party_suggest_'));
+    await tester.ensureVisible(partyRow.last);
+    await tester.pump();
+    await tester.tap(partyRow.last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
     // الصنف: قائمة الأصناف ثم البند الوحيد (س-108 سطر مركب)
-    await tester.tap(find.text('الصنف'));
+    await tester.enterText(
+        find.byKey(const ValueKey('item_search_field')), 'زيت محلي');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
+    await tester.ensureVisible(find.textContaining('Z-100 زيت محلي').last);
+    await tester.pump();
     await tester.tap(find.textContaining('Z-100 زيت محلي').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
     await tester.enterText(
-        find.widgetWithText(TextField, 'الكمية'), '1');
+        find.widgetWithText(TextField, 'الكمية *'), '1');
     await tester.enterText(
         find.widgetWithText(TextField, 'سعر الوحدة بوحدة صغرى'), '15000');
     await tester.pump();

@@ -95,7 +95,7 @@ void main() {
     await settle(tester);
     // محتوى غير محفوظ — كلمة في الوصف (سطر الإدخال الآدمي الأخف).
     await tester.enterText(
-        find.widgetWithText(TextField, 'الوصف (اختياري)'), 'مذكورة للحراسة');
+        find.widgetWithText(TextField, 'الوصف'), 'مذكورة للحراسة');
     await settle(tester);
 
     // المغادرة تُوقف على نافذة القرار.
@@ -111,7 +111,7 @@ void main() {
         reason: 'نافذة القرار انغلقت والنموذج باقٍ');
     expect(find.text('جذر الاختبار'), findsNothing,
         reason: 'لم يغادر — التحرير مستمر والمذكورة باقية');
-    expect(find.widgetWithText(TextField, 'الوصف (اختياري)'), findsOneWidget);
+    expect(find.widgetWithText(TextField, 'الوصف'), findsOneWidget);
 
     // والمحاولة ثانيةً ف«تجاهل والمغادرة» تغادر بقرار صريح.
     await tester.tap(find.byType(BackButton));
@@ -193,11 +193,10 @@ void main() {
         File('$root/packages/storage/lib/src/database.dart').readAsStringSync();
     expect(storage.contains('COALESCE(il.factor_at_entry, 1)'), isTrue,
         reason: 'الكمية تجلب بوحدة الإدخال (عامل السطر المجمّد)');
-    expect(
-        storage.contains("الكمية \${qtyBase ~/ factor} بتاريخ "
-            "\${r.data['doc_date']}"),
+    expect(storage.contains("docLabel: 'الكمية \$qty بتاريخ \$date',"),
         isTrue,
-        reason: 'اللسان كمية وتاريخ — رقم الفاتورة زال');
+        reason: 'س272/D-287: اللسان كمية وتاريخ بحقول صريحة للعرض '
+            'والاختيار — رقم الفاتورة زال');
     final ar =
         File('$root/packages/app/lib/l10n/strings_ar.dart').readAsStringSync();
     expect(ar.contains("=> 'آخر سعر مع \${p1} — \${p2}';"), isTrue,
