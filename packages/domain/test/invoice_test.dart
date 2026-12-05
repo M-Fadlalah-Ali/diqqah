@@ -452,4 +452,24 @@ void main() {
       );
     });
   });
+
+  group('س274 (D-294): الربح التقديري للسطر — قراءة خالصة لا قيد', () {
+    test('الربح = إجمالي السطر − الكمية × تكلفة الوحدة', () {
+      expect(
+        estimatedLineProfitMinor(
+            lineGrossMinor: 20000, qty: 2, unitCostMinor: 8000),
+        4000,
+        reason: '20,000 − 2 × 8,000 = 4,000');
+      expect(
+        estimatedLineProfitMinor(
+            lineGrossMinor: 16000, qty: 2, unitCostMinor: 8000),
+        0,
+        reason: 'التعادل ربح صفر يُعرض كما هو — لا تخمين ولا إخفاء');
+      expect(
+        estimatedLineProfitMinor(
+            lineGrossMinor: 12000, qty: 2, unitCostMinor: 8000),
+        -4000,
+        reason: 'البيع تحت التكلفة خسارة تُعرض برقمها الصادق لا تُخفى');
+    });
+  });
 }

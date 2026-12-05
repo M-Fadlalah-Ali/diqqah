@@ -12,6 +12,7 @@ import 'package:diqqah_domain/diqqah_domain.dart' show todayIsoDate;
 
 import '../app_theme.dart';
 import '../calendar_prefs.dart';
+import '../display_density.dart';
 import '../hijri_display.dart';
 import '../l10n/app_strings.dart';
 import '../print_image_prefs.dart';
@@ -273,6 +274,49 @@ class _DisplaySectionState extends State<DisplaySection> {
                         },
                       ),
                   ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        // D-295 (س274 — الخيار ج من نقطة معالجة الازدحام واقتراح
+        // تصغير الخط بطلبه بس273): بطاقة كثافة العرض — ثلاث درجات
+        // تجمع حجم الخط والمسافات معاً (نمط خيارَي التقويم: رقاق
+        // اختيار فورية التطبيق بلا زر عرض)، والافتراضي «متوازن»
+        // بحالته القائمة حرفاً فلا يتغير سلوك بلا طلب.
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  S.displayDensityTitle,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 4),
+                 Text(
+                  S.displayDensityBody,
+                ),
+                const SizedBox(height: 8),
+                ValueListenableBuilder<String>(
+                  valueListenable: appDisplayDensity,
+                  builder: (context, choice, _) => Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final (key, label) in kDisplayDensityChoices)
+                        ChoiceChip(
+                          key: ValueKey('settings_density_$key'),
+                          label:  Text(label),
+                          selected: choice == key,
+                          onSelected: (_) {
+                            appDisplayDensity.value = key;
+                            saveDisplayDensity(key);
+                          },
+                        ),
+                    ],
+                  ),
                 ),
               ],
             ),

@@ -1884,7 +1884,7 @@ abstract final class SEn {
   static const String searchOrderName = 'Name (alphabetical)';
   static const String searchOrderNumber = 'Number';
   static const String adoptLastPriceTitle = 'Adopt last price with party';
-  static const String adoptLastPriceBody = 'When on, the item line is pre-filled with the last actual price with that party instead of the card price — picking from the last three prices list stays always available.';
+  static const String adoptLastPriceBody = 'When on, the item line is pre-filled with the last actual price with that party instead of the card price — picking from his full price history with the party stays always available.';
   static const String paymentMethodLabel = 'Payment method';
   static const String viewAllResults = 'View all';
   static String createItemAsNew(Object? p1) => 'Create “${p1}” as a new item';
@@ -1892,7 +1892,7 @@ abstract final class SEn {
   static const String itemPickerTitle = 'Choose items';
   static const String partyPickerTitle = 'Choose party';
   static const String partyFilterSectionTitle = 'Party';
-  static const String priceHistoryCaption = 'Recent prices with this party';
+  static const String priceHistoryCaption = 'Prices with this party (newest first)';
   static const String requiredFieldsNote = '* Required fields';
   static String saveFailedWith(Object? p1) => 'Save failed: ${p1}';
   static String moreErrorsCount(Object? p1) => ' (+${p1} more)';
@@ -1908,5 +1908,14 @@ abstract final class SEn {
   static const String addSelectedTwo = 'Add selected — 2 items';
   static String addSelectedFew(Object? p1) => 'Add selected — ${p1} items';
   static String addSelectedMany(Object? p1) => 'Add selected — ${p1} items';
+
+  // ===== s274 — executing the five-point discussion session (D-293..D-295) =====
+  static String lineProfitInfo(Object? p1, Object? p2) => 'Purchase ${p1} — profit ${p2} (SYP)';
+  static const String invoiceProfitLabel = 'Estimated profit (SYP)';
+  static const String displayDensityTitle = 'Display density';
+  static const String displayDensityBody = 'Compact mode shrinks the font and tightens spacing to fit more content without crowding — balanced is the unchanged default.';
+  static const String densityCompact = 'Compact';
+  static const String densityBalanced = 'Balanced';
+  static const String densityComfortable = 'Comfortable';
 
 }

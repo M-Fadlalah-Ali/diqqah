@@ -1602,7 +1602,7 @@ class _LineUi {
   int? unitLevelId;
 
   /// وسم مصدر السعر حين جاء اقتراح «آخر سعر فعلي» أو اختير من قائمة
-  /// آخر ثلاثة أسعار (F-146/D-183 → D-287) — يُعرض صغيراً ليصدر السعر
+  /// أسعار الطرف (F-146/D-183 → D-287 → D-293) — يُعرض صغيراً ليصدر السعر
   /// من أين جاء، ويصمت حين عدّله الإنسان أو جاء من المرجعي كالعادة.
   String? priceSource;
 
@@ -2276,6 +2276,41 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   /// القائم، ويُعرض لحظياً في بطاقة البند.
   int _lineGrossMinor(_LineUi line) =>
       _parsed(line.qty) * _parsed(line.price) - _parsed(line.discount);
+
+  /// D-294 (س274): تكلفة وحدة السطر المرجعية — سعر الشراء بالبطاقة
+  /// مشتقاً لوحدة السطر بمحرك الاشتقاق ذاته (D-187)، أو null حين لا
+  /// سعر شراء موجب معروف — فبلا سعر شراء لا ربح يُخمَّن.
+  int? _lineUnitCostMinor(_LineUi line) {
+    final item = _itemOf(line.itemId);
+    if (item == null || item.purchasePriceMinor <= 0) return null;
+    final factor = line.unitLevelId == null
+        ? 1
+        : _factorOfLevel(line.unitLevelId!);
+    return derivedLevelPriceMinor(
+        basePriceMinor: item.purchasePriceMinor, factor: factor);
+  }
+
+  /// D-294 (س274): الربح التقديري للفاتورة كلها — مجموع أرباح أسطر
+  /// البيع ذات الصنف بسعر شراء موجب، أو null حين لا سطر منها بربح
+  /// معروف فلا يُعرض صفر أعمى — قراءة خالصة بالمجال النقي حصراً
+  /// (estimatedLineProfitMinor) لا عمود ولا ترحيلة.
+  int? _estimatedProfitMinor() {
+    if (_kind != InvoiceKind.sale) return null;
+    int? sum;
+    for (final line in _lines) {
+      final unitCost = _lineUnitCostMinor(line);
+      final price = _parsed(line.price);
+      final qty = _parsed(line.qty);
+      if (unitCost == null || price <= 0 || qty <= 0) continue;
+      sum = (sum ?? 0) +
+          estimatedLineProfitMinor(
+            lineGrossMinor: _lineGrossMinor(line),
+            qty: qty,
+            unitCostMinor: unitCost,
+          );
+    }
+    return sum;
+  }
 
   /// إضافة بند جديد وتركيز حقل الكمية فيه (س-109/D-110) — الإدخال
   /// بلوحة المفاتيح كاملاً بلا مسك الفأرة عند نهاية كل بند.
@@ -3396,9 +3431,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                       decoration: InputDecoration(
                         labelText: S.unitPriceMinorUnit,
                         errorText: line.priceError,
-                        // F-146/D-183 → D-287: وسم مصدر السعر (المُقترض
-                        // بالخيار أو المختار من قائمة آخر ثلاثة) يُرى لا
-                        // يُخفى، ويصمت بأول تعديل بشري فالرقم بعده رقمه هو.
+                        // F-146/D-183 → D-287/D-293: وسم مصدر السعر
+                        // (المُقترض بالخيار أو المختار من قائمة الأسعار)
+                        // يُرى لا يُخفى، ويصمت بأول تعديل بشري فالرقم
+                        // بعده رقمه هو.
                         helperText: line.priceSource,
                         helperMaxLines: 2,
                       ),
@@ -3452,15 +3488,14 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 ),
               ],
             ),
-            // D-287 (س272 — قائمة آخر ثلاثة أسعار مع الطرف، بكلمة
-            // المالك «يمكن عرض آخر 3 أسعار مع كمياتها وتواريخها فقط»
-            // وبموافقته على الترتيب والتمييز): تحت حقل السعر بلسان
-            // الصف — كل سطر «كمية · سعر · تاريخ» بالترتيب المحاسبي
-            // (الكمية سابقة)، السعر بلون النص الأساسي شبه عريض
-            // (متغير القرار) والكمية والتاريخ بلون ثانوي أضعف مقروء
-            // (تمييز لا إخفاء) — والنقر يختار السعر صراحة بلسان مصدره.
-            // وبلا طرف لا قائمة (بكلمته: «الفاتورة بدون طرف بدون تاريخ
-            // للأسعار») وبلا سجل كذلك.
+            // D-293 (س274 — بجواب المالك «كل التاريخ» ناسخاً سقف
+            // «آخر ثلاثة» بD-287 بس272): تحت حقل السعر بلسان الصف —
+            // كل سطر «كمية · سعر · تاريخ» بالترتيب المحاسبي (الكمية
+            // سابقة)، السعر بلون النص الأساسي شبه عريض والكمية
+            // والتاريخ بلون ثانوي أضعف مقروء (تمييز لا إخفاء) — والنقر
+            // يختار السعر صراحة بلسان مصدره. وبلا طرف لا قائمة (بكلمته:
+            // «الفاتورة بدون طرف بدون تاريخ للأسعار») وبلا سجل كذلك.
+            ..._profitHintBlock(line),
             ..._priceHistoryBlock(line),
           ],
         ),
@@ -3468,9 +3503,41 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     );
   }
 
-  /// D-287: كتلة تاريخ الأسعار — آخر ثلاثة أسعار فعلية مع هذا الطرف
-  /// لهذا الصنف (الأحدث أولاً)، أو قائمة فارغة حين لا تُعرض (بلا طرف
-  /// أو بلا سجل — بكلمة المالك: «الفاتورة بدون طرف بدون تاريخ للأسعار»).
+  /// D-294 (س274): سطر الربح التقديري تحت حقل السعر بفاتورة البيع
+  /// حصراً — «الشراء X — الربح Y (ل.س)» بسطر صغير بلون ثانوي مقروء:
+  /// عرض الشراء مقابل البيع (سعر الشراء المرجعي بالبطاقة مشتقاً
+  /// لوحدة السطر مقابل سعر سطره) والربح التقديري بينهما بالمجال النقي
+  /// — قراءة لحظية لا قيد ولا تخزين، وفوقها سطر كل التاريخ (D-293).
+  List<Widget> _profitHintBlock(_LineUi line) {
+    if (_kind != InvoiceKind.sale) return const [];
+    final unitCost = _lineUnitCostMinor(line);
+    final price = _parsed(line.price);
+    final qty = _parsed(line.qty);
+    if (unitCost == null || price <= 0 || qty <= 0) return const [];
+    final profit = estimatedLineProfitMinor(
+      lineGrossMinor: _lineGrossMinor(line),
+      qty: qty,
+      unitCostMinor: unitCost,
+    );
+    return [
+      Padding(
+        padding: const EdgeInsets.only(top: 2),
+        child: Text(
+          S.lineProfitInfo(
+              formatMinorAmount(unitCost), formatMinorAmount(profit)),
+          key: ValueKey('line_profit_${line.itemId}'),
+          style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              fontSize: 13),
+        ),
+      ),
+    ];
+  }
+
+  /// D-293 (س274): كتلة تاريخ الأسعار — أسعار الصنف كلها مع هذا الطرف
+  /// (كل التاريخ بجواب المالك، الأحدث أولاً)، أو قائمة فارغة حين لا
+  /// تُعرض (بلا طرف أو بلا سجل — بكلمة المالك: «الفاتورة بدون طرف
+  /// بدون تاريخ للأسعار»).
   List<Widget> _priceHistoryBlock(_LineUi line) {
     if (_partyId == null || line.itemId == null) return const [];
     final list = _lastPrices[line.itemId];
@@ -3582,6 +3649,21 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 '${formatMinorAmount(totals.totalDocMinor)} $docSymbol',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
+              // D-294 (س274): الربح التقديري بذيل المجاميع بفاتورة
+              // البيع حصراً — قراءة محسوبة من أسعار الشراء المرجعية
+              // بالبطاقة لا رقم محفوظ، وبلا سطر بربح معروف لا يُعرض
+              // (لا صفر أعمى ولا تخمين سعر شراء غائب).
+              if (_kind == InvoiceKind.sale &&
+                  _estimatedProfitMinor() != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    '${S.invoiceProfitLabel}: '
+                    '${formatMinorAmount(_estimatedProfitMinor()!)}',
+                    key: const ValueKey('invoice_estimated_profit'),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
               if (showBase)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),

@@ -20,6 +20,7 @@ import 'calendar_localizations.dart';
 import 'calendar_prefs.dart';
 import 'db_key_vault.dart';
 import 'device_gate_screen.dart';
+import 'display_density.dart';
 import 'gate_error_screen.dart';
 import 'hijri_display.dart';
 import 'l10n/language_prefs.dart' show applyUiLanguage, resolveUiLanguageFromDb, uiLanguage;
@@ -61,6 +62,10 @@ Future<void> main() async {
   // س182 (م05 — نظام ألوان نهاري/ليلي/نظامي بأمر المالك): قراءة
   // الوضع المحفوظ قبل الإقلاع بنمط الخطوط — والفاسد يعيد «نظام» بلا كسر.
   await loadThemeMode();
+  // D-295 (س274 — الخيار ج من نقطة معالجة الازدحام واقتراح تصغير
+  // الخط): كثافة العرض تُقرأ عند الإقلاع بالنمط ذاته — والافتراضي
+  // «متوازن» بحالته القائمة فلا يتغير سلوك بلا طلب.
+  await loadDisplayDensity();
   await preloadAppFonts();
   // س221 (دفعة سرعة الدخول — المؤجل س219 «تسريع التجزئة بتنفيذ أصلي»
   // بأمر المالك «ابدأ بتنفيذ الدفعات الخمسة بالتسلسل الذي عرضته»):
@@ -124,8 +129,15 @@ class DiqqahApp extends StatelessWidget {
             // س233 (D-231 — المرحلة أ/2): الجذر يعاد بناؤه بتغير خيارَي
             // التقويم — وفد الترجمة الحاكم يُبنى بقيمتيهما الجاريتين
             // فيرى منتقي التاريخ الشهر المختار وأول الأسبوع فوراً.
-            listenable: Listenable.merge(
-                [calendarMonthNames, calendarWeekStart, uiLanguage]),
+            listenable: Listenable.merge([
+              // D-295 (س274): كثافة العرض مدمجة بالجذر — تغيير الدرجة
+              // من الإعدادات يعيد بناء الجذر كله فوراً فتتبدل الشاشات
+              // بخطوطها ومسافاتها معاً (نمط الخطوط والمظهر ذاته).
+              calendarMonthNames,
+              calendarWeekStart,
+              uiLanguage,
+              appDisplayDensity,
+            ]),
             builder: (context, _) => MaterialApp(
               title: S.mainAppWord,
               // س-135/D-129 وس238 (D-241/3): الاتجاه تلقائي بالمحلية
@@ -151,8 +163,17 @@ class DiqqahApp extends StatelessWidget {
               ],
               // س182 (م05): الثيمان المعتمدان بالألوان الستة وخلفيتَي
               // #FFFFFF و#1E1E1E، والوضع من اختيار المظهر (نظام/نهاري/ليلي).
-              theme: buildLightTheme(appFontFamily(fontKey)),
-              darkTheme: buildDarkTheme(appFontFamily(fontKey)),
+              // D-295 (س274): الثيمان بدرجة الكثافة الجارية — متوازن
+              // افتراضياً بحاله القائمة حرفاً، والمتراص أصغر خطاً وأضيق
+              // مسافات (درجة واحدة تجمع الخط والمسافات معاً).
+              theme: buildLightTheme(appFontFamily(fontKey),
+                  fontScale: displayDensityScaleOf(appDisplayDensity.value),
+                  visualDensity:
+                      displayDensityVisualOf(appDisplayDensity.value)),
+              darkTheme: buildDarkTheme(appFontFamily(fontKey),
+                  fontScale: displayDensityScaleOf(appDisplayDensity.value),
+                  visualDensity:
+                      displayDensityVisualOf(appDisplayDensity.value)),
               themeMode: themeModeOf(modeKey),
               home: AppGate(
                 db: db,

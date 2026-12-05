@@ -465,7 +465,9 @@ void main() {
               matching: find.byType(Card)),
           matching: find.text('كيف يعمل؟'));
       var tappable = false;
-      for (var i = 0; i < 10 && !tappable; i++) {
+      // D-295 (س274): بطاقة كثافة العرض أطالت قسم العرض فوق العمليات
+      // ~190 بكسلاً فالسحب المقيس يحتاج جولات أعمق (من 10 إلى 14).
+      for (var i = 0; i < 14 && !tappable; i++) {
         if (importButton.evaluate().isNotEmpty) {
           final rect = tester.getRect(importButton);
           tappable = rect.center.dy < 560;

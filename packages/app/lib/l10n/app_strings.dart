@@ -1885,4 +1885,11 @@ abstract final class S {
   static String get addSelectedTwo => _code == 'en' ? SEn.addSelectedTwo : SAr.addSelectedTwo;
   static String addSelectedFew(Object? p1) => _code == 'en' ? SEn.addSelectedFew(p1) : SAr.addSelectedFew(p1);
   static String addSelectedMany(Object? p1) => _code == 'en' ? SEn.addSelectedMany(p1) : SAr.addSelectedMany(p1);
+  static String lineProfitInfo(Object? p1, Object? p2) => _code == 'en' ? SEn.lineProfitInfo(p1, p2) : SAr.lineProfitInfo(p1, p2);
+  static String get invoiceProfitLabel => _code == 'en' ? SEn.invoiceProfitLabel : SAr.invoiceProfitLabel;
+  static String get displayDensityTitle => _code == 'en' ? SEn.displayDensityTitle : SAr.displayDensityTitle;
+  static String get displayDensityBody => _code == 'en' ? SEn.displayDensityBody : SAr.displayDensityBody;
+  static String get densityCompact => _code == 'en' ? SEn.densityCompact : SAr.densityCompact;
+  static String get densityBalanced => _code == 'en' ? SEn.densityBalanced : SAr.densityBalanced;
+  static String get densityComfortable => _code == 'en' ? SEn.densityComfortable : SAr.densityComfortable;
 }

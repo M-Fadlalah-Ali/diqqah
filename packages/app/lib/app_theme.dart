@@ -200,7 +200,12 @@ const Color kDarkBackground = Color(0xFF1E1E1E);
 /// من بذرة المادة الثلاثة فتنسجم بلا ألوان مبتدعة — ومعها أزقة دِقَّة
 /// الدلالية (س186) مشتقة من الأدوار الدلالية المعتمدة لا من primary
 /// بعد مراجعة س203.
-ThemeData buildLightTheme(String fontFamily) {
+/// D-295 (س274 — الخيار ج من نقطة معالجة الازدحام واقتراح تصغير
+/// الخط بطلبه بس273): درجة كثافة العرض تُطبق عند بناء الثيم — معامل
+/// حجم الخط على نصوصه وكثافة مسافاته معاً، والافتراضي (متوازن: 1.0
+/// بلا كثافة) يعيد الثيم بحاله القائمة حرفاً فلا يتغير سلوك بلا طلب.
+ThemeData buildLightTheme(String fontFamily,
+    {double fontScale = 1.0, VisualDensity? visualDensity}) {
   final scheme = ColorScheme.fromSeed(
     seedColor: kLightIdentityBrown,
     brightness: Brightness.light,
@@ -213,7 +218,7 @@ ThemeData buildLightTheme(String fontFamily) {
     onError: kLightBackground,
     surface: kLightBackground,
   );
-  return ThemeData(
+  final theme = ThemeData(
     useMaterial3: true,
     fontFamily: fontFamily,
     colorScheme: scheme,
@@ -252,12 +257,65 @@ ThemeData buildLightTheme(String fontFamily) {
     tooltipTheme: kDiqqahTooltipTheme,
     extensions: [diqqahLanesFromScheme(scheme)],
   );
+  // D-295 (س274): الكثافة تطبق آخر بناء الثيم — متوازن يعود كما هو.
+  return _applyDisplayDensity(theme, fontScale, visualDensity);
+}
+
+/// D-295 (س274): تطبيق كثافة العرض على الثيم — معامل حجم الخط على
+/// نصوصه وكثافة مسافاته معاً، والمتوازن (الافتراضي) يعود بحاله حرفاً
+/// فلا شيء يتغير بلا طلب (كثافة الجهاز التكيفية القائمة باقية).
+ThemeData _applyDisplayDensity(
+    ThemeData theme, double fontScale, VisualDensity? visualDensity) {
+  if (fontScale == 1.0 && visualDensity == null) return theme;
+  return theme.copyWith(
+    textTheme: _scaledTextTheme(theme.textTheme, fontScale),
+    primaryTextTheme: _scaledTextTheme(theme.primaryTextTheme, fontScale),
+    visualDensity: visualDensity,
+  );
+}
+
+/// D-295 (س274): التحجيم الآمن — أسلوب الثيم الخام كله وارث بلا حجم
+/// صريح (سواد M3 ألوان بلا هندسة، والهندسة تُدمج عند تثبيت الثيم
+/// بThemeData.localize من Typography.englishLike2021) وTextStyle.apply
+/// يرفض معامل الحجم على الوارث فيكسر التأكيد البناء — فالأسلوب الصريح
+/// الحجم يُضرب حجمه بالمعامل، والوارث يُموَّل من الهندسة المعيارية
+/// ذاتها (14 لbodyMedium و16 لtitleMedium...) فلا رقم مخترع بيدنا —
+/// والوكيل الأساسي كذلك فلا ينشق ثيم النصوص على الأسطح الأولية.
+TextTheme _scaledTextTheme(TextTheme t, double f) {
+  const geo = Typography.englishLike2021;
+  TextStyle? s(TextStyle? x, TextStyle? g) {
+    if (x == null) return null;
+    final base = x.fontSize ?? g?.fontSize;
+    if (base == null) return x;
+    return x.copyWith(fontSize: base * f);
+  }
+
+  return t.copyWith(
+    displayLarge: s(t.displayLarge, geo.displayLarge),
+    displayMedium: s(t.displayMedium, geo.displayMedium),
+    displaySmall: s(t.displaySmall, geo.displaySmall),
+    headlineLarge: s(t.headlineLarge, geo.headlineLarge),
+    headlineMedium: s(t.headlineMedium, geo.headlineMedium),
+    headlineSmall: s(t.headlineSmall, geo.headlineSmall),
+    titleLarge: s(t.titleLarge, geo.titleLarge),
+    titleMedium: s(t.titleMedium, geo.titleMedium),
+    titleSmall: s(t.titleSmall, geo.titleSmall),
+    bodyLarge: s(t.bodyLarge, geo.bodyLarge),
+    bodyMedium: s(t.bodyMedium, geo.bodyMedium),
+    bodySmall: s(t.bodySmall, geo.bodySmall),
+    labelLarge: s(t.labelLarge, geo.labelLarge),
+    labelMedium: s(t.labelMedium, geo.labelMedium),
+    labelSmall: s(t.labelSmall, geo.labelSmall),
+  );
 }
 
 /// ثيم الليل — الأدوار الثلاثة الفاتحة فوق خلفية داكنة، ونصوص الأدوار
 /// بلون الخلفية الداكن نفسها فتبقى الأزواج الثلاثة مقروءة — ومعها
 /// أزقتاه الدلالية (س186) المشتقة منها.
-ThemeData buildDarkTheme(String fontFamily) {
+/// D-295 (س274): ذات المعاملين بثيم الليل — درجة واحدة تحكم الثيمين
+/// معاً (المساعد ذاته بنهاية النهار).
+ThemeData buildDarkTheme(String fontFamily,
+    {double fontScale = 1.0, VisualDensity? visualDensity}) {
   final scheme = ColorScheme.fromSeed(
     seedColor: kDarkIdentityBrown,
     brightness: Brightness.dark,
@@ -291,7 +349,7 @@ ThemeData buildDarkTheme(String fontFamily) {
     surfaceContainerHighest:
         Color.lerp(kDarkBackground, kDarkIdentityBrown, 0.18)!,
   );
-  return ThemeData(
+  final theme = ThemeData(
     useMaterial3: true,
     fontFamily: fontFamily,
     colorScheme: scheme,
@@ -326,6 +384,8 @@ ThemeData buildDarkTheme(String fontFamily) {
     tooltipTheme: kDiqqahTooltipTheme,
     extensions: [diqqahLanesFromScheme(scheme)],
   );
+  // D-295 (س274): الكثافة تطبق آخر بناء الليل كذلك.
+  return _applyDisplayDensity(theme, fontScale, visualDensity);
 }
 
 // ── الأزقة الدلالية (س186 — بقية م05 من تقرير فحص M3) ──

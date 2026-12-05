@@ -104,9 +104,10 @@ void main() {
     });
   });
 
-  group('D-287: آخر ثلاثة أسعار لكل صنف مع الطرف', () {
-    test('ثلاثة أقصى والأحدث أولاً وكمية وتاريخ مع كل سعر', () async {
-      // خمسة أسعار مرحّلة متفاوتة — الأحدث ثلاثة تُعرض.
+  group('D-293: تاريخ الأسعار كاملاً لكل صنف مع الطرف', () {
+    test('كل التاريخ بلا سقف والأحدث أولاً وكمية وتاريخ مع كل سعر', () async {
+      // خمسة أسعار مرحّلة متفاوتة — كلها تُعرض (كل التاريخ بجواب
+      // المالك بس274 ناسخاً سقف «آخر ثلاثة» بD-287 بس272).
       final prices = [11000, 12000, 13000, 14000, 15000];
       for (var i = 0; i < prices.length; i++) {
         await postSaleAt(prices[i], '$year-01-${11 + i}');
@@ -114,10 +115,12 @@ void main() {
       final map =
           await db.lastPricesForParty(partyId: partyId, salesSide: true);
       final list = map[itemId]!;
-      expect(list.length, 3, reason: 'آخر ثلاثة فقط بكلمة المالك');
+      expect(list.length, 5, reason: 'كل التاريخ بجواب المالك (D-293)');
       expect(list[0].priceMinor, 15000, reason: 'الأحدث أولاً');
       expect(list[1].priceMinor, 14000);
       expect(list[2].priceMinor, 13000);
+      expect(list[3].priceMinor, 12000);
+      expect(list[4].priceMinor, 11000, reason: 'الأقدم آخراً — لا سقف');
       expect(list[0].qty, 1, reason: 'الكمية بوحدة الإدخال (D-278)');
       expect(list[0].date, '$year-01-15', reason: 'تاريخ المستند صريح (أحدث أسعار الخمسة)');
       expect(list[0].docLabel, contains('الكمية'),

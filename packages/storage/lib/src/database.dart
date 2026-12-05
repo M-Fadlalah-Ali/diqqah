@@ -4429,10 +4429,10 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     };
   }
 
-  /// آخر الأسعار الفعلية لكل صنف مع طرف (F-146 → D-287 بس272): من
+  /// أسعار الصنف كلها مع طرف (F-146 → D-287 بس272 → D-293 بس274): من
   /// فواتير عائلة الجهة المرحّلة بأسعار موجبة حصراً، والأحدث فوزاً
-  /// (أول ظهور بعد الترتيب التنازلي) — **ثلاثة أسعار لكل صنف أقصى**
-  /// (بموافقة المالك على «آخر 3 أسعار مع كمياتها وتواريخها فقط»)،
+  /// (أول ظهور بعد الترتيب التنازلي) — **تاريخ الأسعار كاملاً بلا
+  /// سقف** (بجواب المالك «كل التاريخ» ناسخاً سقف «آخر ثلاثة» بD-287)،
   /// وأحدثها أولاً. قراءة لا كتابة — الافتراضي الآن سعر البطاقة
   /// (D-287) والاختيار من القائمة بنقرة صريحة أو بخيار التبنّي.
   Future<Map<int, List<LastPriceSuggestion>>> lastPricesForParty({
@@ -4463,7 +4463,6 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     for (final r in rows) {
       final itemId = r.data['item_id'] as int;
       final list = out.putIfAbsent(itemId, () => []);
-      if (list.length >= 3) continue;
       final factor = (r.data['factor'] as int) > 0
           ? (r.data['factor'] as int)
           : 1;

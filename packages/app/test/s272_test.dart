@@ -9,7 +9,7 @@ import 'package:diqqah_app/invoices_screen.dart';
 /// س272: اختبارات موجة توحيد البحث والاختيار — D-283..D-288:
 /// حقل الصنف الموحد (لا اقتراحات مسبقة بالفراغ، نتائج مصغرة بالكتابة،
 /// الإضافة الفورية آخر الصفوف)، وحقل الطرف القابل للكتابة، والافتراضي
-/// سعر البطاقة مع قائمة آخر ثلاثة أسعار قابلة للاختيار، والنجمة
+/// سعر البطاقة مع قائمة أسعار الطرف القابلة للاختيار، والنجمة
 /// للإلزامي، والإشعار الموحد لأخطاء الحفظ قرب الزر بلا بطاقة علوية.
 void main() {
   void bigView(WidgetTester tester) {
@@ -25,7 +25,7 @@ void main() {
   }
 
   /// بذرة التاريخ: شراء يغطي المبيع + ثلاث مبيعات مرحّلة بأسعار
-  /// مختلفة لعميل واحد — فقائمة آخر ثلاثة أسعار جاهزة بالتحقق.
+  /// مختلفة لعميل واحد — فقائمة أسعار الطرف جاهزة بالتحقق.
   Future<int> seedHistory(DiqqahDatabase db) async {
     final year = int.parse((await db
             .customSelect('SELECT name FROM fiscal_years')
@@ -154,8 +154,8 @@ void main() {
         reason: 'الاختيار مثبت بالحقل بعد الكتابة');
   });
 
-  testWidgets('D-287: الافتراضي سعر البطاقة دوماً — وقائمة آخر ثلاثة '
-      'أسعار تعرض وتختار بالنقر', (tester) async {
+  testWidgets('D-287: الافتراضي سعر البطاقة دوماً — وقائمة أسعار الطرف '
+      'تعرض وتختار بالنقر', (tester) async {
     bigView(tester);
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
@@ -191,7 +191,7 @@ void main() {
     expect(priceField.controller!.text, '20,000',
         reason: 'الافتراضي دوماً سعر البطاقة بكلمة المالك');
 
-    // قائمة آخر ثلاثة أسعار — ثلاثة صفوف قابلة للاختيار.
+    // قائمة أسعار الطرف — أسعار البذرة الثلاثة كلها (D-293: كل التاريخ).
     expect(
         find.byWidgetPredicate((w) =>
             w.key is ValueKey &&
@@ -200,7 +200,7 @@ void main() {
                 .toString()
                 .startsWith('price_history_${itemId}_')),
         findsNWidgets(3),
-        reason: 'آخر ثلاثة أسعار مع كمياتها وتواريخها فقط');
+        reason: 'أسعار البذرة الثلاثة كلها معروضة — كل التاريخ بلا سقف');
     // اختيار الأقدم (13000 هو الثالث أقدم؟ الأحدث أولاً: 13000/12000/11000
     // بالترتيب) — نقرة تختار صراحة بلسان مصدرها.
     await tester.tap(find.byKey(ValueKey('price_history_${itemId}_1')));

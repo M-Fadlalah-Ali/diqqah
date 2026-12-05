@@ -1892,7 +1892,7 @@ abstract final class SAr {
   static const String searchOrderName = 'الاسم (أبجدياً)';
   static const String searchOrderNumber = 'الرقم';
   static const String adoptLastPriceTitle = 'تبنّي آخر سعر للطرف';
-  static const String adoptLastPriceBody = 'عند التفعيل يُعبّأ سطر الصنف بآخر سعر فعلي بذلك الطرف بدل سعر البطاقة — والاختيار من قائمة آخر ثلاثة أسعار متاح دائماً.';
+  static const String adoptLastPriceBody = 'عند التفعيل يُعبّأ سطر الصنف بآخر سعر فعلي بذلك الطرف بدل سعر البطاقة — والاختيار من قائمة أسعاره مع الطرف (كل التاريخ) متاح دائماً.';
   static const String paymentMethodLabel = 'طريقة الدفع';
   static const String viewAllResults = 'عرض الكل';
   static String createItemAsNew(Object? p1) => 'إنشاء «${p1}» صنفاً جديداً';
@@ -1900,7 +1900,7 @@ abstract final class SAr {
   static const String itemPickerTitle = 'اختيار أصناف';
   static const String partyPickerTitle = 'اختيار الطرف';
   static const String partyFilterSectionTitle = 'الطرف';
-  static const String priceHistoryCaption = 'آخر أسعاره مع الطرف';
+  static const String priceHistoryCaption = 'أسعاره مع الطرف (الأحدث أولاً)';
   static const String requiredFieldsNote = '* حقول إلزامية';
   static String saveFailedWith(Object? p1) => 'تعذّر الحفظ: ${p1}';
   static String moreErrorsCount(Object? p1) => ' (+${p1} أخرى)';
@@ -1916,5 +1916,14 @@ abstract final class SAr {
   static const String addSelectedTwo = 'إضافة المحدد — صنفان';
   static String addSelectedFew(Object? p1) => 'إضافة المحدد — ${p1} أصناف';
   static String addSelectedMany(Object? p1) => 'إضافة المحدد — ${p1} صنفًا';
+
+  // ===== س274 — تنفيذ المتفق عليه من جلسة النقاش الخماسية (D-293..D-295) =====
+  static String lineProfitInfo(Object? p1, Object? p2) => 'الشراء ${p1} — الربح ${p2} (ل.س)';
+  static const String invoiceProfitLabel = 'الربح التقديري (ل.س)';
+  static const String displayDensityTitle = 'كثافة العرض';
+  static const String displayDensityBody = 'الوضع المتراص يصغّر الخط ويضيّق المسافات فيعرض محتوى أكثر بلا ازدحام — والمتوازن هو الافتراضي بحالته القائمة.';
+  static const String densityCompact = 'متراص';
+  static const String densityBalanced = 'متوازن';
+  static const String densityComfortable = 'مريح';
 
 }
