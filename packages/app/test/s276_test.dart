@@ -11,7 +11,9 @@ import 'package:diqqah_app/l10n/app_strings.dart';
 /// «الربح = صافي سعر البيع (سعر البيع − الخصم) − وسطي الكلفة/آخر
 /// شراء/أعلى شراء/أدنى شراء — أعرض أربعة أرقام» (D-300): ربح السطر
 /// وربح الفاتورة كلاهما بأربعة أرقام بمقدار (ل.س) وهامش (٪) على صافي
-/// البيع، والسحبة الواحدة من اليمين إلى اليسار قائمة بحرفها (D-299) —
+/// البيع، والسحبة الواحدة من اليمين إلى اليسار قائمة (D-299 —
+/// وبأحكام D-302 بس277: كشف صلب بعتبة ربعية ومهلة قراءة ثلاثية
+/// بعد اليد) —
 /// و«أريد وضع زري الاختيار في سطر الخصم نفسه» (D-301): زرا الاختيار
 /// الدائريان داخل سطر الخصم نفسه بجوار الحقه لا فوقه.
 void main() {
@@ -177,7 +179,7 @@ void main() {
         reason: 'أدنى شراء 6,000');
 
     // والسحبة الواحدة من اليمين إلى اليسار على إجمالي السطر تكشفها
-    // تدريجياً ورفع الإصبع يخفي فوراً (D-299 بحرفه).
+    // كشفاً صلباً (D-302) ورفع الإصبع يبقيها مهلة قراءة ثلاثية ثم يخفيها.
     await tester.ensureVisible(find.byKey(ValueKey('line_total_$itemId')));
     await tester.pumpAndSettle();
     final lineAnchor =
@@ -185,15 +187,15 @@ void main() {
     var g = await tester.startGesture(lineAnchor);
     await g.moveBy(const Offset(-25, 0));
     await tester.pump();
-    expect(tester.widget<Opacity>(lineReveal).opacity, 0.5,
-        reason: 'كشف تدريجي: نصف المسافة نصف التعتيم');
-    await g.moveBy(const Offset(-25, 0));
-    await tester.pump();
-    expect(tester.widget<Opacity>(lineReveal).opacity, 1.0);
+    expect(tester.widget<Opacity>(lineReveal).opacity, 1.0,
+        reason: 'كشف صلب (D-302): بلوغ العتبة يكشف كاملاً — لا شفافية');
     await g.up();
     await tester.pump();
+    expect(tester.widget<Opacity>(lineReveal).opacity, 1.0,
+        reason: 'مهلة القراءة (D-302): الكشف باقٍ بعد اليد');
+    await tester.pump(const Duration(seconds: 3, milliseconds: 1));
     expect(tester.widget<Opacity>(lineReveal).opacity, 0.0,
-        reason: 'رفع الإصبع يخفي فوراً — لا يبقى شيء بعد اليد');
+        reason: 'انقضاء المهلة الثلاثية يخفي بعد القراءة (D-302)');
   });
 
   testWidgets('D-300: والأمر نفسه للفاتورة كاملة — خصم الفاتورة بصافي '
@@ -248,7 +250,8 @@ void main() {
                 S.profitBasisLowestPurchaseLabel, '24,000', '66.67'))),
         findsOneWidget);
 
-    // وسحبة الإجمالي تكشفها كاملة ثم تُخفي برفع الإصبع (D-299 قائمة).
+    // وسحبة الإجمالي تكشفها كاملة صلبة (D-302) وتبقيها مهلة قراءة
+    // ثلاثية بعد اليد ثم تخفيها.
     await tester.ensureVisible(find.byKey(const ValueKey('invoice_total')));
     await tester.pumpAndSettle();
     final anchor = tester.getCenter(find.byKey(const ValueKey('invoice_total')));
@@ -259,6 +262,9 @@ void main() {
         reason: 'سحبة كاملة من اليمين إلى اليسار تكشف أربعة الفاتورة');
     await g.up();
     await tester.pump();
+    expect(tester.widget<Opacity>(invoiceReveal).opacity, 1.0,
+        reason: 'مهلة القراءة (D-302): الكشف باقٍ بعد اليد');
+    await tester.pump(const Duration(seconds: 3, milliseconds: 1));
     expect(tester.widget<Opacity>(invoiceReveal).opacity, 0.0);
   });
 

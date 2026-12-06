@@ -328,8 +328,9 @@ void main() {
     expect(tester.widget<Opacity>(lineReveal).opacity, 0.0,
         reason: 'D-299: الربح السطري مكتوم افتراضاً — لا عرض بلا سحبة');
 
-    // سحب واحد من اليمين إلى اليسار على إجمالي السطر يكشفه تدريجياً
-    // بتعتيم يتبع الإصبع — ورفع الإصبع يخفيه فوراً (D-299).
+    // سحب واحد من اليمين إلى اليسار على إجمالي السطر يكشفه كشفاً صلباً
+    // (D-302 — لا تعتيم يتبع الإصبع) ورفع الإصبع يبقيه مهلة قراءة
+    // ثلاثية ثم يخفيه.
     await tester.ensureVisible(find.byKey(ValueKey('line_total_$itemId')));
     await tester.pumpAndSettle();
     final lineAnchor =
@@ -337,15 +338,15 @@ void main() {
     var g = await tester.startGesture(lineAnchor);
     await g.moveBy(const Offset(-25, 0));
     await tester.pump();
-    expect(tester.widget<Opacity>(lineReveal).opacity, 0.5,
-        reason: 'كشف تدريجي: نصف المسافة نصف التعتيم (Slide-to-Reveal)');
-    await g.moveBy(const Offset(-25, 0));
-    await tester.pump();
-    expect(tester.widget<Opacity>(lineReveal).opacity, 1.0);
+    expect(tester.widget<Opacity>(lineReveal).opacity, 1.0,
+        reason: 'كشف صلب (D-302): بلوغ العتبة يكشف كاملاً — لا شفافية');
     await g.up();
     await tester.pump();
+    expect(tester.widget<Opacity>(lineReveal).opacity, 1.0,
+        reason: 'مهلة القراءة (D-302): الكشف باقٍ بعد اليد');
+    await tester.pump(const Duration(seconds: 3, milliseconds: 1));
     expect(tester.widget<Opacity>(lineReveal).opacity, 0.0,
-        reason: 'رفع الإصبع يخفي فوراً — لا يبقى شيء بعد اليد');
+        reason: 'انقضاء المهلة الثلاثية يخفي بعد القراءة (D-302)');
 
     // وربح الفاتورة التقديري كذلك: مكتوم افتراضاً (لا ذيل مفتوح
     // منذ D-299) بسحبه على إجمالي الفاتورة ببطاقة المجاميع.
@@ -364,6 +365,9 @@ void main() {
         reason: 'سحبة كاملة من اليمين إلى اليسار تكشف ربح الفاتورة');
     await g.up();
     await tester.pump();
+    expect(tester.widget<Opacity>(invoiceReveal).opacity, 1.0,
+        reason: 'مهلة القراءة (D-302): الكشف باقٍ بعد اليد');
+    await tester.pump(const Duration(seconds: 3, milliseconds: 1));
     expect(tester.widget<Opacity>(invoiceReveal).opacity, 0.0);
 
     // والمشتريات جهة تكلفة لا ربح فيها — بلا كاشف البتة. مفتاح جديد

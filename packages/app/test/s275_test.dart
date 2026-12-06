@@ -232,11 +232,12 @@ void main() {
         findsNothing);
   });
 
-  testWidgets('D-299: السحبة الواحدة من اليمين إلى اليسار حصراً — '
-      'كشف تدريجي ورفع يخفي وحرس حواف وأمان ثلاثي وعمودي حر', (tester) async {
+  testWidgets('D-299 بس275 ثم D-302 بس277: السحبة الواحدة من اليمين '
+      'إلى اليسار حصراً — كشف صلب صاعد ومهلة قراءة ثلاثية وحرس حواف '
+      'وأمان وعمودي حر', (tester) async {
     // نافذة الاختبار الافتراضية 800×600: نقطة البدء بوسطها بعيدة عن
     // الحافتين (24 بكسلاً) فتجوز حرس الحواف — والاختبار على المكوّن
-    // الخالص فكل بنود المواصفة المعتمدة تُقاس واحداً واحداً.
+    // الخالص فكل بنود المواصفة المعدلة تُقاس واحداً واحداً.
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: Center(
@@ -271,25 +272,63 @@ void main() {
     await g.up();
     await tester.pump();
 
-    // الكشف التدريجي يتبع الإصبع بسحبة جديدة: 25 من 50 نصفاً ثم 25
-    // كمالاً — والرجوع بالسحب نحو اليمين يخفض التعتيم بالعدل نفسه
-    // (التقدم بالإزاحة الصافية نحو اليسار لا بالمجموع المطلق).
+    // عتبة الكشف الربعية (D-302): عشر بكسلات (خُمس المسافة) لا تبلغ
+    // الربع فلا كشف — فالنقرة الملسوعة ببضع بكسلات لا تكشف شيئاً.
+    g = await tester.startGesture(anchor);
+    await g.moveBy(const Offset(-10, 0));
+    await tester.pump();
+    expect(tester.widget<Opacity>(reveal).opacity, 0.0,
+        reason: 'دون العتبة الربعية (12.5 من 50) لا كشف — النقرة '
+            'الملسوعة لا تكشف');
+
+    // الكشف الصلب (D-302): بلوغ العتبة يكشف كاملاً — لا نصف تعتيم عند
+    // نصف المسافة فلا شفافية تعيق القراءة — والرجوع بالسحب نحو اليمين
+    // ما دامت اليد لا يخفي ما كُشف (الإخفاء بالمهلة بعد اليد حصراً).
+    await g.moveBy(const Offset(-15, 0));
+    await tester.pump();
+    expect(tester.widget<Opacity>(reveal).opacity, 1.0,
+        reason: 'كشف صلب (D-302): بلوغ العتبة يكشف كاملاً — لا شفافية '
+            'تعيق القراءة');
+    await g.moveBy(const Offset(20, 0));
+    await tester.pump();
+    expect(tester.widget<Opacity>(reveal).opacity, 1.0,
+        reason: 'الرجوع بالسحب ما دامت اليد لا يخفي — مهلة القراءة '
+            'بعد اليد حصراً');
+
+    // مهلة القراءة الثلاثية (D-302): رفع الإصبع يبقي الكشف ثلاث
+    // ثوانٍ كاملة تتيح القراءة ثم يخفي — لا إخفاء لحظة الرفع.
+    await g.up();
+    await tester.pump();
+    expect(tester.widget<Opacity>(reveal).opacity, 1.0,
+        reason: 'رفع الإصبع يبقي الكشف — مهلة القراءة ثلاث ثوانٍ');
+    await tester.pump(const Duration(milliseconds: 1500));
+    expect(tester.widget<Opacity>(reveal).opacity, 1.0,
+        reason: 'منتصف المهلة: الكشف باقٍ للقراءة');
+    await tester.pump(const Duration(milliseconds: 1501));
+    expect(tester.widget<Opacity>(reveal).opacity, 0.0,
+        reason: 'انقضاء المهلة الثلاثية يخفي بعد القراءة');
+
+    // ومسّة جديدة على المقرّ أثناء مهلة القراءة تختمها — فالكشف
+    // القائم يخفى فوراً وتُفتح سحبة جديدة نظيفة.
     g = await tester.startGesture(anchor);
     await g.moveBy(const Offset(-25, 0));
     await tester.pump();
-    expect(tester.widget<Opacity>(reveal).opacity, 0.5,
-        reason: 'كشف تدريجي بنمط Slide-to-Reveal: التعتيم يتبع الإصبع');
-    await g.moveBy(const Offset(-25, 0));
-    await tester.pump();
     expect(tester.widget<Opacity>(reveal).opacity, 1.0);
-    await g.moveBy(const Offset(25, 0));
+    await g.up();
     await tester.pump();
-    expect(tester.widget<Opacity>(reveal).opacity, 0.5,
-        reason: 'الرجوع بالسحب يخفض التعتيم بالعدل نفسه');
+    expect(tester.widget<Opacity>(reveal).opacity, 1.0,
+        reason: 'مهلة القراءة قائمة بعد اليد');
+    final g2 = await tester.startGesture(anchor);
+    await tester.pump();
+    expect(tester.widget<Opacity>(reveal).opacity, 0.0,
+        reason: 'المسّة الجديدة على المقرّ تختم مهلة القراءة فوراً');
+    await g2.up();
+    await tester.pump();
 
     // مؤقّت الأمان: كشف واقف بلا رفع — ثلاث ثوانٍ فتخفي وحدها
-    // (إن ضاع حدث الرفع لا يبقى المكتوم مكشوفاً فوق يدين عليه).
-    await g.moveBy(const Offset(-25, 0));
+    // (إن ضاع حدث الرفع لا يبقى المكتوم مكشوفاً بلا يدين عليه).
+    g = await tester.startGesture(anchor);
+    await g.moveBy(const Offset(-50, 0));
     await tester.pump();
     expect(tester.widget<Opacity>(reveal).opacity, 1.0);
     await tester.pump(const Duration(seconds: 3, milliseconds: 1));
@@ -298,15 +337,48 @@ void main() {
     await g.up();
     await tester.pump();
 
-    // ورفع الإصبع يخفي فوراً بعد كشف جديد — سحبة كاملة بسحبة كاملة.
-    g = await tester.startGesture(anchor);
+    // النمو الصاعد (D-302): الكشف مثبّت بأسفل مقرّه ويعلو فوقه —
+    // فبمضمون أعلى من مقرّه لا يختفي خلف بطاقة مرسومة بعده تحته أبداً.
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Center(
+          child: SwipeReveal(
+            revealKey: const ValueKey('swipe_reveal_reveal'),
+            reveal: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: const [
+                Text('caption'),
+                Text('row-1'),
+                Text('row-2'),
+                Text('row-3'),
+                Text('row-4'),
+              ],
+            ),
+            child: const Text('total-anchor'),
+          ),
+        ),
+      ),
+    ));
+    await tester.pump();
+    final anchor2 = tester.getCenter(find.text('total-anchor'));
+    g = await tester.startGesture(anchor2);
     await g.moveBy(const Offset(-50, 0));
     await tester.pump();
     expect(tester.widget<Opacity>(reveal).opacity, 1.0);
+    final revealRect = tester.getRect(reveal);
+    final childRect = tester.getRect(find.text('total-anchor'));
+    expect(revealRect.bottom, closeTo(childRect.bottom, 0.5),
+        reason: 'الكشف مثبت بأسفل المقرّ — يرتكز على قاعدته');
+    expect(revealRect.top, lessThan(childRect.top),
+        reason: 'النمو صاعد: أعلى الكشف فوق قمة مقرّه — فوق ما رسم قبله');
     await g.up();
     await tester.pump();
+    // انقضاء مهلة القراءة قبل الشجرة الجديدة — فحرس الحواف يبدأ من حال
+    // نظيف لا من كشف سابق باقٍ (الشجرة تُبنى والحال يُحمل إذا تطابقت).
+    await tester.pump(const Duration(seconds: 3, milliseconds: 1));
     expect(tester.widget<Opacity>(reveal).opacity, 0.0,
-        reason: 'رفع الإصبع يخفي فوراً — لا يبقى شيء بعد اليد');
+        reason: 'انقضاء مهلة القراءة الثلاثية قبل الشجرة الجديدة');
 
     // حرس الحواف: البدء قرب حافة الشاشة لا يكشف (24 بكسلاً) — بحرس
     // موسّع يبتلع نقطة البدء فلا كشف البتة (الاختبار الصافي للحرس).
