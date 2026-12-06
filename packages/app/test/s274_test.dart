@@ -13,8 +13,8 @@ import 'package:diqqah_app/settings_screen.dart';
 /// س274: اختبارات تنفيذ المتفق عليه من جلسة النقاش الخماسية
 /// (D-293..D-295): معاملا كثافة العرض الثلاثة وثيمها بدرجة واحدة،
 /// وبطاقة الكثافة بالإعدادات بثلاثتها والمتوازن مختاراً افتراضياً،
-/// وقائمة تاريخ الأسعار كاملة بخمسة أسعار البذرة بلا سقف، وسطر
-/// الربح التقديري بسطر البيع وتذييله — والمشتريات بلا عرض البتة.
+/// وقائمة أسعار الطرف بآخر ثلاثتها (سقف العرض عاد بس275/D-296)،
+/// والربح التقديري مكتوماً بسحبة D-299 — والمشتريات بلا كاشف البتة.
 void main() {
   void bigView(WidgetTester tester) {
     tester.view.physicalSize = const Size(1600, 2800);
@@ -227,8 +227,8 @@ void main() {
     expect(appDisplayDensity.value, kDensityCompact);
   });
 
-  testWidgets('D-293: قائمة تاريخ الأسعار كاملة بخمسة أسعار البذرة '
-      'بلا سقف — الأحدث أولاً', (tester) async {
+  testWidgets('D-296 (س275): قائمة أسعار الطرف بسقف «آخر ثلاثة» — '
+      'الأحدث أولاً وبقية التاريخ لاحتساب الشراء لا للعرض', (tester) async {
     bigView(tester);
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
@@ -244,7 +244,10 @@ void main() {
         find.widgetWithText(TextField, 'سعر الوحدة بوحدة صغرى'));
     expect(priceField.controller!.text, '20,000');
 
-    // كل التاريخ — أسعار البذرة الخمسة كلها بلا سقف (D-293).
+    // سقف «آخر ثلاثة» يعود (D-296/س275 ناسخ فتح D-293 بجواب المالك:
+    // «كل التاريخ» كان لاحتساب أسعار الشراء — «وعرض أسعار البيع كلها
+    // تحت السطر قتل للشاشة وهدر للوظيفة التي وضعت لأجلها») — فمن أسعار
+    // البذرة الخمسة لا يُعرض إلا الأحدث الثلاثة.
     expect(
         find.byWidgetPredicate((w) =>
             w.key is ValueKey &&
@@ -252,58 +255,92 @@ void main() {
                 .value
                 .toString()
                 .startsWith('price_history_${itemId}_')),
-        findsNWidgets(5),
-        reason: 'كل التاريخ بجواب المالك — لا سقف «آخر ثلاثة» بعده');
-
-    // اختيار الأقدم (11,000) — القائمة كاملة حية حتى آخرها.
-    await tester.tap(find.byKey(ValueKey('price_history_${itemId}_4')));
+        findsNWidgets(3),
+        reason: 'سقف العرض ثلاثة (D-296/س275) — 15,000/14,000/13,000');
+    await tester.tap(find.byKey(ValueKey('price_history_${itemId}_2')));
     await settle(tester);
     final picked = tester.widget<TextField>(
         find.widgetWithText(TextField, 'سعر الوحدة بوحدة صغرى'));
-    expect(picked.controller!.text, '11,000',
-        reason: 'أقدم أسعار البذرة حي بالاختيار — القائمة كاملة التاريخ');
+    expect(picked.controller!.text, '13,000',
+        reason: 'أقدم المعروض الثلاثة حي بالاختيار — الأقدم خارج العرض');
   });
 
-  testWidgets('D-294: سطر الربح التقديري تحت سعر سطر البيع وربح '
-      'الفاتورة بالتذييل — والمشتريات بلا عرض البتة', (tester) async {
+  testWidgets('D-294/D-299: الربح التقديري مكتوم يكشفه سحب واحد من '
+      'اليمين إلى اليسار على الإجمالي — والمشتريات بلا كاشف البتة',
+      (tester) async {
     bigView(tester);
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
-    await seedHistory(db);
+    final itemId = await seedHistory(db);
 
     await tester.pumpWidget(MaterialApp(
         home: InvoiceEditScreen(db: db, initialKind: InvoiceKind.sale)));
     await settle(tester);
     await selectPartyAndItem(tester);
 
-    // بلا كمية لا سطر ربح — لا تخمين بلا أرقام (D-294).
+    // بلا كمية لا كاشف — لا تخمين بلا أرقام (D-294/D-299: بلا ربح
+    // معروف يبقى الإجمالي وحده فلا مقرّ سحبة ولا كاشف).
     expect(
         find.byWidgetPredicate((w) =>
             w.key is ValueKey &&
             (w.key as ValueKey).value.toString().startsWith('line_profit_')),
         findsNothing);
+    expect(find.byKey(const ValueKey('invoice_total')), findsNothing);
 
     await tester.enterText(find.widgetWithText(TextField, 'الكمية'), '2');
     await settle(tester);
 
-    // سطر الربح تحت حقل السعر — الشراء 8,000 والربح 24,000 (ل.س):
-    // إجمالي السطر (2 × 20,000) − الكمية × التكلفة (2 × 8,000).
+    // الكاشف مبني مكتوماً بتعتيم صفر — وقيمته صادقة: الشراء 8,000
+    // والربح 24,000 (ل.س) — إجمالي السطر (2 × 20,000) − الكمية ×
+    // التكلفة (2 × 8,000 — متوسط التاريخ كله بس275/D-296).
+    final lineReveal = find.byKey(ValueKey('line_profit_$itemId'));
+    expect(lineReveal, findsOneWidget);
     expect(find.text(S.lineProfitInfo('8,000', '24,000')), findsOneWidget);
-    expect(
-        find.byWidgetPredicate((w) =>
-            w.key is ValueKey &&
-            (w.key as ValueKey).value.toString().startsWith('line_profit_')),
-        findsOneWidget);
+    expect(tester.widget<Opacity>(lineReveal).opacity, 0.0,
+        reason: 'D-299: الربح السطري مكتوم افتراضاً — لا عرض بلا سحبة');
 
-    // وربح الفاتورة التقديري كله بذيل بطاقة المجاميع.
-    expect(find.byKey(const ValueKey('invoice_estimated_profit')),
-        findsOneWidget);
-    expect(find.textContaining(S.invoiceProfitLabel), findsOneWidget);
+    // سحب واحد من اليمين إلى اليسار على إجمالي السطر يكشفه تدريجياً
+    // بتعتيم يتبع الإصبع — ورفع الإصبع يخفيه فوراً (D-299).
+    await tester.ensureVisible(find.byKey(ValueKey('line_total_$itemId')));
+    await tester.pumpAndSettle();
+    final lineAnchor =
+        tester.getCenter(find.byKey(ValueKey('line_total_$itemId')));
+    var g = await tester.startGesture(lineAnchor);
+    await g.moveBy(const Offset(-25, 0));
+    await tester.pump();
+    expect(tester.widget<Opacity>(lineReveal).opacity, 0.5,
+        reason: 'كشف تدريجي: نصف المسافة نصف التعتيم (Slide-to-Reveal)');
+    await g.moveBy(const Offset(-25, 0));
+    await tester.pump();
+    expect(tester.widget<Opacity>(lineReveal).opacity, 1.0);
+    await g.up();
+    await tester.pump();
+    expect(tester.widget<Opacity>(lineReveal).opacity, 0.0,
+        reason: 'رفع الإصبع يخفي فوراً — لا يبقى شيء بعد اليد');
 
-    // والمشتريات جهة تكلفة لا ربح فيها — بلا عرض البتة. مفتاح جديد
+    // وربح الفاتورة التقديري كذلك: مكتوم افتراضاً (لا ذيل مفتوح
+    // منذ D-299) بسحبه على إجمالي الفاتورة ببطاقة المجاميع.
+    final invoiceReveal =
+        find.byKey(const ValueKey('invoice_estimated_profit'));
+    expect(invoiceReveal, findsOneWidget);
+    expect(tester.widget<Opacity>(invoiceReveal).opacity, 0.0);
+    await tester.ensureVisible(find.byKey(const ValueKey('invoice_total')));
+    await tester.pumpAndSettle();
+    final invoiceAnchor =
+        tester.getCenter(find.byKey(const ValueKey('invoice_total')));
+    g = await tester.startGesture(invoiceAnchor);
+    await g.moveBy(const Offset(-50, 0));
+    await tester.pump();
+    expect(tester.widget<Opacity>(invoiceReveal).opacity, 1.0,
+        reason: 'سحبة كاملة من اليمين إلى اليسار تكشف ربح الفاتورة');
+    await g.up();
+    await tester.pump();
+    expect(tester.widget<Opacity>(invoiceReveal).opacity, 0.0);
+
+    // والمشتريات جهة تكلفة لا ربح فيها — بلا كاشف البتة. مفتاح جديد
     // يقلب الشاشة حالة كاملة: بلا مفتاح يعيد الجذر حالة البيع القائمة
     // (نوع واحد بموضع واحد فdidUpdateWidget — وinitialKind لا يقرأ
-    // ثانياً) فيبقى الطرف مثبتاً والسطر معبأ وسطر الربح معروضاً.
+    // ثانياً) فيبقى الطرف مثبتاً والسطر معبأ (س274 قائمة بحرفها).
     await tester.pumpWidget(MaterialApp(
         home: InvoiceEditScreen(
             key: const ValueKey('s274_purchase_editor'),
@@ -317,5 +354,6 @@ void main() {
         findsNothing);
     expect(find.byKey(const ValueKey('invoice_estimated_profit')),
         findsNothing);
+    expect(find.byKey(const ValueKey('invoice_total')), findsNothing);
   });
 }

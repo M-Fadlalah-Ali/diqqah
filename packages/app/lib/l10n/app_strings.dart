@@ -97,6 +97,8 @@ abstract final class S {
   static String derivedFromBase(Object? p1) => _code == 'en' ? SEn.derivedFromBase(p1) : SAr.derivedFromBase(p1);
   static String get descriptionOptional => _code == 'en' ? SEn.descriptionOptional : SAr.descriptionOptional;
   static String get discountLabel => _code == 'en' ? SEn.discountLabel : SAr.discountLabel;
+  static String get discountModeAmountLabel => _code == 'en' ? SEn.discountModeAmountLabel : SAr.discountModeAmountLabel;
+  static String get discountModeRateLabel => _code == 'en' ? SEn.discountModeRateLabel : SAr.discountModeRateLabel;
   static String get documentCurrency => _code == 'en' ? SEn.documentCurrency : SAr.documentCurrency;
   static String get documentLabel => _code == 'en' ? SEn.documentLabel : SAr.documentLabel;
   static String get draftBanner => _code == 'en' ? SEn.draftBanner : SAr.draftBanner;
@@ -124,6 +126,7 @@ abstract final class S {
   static String get inStockShort => _code == 'en' ? SEn.inStockShort : SAr.inStockShort;
   static String inUnit(Object? p1) => _code == 'en' ? SEn.inUnit(p1) : SAr.inUnit(p1);
   static String get invoiceDetailsTitle => _code == 'en' ? SEn.invoiceDetailsTitle : SAr.invoiceDetailsTitle;
+  static String get invoiceDiscountAmountHint => _code == 'en' ? SEn.invoiceDiscountAmountHint : SAr.invoiceDiscountAmountHint;
   static String get invoiceDiscountPercentHint => _code == 'en' ? SEn.invoiceDiscountPercentHint : SAr.invoiceDiscountPercentHint;
   static String invoiceFromOrder(Object? p1) => _code == 'en' ? SEn.invoiceFromOrder(p1) : SAr.invoiceFromOrder(p1);
   static String invoiceOfNumber(Object? p1, Object? p2) => _code == 'en' ? SEn.invoiceOfNumber(p1, p2) : SAr.invoiceOfNumber(p1, p2);

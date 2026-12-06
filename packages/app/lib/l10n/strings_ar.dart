@@ -85,6 +85,8 @@ abstract final class SAr {
   static String derivedFromBase(Object? p1) => 'مشتق من الأساسية ×${p1}';
   static const String descriptionOptional = 'الوصف';
   static const String discountLabel = 'الخصم';
+  static const String discountModeAmountLabel = 'مبلغ';
+  static const String discountModeRateLabel = 'نسبة';
   static const String documentCurrency = 'عملة المستند';
   static const String documentLabel = 'المستند';
   static const String draftBanner = 'مسودة — لم تُرحّل بعد فلا تمس المخزون والدفتر.';
@@ -115,6 +117,7 @@ abstract final class SAr {
   static const String inStockShort = 'موجود';
   static String inUnit(Object? p1) => 'بوحدة ${p1}';
   static const String invoiceDetailsTitle = 'تفاصيل الفاتورة';
+  static const String invoiceDiscountAmountHint = 'خصم الفاتورة بالمبلغ (ل.س)';
   static const String invoiceDiscountPercentHint = 'خصم الفاتورة بالنسبة';
   static String invoiceFromOrder(Object? p1) => 'فاتورة من أمر ${p1}';
   static String invoiceOfNumber(Object? p1, Object? p2) => 'فاتورة ${p1} — ${p2}';

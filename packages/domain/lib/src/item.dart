@@ -99,8 +99,11 @@ class ItemSearchFields {
     final nameN = normalizeArabicForSearch(name);
     final skuN = normalizeArabicForSearch(sku);
     final categoryN = normalizeArabicForSearch(category);
+    // D-297 (س275): الرموز توحَّد بالتطبيع ذاته — فالباركود المكتوب
+    // بأرقام عربية-هندية يجد رمزه اللاتيني، والباقي حرفي مقلم كما كان
+    // (تفرد الجدول F-035 — واللوحة من لوحات المفاتيح لا من القارئ وحده).
     final barcodeNs = [
-      for (final b in barcodes) b.trim().toLowerCase(),
+      for (final b in barcodes) normalizeArabicForSearch(b.trim()),
     ].where((b) => b.isNotEmpty).toList(growable: false);
     for (final token in tokens) {
       var hit = nameN.contains(token) ||
@@ -127,11 +130,13 @@ int? itemIdByExactBarcode(
   String query,
   Map<int, List<String>> barcodesByItem,
 ) {
-  final q = query.trim();
+  // D-297 (س275): المطابقة الكاملة تقبل أي لوحة مفاتيح — توحيد الأرقام
+  // العربية-الهندية بالطرفين قبل المطابقة (تفرد F-035 قائم).
+  final q = normalizeArabicForSearch(query.trim());
   if (q.isEmpty) return null;
   for (final entry in barcodesByItem.entries) {
     for (final b in entry.value) {
-      if (b.trim() == q) return entry.key;
+      if (normalizeArabicForSearch(b.trim()) == q) return entry.key;
     }
   }
   return null;

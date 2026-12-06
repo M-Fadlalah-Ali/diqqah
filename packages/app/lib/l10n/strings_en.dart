@@ -77,6 +77,8 @@ abstract final class SEn {
   static String derivedFromBase(Object? p1) => 'Derived from base ×${p1}';
   static const String descriptionOptional = 'Description';
   static const String discountLabel = 'Discount';
+  static const String discountModeAmountLabel = 'Amount';
+  static const String discountModeRateLabel = 'Percent';
   static const String documentCurrency = 'Document currency';
   static const String documentLabel = 'Document';
   static const String draftBanner = 'Draft — not posted yet; stock and ledger untouched.';
@@ -106,6 +108,8 @@ abstract final class SEn {
   static const String inStockShort = 'In stock';
   static String inUnit(Object? p1) => 'In ${p1}';
   static const String invoiceDetailsTitle = 'Invoice details';
+  static const String invoiceDiscountAmountHint =
+      'Invoice discount by amount (SYP)';
   static const String invoiceDiscountPercentHint = 'Invoice discount percent';
   static String invoiceFromOrder(Object? p1) => 'Invoice from order ${p1}';
   static String invoiceOfNumber(Object? p1, Object? p2) => 'Invoice ${p1} — ${p2}';

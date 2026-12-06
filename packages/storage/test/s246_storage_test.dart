@@ -70,11 +70,11 @@ void main() {
 
   test('ترحيلة v40: القاعدة الجديدة تولد بالجداول — والقديمة تُرقّى '
       'بعمود المرجع والمحفزات حية', () async {
-    // القاعدة الجديدة تولد كاملة (س272/D-286: المخطط صار 41 بعمودا
-    // وسم العجالة على items وparties — v40 باقية تاريخها محقوقة).
+    // القاعدة الجديدة تولد كاملة (س275/D-298: المخطط صار 42 بعمود
+    // خصم الفاتورة المبلغ — وما قبله س272/D-286 بعمودَي وسم العجالة).
     final fresh = DiqqahDatabase.inMemorySyncClose();
     addTearDown(fresh.close);
-    expect(fresh.schemaVersion, 41);
+    expect(fresh.schemaVersion, 42);
     expect(
         await fresh.customSelect(
             "SELECT name FROM sqlite_master WHERE type = 'table' "

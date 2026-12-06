@@ -1472,7 +1472,12 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   /// وأحدثتها س272 (الإضافة الفورية D-286 بعرف الترحيلات الجاهزة):
   /// v41 — عمودا quick_created على items وparties (وسم البطاقات
   /// المُنشأة عاجلاً من مستند للمتابعة) بحرس pragma ذاته.
-  static const int schemaVersionValue = 41;
+  ///
+  /// وأحدثتها س275 (خصم الفاتورة بالنسبة وبالمبلغ D-298): v42 — عمود
+  /// discount_fixed_doc_minor على invoices (NULL للنسبة القائمة كلها)
+  /// بحرس pragma ذاته، وحرس تجميد الفاتورة المرحّلة يعاد بناؤه ليكلأ
+  /// العمود الجديد (نمط v9/v21).
+  static const int schemaVersionValue = 42;
 
   @override
   int get schemaVersion => schemaVersionValue;
@@ -2323,6 +2328,27 @@ class DiqqahDatabase extends _$DiqqahDatabase {
                 await customStatement(
                     'ALTER TABLE parties ADD COLUMN quick_created INTEGER NOT NULL DEFAULT 0');
               }
+            }
+            // 41→42 (ومن إصدار أدنى مباشرة): س275 (D-298 — خصم الفاتورة
+            // بالنسبة وبالمبلغ): عمود discount_fixed_doc_minor على
+            // invoices بـADD COLUMN بحرس pragma (درس v3 — آمن التكرار أي
+            // مسار وصول) — NULL للنسبة القائمة (كل القائم قبل الدفعة)
+            // — وحرس تجميد الفاتورة المرحّلة يعاد بناؤه DROP+CREATE
+            // ليكفل العمود الجديد (درس v9/v21: CREATE IF NOT EXISTS لا
+            // يستبدل المشغل القائم).
+            if (version == 42) {
+              final invoiceCols = (await customSelect(
+                      "SELECT name FROM pragma_table_info('invoices')")
+                    .get())
+                  .map((r) => r.data['name'] as String)
+                  .toSet();
+              if (!invoiceCols.contains('discount_fixed_doc_minor')) {
+                await customStatement(
+                    'ALTER TABLE invoices ADD COLUMN discount_fixed_doc_minor INTEGER NULL');
+              }
+              await customStatement(
+                  'DROP TRIGGER IF EXISTS trg_invoices_posted_frozen');
+              await _createInvoiceTriggers();
             }
           }
         },
@@ -4429,12 +4455,15 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     };
   }
 
-  /// أسعار الصنف كلها مع طرف (F-146 → D-287 بس272 → D-293 بس274): من
-  /// فواتير عائلة الجهة المرحّلة بأسعار موجبة حصراً، والأحدث فوزاً
-  /// (أول ظهور بعد الترتيب التنازلي) — **تاريخ الأسعار كاملاً بلا
-  /// سقف** (بجواب المالك «كل التاريخ» ناسخاً سقف «آخر ثلاثة» بD-287)،
-  /// وأحدثها أولاً. قراءة لا كتابة — الافتراضي الآن سعر البطاقة
-  /// (D-287) والاختيار من القائمة بنقرة صريحة أو بخيار التبنّي.
+  /// أسعار الصنف مع طرف (F-146 → D-287 بس272 → D-293 بس274 → D-296
+  /// بس275): من فواتير عائلة الجهة المرحّلة بأسعار موجبة حصراً، والأحدث
+  /// فوزاً (أول ظهور بعد الترتيب التنازلي) — **آخر ثلاثة حصراً للعرض**
+  /// (بكلمة المالك بس272 «يمكن عرض آخر 3 أسعار مع كمياتها وتواريخها
+  /// فقط» — وأما «كل التاريخ» فكان جوابه لاحتساب أسعار الشراء أساساً
+  /// للربح التقديري (D-296) لا لعرض أسعار البيع تحت السطر: «فهذا قتل
+  /// للشاشة وهدر للوظيفة التي وضعت لأجلها» بلفظه) — وأحدثها أولاً.
+  /// قراءة لا كتابة — الافتراضي الآن سعر البطاقة (D-287) والاختيار من
+  /// القائمة بنقرة صريحة أو بخيار التبنّي.
   Future<Map<int, List<LastPriceSuggestion>>> lastPricesForParty({
     required int partyId,
     required bool salesSide,
@@ -4463,6 +4492,10 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     for (final r in rows) {
       final itemId = r.data['item_id'] as int;
       final list = out.putIfAbsent(itemId, () => []);
+      // D-296 (س275): سقف «آخر ثلاثة» يعود للعرض — ناسخ فتح D-293
+      // (الصفوف بعده تتخطى فلا تُجمع — والتاريخ كله بلا سقف صار لأساس
+      // احتساب أسعار الشراء بمجاميع تاريخ الشراء لا للعرض هنا).
+      if (list.length >= 3) continue;
       final factor = (r.data['factor'] as int) > 0
           ? (r.data['factor'] as int)
           : 1;
@@ -4480,7 +4513,37 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     return out;
   }
 
-  /// تنفيذ الترقية الجماعية (F-165) — معاملة واحدة تُحدّث الحقول
+  /// س275 (D-296 — بكلمة المالك «عندما كنت أتحدث عن التاريخ بلا سقف كنت
+/// أقصد احتساب أسعار الشراء، وهو محور تلك المحادثة»): مجاميع تاريخ
+/// الشراء لكل صنف من المرحّل **كله بلا سقف** — الشراء يُخصم منه مردوده
+/// (الصافي ما دُفع فعلاً) بصافي قيمة الأسطر المرحّلة بالأساسية
+/// (line_total_base_minor بعد الخصومات كافة) وكميته الأساسية، والسطر
+/// الحر والسطري بسعر صفري خارجان (س6 «بلا سعر بعد» لا يُحتسب سعر شراء —
+/// عرف D-287 بالقائمة ذاته). قراءة لا كتابة — والحساب بمحرك المجال
+/// (purchaseCostBasisMinor) لا هنا: التخزين يجمع ولا يقرر.
+  Future<Map<int, PurchaseHistoryTotals>> purchaseHistoryTotalsByItem() async {
+    final rows = await customSelect(
+      'SELECT il.item_id AS item_id, '
+      "SUM(CASE WHEN inv.kind = 'purchase' THEN il.line_total_base_minor "
+      "ELSE -il.line_total_base_minor END) AS spend, "
+      "SUM(CASE WHEN inv.kind = 'purchase' THEN il.qty_base "
+      "ELSE -il.qty_base END) AS qty "
+      'FROM invoice_lines il JOIN invoices inv ON inv.id = il.invoice_id '
+      "WHERE inv.state <> 'draft' AND inv.kind IN ('purchase','purchase_return') "
+      'AND il.unit_price_minor > 0 AND il.is_free = 0 '
+      'AND inv.is_deleted = 0 AND il.is_deleted = 0 '
+      'GROUP BY il.item_id',
+    ).get();
+    return {
+      for (final r in rows)
+        r.data['item_id'] as int: PurchaseHistoryTotals(
+          spendBaseMinor: r.data['spend'] as int,
+          qtyBase: r.data['qty'] as int,
+        ),
+    };
+  }
+
+/// تنفيذ الترقية الجماعية (F-165) — معاملة واحدة تُحدّث الحقول
   /// المستهدفة بقيمها المحسوبة سلفاً بالمعاينة. الحساب في المجال
   /// والكتابة هنا حصراً — التخزين يحفظ ولا يقرر — والحقل غير المستهدف
   /// بلا Presence فلا يُمس إطلاقاً. ومستويات التعبئة (تقاطع
@@ -5450,6 +5513,8 @@ Future<void> _createInvoiceTables() async {
         '"currency_id" INTEGER NOT NULL DEFAULT 1, '
         '"fx_rate" INTEGER NOT NULL, '
         '"discount_rate" INTEGER NOT NULL DEFAULT 0, '
+        // v42 (س275/D-298): خصم الفاتورة مبلغاً — NULL للنسبة القائمة.
+        '"discount_fixed_doc_minor" INTEGER NULL, '
         '"subtotal_doc_minor" INTEGER NOT NULL DEFAULT 0, '
         '"discount_doc_minor" INTEGER NOT NULL DEFAULT 0, '
         '"total_doc_minor" INTEGER NOT NULL DEFAULT 0, '
@@ -5609,6 +5674,9 @@ Future<void> _createInvoiceTriggers() async {
         "NEW.currency_id IS NOT OLD.currency_id OR "
         "NEW.fx_rate IS NOT OLD.fx_rate OR "
         "NEW.discount_rate IS NOT OLD.discount_rate OR "
+        // v42 (س275/D-298): خصم الفاتورة المبلغ مجمد كنسبته.
+        "COALESCE(NEW.discount_fixed_doc_minor,-1) IS NOT "
+        "COALESCE(OLD.discount_fixed_doc_minor,-1) OR "
         "NEW.subtotal_doc_minor IS NOT OLD.subtotal_doc_minor OR "
         "NEW.discount_doc_minor IS NOT OLD.discount_doc_minor OR "
         "NEW.total_doc_minor IS NOT OLD.total_doc_minor OR "
@@ -5994,8 +6062,9 @@ Future<InvoiceDocument?> _invoiceRowTx(int id) async {
   final rows = await customSelect(
     'SELECT id, kind, number, party_id, cash_box_id, warehouse_id, '
     'invoice_date, due_date, currency_id, fx_rate, discount_rate, '
-    'subtotal_doc_minor, discount_doc_minor, total_doc_minor, '
-    'total_base_minor, state, move_id, original_invoice_id, narration '
+    'discount_fixed_doc_minor, subtotal_doc_minor, discount_doc_minor, '
+    'total_doc_minor, total_base_minor, state, move_id, '
+    'original_invoice_id, narration '
     'FROM invoices WHERE id = ? AND is_deleted = 0',
     variables: [Variable.withInt(id)],
   ).get();
@@ -6013,6 +6082,8 @@ Future<InvoiceDocument?> _invoiceRowTx(int id) async {
     currencyId: d['currency_id'] as int,
     fxRate: d['fx_rate'] as int,
     discountRate: d['discount_rate'] as int,
+    // D-298 (س275): المبلغ كما خُزن — NULL للنسبة القائمة.
+    discountFixedDocMinor: d['discount_fixed_doc_minor'] as int?,
     subtotalDocMinor: d['subtotal_doc_minor'] as int,
     discountDocMinor: d['discount_doc_minor'] as int,
     totalDocMinor: d['total_doc_minor'] as int,
@@ -6081,6 +6152,7 @@ Future<String> _invoiceSnapshotTx(int invoiceId) async {
     'currency_id': inv.currencyId,
     'fx_rate': inv.fxRate,
     'discount_rate': inv.discountRate,
+    'discount_fixed_doc_minor': inv.discountFixedDocMinor,
     'total_doc_minor': inv.totalDocMinor,
     'total_base_minor': inv.totalBaseMinor,
     'state': inv.state,
@@ -6138,6 +6210,9 @@ InvoiceDraft _draftFromRows(InvoiceDocument inv, List<InvoiceLineDocument> lines
     currencyId: inv.currencyId,
     fxRate: inv.fxRate,
     discountRate: inv.discountRate,
+    // D-298 (س275): الترحيل يتحقق على ما خُزن — فالمبلغ الثابت يعود
+    // للمسودة المعاد بناؤها كنسبته (لا ثقب يبتلعه بين الدفعتين).
+    discountFixedDocMinor: inv.discountFixedDocMinor,
     originalInvoiceId: inv.originalInvoiceId,
     narration: inv.narration,
     lines: [
@@ -8110,11 +8185,12 @@ Future<int> createInvoiceDraft(InvoiceDraft draft) async {
     await customStatement(
       'INSERT INTO invoices (kind, number, party_id, cash_box_id, '
       'warehouse_id, invoice_date, due_date, currency_id, fx_rate, '
-      'discount_rate, subtotal_doc_minor, discount_doc_minor, '
-      'total_doc_minor, total_base_minor, state, move_id, '
-      'original_invoice_id, order_id, narration, uuid, created_at, '
-      "updated_at, is_deleted) VALUES (?, '', ?, ?, ?, ?, ?, ?, ?, ?, "
-      "?, ?, ?, ?, 'draft', NULL, ?, ?, ?, ?, ?, ?, 0)",
+      'discount_rate, discount_fixed_doc_minor, subtotal_doc_minor, '
+      'discount_doc_minor, total_doc_minor, total_base_minor, state, '
+      'move_id, original_invoice_id, order_id, narration, uuid, '
+      'created_at, updated_at, is_deleted) VALUES '
+      "(?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
+      "'draft', NULL, ?, ?, ?, ?, ?, ?, 0)",
       [
         draft.kind.storageValue,
         draft.partyId,
@@ -8125,6 +8201,9 @@ Future<int> createInvoiceDraft(InvoiceDraft draft) async {
         draft.currencyId,
         draft.fxRate,
         draft.discountRate,
+        // D-298 (س275): المبلغ المكتوب يُخزن كما كُتب — والترجمة والحساب
+        // بمحرك المجال (computeInvoiceTotals) حصراً.
+        draft.discountFixedDocMinor,
         totals.subtotalDocMinor,
         totals.discountDocMinor,
         totals.totalDocMinor,
@@ -14829,6 +14908,7 @@ Future<List<ItemStockMoveRow>> itemStockMovesReport(int itemId) async {
                 currencyId: 1,
                 fxRate: 1,
                 discountRate: 0,
+                discountFixedDocMinor: null,
                 subtotalDocMinor: 0,
                 discountDocMinor: 0,
                 totalDocMinor: 0,
@@ -18532,6 +18612,9 @@ class InvoiceDocument {
   final int currencyId;
   final int fxRate;
   final int discountRate;
+
+  /// D-298 (س275): خصم الفاتورة مبلغاً — NULL للنسبة القائمة.
+  final int? discountFixedDocMinor;
   final int subtotalDocMinor;
   final int discountDocMinor;
   final int totalDocMinor;
@@ -18553,6 +18636,7 @@ class InvoiceDocument {
     required this.currencyId,
     required this.fxRate,
     required this.discountRate,
+    required this.discountFixedDocMinor,
     required this.subtotalDocMinor,
     required this.discountDocMinor,
     required this.totalDocMinor,
@@ -18721,6 +18805,19 @@ class LastPriceSuggestion {
     required this.qty,
     required this.date,
     required this.docLabel,
+  });
+}
+
+/// مجاميع تاريخ الشراء لصنف (D-296/س275) — صافي القيمة الأساسية بعد
+/// خصم المردود وكميته الأساسية؛ أساس متوسط أسعار الشراء بالمجال
+/// (purchaseCostBasisMinor) — التخزين يجمع ولا يقرر.
+class PurchaseHistoryTotals {
+  final int spendBaseMinor;
+  final int qtyBase;
+
+  const PurchaseHistoryTotals({
+    required this.spendBaseMinor,
+    required this.qtyBase,
   });
 }
 

@@ -333,6 +333,14 @@ class InvoiceDraft {
   /// دون ترحيل مخطط (ترحيلة القيم v11 تضرب القديم 100).
   final int discountRate;
 
+  /// D-298 (س275 — بكلمة المالك «يجب إتاحة خصم الفاتورة بالنسبة وبالمبلغ»):
+  /// خصم الفاتورة مبلغاً ثابتاً بوحدة صغرى من عملة المستند — null يعني
+  /// النسبة القائمة (كل القائم قبل الدفعة). الحصر متبادل: المبلغ الموجب
+  /// هو المعتمد والنسبة معه صفر، والمكتوب بالمبلغ يُقيَّد بالمبلغ حرفاً
+  /// لا تقريباً بنسبة (المعروض مطابق المؤزر حرفاً) — ويحرسه المدقق
+  /// (InvoiceDiscountFixedInvalid: موجب لا يتجاوز المجموع وبلا نسبة معه).
+  final int? discountFixedDocMinor;
+
   /// مرجع الفاتورة الأصلية — للمردودين إلزاماً (س-05/س-11/F-056).
   final int? originalInvoiceId;
 
@@ -356,6 +364,7 @@ class InvoiceDraft {
     this.currencyId = 1,
     this.fxRate = baseCurrencyFxRate,
     this.discountRate = 0,
+    this.discountFixedDocMinor,
     this.originalInvoiceId,
     this.narration,
     this.orderId,
@@ -421,9 +430,13 @@ InvoiceTotals computeInvoiceTotals(InvoiceDraft draft) {
   for (final g in gross) {
     subtotal += g;
   }
-  // النسبة مخزنة ×100 (س-117/D-112): 350 = 3.5% — فالمقام 10,000 لا 100.
-  final discount =
-      roundHalfAwayFromZeroRatio(subtotal * draft.discountRate, 10000);
+  // D-298 (س275): المبلغ المكتوب يُقيَّد بالمبلغ حرفاً لا تقريباً بنسبة
+  // — فالمعروض مطابق المؤزر — وبلا مبلغ موجب فالنسبة القائمة (س-06/س7)
+  // تُترجم مبلغاً بالنصف بعيداً عن الصفر (النسبة مخزنة ×100 فالمقام 10,000).
+  final fixedDiscount = draft.discountFixedDocMinor;
+  final discount = (fixedDiscount != null && fixedDiscount > 0)
+      ? fixedDiscount
+      : roundHalfAwayFromZeroRatio(subtotal * draft.discountRate, 10000);
   final totalDoc = subtotal - discount;
   final totalBase = convertToBaseMinor(totalDoc, draft.fxRate);
 
@@ -467,9 +480,11 @@ InvoiceTotals computeInvoiceTotals(InvoiceDraft draft) {
   );
 }
 
-/// D-294 (س274): الربح التقديري لسطر فاتورة البيع — إجمالي السطر
+/// D-294 (س274) وD-296 (س275 — بكلمة المالك «كنت أقصد احتساب أسعار
+/// الشراء»): الربح التقديري لسطر فاتورة البيع — إجمالي السطر
 /// (الكمية × السعر − خصم السطر) − الكمية × تكلفة الوحدة، وتكلفة
-/// الوحدة سعر الشراء المرجعي بالبطاقة مشتقاً لوحدة السطر. قراءة
+/// الوحدة أساسُها متوسط أسعار الشراء الفعلية من التاريخ كله بلا سقف
+/// فسعر البطاقة عند غياب التاريخ، مشتقاً لوحدة السطر. قراءة
 /// تقديرية للعرض حصراً: لا قيد ولا تخزين ولا رقم دفتري — والمشتريات
 /// والمردود بلا عرض ربح (جهة تكلفة لا ربح فيها)، والسالب خسارة
 /// تُعرض برقمها الصادق لا تُخفى.
@@ -479,6 +494,26 @@ int estimatedLineProfitMinor({
   required int unitCostMinor,
 }) =>
     lineGrossMinor - qty * unitCostMinor;
+
+/// D-296 (س275 — بكلمة المالك «عندما كنت أتحدث عن التاريخ بلا سقف كنت
+/// أقصد احتساب أسعار الشراء، وهو محور تلك المحادثة»): أساس تكلفة
+/// الوحدة الأساسية للربح التقديري — **متوسط أسعار الشراء الفعلية
+/// بمرجحية الكمية من التاريخ كله بلا سقف** (الشراء يُخصم منه مردوده
+/// فالصافي ما دُفع فعلاً)، فبلا تاريخ شراء فسعر البطاقة المرجعي،
+/// وبلا مصدر معروف فلا تخمين (null). قراءة خالصة للتقدير حصراً —
+/// لا قيد ولا عمود ولا ترحيلة، والتقريب نصف بعيداً عن الصفر (س7).
+int? purchaseCostBasisMinor({
+  required int? purchaseSpendMinor,
+  required int purchaseQtyBase,
+  required int? cardPurchasePriceMinor,
+}) {
+  if (purchaseSpendMinor != null && purchaseQtyBase > 0) {
+    return roundHalfAwayFromZeroRatio(purchaseSpendMinor, purchaseQtyBase);
+  }
+  return (cardPurchasePriceMinor != null && cardPurchasePriceMinor > 0)
+      ? cardPurchasePriceMinor
+      : null;
+}
 
 /// أخطاء التحقق — أنواع محمولة بيانات لا رسائل جاهزة (نمط الأطراف
 /// والقيود): الواجهة وحدها تقرر الصياغة المعروضة، و
@@ -588,6 +623,15 @@ class InvoiceDiscountRateInvalid extends InvoiceValidationError {
   final int rate;
 
   const InvoiceDiscountRateInvalid(this.rate);
+}
+
+/// خصم الفاتورة المبلغ سالب أو يتجاوز مجموع الفاتورة، أو اجتمع مع
+/// نسبة (D-298/س275 — أحدهما حصراً: المكتوب بالمبلغ يُقيَّد به حرفاً).
+class InvoiceDiscountFixedInvalid extends InvoiceValidationError {
+  final int? fixedDocMinor;
+  final int discountRate;
+
+  const InvoiceDiscountFixedInvalid(this.fixedDocMinor, this.discountRate);
 }
 
 /// فاتورة صافيها صفر — لا قيد بلا مبالغ (سطر القيد بصفر مرفوض أصلاً:
@@ -867,6 +911,21 @@ List<InvoiceValidationError> validateInvoiceDraftStructure(
   if (draft.discountRate < 0 || draft.discountRate > 10000) {
     errors.add(InvoiceDiscountRateInvalid(draft.discountRate));
   }
+  // D-298 (س275): خصم الفاتورة مبلغاً — موجب لا يتجاوز المجموع، وحصراً
+  // متبادلاً مع النسبة (أحدهما حصراً فمبلغ المالك هو المقيَّد حرفاً).
+  final fixedDiscount = draft.discountFixedDocMinor;
+  if (fixedDiscount != null) {
+    var grossSum = 0;
+    for (final l in draft.lines) {
+      grossSum += l.grossDocMinor;
+    }
+    if (fixedDiscount < 0 ||
+        fixedDiscount > grossSum ||
+        (fixedDiscount > 0 && draft.discountRate > 0)) {
+      errors.add(
+          InvoiceDiscountFixedInvalid(fixedDiscount, draft.discountRate));
+    }
+  }
   if (errors.isEmpty) {
     final totals = computeInvoiceTotals(draft);
     if (totals.totalDocMinor <= 0) {
@@ -903,6 +962,14 @@ String describeInvoiceValidationError(InvoiceValidationError error) {
     case InvoiceDiscountRateInvalid(:final rate):
       // النسبة مخزنة ×100 (س-117/D-112) فتُعرض مقسومة لقيمتها الإنسانية.
       return 'نسبة خصم الفاتورة «${formatPercentRate(rate)}» خارج 0..100';
+    case InvoiceDiscountFixedInvalid(:final fixedDocMinor, :final discountRate):
+      if (fixedDocMinor != null && fixedDocMinor < 0) {
+        return 'خصم الفاتورة مبلغاً «$fixedDocMinor» سالب';
+      }
+      if (discountRate > 0) {
+        return 'خصم الفاتورة اجتمع مبلغاً ونسبة — أحدهما حصراً';
+      }
+      return 'خصم الفاتورة مبلغاً «$fixedDocMinor» يتجاوز مجموع الفاتورة';
     case InvoiceZeroTotal():
       return 'صافي الفاتورة صفر — لا قيد بلا مبالغ';
     case InvoiceClosedPeriod(:final dateText):
