@@ -290,12 +290,41 @@ void main() {
     await tester.enterText(find.widgetWithText(TextField, 'الكمية'), '2');
     await settle(tester);
 
-    // الكاشف مبني مكتوماً بتعتيم صفر — وقيمته صادقة: الشراء 8,000
-    // والربح 24,000 (ل.س) — إجمالي السطر (2 × 20,000) − الكمية ×
-    // التكلفة (2 × 8,000 — متوسط التاريخ كله بس275/D-296).
+    // الكاشف مبني مكتوماً بتعتيم صفر — وقيمته صادقة: أربعة الأرقام
+    // (D-300/س276) على إجمالي السطر (2 × 20,000) − الكمية × التكلفة —
+    // وبذرة س274 بشراء واحد (50 × 8,000) فأسسها الأربعة كلها 8,000
+    // (الوسطي بمرجحية الكمية وآخر شراء وأقصاه وأدناه) فربحها 24,000
+    // وهامشه 60٪ على صافي بيع السطر (40,000).
     final lineReveal = find.byKey(ValueKey('line_profit_$itemId'));
     expect(lineReveal, findsOneWidget);
-    expect(find.text(S.lineProfitInfo('8,000', '24,000')), findsOneWidget);
+    expect(
+        find.descendant(
+            of: lineReveal, matching: find.text(S.lineProfitCaption)),
+        findsOneWidget);
+    expect(
+        find.descendant(
+            of: lineReveal,
+            matching: find.text(S.profitByBasisRow(
+                S.profitBasisAverageLabel, '24,000', '60'))),
+        findsOneWidget);
+    expect(
+        find.descendant(
+            of: lineReveal,
+            matching: find.text(S.profitByBasisRow(
+                S.profitBasisLastPurchaseLabel, '24,000', '60'))),
+        findsOneWidget);
+    expect(
+        find.descendant(
+            of: lineReveal,
+            matching: find.text(S.profitByBasisRow(
+                S.profitBasisHighestPurchaseLabel, '24,000', '60'))),
+        findsOneWidget);
+    expect(
+        find.descendant(
+            of: lineReveal,
+            matching: find.text(S.profitByBasisRow(
+                S.profitBasisLowestPurchaseLabel, '24,000', '60'))),
+        findsOneWidget);
     expect(tester.widget<Opacity>(lineReveal).opacity, 0.0,
         reason: 'D-299: الربح السطري مكتوم افتراضاً — لا عرض بلا سحبة');
 

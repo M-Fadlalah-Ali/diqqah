@@ -1665,6 +1665,48 @@ class _CreditWarning {
 /// والمكتوب بالمبلغ يُقيَّد بالمبلغ حرفاً لا تقريباً بنسبة.
 enum _DiscountMode { rate, fixed }
 
+/// D-301 (س276 — بطلب المالك الحرفي «أريد وضع زري الاختيار في سطر
+/// الخصم نفسه»): زر اختيار نمط الخصم — مفتاح دائري (Radio) بتسميته
+/// داخل سطر الخصم نفسه بجوار حقه لا فوقه: النقر على الدائرة أو
+/// تسميتها يقلب النمط بالترجمة القائمة (D-298) فلا يضيع ما كتب
+/// المالك — والقيمة المختارة يديرها السلف RadioGroup (لا معاملات
+/// مهجرة) والزر المختار لا ينقر (لا أثر بلا تغيير).
+class _DiscountModeRadioButton extends StatelessWidget {
+  const _DiscountModeRadioButton({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final String label;
+  final _DiscountMode value;
+  final bool selected;
+  final VoidCallback onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: selected ? null : onSelected,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Radio<_DiscountMode>(
+              value: value,
+              visualDensity: VisualDensity.compact,
+            ),
+            Text(label),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class InvoiceEditScreen extends StatefulWidget {
   final DiqqahDatabase db;
 
@@ -2354,49 +2396,70 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   int _lineGrossMinor(_LineUi line) =>
       _parsed(line.qty) * _parsed(line.price) - _parsed(line.discount);
 
-  /// D-294 (س274) وD-296 (س275 — بكلمة المالك «كنت أقصد احتساب أسعار
-  /// الشراء، وهو محور تلك المحادثة»): أساس تكلفة وحدة السطر — متوسط
-  /// أسعار الشراء الفعلية من التاريخ كله بمرجحية الكمية (بمحرك المجال
-  /// purchaseCostBasisMinor: شراء يخصم مردوده) فسعر البطاقة عند غياب
-  /// التاريخ، مشتقاً لوحدة السطر بمحرك الاشتقاق ذاته (D-187)، أو null
-  /// حين لا مصدر معروف — فبلا سعر شراء لا ربح يُخمَّن.
-  int? _lineUnitCostMinor(_LineUi line) {
+  /// D-294 (س274) وD-296 (س275) وD-300 (س276 — بجواب المالك على
+  /// تجربة 0.308 «أعرض أربعة أرقام: حسب التكلفة الوسطي/آخر شراء/أعلى
+  /// شراء/أدنى شراء»): أسس تكلفة وحدة السطر الأربعة — متوسط أسعار
+  /// الشراء الفعلية من التاريخ كله بمرجحية الكمية (شراء يخصم مردوده
+  /// — D-296) وقيمة سطر الشراء الأحدث وأقصى وأدنى كلفة وحدة فعلية
+  /// بين أسطر الشراء (D-300)، كل غائب من تاريخه فسعر البطاقة — بمحرك
+  /// المجال النقي (purchaseCostBasesMinor) مشتقاً لوحدة السطر بمحرك
+  /// الاشتقاق ذاته (D-187)، أو أسس null حين لا مصدر معروف — فبلا
+  /// سعر شراء لا ربح يُخمَّن.
+  PurchaseCostBases? _lineCostBasesMinor(_LineUi line) {
     final item = _itemOf(line.itemId);
     if (item == null) return null;
     final totals = _purchaseTotals[line.itemId];
-    final basis = purchaseCostBasisMinor(
-      purchaseSpendMinor: totals?.spendBaseMinor,
-      purchaseQtyBase: totals?.qtyBase ?? 0,
-      cardPurchasePriceMinor: item.purchasePriceMinor,
-    );
-    if (basis == null || basis <= 0) return null;
     final factor = line.unitLevelId == null
         ? 1
         : _factorOfLevel(line.unitLevelId!);
-    return derivedLevelPriceMinor(basePriceMinor: basis, factor: factor);
+    int? derive(int? minor) {
+      if (minor == null || minor <= 0) return null;
+      return derivedLevelPriceMinor(basePriceMinor: minor, factor: factor);
+    }
+    final bases = purchaseCostBasesMinor(
+      purchaseSpendMinor: totals?.spendBaseMinor,
+      purchaseQtyBase: totals?.qtyBase ?? 0,
+      lastPurchaseLineTotalMinor: totals?.lastLineTotalBaseMinor,
+      lastPurchaseLineQtyBase: totals?.lastLineQtyBase ?? 0,
+      highestPurchaseLineUnitCost: totals?.highestLineUnitCostBase,
+      lowestPurchaseLineUnitCost: totals?.lowestLineUnitCostBase,
+      cardPurchasePriceMinor: item.purchasePriceMinor,
+    );
+    return PurchaseCostBases(
+      averageUnitCostMinor: derive(bases.averageUnitCostMinor),
+      lastPurchaseUnitCostMinor: derive(bases.lastPurchaseUnitCostMinor),
+      highestPurchaseUnitCostMinor: derive(bases.highestPurchaseUnitCostMinor),
+      lowestPurchaseUnitCostMinor: derive(bases.lowestPurchaseUnitCostMinor),
+    );
   }
 
-  /// D-294 (س274): الربح التقديري للفاتورة كلها — مجموع أرباح أسطر
-  /// البيع ذات الصنف بسعر شراء موجب، أو null حين لا سطر منها بربح
-  /// معروف فلا يُعرض صفر أعمى — قراءة خالصة بالمجال النقي حصراً
-  /// (estimatedLineProfitMinor) لا عمود ولا ترحيلة.
-  int? _estimatedProfitMinor() {
-    if (_kind != InvoiceKind.sale) return null;
-    int? sum;
-    for (final line in _lines) {
-      final unitCost = _lineUnitCostMinor(line);
-      final price = _parsed(line.price);
-      final qty = _parsed(line.qty);
-      if (unitCost == null || price <= 0 || qty <= 0) continue;
-      sum = (sum ?? 0) +
-          estimatedLineProfitMinor(
-            lineGrossMinor: _lineGrossMinor(line),
-            qty: qty,
-            unitCostMinor: unitCost,
-          );
-    }
-    return sum;
+  /// س276 (D-300): هل لهذا السطر محل في مسودة البناء؟ — الأسطر
+  /// المجهزة (لا صنف ولا كمية ولا سعر ولا حر) لا تدخل المسودة متى
+  /// وجد محتوى (عقد _buildDraft ذاته حرفاً — فربح الإجمالي يطابق
+  /// المجاميع المعروضة حرفاً).
+  bool _lineEntersDraft(_LineUi l) =>
+      l.isFree ||
+      l.itemId != null ||
+      _parsed(l.qty) != 0 ||
+      _parsed(l.price) != 0;
+
+  /// س276 (D-300): أسطر المسودة بترتيبها — الفارغة كلها تدخل (فيرفضها
+  /// المدقق برسالته) وذات المحتوى يدخل أسطرها المعبأة فقط — مرآة
+  /// _buildDraft حرفاً فلا انفراج بين ربح الإجمالي المعروض والمجاميع
+  /// المحسوبة.
+  Iterable<_LineUi> _draftLineUis() {
+    if (!_lines.any(_lineEntersDraft)) return _lines;
+    return _lines.where(_lineEntersDraft);
   }
+
+  /// س276 (D-300): أزواج الأسس الأربعة بمفاتيحها وترتيبها الثابت —
+  /// الوسطي فآخر شراء فأعلى فأدنى (ترتيب جواب المالك بكلمته).
+  List<(String, int?)> _basisEntries(PurchaseCostBases bases) => [
+        ('avg', bases.averageUnitCostMinor),
+        ('last', bases.lastPurchaseUnitCostMinor),
+        ('high', bases.highestPurchaseUnitCostMinor),
+        ('low', bases.lowestPurchaseUnitCostMinor),
+      ];
 
   /// إضافة بند جديد وتركيز حقل الكمية فيه (س-109/D-110) — الإدخال
   /// بلوحة المفاتيح كاملاً بلا مسك الفأرة عند نهاية كل بند.
@@ -2575,19 +2638,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     // حر — سطر Enter التالي بعينه) لا تدخل المسودة متى وجد محتوى —
     // فجهيز السطر التالي إعداد واجهة لا بند فاتورة — وبالنموذج
     // الفارغ كله يبقى سطره فيُرفض برسالته المعهودة (س-87 كما كان).
-    final hasContent = _lines.any((l) =>
-        l.isFree ||
-        l.itemId != null ||
-        _parsed(l.qty) != 0 ||
-        _parsed(l.price) != 0);
+    // س276 (D-300): المرآة _draftLineUis ذاتها تُغذي ربح الإجمالي
+    // فلا انفراج بين المجاميع والربح المعروض (عقد واحد للطرفين).
     final lines = [
-      for (final l in _lines)
-        if (!hasContent ||
-            l.isFree ||
-            l.itemId != null ||
-            _parsed(l.qty) != 0 ||
-            _parsed(l.price) != 0)
-          InvoiceLineDraft(
+      for (final l in _draftLineUis())
+        InvoiceLineDraft(
             // س237: السطر الحر بلا صنف — صفر توكيدياً (المجمعات
             // تجريه والخطة تتخطاه) ووصفه وملاحظته مع السطر.
             itemId: l.isFree ? 0 : (l.itemId ?? 0),
@@ -3179,9 +3234,12 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 ),
                 // س-110 (D-109): حقل الخصم إلى جانب بطاقة المجاميع في
                 // التذييل — وله نمطان منذ س275 (D-298 — بجواب المالك
-                // «يجب إتاحة خصم الفاتورة بالنسبة وبالمبلغ»): محدد ثنائي
-                // يقلب الحقل والقيمة تترجم بينهما فلا تضيع، والمكتوب
-                // بالمبلغ يُقيَّد بالمبلغ حرفاً (المعروض مطابق المؤزر).
+                // «يجب إتاحة خصم الفاتورة بالنسبة وبالمبلغ»): زرا
+                // اختيار دائريان داخل سطر الخصم نفسه منذ س276 (D-301 —
+                // بطلبه «أريد وضع زري الاختيار في سطر الخصم نفسه»):
+                // الحقل يفتح السطر وزراه بتسميتيه تقلبان النمط
+                // والقيمة تترجم بينهما فلا تضيع، والمكتوب بالمبلغ
+                // يُقيَّد بالمبلغ حرفاً (المعروض مطابق المؤزر).
                 // س-117 (D-112): الفاصلة العشرية مقبولة حتى خانتين
                 // (3.5% مثال المالك) — ولا تناقض مع منع فواصل الألوف
                 // عن النسب فهما فاصلتان مختلفتان (D-102 قائم: النسبة
@@ -3193,46 +3251,60 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 // الصنف والمسح بكاميرا الجوال: كله الآن في حقل السطر
                 // نفسه (ItemSearchField) ومنتقاه ملء الشاشة — فما بعد
                 // البنود نظيف لا خانة عائمة.
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SegmentedButton<_DiscountMode>(
-                      key: const ValueKey('discount_mode_switch'),
-                      segments: [
-                        ButtonSegment(
-                          value: _DiscountMode.rate,
-                          label: Text(S.discountModeRateLabel),
+                // D-301 (س276): زرا الاختيار في سطر الخصم نفسه — النسبة
+                // أول ما يُقرأ ثم المبلغ بتسميته (D-298 قائم حرفاً:
+                // الترجمة بين النمطين فلا يضيع ما كتب المالك) — والسلف
+                // RadioGroup يدير الاختيار (لا معاملات مهجرة).
+                RadioGroup<_DiscountMode>(
+                  groupValue: _discountMode,
+                  onChanged: (mode) {
+                    if (mode == null) return;
+                    setState(() => _switchDiscountMode(mode));
+                  },
+                  child: Row(
+                    key: const ValueKey('discount_mode_switch'),
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          key: const ValueKey('discount_field'),
+                          controller: _discount,
+                          keyboardType: _discountMode == _DiscountMode.rate
+                              ? const TextInputType.numberWithOptions(
+                                  decimal: true)
+                              : TextInputType.number,
+                          inputFormatters: [
+                            if (_discountMode == _DiscountMode.rate)
+                              const PercentDecimalInputFormatter()
+                            else
+                              const ThousandsSeparatorInputFormatter(),
+                          ],
+                          decoration: InputDecoration(
+                              labelText: _discountMode == _DiscountMode.rate
+                                  ? S.invoiceDiscountPercentHint
+                                  : S.invoiceDiscountAmountHint),
                         ),
-                        ButtonSegment(
-                          value: _DiscountMode.fixed,
-                          label: Text(S.discountModeAmountLabel),
-                        ),
-                      ],
-                      selected: {_discountMode},
-                      onSelectionChanged: (selection) =>
-                          setState(() => _switchDiscountMode(selection.first)),
-                      showSelectedIcon: false,
-                    ),
-                    const SizedBox(height: 4),
-                    TextField(
-                      key: const ValueKey('discount_field'),
-                      controller: _discount,
-                      keyboardType: _discountMode == _DiscountMode.rate
-                          ? const TextInputType.numberWithOptions(
-                              decimal: true)
-                          : TextInputType.number,
-                      inputFormatters: [
-                        if (_discountMode == _DiscountMode.rate)
-                          const PercentDecimalInputFormatter()
-                        else
-                          const ThousandsSeparatorInputFormatter(),
-                      ],
-                      decoration: InputDecoration(
-                          labelText: _discountMode == _DiscountMode.rate
-                              ? S.invoiceDiscountPercentHint
-                              : S.invoiceDiscountAmountHint),
-                    ),
-                  ],
+                      ),
+                      const SizedBox(width: 8),
+                      _DiscountModeRadioButton(
+                        key: const ValueKey('discount_mode_rate'),
+                        label: S.discountModeRateLabel,
+                        value: _DiscountMode.rate,
+                        selected: _discountMode == _DiscountMode.rate,
+                        onSelected: () => setState(
+                            () => _switchDiscountMode(_DiscountMode.rate)),
+                      ),
+                      const SizedBox(width: 4),
+                      _DiscountModeRadioButton(
+                        key: const ValueKey('discount_mode_fixed'),
+                        label: S.discountModeAmountLabel,
+                        value: _DiscountMode.fixed,
+                        selected: _discountMode == _DiscountMode.fixed,
+                        onSelected: () => setState(
+                            () => _switchDiscountMode(_DiscountMode.fixed)),
+                      ),
+                    ],
+                  ),
                 ),
                 _totalsCard(),
                 const SizedBox(height: 8),
@@ -3642,42 +3714,91 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     );
   }
 
-  /// D-294 (س274) وD-296 وD-299 (س275 — بجواب المالك على تجربته «الربح
-  /// السطري والإجمالي معروض بدون أي إخفاء» ثم جلسة التصميم التي اعتمد فيها
-  /// السحبَ حصراً دون النقر الثلاثي وباتجاه واحد حصراً): إجمالي السطر
-  /// مقرّ السحبة — سحب واحد من اليمين إلى اليسار عليه يكشف ربح السطر
-  /// المكتوم («الشراء X — الربح Y (ل.س)») تدريجياً بتعتيم يتبع الإصبع
-  /// ورفعه يخفيه فوراً (SwipeReveal): أساس تكلفة الشراء متوسط أسعار
-  /// الشراء الفعلية من التاريخ كله (شراء يخصم مردوده — D-296) فسعر
-  /// البطاقة عند غيابه مشتقاً لوحدة السطر مقابل سعر سطره، والربح
-  /// التقديري بينهما بالمجال النقي — قراءة لحظية لا قيد ولا تخزين،
-  /// مكتومة افتراضاً لا تُعلنها شجرة الدلالة — وبلا مصدر معروف
-  /// (لا كمية ولا سعر موجب ولا تكلفة) لا كاشف فالإجمالي وحده كما كان
-  /// (لا تخمين ولا صفر أعمى — D-294 بحرفه)، والمشتريات والمردود جهة
-  /// تكلفة لا ربح فيها فلا كاشف بها البتة.
+  /// D-294 (س274) وD-296 وD-299 (س275) وD-300 (س276 — بجواب المالك
+  /// على تجربة 0.308 «أعرض أربعة أرقام: حسب التكلفة الوسطي/آخر شراء/
+  /// أعلى شراء/أدنى شراء»): إجمالي السطر مقرّ السحبة — سحب واحد من
+  /// اليمين إلى اليسار عليه يكشف ربح السطر المكتوم على الأسس الأربعة
+  /// («حسب كذا: X ل.س - P٪» بكل أساس — مقدار الربح وهامشه على صافي
+  /// بيع السطر) تدريجياً بتعتيم يتبع الإصبع ورفعه يخفيه فوراً
+  /// (SwipeReveal): أسس تكلفة الشراء الأربعة (متوسط التاريخ كله وقيمة
+  /// آخر شراء وأقصاه وأدناه — D-300) فسعر البطاقة عند غيابها مشتقة
+  /// لوحدة السطر مقابل سعر سطره، والربح التقديري بينهما بالمجال النقي
+  /// — قراءة لحظية لا قيد ولا تخزين، مكتومة افتراضاً لا تُعلنها شجرة
+  /// الدلالة — وبلا مصدر معروف (لا كمية ولا سعر موجب ولا تكلفة) لا
+  /// كاشف فالإجمالي وحده كما كان (لا تخمين ولا صفر أعمى — D-294
+  /// بحرفه)، والمشتريات والمردود جهة تكلفة لا ربح فيها فلا كاشف بها
+  /// البتة.
   Widget _lineTotalWithProfitReveal(_LineUi line, Widget total) {
     if (_kind != InvoiceKind.sale) return total;
-    final unitCost = _lineUnitCostMinor(line);
+    final bases = _lineCostBasesMinor(line);
     final price = _parsed(line.price);
     final qty = _parsed(line.qty);
-    if (unitCost == null || price <= 0 || qty <= 0) return total;
-    final profit = estimatedLineProfitMinor(
-      lineGrossMinor: _lineGrossMinor(line),
-      qty: qty,
-      unitCostMinor: unitCost,
-    );
+    if (bases == null || price <= 0 || qty <= 0) return total;
+    final net = _lineGrossMinor(line);
+    final rows = [
+      for (final e in _basisEntries(bases))
+        if (e.$2 != null && e.$2! > 0)
+          _profitBasisRowText(
+              e.$1,
+              estimatedLineProfitMinor(
+                  lineGrossMinor: net, qty: qty, unitCostMinor: e.$2!),
+              net)
+    ];
+    if (rows.isEmpty) return total;
     return SwipeReveal(
       key: ValueKey('line_total_${line.itemId}'),
       revealKey: ValueKey('line_profit_${line.itemId}'),
-      reveal: Text(
-        S.lineProfitInfo(
-            formatMinorAmount(unitCost), formatMinorAmount(profit)),
-        style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurface, fontSize: 13),
-      ),
+      reveal: _profitRevealColumn(S.lineProfitCaption, rows),
       child: total,
     );
   }
+
+  /// س276 (D-300): تسمية الأسس الأربعة بمفاتيحها الثابتة.
+  String _basisLabel(String key) => switch (key) {
+        'avg' => S.profitBasisAverageLabel,
+        'last' => S.profitBasisLastPurchaseLabel,
+        'high' => S.profitBasisHighestPurchaseLabel,
+        _ => S.profitBasisLowestPurchaseLabel,
+      };
+
+  /// س276 (D-300 — بصيغة المالك «الربح = صافي سعر البيع (سعر البيع −
+  /// الخصم) − الكلفة»): صف أساس واحد «حسب كذا: X ل.س - P٪» — مقدار
+  /// الربح وهامشه على صافي البيع المحسوب بالمجال النقي
+  /// (estimatedProfitMarginRate100) — وبلا صافي بيع موجب فالمقدار وحده
+  /// (لا قسمة على صفر ولا صفر أعمى)، والسالب خسارة برقمها الصادق.
+  Text _profitBasisRowText(String key, int profit, int netSaleMinor) {
+    final margin = estimatedProfitMarginRate100(
+        profitMinor: profit, netSaleMinor: netSaleMinor);
+    return Text(
+      key: ValueKey('profit_basis_$key'),
+      margin == null
+          ? S.profitByBasisAmountOnly(
+              _basisLabel(key), formatMinorAmount(profit))
+          : S.profitByBasisRow(_basisLabel(key),
+              formatMinorAmount(profit), _percentText(margin)),
+      style: TextStyle(
+          color: Theme.of(context).colorScheme.onSurface, fontSize: 13),
+    );
+  }
+
+  /// س276 (D-300): عمود الكشف — ترويسة المقرّ تسمّي المعروض (ربح
+  /// السطر/ربح الفاتورة التقديري) وتحتها صفوف الأسس الأربعة بترتيب
+  /// جواب المالك — والكاشف دائماً بعتامة صفر خارج شجرة الدلالة
+  /// (SwipeReveal/ExcludeSemantics) فلا يعلنه قارئ الشاشة.
+  Widget _profitRevealColumn(String caption, List<Widget> rows) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            caption,
+            style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface,
+                fontSize: 13,
+                fontWeight: FontWeight.w600),
+          ),
+          ...rows,
+        ],
+      );
 
   /// D-287 (س272) وD-296 (س275): كتلة أسعار الطرف — آخر ثلاثة أسعار
   /// للصنف مع هذا الطرف (الأحدث أولاً — سقف العرض عاد بلفظ المالك
@@ -3742,26 +3863,48 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   /// والإجمالي بأبرز دور مطبعي، والعملة برمزها المعتمد (س50/6)،
   /// والتعادل بالأساسية بغير عملة الأساس حصراً (س-159/D-157) بقيمة
   /// totalBaseMinor المحسوبة بالمجال ذاته لا إعادة حساب في العرض.
-  /// D-294 (س274) وD-296 وD-299 (س275): إجمالي الفاتورة مقرّ السحبة —
+  /// D-294 (س274) وD-296 وD-299 (س275) وD-300 (س276 — بجواب المالك
+  /// «والأمر نفسه للفاتورة كاملة»): إجمالي الفاتورة مقرّ السحبة —
   /// سحب واحد من اليمين إلى اليسار عليه يكشف ربح الفاتورة التقديري
-  /// المكتوم («الربح التقديري: Z (ل.س)») تدريجياً بتعتيم يتبع الإصبع
-  /// ورفعه يخفيه فوراً (SwipeReveal): قراءة محسوبة من متوسط أسعار
-  /// الشراء الفعلية من التاريخ كله فسعر البطاقة عند غيابه (D-296) لا
-  /// رقم محفوظ، وبلا سطر بربح معروف لا كاشف (لا صفر أعمى ولا تخمين
-  /// سعر شراء غائب — D-294 بحرفه) — والمشتريات والمردود جهة تكلفة لا
-  /// ربح فيها فإجماليها بلا كاشف البتة.
-  Widget _invoiceTotalWithProfitReveal(Widget total) {
+  /// المكتوم على الأسس الأربعة تدريجياً بتعتيم يتبع الإصبع ورفعه يخفيه
+  /// فوراً (SwipeReveal): لكل أساس مجموع أرباح أسطر البيع ذات الصنف
+  /// بسعر موجب، بصيغة المالك «الربح = صافي سعر البيع (سعر البيع − الخصم)
+  /// − الكلفة» — فصافي السطر نصيبه من خصم الفاتورة (netDocMinor
+  /// بالمحرك ذاته computeInvoiceTotals فلا توزيع مكرر) — قراءة محسوبة
+  /// من أسس التاريخ الأربعة فالبطاقة احتياطاً (D-296/D-300) لا رقم
+  /// محفوظ، وبلا سطر بربح معروف لأي أساس لا كاشف (لا صفر أعمى ولا
+  /// تخمين سعر شراء غائب — D-294 بحرفه) — والمشتريات والمردود جهة
+  /// تكلفة لا ربح فيها فإجماليها بلا كاشف البتة.
+  Widget _invoiceTotalWithProfitReveal(Widget total, InvoiceTotals totals) {
     if (_kind != InvoiceKind.sale) return total;
-    final profit = _estimatedProfitMinor();
-    if (profit == null) return total;
+    final active = _draftLineUis().toList();
+    final profitByKey = <String, int>{};
+    final netByKey = <String, int>{};
+    for (var i = 0; i < active.length; i++) {
+      final line = active[i];
+      final qty = _parsed(line.qty);
+      final price = _parsed(line.price);
+      if (qty <= 0 || price <= 0) continue;
+      final bases = _lineCostBasesMinor(line);
+      if (bases == null) continue;
+      final netDoc = totals.lines[i].netDocMinor;
+      for (final e in _basisEntries(bases)) {
+        if (e.$2 == null || e.$2! <= 0) continue;
+        profitByKey[e.$1] =
+            (profitByKey[e.$1] ?? 0) + (netDoc - qty * e.$2!);
+        netByKey[e.$1] = (netByKey[e.$1] ?? 0) + netDoc;
+      }
+    }
+    if (profitByKey.isEmpty) return total;
+    final rows = [
+      for (final key in const ['avg', 'last', 'high', 'low'])
+        if (profitByKey.containsKey(key))
+          _profitBasisRowText(key, profitByKey[key]!, netByKey[key]!)
+    ];
     return SwipeReveal(
       key: const ValueKey('invoice_total'),
       revealKey: const ValueKey('invoice_estimated_profit'),
-      reveal: Text(
-        '${S.invoiceProfitLabel}: ${formatMinorAmount(profit)}',
-        style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurface, fontSize: 13),
-      ),
+      reveal: _profitRevealColumn(S.invoiceProfitCaption, rows),
       child: total,
     );
   }
@@ -3815,15 +3958,17 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
               ),
               const SizedBox(height: 8),
               Text(S.totalLabel, style: labelStyle),
-              // D-299 (س275): إجمالي الفاتورة مقرّ السحبة — سحب واحد من
-              // اليمين إلى اليسار عليه يكشف ربح الفاتورة التقديري
-              // المكتوم تدريجياً ورفع الإصبع يخفيه فوراً (SwipeReveal) —
-              // وبلا ربح معروف يبقى الإجمالي وحده كما كان (D-294 كذلك).
+              // D-299 (س275) وD-300 (س276): إجمالي الفاتورة مقرّ
+              // السحبة — سحب واحد من اليمين إلى اليسار عليه يكشف ربح
+              // الفاتورة التقديري المكتوم على الأسس الأربعة تدريجياً ورفع
+              // الإصبع يخفيه فوراً (SwipeReveal) — وبلا ربح معروف يبقى
+              // الإجمالي وحده كما كان (D-294 كذلك).
               _invoiceTotalWithProfitReveal(
                 Text(
                   '${formatMinorAmount(totals.totalDocMinor)} $docSymbol',
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
+                totals,
               ),
               if (showBase)
                 Padding(

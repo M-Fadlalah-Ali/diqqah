@@ -515,6 +515,109 @@ int? purchaseCostBasisMinor({
       : null;
 }
 
+/// D-300 (س276 — بجواب المالك على تجربة 0.308 بكلمته الحرفية «الربح =
+/// صافي سعر البيع (سعر البيع − الخصم) − وسطي الكلفة/آخر شراء/أعلى
+/// شراء/أدنى شراء» و«أعرض أربعة أرقام»): أسس تكلفة الوحدة الأساسية
+/// الأربعة للربح التقديري — قيمة محمولة بيانات خالصة بلا سلوك:
+///
+/// - **التكلفة الوسطي** ([averageUnitCostMinor]): متوسط أسعار الشراء
+///   الفعلية بمرجحية الكمية من التاريخ كله (D-296 بحرفه — الشراء
+///   يُخصم منه مردوده فالصافي ما دُفع فعلاً).
+/// - **آخر شراء** ([lastPurchaseUnitCostMinor]): كلفة الوحدة الفعلية
+///   لسطر الشراء الأحدث (صافي قيمة السطر بعد خصمه ÷ كميته الأساسية).
+/// - **أعلى شراء** ([highestPurchaseUnitCostMinor]): أعلى كلفة وحدة
+///   فعلية بين أسطر الشراء.
+/// - **أدنى شراء** ([lowestPurchaseUnitCostMinor]): أدنى كلفة وحدة
+///   فعلية بين أسطر الشراء.
+///
+/// الأربعة أسس مستقلة الاستقلال: لكل أساس تاريخه فإن غاب فسعر البطاقة
+/// المرجعي (احتياط D-294/D-296 ذاته)، وإن غاب المصدران فلا تخمين
+/// (null بذلك الأسس وحده) — والمردود لا يدخل أسس «آخر/أعلى/أدنى شراء»
+/// فهي من أسطر الشراء حصراً (المتوسط وحده يخصم مردوده بعرف D-296).
+/// قراءة خالصة للتقدير حصراً: لا قيد ولا عمود ولا ترحيلة، والتقريب
+/// نصف بعيداً عن الصفر (س7) — التخزين يجمع ولا يقرر.
+class PurchaseCostBases {
+  final int? averageUnitCostMinor;
+  final int? lastPurchaseUnitCostMinor;
+  final int? highestPurchaseUnitCostMinor;
+  final int? lowestPurchaseUnitCostMinor;
+
+  const PurchaseCostBases({
+    this.averageUnitCostMinor,
+    this.lastPurchaseUnitCostMinor,
+    this.highestPurchaseUnitCostMinor,
+    this.lowestPurchaseUnitCostMinor,
+  });
+
+  /// هل بقي أساس معروف واحد على الأقل؟ — بلا أساس معروف لا ربح يُخمَّن.
+  bool get hasAnyKnownBasis =>
+      averageUnitCostMinor != null ||
+      lastPurchaseUnitCostMinor != null ||
+      highestPurchaseUnitCostMinor != null ||
+      lowestPurchaseUnitCostMinor != null;
+}
+
+/// D-300 (س276): الأسس الأربعة من مجاميع التاريخ الخام — الوسطي
+/// بمعادلة D-296 (صافي القيمة ÷ صافي الكمية بعد خصم المردود)، وآخر
+/// شراء بقيمة سطره الصافية ÷ كميته، وأعلى/أدنى شراء بأدنى/أقصى كلفة
+/// وحدة فعلية بين الأسطر (كسور حقيقية يجمعها التخزين ويقرر التقريبَ
+/// هنا المجالُ وحده) — وكل غائب من تاريخه فسعر البطاقة، وبلا مصدرين
+/// فلا تخمين (null بذلك الأساس). محرك نقي: بلا تخزين ولا قيد.
+PurchaseCostBases purchaseCostBasesMinor({
+  required int? purchaseSpendMinor,
+  required int purchaseQtyBase,
+  required int? lastPurchaseLineTotalMinor,
+  required int lastPurchaseLineQtyBase,
+  required double? highestPurchaseLineUnitCost,
+  required double? lowestPurchaseLineUnitCost,
+  required int? cardPurchasePriceMinor,
+}) {
+  final average = purchaseCostBasisMinor(
+    purchaseSpendMinor: purchaseSpendMinor,
+    purchaseQtyBase: purchaseQtyBase,
+    cardPurchasePriceMinor: cardPurchasePriceMinor,
+  );
+  final int? last;
+  if (lastPurchaseLineTotalMinor != null && lastPurchaseLineQtyBase > 0) {
+    last = roundHalfAwayFromZeroRatio(
+        lastPurchaseLineTotalMinor, lastPurchaseLineQtyBase);
+  } else {
+    last = _positiveOrNull(cardPurchasePriceMinor);
+  }
+  return PurchaseCostBases(
+    averageUnitCostMinor: average,
+    lastPurchaseUnitCostMinor: last,
+    highestPurchaseUnitCostMinor: _roundedBasisOrNull(
+        highestPurchaseLineUnitCost, cardPurchasePriceMinor),
+    lowestPurchaseUnitCostMinor: _roundedBasisOrNull(
+        lowestPurchaseLineUnitCost, cardPurchasePriceMinor),
+  );
+}
+
+int? _positiveOrNull(int? minor) =>
+    (minor != null && minor > 0) ? minor : null;
+
+/// كلفة كسرية تُقرَّب نصف بعداً عن الصفر (س7) — وبلا تاريخ فالبطاقة.
+int? _roundedBasisOrNull(double? lineUnitCost, int? cardPurchasePriceMinor) {
+  if (lineUnitCost == null) return _positiveOrNull(cardPurchasePriceMinor);
+  return lineUnitCost >= 0 ? (lineUnitCost + 0.5).floor() : null;
+}
+
+/// D-300 (س276 — بصيغة المالك «الربح = صافي سعر البيع (سعر البيع −
+/// الخصم) − الكلفة»): هامش الربح على صافي البيع — نسبة مخزنة ×100
+/// (عرف س-117/D-112: 6000 → «60» و6409 → «64.09») موجبة أو سالبة
+/// بخسارتها الصادقة، وبلا صافي بيع موجب فلا نسبة (null — لا قسمة
+/// على صفر ولا صفر أعمى). قراءة خالصة للتقدير حصراً.
+int? estimatedProfitMarginRate100({
+  required int profitMinor,
+  required int netSaleMinor,
+}) {
+  if (netSaleMinor <= 0) return null;
+  final sign = profitMinor < 0 ? -1 : 1;
+  return sign *
+      roundHalfAwayFromZeroRatio(profitMinor.abs() * 10000, netSaleMinor);
+}
+
 /// أخطاء التحقق — أنواع محمولة بيانات لا رسائل جاهزة (نمط الأطراف
 /// والقيود): الواجهة وحدها تقرر الصياغة المعروضة، و
 /// [describeInvoiceValidationError] تخدم الاختبارات وصفوف الفشل حصراً.

@@ -1888,11 +1888,17 @@ abstract final class S {
   static String get addSelectedTwo => _code == 'en' ? SEn.addSelectedTwo : SAr.addSelectedTwo;
   static String addSelectedFew(Object? p1) => _code == 'en' ? SEn.addSelectedFew(p1) : SAr.addSelectedFew(p1);
   static String addSelectedMany(Object? p1) => _code == 'en' ? SEn.addSelectedMany(p1) : SAr.addSelectedMany(p1);
-  static String lineProfitInfo(Object? p1, Object? p2) => _code == 'en' ? SEn.lineProfitInfo(p1, p2) : SAr.lineProfitInfo(p1, p2);
-  static String get invoiceProfitLabel => _code == 'en' ? SEn.invoiceProfitLabel : SAr.invoiceProfitLabel;
   static String get displayDensityTitle => _code == 'en' ? SEn.displayDensityTitle : SAr.displayDensityTitle;
   static String get displayDensityBody => _code == 'en' ? SEn.displayDensityBody : SAr.displayDensityBody;
   static String get densityCompact => _code == 'en' ? SEn.densityCompact : SAr.densityCompact;
   static String get densityBalanced => _code == 'en' ? SEn.densityBalanced : SAr.densityBalanced;
   static String get densityComfortable => _code == 'en' ? SEn.densityComfortable : SAr.densityComfortable;
+  static String get lineProfitCaption => _code == 'en' ? SEn.lineProfitCaption : SAr.lineProfitCaption;
+  static String get invoiceProfitCaption => _code == 'en' ? SEn.invoiceProfitCaption : SAr.invoiceProfitCaption;
+  static String get profitBasisAverageLabel => _code == 'en' ? SEn.profitBasisAverageLabel : SAr.profitBasisAverageLabel;
+  static String get profitBasisLastPurchaseLabel => _code == 'en' ? SEn.profitBasisLastPurchaseLabel : SAr.profitBasisLastPurchaseLabel;
+  static String get profitBasisHighestPurchaseLabel => _code == 'en' ? SEn.profitBasisHighestPurchaseLabel : SAr.profitBasisHighestPurchaseLabel;
+  static String get profitBasisLowestPurchaseLabel => _code == 'en' ? SEn.profitBasisLowestPurchaseLabel : SAr.profitBasisLowestPurchaseLabel;
+  static String profitByBasisRow(Object? basis, Object? amount, Object? pct) => _code == 'en' ? SEn.profitByBasisRow(basis, amount, pct) : SAr.profitByBasisRow(basis, amount, pct);
+  static String profitByBasisAmountOnly(Object? basis, Object? amount) => _code == 'en' ? SEn.profitByBasisAmountOnly(basis, amount) : SAr.profitByBasisAmountOnly(basis, amount);
 }

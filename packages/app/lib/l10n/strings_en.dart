@@ -1914,12 +1914,22 @@ abstract final class SEn {
   static String addSelectedMany(Object? p1) => 'Add selected — ${p1} items';
 
   // ===== s274 — executing the five-point discussion session (D-293..D-295) =====
-  static String lineProfitInfo(Object? p1, Object? p2) => 'Purchase ${p1} — profit ${p2} (SYP)';
-  static const String invoiceProfitLabel = 'Estimated profit (SYP)';
   static const String displayDensityTitle = 'Display density';
   static const String displayDensityBody = 'Compact mode shrinks the font and tightens spacing to fit more content without crowding — balanced is the unchanged default.';
   static const String densityCompact = 'Compact';
   static const String densityBalanced = 'Balanced';
   static const String densityComfortable = 'Comfortable';
+
+  // ===== s276 — four profit figures and discount-mode buttons in its line (D-300/D-301) =====
+  static const String lineProfitCaption = 'Estimated line profit';
+  static const String invoiceProfitCaption = 'Estimated invoice profit';
+  static const String profitBasisAverageLabel = 'Average cost';
+  static const String profitBasisLastPurchaseLabel = 'Last purchase';
+  static const String profitBasisHighestPurchaseLabel = 'Highest purchase';
+  static const String profitBasisLowestPurchaseLabel = 'Lowest purchase';
+  static String profitByBasisRow(Object? basis, Object? amount, Object? pct) =>
+      'By ${basis}: ${amount} SYP - ${pct}%';
+  static String profitByBasisAmountOnly(Object? basis, Object? amount) =>
+      'By ${basis}: ${amount} SYP';
 
 }

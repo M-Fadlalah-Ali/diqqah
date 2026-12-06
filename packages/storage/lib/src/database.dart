@@ -4514,13 +4514,19 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   }
 
   /// س275 (D-296 — بكلمة المالك «عندما كنت أتحدث عن التاريخ بلا سقف كنت
-/// أقصد احتساب أسعار الشراء، وهو محور تلك المحادثة»): مجاميع تاريخ
-/// الشراء لكل صنف من المرحّل **كله بلا سقف** — الشراء يُخصم منه مردوده
-/// (الصافي ما دُفع فعلاً) بصافي قيمة الأسطر المرحّلة بالأساسية
-/// (line_total_base_minor بعد الخصومات كافة) وكميته الأساسية، والسطر
-/// الحر والسطري بسعر صفري خارجان (س6 «بلا سعر بعد» لا يُحتسب سعر شراء —
-/// عرف D-287 بالقائمة ذاته). قراءة لا كتابة — والحساب بمحرك المجال
-/// (purchaseCostBasisMinor) لا هنا: التخزين يجمع ولا يقرر.
+/// أقصد احتساب أسعار الشراء، وهو محور تلك المحادثة») وس276 (D-300 —
+/// بجوابه على تجربة 0.308 «أعرض أربعة أرقام: حسب التكلفة الوسطي/آخر
+/// شراء/أعلى شراء/أدنى شراء»): مجاميع تاريخ الشراء لكل صنف من المرحّل
+/// **كله بلا سقف** — الشراء يُخصم منه مردوده (الصافي ما دُفع فعلاً)
+/// بصافي قيمة الأسطر المرحّلة بالأساسية (line_total_base_minor بعد
+/// الخصومات كافة) وكميته الأساسية (**الوسطي** — أساس D-296 بعرفه)،
+/// وأسس «آخر/أعلى/أدنى شراء» من أسطر الشراء حصراً: قيمة سطر الشراء
+/// الأحدث وكميته الأساسية خامَّين (التقريب بيد المجال)، وأقصى/أدنى كلفة
+/// وحدة فعلية بين الأسطر (صافي قيمة السطر ÷ كميته الأساسية — كسر
+/// حقيقي يقرّبه المجال وحده). السطر الحر والسطري بسعر صفري خارجان
+/// (س6 «بلا سعر بعد» لا يُحتسب سعر شراء — عرف D-287 بالقائمة ذاته)
+/// والمسودة خارج حصتها. قراءة لا كتابة — والحساب بمحرك المجال
+/// (purchaseCostBasesMinor) لا هنا: التخزين يجمع ولا يقرر.
   Future<Map<int, PurchaseHistoryTotals>> purchaseHistoryTotalsByItem() async {
     final rows = await customSelect(
       'SELECT il.item_id AS item_id, '
@@ -4534,13 +4540,56 @@ class DiqqahDatabase extends _$DiqqahDatabase {
       'AND inv.is_deleted = 0 AND il.is_deleted = 0 '
       'GROUP BY il.item_id',
     ).get();
-    return {
+    final out = {
       for (final r in rows)
         r.data['item_id'] as int: PurchaseHistoryTotals(
           spendBaseMinor: r.data['spend'] as int,
           qtyBase: r.data['qty'] as int,
         ),
     };
+    // D-300 (س276): أسس «آخر/أعلى/أدنى شراء» من أسطر الشراء حصراً —
+    // كلفة الوحدة الفعلية لكل سطر (صافي قيمته ÷ كميته الأساسية)، وآخر
+    // سطر بترتيب الأحدث المعتمد (inv.id DESC ثم il.id DESC — عرف
+    // lastPricesForParty ذاته)، فأقصى الكلف وأدناها بين الأسطر —
+    // والتخزين يجمع الخام ولا يقرر تقريباً (المجال يقربه بس7).
+    final basisRows = await customSelect(
+      'SELECT item_id, MAX(unit_cost) AS max_cost, MIN(unit_cost) AS min_cost, '
+      'MAX(CASE WHEN rn = 1 THEN line_total END) AS last_total, '
+      'MAX(CASE WHEN rn = 1 THEN qty_base END) AS last_qty '
+      'FROM ('
+      'SELECT il.item_id AS item_id, il.line_total_base_minor AS line_total, '
+      'il.qty_base AS qty_base, '
+      'CAST(il.line_total_base_minor AS REAL) / il.qty_base AS unit_cost, '
+      'ROW_NUMBER() OVER (PARTITION BY il.item_id '
+      'ORDER BY inv.id DESC, il.id DESC) AS rn '
+      'FROM invoice_lines il JOIN invoices inv ON inv.id = il.invoice_id '
+      "WHERE inv.state <> 'draft' AND inv.kind = 'purchase' "
+      'AND il.unit_price_minor > 0 AND il.is_free = 0 '
+      'AND inv.is_deleted = 0 AND il.is_deleted = 0 '
+      'AND il.qty_base > 0 AND il.line_total_base_minor > 0'
+      ') GROUP BY item_id',
+    ).get();
+    for (final r in basisRows) {
+      final itemId = r.data['item_id'] as int;
+      out.update(
+        itemId,
+        (t) => t.copyWithBases(
+          lastLineTotalBaseMinor: r.data['last_total'] as int?,
+          lastLineQtyBase: (r.data['last_qty'] as int?) ?? 0,
+          highestLineUnitCostBase: r.data['max_cost'] as double?,
+          lowestLineUnitCostBase: r.data['min_cost'] as double?,
+        ),
+        ifAbsent: () => PurchaseHistoryTotals(
+          spendBaseMinor: 0,
+          qtyBase: 0,
+          lastLineTotalBaseMinor: r.data['last_total'] as int?,
+          lastLineQtyBase: (r.data['last_qty'] as int?) ?? 0,
+          highestLineUnitCostBase: r.data['max_cost'] as double?,
+          lowestLineUnitCostBase: r.data['min_cost'] as double?,
+        ),
+      );
+    }
+    return out;
   }
 
 /// تنفيذ الترقية الجماعية (F-165) — معاملة واحدة تُحدّث الحقول
@@ -18808,17 +18857,45 @@ class LastPriceSuggestion {
   });
 }
 
-/// مجاميع تاريخ الشراء لصنف (D-296/س275) — صافي القيمة الأساسية بعد
-/// خصم المردود وكميته الأساسية؛ أساس متوسط أسعار الشراء بالمجال
-/// (purchaseCostBasisMinor) — التخزين يجمع ولا يقرر.
+/// مجاميع تاريخ الشراء لصنف (D-296/س275 ثم D-300/س276) — صافي القيمة
+/// الأساسية بعد خصم المردود وكميته الأساسية (أساس **الوسطي** بيد
+/// المجال)، وأسس «آخر/أعلى/أدنى شراء» الخام من أسطر الشراء حصراً: قيمة
+/// السطر الأحدث وكميته خامَّين والتقريب بيد المجال، وأقصى/أدنى كلفة
+/// وحدة فعلية كسرين حقيقيين — التخزين يجمع ولا يقرر
+/// (purchaseCostBasesMinor بالمجال).
 class PurchaseHistoryTotals {
   final int spendBaseMinor;
   final int qtyBase;
+  final int? lastLineTotalBaseMinor;
+  final int lastLineQtyBase;
+  final double? highestLineUnitCostBase;
+  final double? lowestLineUnitCostBase;
 
   const PurchaseHistoryTotals({
     required this.spendBaseMinor,
     required this.qtyBase,
+    this.lastLineTotalBaseMinor,
+    this.lastLineQtyBase = 0,
+    this.highestLineUnitCostBase,
+    this.lowestLineUnitCostBase,
   });
+
+  /// D-300 (س276): إلحاق أسس «آخر/أعلى/أدنى شراء» على مجاميع الوسطي —
+  /// قراءة خامّة بلا تقريب (المجال يقرر).
+  PurchaseHistoryTotals copyWithBases({
+    int? lastLineTotalBaseMinor,
+    int lastLineQtyBase = 0,
+    double? highestLineUnitCostBase,
+    double? lowestLineUnitCostBase,
+  }) =>
+      PurchaseHistoryTotals(
+        spendBaseMinor: spendBaseMinor,
+        qtyBase: qtyBase,
+        lastLineTotalBaseMinor: lastLineTotalBaseMinor,
+        lastLineQtyBase: lastLineQtyBase,
+        highestLineUnitCostBase: highestLineUnitCostBase,
+        lowestLineUnitCostBase: lowestLineUnitCostBase,
+      );
 }
 
 /// صف ترقية مستوى تعبئة داخل ترقية صنف — القيم المستهدفة فقط تُكتب

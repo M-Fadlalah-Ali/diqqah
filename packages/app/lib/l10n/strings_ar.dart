@@ -1921,12 +1921,22 @@ abstract final class SAr {
   static String addSelectedMany(Object? p1) => 'إضافة المحدد — ${p1} صنفًا';
 
   // ===== س274 — تنفيذ المتفق عليه من جلسة النقاش الخماسية (D-293..D-295) =====
-  static String lineProfitInfo(Object? p1, Object? p2) => 'الشراء ${p1} — الربح ${p2} (ل.س)';
-  static const String invoiceProfitLabel = 'الربح التقديري (ل.س)';
   static const String displayDensityTitle = 'كثافة العرض';
   static const String displayDensityBody = 'الوضع المتراص يصغّر الخط ويضيّق المسافات فيعرض محتوى أكثر بلا ازدحام — والمتوازن هو الافتراضي بحالته القائمة.';
   static const String densityCompact = 'متراص';
   static const String densityBalanced = 'متوازن';
   static const String densityComfortable = 'مريح';
+
+  // ===== س276 — أربعة أرقام للربح وزرا نمط الخصم بسطره (D-300/D-301) =====
+  static const String lineProfitCaption = 'ربح السطر التقديري';
+  static const String invoiceProfitCaption = 'ربح الفاتورة التقديري';
+  static const String profitBasisAverageLabel = 'التكلفة الوسطي';
+  static const String profitBasisLastPurchaseLabel = 'آخر شراء';
+  static const String profitBasisHighestPurchaseLabel = 'أعلى شراء';
+  static const String profitBasisLowestPurchaseLabel = 'أدنى شراء';
+  static String profitByBasisRow(Object? basis, Object? amount, Object? pct) =>
+      'حسب ${basis}: ${amount} ل.س - ${pct}٪';
+  static String profitByBasisAmountOnly(Object? basis, Object? amount) =>
+      'حسب ${basis}: ${amount} ل.س';
 
 }
