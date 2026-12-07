@@ -1,29 +1,5 @@
 {
  "class_public_members": [
-  "\"SELECT RAISE(ABORT, 'سجل الأحداث إلحاقي — التعديل مرفوض (DQ-1119)'); END\"",
-  "\"SELECT RAISE(ABORT, 'سجل الأحداث إلحاقي — الحذف مرفوض (DQ-1120)'); END\"",
-  "\"SELECT RAISE(ABORT, 'سجل الأخطاء إلحاقي — التعديل مرفوض (DQ-1121)'); END\"",
-  "\"SELECT RAISE(ABORT, 'سجل الأخطاء إلحاقي — الحذف مرفوض (DQ-1122)'); END\"",
-  "' AND ql.is_deleted = 0) AS lines_count '",
-  "'(SELECT COUNT(*) FROM quotation_lines ql WHERE ql.quotation_id = q.id '",
-  "'BEFORE DELETE ON error_log BEGIN '",
-  "'BEFORE DELETE ON events BEGIN '",
-  "'BEFORE UPDATE ON error_log BEGIN '",
-  "'BEFORE UPDATE ON events BEGIN '",
-  "'CREATE TRIGGER IF NOT EXISTS trg_error_log_no_delete '",
-  "'CREATE TRIGGER IF NOT EXISTS trg_error_log_no_update '",
-  "'CREATE TRIGGER IF NOT EXISTS trg_events_no_delete '",
-  "'CREATE TRIGGER IF NOT EXISTS trg_events_no_update '",
-  "'DROP TRIGGER IF EXISTS trg_error_log_no_delete'",
-  "'DROP TRIGGER IF EXISTS trg_error_log_no_update'",
-  "'DROP TRIGGER IF EXISTS trg_events_no_delete'",
-  "'DROP TRIGGER IF EXISTS trg_events_no_update'",
-  "'FROM quotations q '",
-  "'LEFT JOIN parties p ON p.id = q.party_id ';",
-  "'SELECT q.*, p.name AS party_name, '",
-  "'follow_ups.fiscal_start_ack';",
-  "'follow_ups.reviewed_through';",
-  "'sync.cloud_archive.state';",
   "(await metaValueOf(sessionLockedMetaKey)) == '1';",
   "(s == null || s.trim().isEmpty) ? null : s.trim();",
   "(select(roles)..where((t) => t.id.equals(user.roleId)))",
@@ -134,7 +110,7 @@
   "uiLanguageGlobalMetaKey, code == 'en' ? 'en' : 'ar');"
  ],
  "counts": {
-  "class_public_members": 132,
+  "class_public_members": 108,
   "library_top_level_public": 228
  },
  "library_top_level_public": [

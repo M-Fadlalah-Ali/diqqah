@@ -99,6 +99,15 @@ def part_files(src: str):
     return [p for p in out if p.exists()]
 
 
+def _is_string_fragment(line: str) -> bool:
+    """سطر شظية نص؟ (تطوير ب4) — لا يبدأ تصريح Dart باقتباس قط،
+    فأسطر قيم النصوص المتعددة الأسطر داخل التصاريح (كثوابت SQL
+    الممتدة كسلسلة أسطر) ليست تصاريح ولا أعضاء — عدّها السابق
+    بالخط الأساس كان عضواً زيفاً (24 سطراً)، وهذا نضج الأداة الرابع
+    الموثق بجولته: الماسح يرفضها فلا تدخل العدّ أبداً."""
+    return line.strip().startswith(("'", '"'))
+
+
 def class_public_members(lines):
     """أسطر التصريح العامة (بادئة سطرتين داخل جسم الصنف) — التواقيع
     بسطرها الأول مطبّعة الفراغات."""
@@ -113,7 +122,8 @@ def class_public_members(lines):
                 and is_code_line(lines[i]) \
                 and not re.match(r'^\s*[@}]', lines[i]) \
                 and not _is_abstract_decl(lines[i]) \
-                and not _is_private_decl(lines[i]):
+                and not _is_private_decl(lines[i]) \
+                and not _is_string_fragment(lines[i]):
             members.append(re.sub(r'\s+', ' ', lines[i]).strip().rstrip(','))
     return members
 
@@ -148,7 +158,8 @@ def mixin_public_members(lines, name):
                 and is_code_line(lines[i]) \
                 and not re.match(r'^\s*[@}]', lines[i]) \
                 and not _is_abstract_decl(lines[i]) \
-                and not _is_private_decl(lines[i]):
+                and not _is_private_decl(lines[i]) \
+                and not _is_string_fragment(lines[i]):
             members.append(re.sub(r'\s+', ' ', lines[i]).strip().rstrip(','))
     return members
 
