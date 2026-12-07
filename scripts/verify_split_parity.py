@@ -14,6 +14,12 @@
 هو الضمان (الاستخراج الحتمي يلغي ذاته عند التطابق)، والملفات المولدة
 (.g.dart) مستثناة فلا يدخل المولَّد بالبوابة. أجزاء part الحالية
 والمستقبلية (دفعات ب1..ب5) تُضمّ آلياً بقراءة توجيهات part الملف.
+
+تطوير ب3 (عرف تطوير الأداة الموثق بكل جولة): أعضاء الخلطات الخاصة
+المطبقة على الصنف بـwith أعضاءُ صنف للمستورِد حرفاً — فتُضم لعدّ
+أعضاء الصنف من ملفات أجزائها — بينما «متطلبات الخلطة المجردة»
+(تصريحات بلا أجسام تشبعها أجساد الصنف القائمة) لا تُعدّ سطحاً:
+أجسادها المعلنة بالصنف هي السطح ذاته، فلا تكرار ولا عدّ زائف.
 """
 import json
 import re
@@ -42,6 +48,24 @@ def _is_private_decl(line: str) -> bool:
         return True
     m = re.match(r'^(?:[\w<>?,.\[\]\s]+?\s+)?(_\w+)\s*[({;=]', stripped)
     return bool(m)
+
+
+def _is_abstract_decl(line: str) -> bool:
+    """تصريح متطلب مجرد؟ — سطر شكلِ إعلانِ دالةٍ منتهٍ بـ؛ بلا جسم
+    (لا «=>» فدوال السهم ذاتها أجسام، ولا كلمات تنفيذ فتلك عبارات
+    لا تصاريح): متطلبات الخلطة بلا أجسام (تطوير ب3) فأجسادها
+    القائمة بالصنف هي المعدودة لا التصريح."""
+    s = line.strip()
+    if not s.endswith(';') or '=>' in s or '(' not in s:
+        return False
+    if not re.match(r'^[A-Za-z_]', s):
+        return False
+    if re.match(r'^(super|this|return|await|throw|assert|new|const)\b', s):
+        return False
+    # شكل إعلان: [نوع] اسم(معاملات)؛
+    return bool(re.match(
+        r'^[A-Za-z_][\w<>,.()\[\]? ]*\s+[_A-Za-z]\w*\s*\([^;]*\)\s*;'
+        r'$|^[A-Za-z_]\w*\s*\([^;]*\)\s*;$', s))
 
 
 def _normalize_type_decl(stripped: str) -> str:
@@ -88,6 +112,42 @@ def class_public_members(lines):
         if depth == 1 and re.match(r'^  ', lines[i]) \
                 and is_code_line(lines[i]) \
                 and not re.match(r'^\s*[@}]', lines[i]) \
+                and not _is_abstract_decl(lines[i]) \
+                and not _is_private_decl(lines[i]):
+            members.append(re.sub(r'\s+', ' ', lines[i]).strip().rstrip(','))
+    return members
+
+
+def _with_mixins(lines):
+    """أسماء الخلطات المطبقة على الصنف بسطر إعلانه (تطوير ب3)."""
+    for l in lines:
+        if CLASS_RE.match(l):
+            m = re.search(
+                r'\bwith\s+([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)', l)
+            if not m:
+                return []
+            return [x.strip() for x in m.group(1).split(',')]
+    return []
+
+
+def mixin_public_members(lines, name):
+    """الأعضاء العامة بجسد خلطة معلنة بهذا الملف (تطوير ب3) — بالمنطق
+    ذاته الذي يُعدّ به أعضاء الصنف (العمق 1 وبادئة سطرتين): أعضاء
+    الخلطة أعضاء صنف للمستورِد بتطبيقها بـwith."""
+    pat = re.compile(r'^mixin\s+' + re.escape(name) + r'\b')
+    if not any(pat.match(l) for l in lines):
+        return []
+    start = next(i for i, l in enumerate(lines) if pat.match(l))
+    depth = 0
+    members = []
+    for i in range(start, len(lines)):
+        depth += lines[i].count('{') - lines[i].count('}')
+        if depth == 0 and i > start:
+            break
+        if depth == 1 and re.match(r'^  ', lines[i]) \
+                and is_code_line(lines[i]) \
+                and not re.match(r'^\s*[@}]', lines[i]) \
+                and not _is_abstract_decl(lines[i]) \
                 and not _is_private_decl(lines[i]):
             members.append(re.sub(r'\s+', ' ', lines[i]).strip().rstrip(','))
     return members
@@ -112,8 +172,18 @@ def current_surface():
     src = DB.read_text(encoding='utf-8')
     lines = src.split('\n')
     members = class_public_members(lines)
+    # تطوير ب3: أعضاء الخلطات المطبقة بـwith — من العملاق وأجزائه
+    part_list = part_files(src)
+    all_lines = [lines] + [p.read_text(encoding='utf-8').split('\n')
+                           for p in part_list]
+    for mixin_name in _with_mixins(lines):
+        for cand in all_lines:
+            got = mixin_public_members(cand, mixin_name)
+            if got:
+                members += got
+                break
     tops = top_level_public(lines)
-    for p in part_files(src):
+    for p in part_list:
         plines = p.read_text(encoding='utf-8').split('\n')
         tops += top_level_public(plines)
     return {
