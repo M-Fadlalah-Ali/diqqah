@@ -27,13 +27,36 @@ CLASS_RE = re.compile(r'^class\s+DiqqahDatabase\b')
 
 
 def _is_private_decl(line: str) -> bool:
-    """تصريح خاص؟ — إما بادئة السطر باسم _ وإمّا اسم معلن بعد نمط
-    الإرجاع يبدأ بـ_ (الأعضاء الصفرية البادئة تمرّ بسلة العلوية)."""
+    """تصريح خاص؟ — إمّا بادئة السطر باسم _ وإمّا اسم معلن بعد نمط
+    الإرجاع يبدأ بـ_ (الأعضاء الصفرية البادئة تمرّ بسلة العلوية)،
+    وإمّا تصريح نوع (mixin/class/extension/…) اسمه يبدأ بـ_ — عرف
+    المكتبة نفسه (تطوير ب2: خلطات التقسيم الخاصة بهذا العرف)."""
     stripped = line.lstrip()
     if stripped.startswith('_'):
         return True
+    m = re.match(
+        r'^(?:mixin|extension|abstract\s+class|sealed\s+class|'
+        r'final\s+class|base\s+class|mixin\s+class|class)\s+(_\w+)',
+        stripped)
+    if m:
+        return True
     m = re.match(r'^(?:[\w<>?,.\[\]\s]+?\s+)?(_\w+)\s*[({;=]', stripped)
     return bool(m)
+
+
+def _normalize_type_decl(stripped: str) -> str:
+    """تطبيع سطر تصريح النوع إلى اسمه حصراً (class X / mixin X / …):
+    عبارات extends/with/implements التنفيذية ليست واجهة عامة
+    للمستورِد — فالخلطات الخاصة المسلَّمة للصنف بـwith لا يراها
+    مستورِد ولا يستهلكها (تطوير ب2 — يمنع الانذار الكاذب بتغيير
+    التوصيل الداخلي دون أي تغيير بالاسم أو الأعضاء)."""
+    m = re.match(
+        r'^(mixin|extension|abstract\s+class|sealed\s+class|'
+        r'final\s+class|base\s+class|mixin\s+class|class)\s+([A-Za-z_]\w*)',
+        stripped)
+    if m:
+        return f'{m.group(1)} {m.group(2)}'
+    return stripped
 
 
 def is_code_line(line: str) -> bool:
@@ -71,7 +94,8 @@ def class_public_members(lines):
 
 
 def top_level_public(lines):
-    """تصريحات المكتبة العلوية العامة (0 مسافة) بملف أو بجزء part."""
+    """تصريحات المكتبة العلوية العامة (0 مسافة) بملف أو بجزء part —
+    مع تطبيع سطر النوع إلى اسمه (بلا عبارات التوصيل الداخلية)."""
     out = []
     for l in lines:
         if re.match(r'^[A-Za-z]', l) and is_code_line(l):
@@ -80,7 +104,7 @@ def top_level_public(lines):
                 continue
             if _is_private_decl(l):
                 continue
-            out.append(re.sub(r'\s+', ' ', l).strip().rstrip(','))
+            out.append(_normalize_type_decl(re.sub(r'\s+', ' ', l).strip().rstrip(',')))
     return out
 
 
