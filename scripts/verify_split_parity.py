@@ -64,7 +64,7 @@ def class_public_members(lines):
             break
         if depth == 1 and re.match(r'^  ', lines[i]) \
                 and is_code_line(lines[i]) \
-                and not re.match(r'^  [@]', lines[i]) \
+                and not re.match(r'^\s*[@}]', lines[i]) \
                 and not _is_private_decl(lines[i]):
             members.append(re.sub(r'\s+', ' ', lines[i]).strip().rstrip(','))
     return members

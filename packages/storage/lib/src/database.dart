@@ -1523,832 +1523,12 @@ class DiqqahDatabase extends _$DiqqahDatabase {
           await _seedDefaultRoles();
         },
         onUpgrade: (m, from, to) async {
-          // 1→2: جداول التهيئة جديدة خالصة — createAll يبني الناقص بـ
-          // IF NOT EXISTS ولا يمس جدول items الموجود. الترقيات التي تغيّر
-          // أعمدة قائمة ستحتاج SQL صريحاً — لا createAll (قاعدة التغيير، س1).
+          // جدول الترحيلات أدناه — كل فهرس ترحيلة مسماة، والغائب
+          // بلا خطة (عقد سلسلة if القائمة نفسها حرفاً — نقلاً 2026-12-07).
           for (var version = from + 1; version <= to; version++) {
-            if (version == 2) {
-              await m.createAll();
-            }
-            // 2→3 (ومن 1 مباشرة): اصطلاح «كل جدول» (D-055). أعمدة جديدة
-            // خالصة بـ ADD COLUMN — لا تعديل لأعمدة قائمة، فلا إعادة بناء.
-            // uuid NOT NULL DEFAULT '' ثم تعبئة فورية أدناه — الصفر القائم
-            // لا يبقى سوى لأجزاء من الثانية داخل الترحيلة نفسها.
-            // حارس التكرار (علة CI 2026-10-28): خطوة v2 تبني الجداول
-            // الناقصة بـ createAll بشكلتها الحالية — أي بأعمدة الاصطلاح
-            // أصلاً عند الترقية من v1 — فالإضافة العمياء تصطدم بـ
-            // «duplicate column». فحص pragma_table_info يجعل الترحيلة
-            // آمنة التكرار أي كان مسار الوصول (v1→3 أو v2→3).
-            if (version == 3) {
-              const convention = <String, String>{
-                'uuid': "TEXT NOT NULL DEFAULT ''",
-                'created_at': 'INTEGER NOT NULL DEFAULT 0',
-                'updated_at': 'INTEGER NOT NULL DEFAULT 0',
-                'is_deleted': 'INTEGER NOT NULL DEFAULT 0',
-              };
-              for (final table in const ['items', 'roles', 'app_users']) {
-                final existing = (await customSelect(
-                        "SELECT name FROM pragma_table_info('$table')")
-                      .get())
-                    .map((r) => r.data['name'] as String)
-                    .toSet();
-                for (final col in convention.entries) {
-                  if (!existing.contains(col.key)) {
-                    await customStatement(
-                        'ALTER TABLE $table ADD COLUMN ${col.key} ${col.value}');
-                  }
-                }
-              }
-              // تعبئة uuid وأزمنة السجلات القائمة — م0 صغيرة فالحلقة
-              // صف بأصفار كلفة، والكبيرة لما تأتي ستكون مختبرة.
-              final ts = DateTime.now().millisecondsSinceEpoch;
-              const keyed = [('items', 'sku'), ('roles', 'id'), ('app_users', 'id')];
-              for (final (table, pk) in keyed) {
-                final rows = await customSelect('SELECT $pk AS pk FROM $table').get();
-                for (final row in rows) {
-                  await customStatement(
-                    'UPDATE $table SET uuid = ?, created_at = ?, updated_at = ? '
-                    'WHERE $pk = ?',
-                    [const Uuid().v4(), ts, ts, row.data['pk'] as Object],
-                  );
-                }
-              }
-            }
-            // 3→4 (ومن إصدار أدنى مباشرة): جدول الأطراف جديد خالص —
-            // createAll يبني الناقص بـ IF NOT EXISTS ولا يمس الجداول
-            // القائمة (نمط v2 المجرّب)، ولا أعمدة على جداول قائمة هنا
-            // أصلاً فلا يلحق درس علة «duplicate column» في v3.
-            if (version == 4) {
-              await m.createAll();
-            }
-            // 4→5 (ومن إصدار أدنى مباشرة): دفعة الأصناف (D-073..D-075).
-            // (أ) الجدولان الجديدان خالصان — createAll يبني الناقص ولا
-            // يمس القائم (النمط المجرّب). (ب) items الحامل لإضافة id:
-            // إعادة بناء آمنة موكولة من ملاحظة م0 في الجدول نفسه («تُدرس
-            // عند أول تطوير تشغيلي للأصناف في m1») — الحكم من
-            // pragma_table_info كي تكون الترحيلة آمنة التكرار أي كان
-            // مسار الوصول (v4→5 يعيد البناء؛ v≤3 وصلت بitems الجديد
-            // من createAll فالفحص يقفز)، والنسخ كامل الأعمدة حصراً:
-            // بلا id قديم فيعاد ترقيمه آلياً وهذا لا مساس بأي مرجع
-            // لأن جدولا items حتى اليوم بلا حواف أجنبية تُشير إليه
-            // (المتطلبات التشغيلية للصنف كله في هذه الدفعة).
-            if (version == 5) {
-              await m.createAll();
-              final itemCols = (await customSelect(
-                      "SELECT name FROM pragma_table_info('items')")
-                    .get())
-                  .map((r) => r.data['name'] as String)
-                  .toSet();
-              if (!itemCols.contains('id')) {
-                await customStatement(
-                    'CREATE TABLE "items_new_v5" ('
-                    '  "id" INTEGER PRIMARY KEY AUTOINCREMENT,'
-                    '  "sku" TEXT NOT NULL UNIQUE,'
-                    '  "name" TEXT NOT NULL,'
-                    '  "category" TEXT NULL,'
-                    '  "kind" TEXT NOT NULL,'
-                    '  "base_unit_id" INTEGER NOT NULL,'
-                    '  "purchase_price_minor" INTEGER NOT NULL,'
-                    '  "sale_price_minor" INTEGER NOT NULL,'
-                    '  "price_currency_id" INTEGER NOT NULL,'
-                    '  "default_tax_id" INTEGER NULL,'
-                    '  "is_active" INTEGER NOT NULL DEFAULT 0,'
-                    '  "uuid" TEXT NOT NULL,'
-                    '  "created_at" INTEGER NOT NULL DEFAULT 0,'
-                    '  "updated_at" INTEGER NOT NULL DEFAULT 0,'
-                    '  "is_deleted" INTEGER NOT NULL DEFAULT 0'
-                    ')');
-                await customStatement(
-                  'INSERT INTO "items_new_v5" '
-                  '("sku", "name", "category", "kind", "base_unit_id", '
-                  '"purchase_price_minor", "sale_price_minor", '
-                  '"price_currency_id", "default_tax_id", "is_active", '
-                  '"uuid", "created_at", "updated_at", "is_deleted") '
-                  'SELECT "sku", "name", "category", "kind", "base_unit_id", '
-                  '"purchase_price_minor", "sale_price_minor", '
-                  '"price_currency_id", "default_tax_id", "is_active", '
-                  '"uuid", "created_at", "updated_at", "is_deleted" '
-                  'FROM "items"',
-                );
-                await customStatement('DROP TABLE "items"');
-                await customStatement(
-                    'ALTER TABLE "items_new_v5" RENAME TO "items"');
-              }
-            }
-            // 5→6 (ومن إصدار أدنى مباشرة): دفعة القلب — جداول الدفتر
-            // الثمانية جديدة خالصة فـcreateAll يبنيها (نمط v2/v4 المجرّب)
-            // بلا أي مساس بجداول قائمة، ثم المُشغِّلات الحواجز (07 §2.2
-            // نمط D-067) ثم بذر خط القاعدة المحاسبي (03 §3 + الدفاتر +
-            // سنة «الآن»). البذر فاحص الفراغ ذاته فآمنة التكرار أي كان
-            // مسار الوصول (5→6 أو 1→6 مباشرة حيث onCreate زرعها سلفاً).
-            if (version == 6) {
-              await m.createAll();
-              await _createLedgerTriggers();
-              await _seedAccountingBaseline();
-            }
-            // 6→7 (ومن إصدار أدنى مباشرة): دفعة الفواتير (D-079..D-082
-            // معروضة) — جداول ثمانية جديدة خالصة SQL خاماً (بنمط
-            // المُشغِّلات: آمنة التكرار بـ IF NOT EXISTS ولا مساس بجداول
-            // قائمة) ثم مُشغِّلاتها الحواجز ثم بذر العملتين والمستودع
-            // والصندوق الرئيسي. البذر فاحص الفراغ ذاته فآمنة التكرار
-            // أي كان مسار الوصول (onCreate زرعها سلفاً).
-            if (version == 7) {
-              await m.createAll();
-              await _createLedgerTriggers();
-              await _createInvoiceTables();
-              await _createInvoiceTriggers();
-              await _seedAccountingBaseline();
-              await _seedInvoiceBaseline();
-            }
-            // 7→8 (ومن إصدار أدنى مباشرة): دفعة السندات والصندوق
-            // (D-083..D-087 معروضة) — أربعة جداول جديدة خالصة SQL
-            // خاماً (نمط v7 المجرَّب: آمنة التكرار بـIF NOT EXISTS ولا
-            // مساس بجداول قائمة) ثم مُشغِّلات حواجزها — وتوسعة حاجز
-            // سالب الصندوق للخروج بالتحويل — ثم بذر تفعيل حسابَي
-            // فروق العملة (44/55 — F-123/D-085). البذر فاحص الحالة
-            // ذاته فآمن التكرار أي كان مسار الوصول.
-            if (version == 8) {
-              await m.createAll();
-              await _createLedgerTriggers();
-              await _createInvoiceTables();
-              await _createInvoiceTriggers();
-              await _createVoucherTables();
-              await _createVoucherTriggers();
-              await _seedAccountingBaseline();
-              await _seedInvoiceBaseline();
-              await _seedVoucherBaseline();
-            }
-            // 8→9 (ومن إصدار أدنى مباشرة): دفعة (6) حواجز الإقفال حصراً
-            // (D-088 معروض) — بلا جداول ولا أعمدة جديدة، والبناة DROP+CREATE
-            // فآمنة التكرار أي كان مسار الوصول. وجداول الجرد تُبنى قبلها
-            // إلزاماً منذ الدفعة 25 (س-19/D-186): حاجز الفترة صار يشمل
-            // stock_counts فلا حاجز قبل جدوله — والبنية IF NOT EXISTS
-            // فلا مساس بمسارات الترقية الأدنى ولا خطوة v16 بعدها.
-            if (version == 9) {
-              // الدفعة 26 (F-209/F-210): جدولا الإذنين يُبنيان هنا أيضاً
-              // قبل الحواجز — درس الجرد الموثق (س-19/D-186): حاجز
-              // المستند القيدي لا يسبق جدوله، والبنية IF NOT EXISTS
-              // فلا مساس بمسارات أعلى ولا تكرار ضار.
-              await _createCountTables();
-              await _createMovementDocTables();
-              await _createClosingTriggers();
-            }
-            // 9→10 (ومن إصدار أدنى مباشرة): دفعة إغلاق النواة (س37) —
-            // صلاحيات الشاشات الكاملة (F-080/D-100 معروض): عمود واحد
-            // جديد على roles بـADD COLUMN بحرس pragma (درس v3 المجرّب:
-            // الترقيات من إصدار أدنى تكون قد بنته createAll بشكله الحالي
-            // فالإضافة العمياء تصطدم بـduplicate column) — ثم بذر الأدوار
-            // النمطية الأربعة بأذوناتها الافتراضية (بذر فاحص الفراغ فآمن
-            // التكرار)، والأدوار القائمة تبقى بأذوناتها («*» افتراضياً).
-            if (version == 10) {
-              final roleCols = (await customSelect(
-                      "SELECT name FROM pragma_table_info('roles')")
-                    .get())
-                  .map((r) => r.data['name'] as String)
-                  .toSet();
-              if (!roleCols.contains('permissions')) {
-                await customStatement(
-                    "ALTER TABLE roles ADD COLUMN permissions TEXT "
-                    "NOT NULL DEFAULT '*'");
-              }
-              await _seedDefaultRoles();
-            }
-            // 10→11 (س-117/D-112): الخصم العشري — النسبة تُخزن ×100
-            // (350 = 3.5%) فتقبل الفاصلة العشرية حتى خانتين، وترحيلة
-            // القيم القائمة تضربها 100 بلا مساس بالمخطط (العمود INTEGER
-            // كما هو — لا إعادة بناء). حارس المشغل الثابت:
-            // trg_invoices_posted_frozen يمنع تغيير discount_rate على
-            // المرحّلة فيُطرح قبل التحديث ويُعاد بعده بالدالة ذاتها
-            // (كل مشغلاتها IF NOT EXISTS فآمنة التكرار — درس v10).
-            if (version == 11) {
-              await customStatement(
-                  'DROP TRIGGER IF EXISTS trg_invoices_posted_frozen');
-              await customStatement(
-                  'UPDATE invoices SET discount_rate = discount_rate * 100');
-              await _createInvoiceTriggers();
-            }
-            // 11→12 (ومن إصدار أدنى مباشرة): دفعة (10) الصور والباركود
-            // (س-123..س-132/D-118..D-126) — عمودا الصورة على items
-            // بـADD COLUMN بحرس pragma (درس v3/v10: الترقيات من إصدار
-            // أدنى تكون قد بنته createAll بشكله الحالي فالإضافة العمياء
-            // تصطدم بـduplicate column). مساران nullable فلا إعادة بناء
-            // ولا قيم تُهجّر: الصنف بلا صورة null طبيعياً والنائب
-            // البصري يعرضه (س-125). جدول الباركود جاهز من اليوم الأول
-            // (F-035) فلا حاجة لأي بنية جديدة.
-            if (version == 12) {
-              final itemCols = (await customSelect(
-                      "SELECT name FROM pragma_table_info('items')")
-                    .get())
-                  .map((r) => r.data['name'] as String)
-                  .toSet();
-              if (!itemCols.contains('image_file')) {
-                await customStatement(
-                    'ALTER TABLE items ADD COLUMN image_file TEXT NULL');
-              }
-              if (!itemCols.contains('image_thumb')) {
-                await customStatement(
-                    'ALTER TABLE items ADD COLUMN image_thumb TEXT NULL');
-              }
-            }
-            // 12→13 (ومن إصدار أدنى مباشرة): دفعة (12) متابعة التسليم
-            // (س-137..س-142/D-131..D-134) — عمودا علم التسليم والمورد
-            // المسؤول على invoice_lines بـADD COLUMN بحرس pragma (نمط
-            // v12 المجرّب): `delivered` افتراضه 0 بلفظ المالك «ما ليس
-            // محدد يكون غير مستلم» فكل السطور القائمة تولد غير مستلمة
-            // بلا تهجير قيم، و`supplier_party_id` nullable فلا إعادة
-            // بناء ولا إعادة ترقيم. وعلم العمل يُحدَّث على المرحّلة
-            // فيُعاد حرس تجميد الأسطر بصيغته المحدّثة (درس v11:
-            // طرح المُشغِّل وإعادته — وكل مُشغِّلاتها IF NOT EXISTS
-            // فآمنة التكرار).
-            if (version == 13) {
-              final lineCols = (await customSelect(
-                      "SELECT name FROM pragma_table_info('invoice_lines')")
-                    .get())
-                  .map((r) => r.data['name'] as String)
-                  .toSet();
-              if (!lineCols.contains('delivered')) {
-                await customStatement(
-                    'ALTER TABLE invoice_lines ADD COLUMN '
-                    'delivered INTEGER NOT NULL DEFAULT 0');
-              }
-              if (!lineCols.contains('supplier_party_id')) {
-                await customStatement(
-                    'ALTER TABLE invoice_lines ADD COLUMN '
-                    'supplier_party_id INTEGER NULL');
-              }
-              await customStatement(
-                  'DROP TRIGGER IF EXISTS trg_invoice_lines_frozen_update');
-              await _createInvoiceTriggers();
-            }
-            // 13→14 (ومن إصدار أدنى مباشرة): دفعة (15) «ما قبل إغلاق
-            // م1» (س-153/D-151) — خانة «ملاحظة التسليم» القصيرة على
-            // السطر غير المستلم: عمود `delivery_note` نصي nullable
-            // بـADD COLUMN بحرس pragma (نمط v12/v13 المجرّب) — فلا
-            // إعادة بناء ولا قيم تُهجّر (كل القائمة بلا ملاحظة null
-            // طبيعياً). وعلم عمل لا محاسبة نمط D-131: الحرس يجمّد
-            // المال والبنية حصراً فملاحظة السطر تُحدّث على المرحّلة
-            // بلا فك إقفال — ولا مساس بالقيود والمخزون والذمم.
-            if (version == 14) {
-              final lineCols14 = (await customSelect(
-                      "SELECT name FROM pragma_table_info('invoice_lines')")
-                    .get())
-                  .map((r) => r.data['name'] as String)
-                  .toSet();
-              if (!lineCols14.contains('delivery_note')) {
-                await customStatement(
-                    'ALTER TABLE invoice_lines ADD COLUMN '
-                    'delivery_note TEXT NULL');
-              }
-            }
-            // 14→15 (ومن إصدار أدنى مباشرة): الدفعة 24 — أولى م2
-            // «تعدد المستودعات والتحويل بينها» (D-184/D-185، س-77):
-            // جدولان جديدان خالصان SQL خاماً بنمط v7/v8 المجرّب
-            // (آمنة التكرار بـIF NOT EXISTS ولا مساس بجداول قائمة) —
-            // رأس تحويل بلا مسودة (يُنشأ مرحّلاً — س-18: الرفض قبل
-            // الكتابة حصراً) وأسطره، ومُشغّلات تجميدهما (نمط F-140:
-            // لقطة تاريخية لا تعدل ولا تحذف). بنية تعدد المستودعات
-            // جاهزة منذ البداية (warehouses/stock_moves/stock_balances
-            // بv7) فلا أعمدة على جداول قائمة هنا أصلاً.
-            if (version == 15) {
-              await _createTransferTables();
-            }
-            // 15→16 (ومن إصدار أدنى مباشرة): الدفعة 25 — الجرد وتسوياته
-            // (س-19/F-046، س79/D-186): جدولان جديدان خالصان SQL خاماً
-            // بنمط v7/v8/v15 المجرّب (آمنة التكرار بـIF NOT EXISTS ولا
-            // مساس بجداول قائمة) — رأس جلسة جرد بحالة جارٍ/مرحّل وأسطره
-            // بعدّاتها ولقطة الترحيل، ومُشغّلات تجميد المرحّل نمط F-140
-            // وفهرس تفرد الصنف بالجلسة. وإعادة بناء حواجز الإقفال إلزامية
-            // هنا: الجلسة تُرحّل قيداً محاسبياً فتاريخها تحكمه الفترة،
-            // وحاجز stock_counts الجديد لا يولد إلا بـ_createClosingTriggers
-            // التي لا تستدعى بالترقيات إلا بخطوتها (v9) — والبناء DROP+
-            // CREATE فآمن التكرار أي كان مسار الوصول (درس v9 ذاته).
-            if (version == 16) {
-              await _createCountTables();
-              await _createClosingTriggers();
-            }
-            // 16→17 (من إصدار أدنى مباشرة): الدفعة 26 — إذنا المخزون
-            // (F-209/F-210، س85/D-189): أربعة جداول جديدة خالصة SQL
-            // خاماً بنمط v15/v16 المجرّب (آمنة التكرار بـIF NOT EXISTS
-            // ولا مساس بجداول قائمة) — رأس إذن إدخال وإذن إخراج بحالة
-            // مرحّل فوراً (بلا مسودة — نمط س-18) وسبب نصي إلزامي وحساب
-            // مقابل قابل للتغيير، وأسطرهما، ومُشغّلات تجميد المرحّل
-            // نمط F-140. وإعادة بناء حواجز الإقفال إلزامية هنا: الإذن
-            // يُرحّل قيداً محاسبياً فتاريخه تحكمه الفترة، وحاجزا
-            // stock_receipts/stock_issues الجديدان لا يولدان إلا
-            // بـ_createClosingTriggers — والبناء DROP+CREATE فآمن
-            // التكرار أي كان مسار الوصول (درس v9 ذاته).
-            if (version == 17) {
-              await _createMovementDocTables();
-              await _createClosingTriggers();
-            }
-            // 17→18 (ومن إصدار أدنى مباشرة): الدفعة 27 — مجموعات
-            // التعبئة وأسعارها آلي (F-032/F-033/F-208، D-026/D-187):
-            // ثلاثة جداول جديدة خالصة (المجموعات ومستوياتها وأسعار
-            // الأصناف بالمستوى) يبنيها createAll بـIF NOT EXISTS ولا
-            // مساس بجداول قائمة، وعمودا items الجديدان بحرس pragma
-            // (درس v3 — آمن التكرار أي مسار وصول): unit_group_id NULL
-            // وprice_auto NOT NULL DEFAULT 1 — فالقائمة القائمة تولد
-            // آلياً مفعلاً (افتراض D-187) وبلا مجموعة.
-            if (version == 18) {
-              await m.createAll();
-              final itemCols18 = (await customSelect(
-                      "SELECT name FROM pragma_table_info('items')")
-                    .get())
-                  .map((r) => r.data['name'] as String)
-                  .toSet();
-              if (!itemCols18.contains('unit_group_id')) {
-                await customStatement(
-                    'ALTER TABLE items ADD COLUMN unit_group_id INTEGER NULL');
-              }
-              if (!itemCols18.contains('price_auto')) {
-                await customStatement(
-                    'ALTER TABLE items ADD COLUMN price_auto INTEGER NOT NULL DEFAULT 1');
-              }
-            }
-            // 18→19 (من إصدار أدنى مباشرة): الدفعة 28 — التجميعي الجاهز
-            // والفكك (F-034/F-212): جدول الوصفة خالص يبنيه createAll
-            // بـIF NOT EXISTS ولا مساس بجداول قائمة (نمط v18)، وعمود
-            // «جاهز/فُكِّك» (F-034: التفصيل بعلم في الحركات) على
-            // stock_moves بـADD COLUMN بحرس pragma (درس v3 — آمن
-            // التكرار أي مسار وصول): NULL للحركات العادية و«ready»
-            // لخروج الجاهز و«broken» لحركات مكونات الفكك.
-            if (version == 19) {
-              await m.createAll();
-              final moveCols19 = (await customSelect(
-                      "SELECT name FROM pragma_table_info('stock_moves')")
-                    .get())
-                  .map((r) => r.data['name'] as String)
-                  .toSet();
-              if (!moveCols19.contains('move_detail')) {
-                await customStatement(
-                    'ALTER TABLE stock_moves ADD COLUMN move_detail TEXT NULL');
-              }
-            }
-            // 19→20 (من إصدار أدنى مباشرة): الدفعة 29 — مستند التجميع
-            // (F-211، س88): جدولان جديدان خالصان SQL خاماً بنمط
-            // v15/v16/v17 المجرّب (آمنة التكرار بـIF NOT EXISTS ولا مساس
-            // بجداول قائمة) — رأس تجميع مرحّل فوراً (بلا مسودة — نمط
-            // س-18) بكمية الناتج وقيمتها الإجمالية، وأسطر مكوناته بلقطة
-            // الكلفة، ومُشغّلات تجميد المرحّل نمط F-140. وبلا حاجز فترة
-            // جديد إطلاقاً: التجميع بلا قيد محاسبي (F-211) فأرصدته حالية
-            // لا تاريخية — عين قرار التحويل الموثق D-185 (س78) — فلا
-            // إعادة بناء حواجز ولا بذر بخطوة v9 (درس v16 لا يُستدعى إلا
-            // لحاجزٍ جديد).
-            if (version == 20) {
-              await _createAssemblyTables();
-            }
-            // 20→21 (من إصدار أدنى مباشرة): الدفعة 30 — لقطة الوحدة
-            // والعامل (س-10/D-031، F-032): عمود unit_level_id على
-            // invoice_lines بـADD COLUMN بحرس pragma (درس v3 — آمن
-            // التكرار أي مسار وصول): NULL للإدخال بالوحدة الأساسية (كل
-            // القائم) ومعرف مستوى التعبئة عند الإدخال بها، واللقطة
-            // الثلاثية (unit_id للأساسية المرجعية + unit_level_id +
-            // factor_at_entry بعامل المستوى وقت الإنشاء) مجمّدة بحرس
-            // تجميد أسطر المرحّل المحدث — إعادة بناؤه DROP+CREATE
-            // إلزامية هنا لأن CREATE IF NOT EXISTS لا تستبدل المشغل
-            // القائم (نمط v9: البناء DROP+CREATE آمن التكرار أي مسار
-            // وصول).
-            if (version == 21) {
-              final lineCols21 = (await customSelect(
-                      "SELECT name FROM pragma_table_info('invoice_lines')")
-                    .get())
-                  .map((r) => r.data['name'] as String)
-                  .toSet();
-              if (!lineCols21.contains('unit_level_id')) {
-                await customStatement(
-                    'ALTER TABLE invoice_lines ADD COLUMN unit_level_id INTEGER NULL');
-              }
-              await customStatement(
-                  'DROP TRIGGER IF EXISTS trg_invoice_lines_frozen_update');
-              await _createInvoiceTriggers();
-            }
-            // 21→22 (ومن إصدار أدنى مباشرة): الدفعة 32 — الإقفال السنوي
-            // (س-21/F-077/D-068) بلا جداول ولا أعمدة جديدة: إعادة بناء
-            // حواجز الإقفال DROP+CREATE بإعفاء قيود fiscal_year على
-            // moves حصراً (نمط إعادة التعريف الموثق آمنة التكرار —
-            // درس v9/v21). وCREATE IF NOT EXISTS لا يستبدل القائم
-            // (درس v9 الموثق) فالـDROP إلزامي قبله.
-            if (version == 22) {
-              await _createClosingTriggers();
-            }
-            // 22→23 (ومن إصدار أدنى مباشرة): الدفعة 34 — تعدد العملات
-            // الفعلي (F-120/F-121/F-124، D-194): جدول أسعار الصرف
-            // التاريخية جديد خالص SQL خاماً بنمط v15..v20 (آمن التكرار
-            // بـIF NOT EXISTS وتفرد (العملة، اليوم) داخل DDL — درس س86)
-            // ومشغلات تجميد نمط F-140 — لا تعديل لسعر محفوظ أبداً.
-            // وبلا أعمدة جديدة على جداول قائمة — بنية اللقطات على
-            // المستندات قائمة من م1 (F-122/D-070) — ولا بذر بخطوة v9
-            // إلزاماً (لا حاجز فترة جديد: الأسعار مرجع عملة لا مستند
-            // قيدي — درس v16 لا يُستدعى إلا لحاجزٍ جديد).
-            if (version == 23) {
-              await _createExchangeRateTables();
-            }
-            // 23→24 (من إصدار أدنى مباشرة): أساس الأخطاء (قرار المالك
-            // الخامس، س107) — (1) جدول error_log جديد خالص SQL خاماً
-            // بنمط v15..v23 (آمن التكرار بـIF NOT EXISTS) معفًى من
-            // اصطلاح «كل جدول» بعرف app_meta (D-055) — سجل تشخيص
-            // append-only لا سجل أعمال. (2) تحديث نصوص حواجز القاعدة
-            // القائمة برموزها DQ-xxxx: إعادة تعريف موثقة DROP+CREATE
-            // (درس v9/v21/v22) بدوال الإنشاء ذاتها بترتيب onCreate
-            // نفسه — فالحاجز الأخير هو النافذ. والترتيب حرصٌ لا
-            // رفاهية: trg_cash_no_negative تُعرف بدالّتين (الفواتير
-            // ثم السندات الأوسع) فالخاتمة يجب أن تبقى نسخة السندات.
-            if (version == 24) {
-              await _createErrorLogTable();
-              await _createLedgerTriggers();
-              await _createInvoiceTriggers();
-              await _createVoucherTriggers();
-              await _createTransferTables();
-              await _createCountTables();
-              await _createMovementDocTables();
-              await _createAssemblyTables();
-              await _createExchangeRateTables();
-              await _createClosingTriggers();
-            }
-            // 24→25 (ومن إصدار أدنى مباشرة): س113 — لقطة الإدخال
-            // بالتعبئة على أسطر الإذنين والتحويل (نمط v21 للفواتير):
-            // ثلاثة أعمدة خالصة بـADD COLUMN بحرس pragma (درس v3 —
-            // آمنة التكرار أي مسار وصول) وDDL الإنشاء نفسه حُدّث فقاعدة
-            // الجديدة تولد بالأعمدة والقديمة ترقى بلا إعادة بناء —
-            // والغائب إدخال بالأساسية كما اعتاد (NULL بلا مساس).
-            if (version == 25) {
-              for (final table in const [
-                'stock_transfer_lines',
-                'stock_receipt_lines',
-                'stock_issue_lines',
-              ]) {
-                final cols = (await customSelect(
-                        "SELECT name FROM pragma_table_info('$table')")
-                      .get())
-                    .map((r) => r.data['name'] as String)
-                    .toSet();
-                if (!cols.contains('unit_level_id')) {
-                  await customStatement(
-                      'ALTER TABLE $table ADD COLUMN unit_level_id INTEGER NULL');
-                }
-                if (!cols.contains('qty_doc')) {
-                  await customStatement(
-                      'ALTER TABLE $table ADD COLUMN qty_doc INTEGER NULL');
-                }
-                if (!cols.contains('factor_at_entry')) {
-                  await customStatement(
-                      'ALTER TABLE $table ADD COLUMN factor_at_entry INTEGER NULL');
-                }
-              }
-            }
-            // 25→26 (ومن إصدار أدنى مباشرة): س115 — الشطر الثاني من
-            // حدّا الدفعة 30: لقطة العدّ بالتعبئة على أسطر الجرد ولقطة
-            // الناتج بالتعبئة على رأس التجميع (الوصفة بالأساسية نص
-            // F-211 ثابت) — نمط v25/v21 حرفاً: ثلاثة أعمدة خالصة
-            // بـADD COLUMN بحرس pragma (درس v3 — آمنة التكرار أي مسار
-            // وصول) وDDL الإنشاء نفسه حُدّث فقاعدة الجديدة تولد
-            // بالأعمدة والقديمة ترقى بلا إعادة بناء — والغائب إدخال
-            // بالأساسية كما اعتاد (NULL بلا مساس).
-            if (version == 26) {
-              for (final table in const [
-                'stock_count_lines',
-                'assemblies',
-              ]) {
-                final cols = (await customSelect(
-                        "SELECT name FROM pragma_table_info('$table')")
-                      .get())
-                    .map((r) => r.data['name'] as String)
-                    .toSet();
-                if (!cols.contains('unit_level_id')) {
-                  await customStatement(
-                      'ALTER TABLE $table ADD COLUMN unit_level_id INTEGER NULL');
-                }
-                if (!cols.contains('qty_doc')) {
-                  await customStatement(
-                      'ALTER TABLE $table ADD COLUMN qty_doc INTEGER NULL');
-                }
-                if (!cols.contains('factor_at_entry')) {
-                  await customStatement(
-                      'ALTER TABLE $table ADD COLUMN factor_at_entry INTEGER NULL');
-                }
-              }
-            }
-            // 26→27 (ومن إصدار أدنى مباشرة): س121 — تفعيل طلبات البيع
-            // والشراء (07 §3.2/D-026 بأمر المالك «أريد تفعيل طلبات
-            // البيع والشراء»): جدولان جديدان خالصان بنمط دفعة الفواتير
-            // (آمنة التكرار بـIF NOT EXISTS عبر createAll) — القلب
-            // المحاسبي باقٍ لا مساس (نص 07 §3.2 الحاكم) — وعمود
-            // المرجع `order_id` على الفواتير بـADD COLUMN بحرس pragma
-            // (درس v3 — آمنة التكرار أي مسار وصول) فالغائب فاتورة حرة
-            // كما كانت كلها قبل س121، وDDL الإنشاء نفسه حُدّث فقاعدة
-            // الجديدة تولد بالعمود والقديمة ترقى بلا إعادة بناء،
-            // والمُشغِّلات الحواجز تُبنى هنا لأي مسار وصول.
-            if (version == 27) {
-              await m.createAll();
-              final invoiceCols = (await customSelect(
-                      "SELECT name FROM pragma_table_info('invoices')")
-                    .get())
-                  .map((r) => r.data['name'] as String)
-                  .toSet();
-              if (!invoiceCols.contains('order_id')) {
-                await customStatement(
-                    'ALTER TABLE invoices ADD COLUMN order_id INTEGER NULL');
-              }
-              await _createOrderTables();
-              await _createOrderTriggers();
-            }
-            // 27→28 (ومن إصدار أدنى مباشرة): p3 (س146 — خط التشفير
-            // المرحلة الثالثة بجدول المستند الخامس): إحكام سجلي الأحداث
-            // والأخطاء — بلا جداول ولا أعمدة جديدة فلا إعادة بناء:
-            // (1) ملح اشتقاق مفتاح السجلات يُزرع أول مرة (16 بايتة
-            // عشوائية hex بالSQL randomblob — عتاد القاعدة ذاتها لا
-            // دارت)، (2) سجلات ما قبل v28 تُختَم موقعياً (حمولة الأحداث
-            // ورسائل الأخطاء وسياقها) قبل إنشاء الحواجز — فالترحيلة
-            // تستعمل UPDATE بلا مساس ثم يقفل الباب بعدها، (3) شرائب
-            // الحاجز الرباعي: BEFORE UPDATE/DELETE على السجلين يرفضان
-            // بأمر صريح فانضباط append-only الموثق (D-067/07 §2.3)
-            // يصير عتاداً لا عادة كود.
-            if (version == 28) {
-              await customStatement(
-                  "INSERT OR IGNORE INTO app_meta (key, value) "
-                  "VALUES ('$p3LogSaltMetaKey', lower(hex(randomblob(16))))");
-              // مسار الوصول الهجين: حاجزٌ قائم من جلسة سابقة لا يسد
-              // ختم القائمة — الدروب قبل الختم حصراً (نمط س107).
-              await _dropLogGuards();
-              await _sealLegacyLogRows();
-              await _createLogGuards();
-            }
-            // 28→29 (ومن إصدار أدنى مباشرة): د0 (س160 — أولى خارطة م4
-            // 09 §46): فهرس move_id على move_lines — المرشح الموثق س156
-            // يصير مخططاً بترحيلة مخططية واحدة: CREATE INDEX آمن
-            // التكرار بـIF NOT EXISTS فأي مسار وصول يعمل، ولا جداول
-            // ولا أعمدة ولا إعادة بناء ولا مساس بالبيانات — والفهرس
-            // يخفض فحص توازن كل قيد (زنادا DQ-0101/0102) من مسح كامل
-            // للجدول إلى بحث بالمؤشر، فهو شرط قياس عينة م4 الكاملة
-            // (م-٤: «كل دفعة تُقاس على أداء معلوم»).
-            if (version == 29) {
-              await _createMoveLinesIndex();
-            }
-            // 29→30 (س164): إلحاق بوابة «ترحيل مسودات الآخرين» بمن كان
-            // يعتمد سلفاً — ترحيلة بيانات لا مخطط: دورٌ قائم غير النجمة
-            // وحامل وحدة الفواتير وغير الأدوار البيعية بالاسم (بائع/
-            // مندوب — كان حجبُهما بالاسم س101 ولا بوابة لهما) يُلحق
-            // مفتاحُها فرعياً بقائمة أذوناته، والحامل للبوابة أصلاً
-            // يُسقط بـNOT LIKE فآمنة التكرار أي كان مسار الوصول
-            // (v29→30 أو أصغر مباشرة). والقائمة الفارغة والنجمة لا
-            // تُمسان: النجمة تشمل البوابة أصلاً، والفارغة بلا فواتير.
-            if (version == 30) {
-              await customStatement(
-                "UPDATE roles SET permissions = permissions "
-                "|| ',invoices.post_others', updated_at = ? "
-                'WHERE is_deleted = 0 AND permissions <> \'*\' '
-                "AND permissions LIKE '%invoices%' "
-                "AND permissions NOT LIKE '%invoices.post_others%' "
-                "AND name NOT IN ('بائع', 'مندوب')",
-                [DateTime.now().millisecondsSinceEpoch],
-              );
-            }
-            // 30→31 (ومن إصدار أدنى مباشرة): د3 (س170/D-188) — كل حدث
-            // يحمل company_id: عمود واحد بdefault الشركة الافتراضية
-            // الواحدة 'main' بADD COLUMN بحرس pragma (درس v3 — آمنة
-            // التكرار أي مسار وصول) فالصفوف القائمة تملأ بلا كتابة
-            // ولا إعادة بناء ولا مساس، والقاعدة الجديدة تولد بالعمود
-            // من DDL drift ذاته، والكتابة بقيم غير الافتراضية مع
-            // إدارة التعدد (F-112) والعزل للخادم مع أول مهايئ (د4).
-            if (version == 31) {
-              final eventCols = (await customSelect(
-                      "SELECT name FROM pragma_table_info('events')")
-                    .get())
-                  .map((r) => r.data['name'] as String)
-                  .toSet();
-              if (!eventCols.contains('company_id')) {
-                await customStatement(
-                    "ALTER TABLE events ADD COLUMN company_id TEXT NOT NULL "
-                    "DEFAULT 'main'");
-              }
-            }
-            // 31→32 (ومن إصدار أدنى مباشرة بحلقة الترقية): د6 (س175) —
-            // المتابعات اليومية (س74/D-184 بلفظ المالك): عمودا الحد
-            // الأدنى على الأصناف ومدة السداد على الأطراف، كلٌّ بADD
-            // COLUMN nullable بحرس pragma (نمط v31 — آمنة التكرار أي
-            // مسار وصول) فالصفوف القائمة تملأ null بلا كتابة ولا إعادة
-            // بناء ولا مساس، والغائب مصدر صامت بالمتابعات، والكتابة
-            // بقيم غير الافتراضية من النموذجين الجديدين.
-            if (version == 32) {
-              final itemCols = (await customSelect(
-                      "SELECT name FROM pragma_table_info('items')")
-                    .get())
-                  .map((r) => r.data['name'] as String)
-                  .toSet();
-              if (!itemCols.contains('min_qty')) {
-                await customStatement(
-                    'ALTER TABLE items ADD COLUMN min_qty INTEGER NULL');
-              }
-              final partyCols = (await customSelect(
-                      "SELECT name FROM pragma_table_info('parties')")
-                    .get())
-                  .map((r) => r.data['name'] as String)
-                  .toSet();
-              if (!partyCols.contains('payment_term_days')) {
-                await customStatement(
-                    'ALTER TABLE parties ADD COLUMN '
-                    'payment_term_days INTEGER NULL');
-              }
-            }
-            // 32→33 (ومن إصدار أدنى مباشرة بحلقة الترقية) (س181 —
-            // إعادة تأسيس تنظيف الرموز، أصله س166 المفقودة على قاعدة
-            // قديمة): إعادة تعريف موثقة لنصوص الحواجز بلا مخطط ولا
-            // بيانات — دوال الإنشاء كلها بـDROP داخلي (درس س107)
-            // فالاستدعاء يستبدل النصوص القديمة بنصوصها المرقّمة
-            // المنزّعة الإحالات ويرمّز حواجز الإلحاق الرباعية
-            // (DQ-1119..1122) على أي قاعدة قائمة أي كان مسار وصولها.
-            if (version == 33) {
-              await _createInvoiceTriggers();
-              await _createVoucherTriggers();
-              await _createTransferTables();
-              await _createCountTables();
-              await _createExchangeRateTables();
-              await _createMovementDocTables();
-              await _createLogGuards();
-            }
-            // 33→34 (ومن إصدار أدنى مباشرة بحلقة الترقية) (س211/D-216):
-            // راية إلزام تغيير الكلمة على المستخدمين — ADD COLUMN بحرس
-            // pragma (نمط v31/v32 — آمنة التكرار أي مسار وصول) والافتراضي
-            // صفر فالصفوف القائمة (المدير البذري ومن قبله) باقية كما هي
-            // بلا كتابة ولا إعادة بناء، والراية تُرفع عند الولادة بcreateUser
-            // حصراً وفنجانها بchangeOwnPassword عند النجاح حصراً.
-            if (version == 34) {
-              final userCols = (await customSelect(
-                      "SELECT name FROM pragma_table_info('app_users')")
-                    .get())
-                  .map((r) => r.data['name'] as String)
-                  .toSet();
-              if (!userCols.contains('must_change_password')) {
-                await customStatement(
-                    'ALTER TABLE app_users ADD COLUMN '
-                    'must_change_password INTEGER NOT NULL DEFAULT 0');
-              }
-            }
-            // 34→35 (ومن إصدار أدنى مباشرة بحلقة الترقية) (س215 —
-            // الثقل الجذري للبيانات الضخمة): فهارس طرق الوصول الحارة
-            // دفعة واحدة — CREATE INDEX آمن التكرار بـIF NOT EXISTS
-            // فأي مسار وصول يعمل، ولا جداول ولا أعمدة ولا إعادة
-            // بناء ولا مساس بالبيانات — وعرف v29 (د0): كل فهرس
-            // يستبدل مسحاً كاملاً للجدول بحثاً بالمؤشر في مسارات
-            // فحص الثوابت الافتتاحي وأرصدة الحسابات والصناديق
-            // وقوائم المستندات وقراءة أسطرها.
-            if (version == 35) {
-              await _createHotDataIndexes();
-            }
-            // 35→36 (ومن إصدار أدنى مباشرة): س227 (المرحلة صفر د3 —
-            // قفل محاولات الدخول المتدرج): عمودان على app_users بADD
-            // COLUMN بحرس pragma (درس v3 — آمنة التكرار أي كان مسار
-            // الوصول) فالصفوف القائمة تملأ بالافتراضي صفراً ولا إعادة
-            // بناء ولا مساس بالبيانات، والقاعدة الجديدة تولد بهما من
-            // DDL drift ذاته.
-            if (version == 36) {
-              final userCols = (await customSelect(
-                      "SELECT name FROM pragma_table_info('app_users')")
-                    .get())
-                  .map((r) => r.data['name'] as String)
-                  .toSet();
-              if (!userCols.contains('failed_login_attempts')) {
-                await customStatement(
-                    'ALTER TABLE app_users ADD COLUMN '
-                    'failed_login_attempts INTEGER NOT NULL DEFAULT 0');
-              }
-              if (!userCols.contains('locked_until')) {
-                await customStatement(
-                    'ALTER TABLE app_users ADD COLUMN '
-                    'locked_until INTEGER NOT NULL DEFAULT 0');
-              }
-            }
-            // 36→37 (ومن إصدار أدنى مباشرة): س227 (المرحلة صفر د4 —
-            // بوابة القوائم المالية الفرعية): ترحيلة بيانات بنمط v30
-            // حرفاً — إلحاق reports.financials بكل دور قائم يعتمد
-            // التقارير (لا النجمة ولا أمين المستودع المخصوص بالاسم
-            // «تقارير المخزون حصراً» بقرار المالك — وحجبه بالاسم
-            // سابقة v30 بالبائع والمندوب) عرف «من كان يعتمد يبقى
-            // يعتمد» فلا يفقد محاسبٌ قائمةً بترقية البوابة، والنجمة
-            // تشمل البوابة أصلاً، والحامل لها يُسقط بNOT LIKE فآمنة
-            // التكرار أي كان مسار الوصول.
-            if (version == 37) {
-              await customStatement(
-                "UPDATE roles SET permissions = permissions "
-                "|| ',reports.financials', updated_at = ? "
-                'WHERE is_deleted = 0 AND permissions <> \'*\' '
-                "AND permissions LIKE '%reports%' "
-                "AND permissions NOT LIKE '%reports.financials%' "
-                "AND name <> 'أمين مستودع'",
-                [DateTime.now().millisecondsSinceEpoch],
-              );
-            }
-            // 37→38 (ومن إصدار أدنى مباشرة): س236 (د10 البنوك D-224):
-            // أعمدة النوع والبنك على الصناديق بحرس pragma (آمنة التكرار
-            // أي كان مسار الوصول) وجدول التسويات البنكية الخالص.
-            if (version == 38) {
-              final boxCols = (await customSelect(
-                      "SELECT name FROM pragma_table_info('cash_boxes')")
-                    .get())
-                  .map((r) => r.data['name'] as String)
-                  .toSet();
-              if (!boxCols.contains('kind')) {
-                await customStatement(
-                    "ALTER TABLE cash_boxes ADD COLUMN "
-                    "kind TEXT NOT NULL DEFAULT 'cash'");
-              }
-              if (!boxCols.contains('bank_name')) {
-                await customStatement(
-                    'ALTER TABLE cash_boxes ADD COLUMN '
-                    'bank_name TEXT NULL');
-              }
-              if (!boxCols.contains('account_number')) {
-                await customStatement(
-                    'ALTER TABLE cash_boxes ADD COLUMN '
-                    'account_number TEXT NULL');
-              }
-              await _createBankReconciliationTableTx();
-            }
-            // 38→39 (ومن إصدار أدنى مباشرة): س237 (المرحلة ج D-235):
-            // أعمدة السطر الحر والملاحظة على أسطر الفواتير بحرس
-            // pragma (آمنة التكرار أي كان مسار الوصول).
-            if (version == 39) {
-              final lineCols = (await customSelect(
-                      "SELECT name FROM pragma_table_info('invoice_lines')")
-                    .get())
-                  .map((r) => r.data['name'] as String)
-                  .toSet();
-              if (!lineCols.contains('is_free')) {
-                await customStatement(
-                    'ALTER TABLE invoice_lines ADD COLUMN '
-                    "is_free INTEGER NOT NULL DEFAULT 0");
-              }
-              if (!lineCols.contains('description')) {
-                await customStatement(
-                    'ALTER TABLE invoice_lines ADD COLUMN '
-                    'description TEXT NULL');
-              }
-              if (!lineCols.contains('note')) {
-                await customStatement(
-                    'ALTER TABLE invoice_lines ADD COLUMN '
-                    'note TEXT NULL');
-              }
-            }
-            // 39→40 (ومن إصدار أدنى مباشرة): س246 (عروض الأسعار —
-            // docs/21): جدولا العروض وأسطرها خالصان وعمود مرجع التحويل
-            // على الأوامر بحرس pragma (آمن التكرار أي كان مسار الوصول —
-            // بنمط v38 للبنوك ذاته).
-            if (version == 40) {
-              final orderCols = (await customSelect(
-                      "SELECT name FROM pragma_table_info('orders')")
-                    .get())
-                  .map((r) => r.data['name'] as String)
-                  .toSet();
-              if (!orderCols.contains('quotation_id')) {
-                await customStatement(
-                    'ALTER TABLE orders ADD COLUMN quotation_id INTEGER NULL');
-              }
-              await _createQuotationTables();
-              await _createQuotationTriggers();
-            }
-            // 40→41 (ومن إصدار أدنى مباشرة): س272 (D-286 — الإضافة
-            // الفورية): عمودا وسم العجالة على الأصناف والأطراف بحرس
-            // pragma (آمن التكرار أي كان مسار الوصول — بنمط v40 ذاته).
-            if (version == 41) {
-              final itemCols = (await customSelect(
-                      "SELECT name FROM pragma_table_info('items')")
-                    .get())
-                  .map((r) => r.data['name'] as String)
-                  .toSet();
-              if (!itemCols.contains('quick_created')) {
-                await customStatement(
-                    'ALTER TABLE items ADD COLUMN quick_created INTEGER NOT NULL DEFAULT 0');
-              }
-              final partyCols = (await customSelect(
-                      "SELECT name FROM pragma_table_info('parties')")
-                    .get())
-                  .map((r) => r.data['name'] as String)
-                  .toSet();
-              if (!partyCols.contains('quick_created')) {
-                await customStatement(
-                    'ALTER TABLE parties ADD COLUMN quick_created INTEGER NOT NULL DEFAULT 0');
-              }
-            }
-            // 41→42 (ومن إصدار أدنى مباشرة): س275 (D-298 — خصم الفاتورة
-            // بالنسبة وبالمبلغ): عمود discount_fixed_doc_minor على
-            // invoices بـADD COLUMN بحرس pragma (درس v3 — آمن التكرار أي
-            // مسار وصول) — NULL للنسبة القائمة (كل القائم قبل الدفعة)
-            // — وحرس تجميد الفاتورة المرحّلة يعاد بناؤه DROP+CREATE
-            // ليكفل العمود الجديد (درس v9/v21: CREATE IF NOT EXISTS لا
-            // يستبدل المشغل القائم).
-            if (version == 42) {
-              final invoiceCols = (await customSelect(
-                      "SELECT name FROM pragma_table_info('invoices')")
-                    .get())
-                  .map((r) => r.data['name'] as String)
-                  .toSet();
-              if (!invoiceCols.contains('discount_fixed_doc_minor')) {
-                await customStatement(
-                    'ALTER TABLE invoices ADD COLUMN discount_fixed_doc_minor INTEGER NULL');
-              }
-              await customStatement(
-                  'DROP TRIGGER IF EXISTS trg_invoices_posted_frozen');
-              await _createInvoiceTriggers();
+            final step = _migrationSteps[version];
+            if (step != null) {
+              await step(m);
             }
           }
         },
@@ -2373,6 +1553,1002 @@ class DiqqahDatabase extends _$DiqqahDatabase {
           await ensureTransitAccount();
         },
       );
+
+  /// ترحيلة v2 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+// 1→2: جداول التهيئة جديدة خالصة — createAll يبني الناقص بـ
+// IF NOT EXISTS ولا يمس جدول items الموجود. الترقيات التي تغيّر
+// أعمدة قائمة ستحتاج SQL صريحاً — لا createAll (قاعدة التغيير، س1).
+  Future<void> _migrateV2(Migrator m) async {
+    await m.createAll();
+  }
+
+  /// ترحيلة v3 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 2→3 (ومن 1 مباشرة): اصطلاح «كل جدول» (D-055). أعمدة جديدة
+  // خالصة بـ ADD COLUMN — لا تعديل لأعمدة قائمة، فلا إعادة بناء.
+  // uuid NOT NULL DEFAULT '' ثم تعبئة فورية أدناه — الصفر القائم
+  // لا يبقى سوى لأجزاء من الثانية داخل الترحيلة نفسها.
+  // حارس التكرار (علة CI 2026-10-28): خطوة v2 تبني الجداول
+  // الناقصة بـ createAll بشكلتها الحالية — أي بأعمدة الاصطلاح
+  // أصلاً عند الترقية من v1 — فالإضافة العمياء تصطدم بـ
+  // «duplicate column». فحص pragma_table_info يجعل الترحيلة
+  // آمنة التكرار أي كان مسار الوصول (v1→3 أو v2→3).
+  Future<void> _migrateV3(Migrator m) async {
+    const convention = <String, String>{
+      'uuid': "TEXT NOT NULL DEFAULT ''",
+      'created_at': 'INTEGER NOT NULL DEFAULT 0',
+      'updated_at': 'INTEGER NOT NULL DEFAULT 0',
+      'is_deleted': 'INTEGER NOT NULL DEFAULT 0',
+    };
+    for (final table in const ['items', 'roles', 'app_users']) {
+      final existing = (await customSelect(
+              "SELECT name FROM pragma_table_info('$table')")
+            .get())
+          .map((r) => r.data['name'] as String)
+          .toSet();
+      for (final col in convention.entries) {
+        if (!existing.contains(col.key)) {
+          await customStatement(
+              'ALTER TABLE $table ADD COLUMN ${col.key} ${col.value}');
+        }
+      }
+    }
+    // تعبئة uuid وأزمنة السجلات القائمة — م0 صغيرة فالحلقة
+    // صف بأصفار كلفة، والكبيرة لما تأتي ستكون مختبرة.
+    final ts = DateTime.now().millisecondsSinceEpoch;
+    const keyed = [('items', 'sku'), ('roles', 'id'), ('app_users', 'id')];
+    for (final (table, pk) in keyed) {
+      final rows = await customSelect('SELECT $pk AS pk FROM $table').get();
+      for (final row in rows) {
+        await customStatement(
+          'UPDATE $table SET uuid = ?, created_at = ?, updated_at = ? '
+          'WHERE $pk = ?',
+          [const Uuid().v4(), ts, ts, row.data['pk'] as Object],
+        );
+      }
+    }
+  }
+
+  /// ترحيلة v4 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 3→4 (ومن إصدار أدنى مباشرة): جدول الأطراف جديد خالص —
+  // createAll يبني الناقص بـ IF NOT EXISTS ولا يمس الجداول
+  // القائمة (نمط v2 المجرّب)، ولا أعمدة على جداول قائمة هنا
+  // أصلاً فلا يلحق درس علة «duplicate column» في v3.
+  Future<void> _migrateV4(Migrator m) async {
+    await m.createAll();
+  }
+
+  /// ترحيلة v5 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 4→5 (ومن إصدار أدنى مباشرة): دفعة الأصناف (D-073..D-075).
+  // (أ) الجدولان الجديدان خالصان — createAll يبني الناقص ولا
+  // يمس القائم (النمط المجرّب). (ب) items الحامل لإضافة id:
+  // إعادة بناء آمنة موكولة من ملاحظة م0 في الجدول نفسه («تُدرس
+  // عند أول تطوير تشغيلي للأصناف في m1») — الحكم من
+  // pragma_table_info كي تكون الترحيلة آمنة التكرار أي كان
+  // مسار الوصول (v4→5 يعيد البناء؛ v≤3 وصلت بitems الجديد
+  // من createAll فالفحص يقفز)، والنسخ كامل الأعمدة حصراً:
+  // بلا id قديم فيعاد ترقيمه آلياً وهذا لا مساس بأي مرجع
+  // لأن جدولا items حتى اليوم بلا حواف أجنبية تُشير إليه
+  // (المتطلبات التشغيلية للصنف كله في هذه الدفعة).
+  Future<void> _migrateV5(Migrator m) async {
+    await m.createAll();
+    final itemCols = (await customSelect(
+            "SELECT name FROM pragma_table_info('items')")
+          .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!itemCols.contains('id')) {
+      await customStatement(
+          'CREATE TABLE "items_new_v5" ('
+          '  "id" INTEGER PRIMARY KEY AUTOINCREMENT,'
+          '  "sku" TEXT NOT NULL UNIQUE,'
+          '  "name" TEXT NOT NULL,'
+          '  "category" TEXT NULL,'
+          '  "kind" TEXT NOT NULL,'
+          '  "base_unit_id" INTEGER NOT NULL,'
+          '  "purchase_price_minor" INTEGER NOT NULL,'
+          '  "sale_price_minor" INTEGER NOT NULL,'
+          '  "price_currency_id" INTEGER NOT NULL,'
+          '  "default_tax_id" INTEGER NULL,'
+          '  "is_active" INTEGER NOT NULL DEFAULT 0,'
+          '  "uuid" TEXT NOT NULL,'
+          '  "created_at" INTEGER NOT NULL DEFAULT 0,'
+          '  "updated_at" INTEGER NOT NULL DEFAULT 0,'
+          '  "is_deleted" INTEGER NOT NULL DEFAULT 0'
+          ')');
+      await customStatement(
+        'INSERT INTO "items_new_v5" '
+        '("sku", "name", "category", "kind", "base_unit_id", '
+        '"purchase_price_minor", "sale_price_minor", '
+        '"price_currency_id", "default_tax_id", "is_active", '
+        '"uuid", "created_at", "updated_at", "is_deleted") '
+        'SELECT "sku", "name", "category", "kind", "base_unit_id", '
+        '"purchase_price_minor", "sale_price_minor", '
+        '"price_currency_id", "default_tax_id", "is_active", '
+        '"uuid", "created_at", "updated_at", "is_deleted" '
+        'FROM "items"',
+      );
+      await customStatement('DROP TABLE "items"');
+      await customStatement(
+          'ALTER TABLE "items_new_v5" RENAME TO "items"');
+    }
+  }
+
+  /// ترحيلة v6 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 5→6 (ومن إصدار أدنى مباشرة): دفعة القلب — جداول الدفتر
+  // الثمانية جديدة خالصة فـcreateAll يبنيها (نمط v2/v4 المجرّب)
+  // بلا أي مساس بجداول قائمة، ثم المُشغِّلات الحواجز (07 §2.2
+  // نمط D-067) ثم بذر خط القاعدة المحاسبي (03 §3 + الدفاتر +
+  // سنة «الآن»). البذر فاحص الفراغ ذاته فآمنة التكرار أي كان
+  // مسار الوصول (5→6 أو 1→6 مباشرة حيث onCreate زرعها سلفاً).
+  Future<void> _migrateV6(Migrator m) async {
+    await m.createAll();
+    await _createLedgerTriggers();
+    await _seedAccountingBaseline();
+  }
+
+  /// ترحيلة v7 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 6→7 (ومن إصدار أدنى مباشرة): دفعة الفواتير (D-079..D-082
+  // معروضة) — جداول ثمانية جديدة خالصة SQL خاماً (بنمط
+  // المُشغِّلات: آمنة التكرار بـ IF NOT EXISTS ولا مساس بجداول
+  // قائمة) ثم مُشغِّلاتها الحواجز ثم بذر العملتين والمستودع
+  // والصندوق الرئيسي. البذر فاحص الفراغ ذاته فآمنة التكرار
+  // أي كان مسار الوصول (onCreate زرعها سلفاً).
+  Future<void> _migrateV7(Migrator m) async {
+    await m.createAll();
+    await _createLedgerTriggers();
+    await _createInvoiceTables();
+    await _createInvoiceTriggers();
+    await _seedAccountingBaseline();
+    await _seedInvoiceBaseline();
+  }
+
+  /// ترحيلة v8 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 7→8 (ومن إصدار أدنى مباشرة): دفعة السندات والصندوق
+  // (D-083..D-087 معروضة) — أربعة جداول جديدة خالصة SQL
+  // خاماً (نمط v7 المجرَّب: آمنة التكرار بـIF NOT EXISTS ولا
+  // مساس بجداول قائمة) ثم مُشغِّلات حواجزها — وتوسعة حاجز
+  // سالب الصندوق للخروج بالتحويل — ثم بذر تفعيل حسابَي
+  // فروق العملة (44/55 — F-123/D-085). البذر فاحص الحالة
+  // ذاته فآمن التكرار أي كان مسار الوصول.
+  Future<void> _migrateV8(Migrator m) async {
+    await m.createAll();
+    await _createLedgerTriggers();
+    await _createInvoiceTables();
+    await _createInvoiceTriggers();
+    await _createVoucherTables();
+    await _createVoucherTriggers();
+    await _seedAccountingBaseline();
+    await _seedInvoiceBaseline();
+    await _seedVoucherBaseline();
+  }
+
+  /// ترحيلة v9 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 8→9 (ومن إصدار أدنى مباشرة): دفعة (6) حواجز الإقفال حصراً
+  // (D-088 معروض) — بلا جداول ولا أعمدة جديدة، والبناة DROP+CREATE
+  // فآمنة التكرار أي كان مسار الوصول. وجداول الجرد تُبنى قبلها
+  // إلزاماً منذ الدفعة 25 (س-19/D-186): حاجز الفترة صار يشمل
+  // stock_counts فلا حاجز قبل جدوله — والبنية IF NOT EXISTS
+  // فلا مساس بمسارات الترقية الأدنى ولا خطوة v16 بعدها.
+  Future<void> _migrateV9(Migrator m) async {
+    // الدفعة 26 (F-209/F-210): جدولا الإذنين يُبنيان هنا أيضاً
+    // قبل الحواجز — درس الجرد الموثق (س-19/D-186): حاجز
+    // المستند القيدي لا يسبق جدوله، والبنية IF NOT EXISTS
+    // فلا مساس بمسارات أعلى ولا تكرار ضار.
+    await _createCountTables();
+    await _createMovementDocTables();
+    await _createClosingTriggers();
+  }
+
+  /// ترحيلة v10 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 9→10 (ومن إصدار أدنى مباشرة): دفعة إغلاق النواة (س37) —
+  // صلاحيات الشاشات الكاملة (F-080/D-100 معروض): عمود واحد
+  // جديد على roles بـADD COLUMN بحرس pragma (درس v3 المجرّب:
+  // الترقيات من إصدار أدنى تكون قد بنته createAll بشكله الحالي
+  // فالإضافة العمياء تصطدم بـduplicate column) — ثم بذر الأدوار
+  // النمطية الأربعة بأذوناتها الافتراضية (بذر فاحص الفراغ فآمن
+  // التكرار)، والأدوار القائمة تبقى بأذوناتها («*» افتراضياً).
+  Future<void> _migrateV10(Migrator m) async {
+    final roleCols = (await customSelect(
+            "SELECT name FROM pragma_table_info('roles')")
+          .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!roleCols.contains('permissions')) {
+      await customStatement(
+          "ALTER TABLE roles ADD COLUMN permissions TEXT "
+          "NOT NULL DEFAULT '*'");
+    }
+    await _seedDefaultRoles();
+  }
+
+  /// ترحيلة v11 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 10→11 (س-117/D-112): الخصم العشري — النسبة تُخزن ×100
+  // (350 = 3.5%) فتقبل الفاصلة العشرية حتى خانتين، وترحيلة
+  // القيم القائمة تضربها 100 بلا مساس بالمخطط (العمود INTEGER
+  // كما هو — لا إعادة بناء). حارس المشغل الثابت:
+  // trg_invoices_posted_frozen يمنع تغيير discount_rate على
+  // المرحّلة فيُطرح قبل التحديث ويُعاد بعده بالدالة ذاتها
+  // (كل مشغلاتها IF NOT EXISTS فآمنة التكرار — درس v10).
+  Future<void> _migrateV11(Migrator m) async {
+    await customStatement(
+        'DROP TRIGGER IF EXISTS trg_invoices_posted_frozen');
+    await customStatement(
+        'UPDATE invoices SET discount_rate = discount_rate * 100');
+    await _createInvoiceTriggers();
+  }
+
+  /// ترحيلة v12 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 11→12 (ومن إصدار أدنى مباشرة): دفعة (10) الصور والباركود
+  // (س-123..س-132/D-118..D-126) — عمودا الصورة على items
+  // بـADD COLUMN بحرس pragma (درس v3/v10: الترقيات من إصدار
+  // أدنى تكون قد بنته createAll بشكله الحالي فالإضافة العمياء
+  // تصطدم بـduplicate column). مساران nullable فلا إعادة بناء
+  // ولا قيم تُهجّر: الصنف بلا صورة null طبيعياً والنائب
+  // البصري يعرضه (س-125). جدول الباركود جاهز من اليوم الأول
+  // (F-035) فلا حاجة لأي بنية جديدة.
+  Future<void> _migrateV12(Migrator m) async {
+    final itemCols = (await customSelect(
+            "SELECT name FROM pragma_table_info('items')")
+          .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!itemCols.contains('image_file')) {
+      await customStatement(
+          'ALTER TABLE items ADD COLUMN image_file TEXT NULL');
+    }
+    if (!itemCols.contains('image_thumb')) {
+      await customStatement(
+          'ALTER TABLE items ADD COLUMN image_thumb TEXT NULL');
+    }
+  }
+
+  /// ترحيلة v13 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 12→13 (ومن إصدار أدنى مباشرة): دفعة (12) متابعة التسليم
+  // (س-137..س-142/D-131..D-134) — عمودا علم التسليم والمورد
+  // المسؤول على invoice_lines بـADD COLUMN بحرس pragma (نمط
+  // v12 المجرّب): `delivered` افتراضه 0 بلفظ المالك «ما ليس
+  // محدد يكون غير مستلم» فكل السطور القائمة تولد غير مستلمة
+  // بلا تهجير قيم، و`supplier_party_id` nullable فلا إعادة
+  // بناء ولا إعادة ترقيم. وعلم العمل يُحدَّث على المرحّلة
+  // فيُعاد حرس تجميد الأسطر بصيغته المحدّثة (درس v11:
+  // طرح المُشغِّل وإعادته — وكل مُشغِّلاتها IF NOT EXISTS
+  // فآمنة التكرار).
+  Future<void> _migrateV13(Migrator m) async {
+    final lineCols = (await customSelect(
+            "SELECT name FROM pragma_table_info('invoice_lines')")
+          .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!lineCols.contains('delivered')) {
+      await customStatement(
+          'ALTER TABLE invoice_lines ADD COLUMN '
+          'delivered INTEGER NOT NULL DEFAULT 0');
+    }
+    if (!lineCols.contains('supplier_party_id')) {
+      await customStatement(
+          'ALTER TABLE invoice_lines ADD COLUMN '
+          'supplier_party_id INTEGER NULL');
+    }
+    await customStatement(
+        'DROP TRIGGER IF EXISTS trg_invoice_lines_frozen_update');
+    await _createInvoiceTriggers();
+  }
+
+  /// ترحيلة v14 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 13→14 (ومن إصدار أدنى مباشرة): دفعة (15) «ما قبل إغلاق
+  // م1» (س-153/D-151) — خانة «ملاحظة التسليم» القصيرة على
+  // السطر غير المستلم: عمود `delivery_note` نصي nullable
+  // بـADD COLUMN بحرس pragma (نمط v12/v13 المجرّب) — فلا
+  // إعادة بناء ولا قيم تُهجّر (كل القائمة بلا ملاحظة null
+  // طبيعياً). وعلم عمل لا محاسبة نمط D-131: الحرس يجمّد
+  // المال والبنية حصراً فملاحظة السطر تُحدّث على المرحّلة
+  // بلا فك إقفال — ولا مساس بالقيود والمخزون والذمم.
+  Future<void> _migrateV14(Migrator m) async {
+    final lineCols14 = (await customSelect(
+            "SELECT name FROM pragma_table_info('invoice_lines')")
+          .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!lineCols14.contains('delivery_note')) {
+      await customStatement(
+          'ALTER TABLE invoice_lines ADD COLUMN '
+          'delivery_note TEXT NULL');
+    }
+  }
+
+  /// ترحيلة v15 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 14→15 (ومن إصدار أدنى مباشرة): الدفعة 24 — أولى م2
+  // «تعدد المستودعات والتحويل بينها» (D-184/D-185، س-77):
+  // جدولان جديدان خالصان SQL خاماً بنمط v7/v8 المجرّب
+  // (آمنة التكرار بـIF NOT EXISTS ولا مساس بجداول قائمة) —
+  // رأس تحويل بلا مسودة (يُنشأ مرحّلاً — س-18: الرفض قبل
+  // الكتابة حصراً) وأسطره، ومُشغّلات تجميدهما (نمط F-140:
+  // لقطة تاريخية لا تعدل ولا تحذف). بنية تعدد المستودعات
+  // جاهزة منذ البداية (warehouses/stock_moves/stock_balances
+  // بv7) فلا أعمدة على جداول قائمة هنا أصلاً.
+  Future<void> _migrateV15(Migrator m) async {
+    await _createTransferTables();
+  }
+
+  /// ترحيلة v16 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 15→16 (ومن إصدار أدنى مباشرة): الدفعة 25 — الجرد وتسوياته
+  // (س-19/F-046، س79/D-186): جدولان جديدان خالصان SQL خاماً
+  // بنمط v7/v8/v15 المجرّب (آمنة التكرار بـIF NOT EXISTS ولا
+  // مساس بجداول قائمة) — رأس جلسة جرد بحالة جارٍ/مرحّل وأسطره
+  // بعدّاتها ولقطة الترحيل، ومُشغّلات تجميد المرحّل نمط F-140
+  // وفهرس تفرد الصنف بالجلسة. وإعادة بناء حواجز الإقفال إلزامية
+  // هنا: الجلسة تُرحّل قيداً محاسبياً فتاريخها تحكمه الفترة،
+  // وحاجز stock_counts الجديد لا يولد إلا بـ_createClosingTriggers
+  // التي لا تستدعى بالترقيات إلا بخطوتها (v9) — والبناء DROP+
+  // CREATE فآمن التكرار أي كان مسار الوصول (درس v9 ذاته).
+  Future<void> _migrateV16(Migrator m) async {
+    await _createCountTables();
+    await _createClosingTriggers();
+  }
+
+  /// ترحيلة v17 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 16→17 (من إصدار أدنى مباشرة): الدفعة 26 — إذنا المخزون
+  // (F-209/F-210، س85/D-189): أربعة جداول جديدة خالصة SQL
+  // خاماً بنمط v15/v16 المجرّب (آمنة التكرار بـIF NOT EXISTS
+  // ولا مساس بجداول قائمة) — رأس إذن إدخال وإذن إخراج بحالة
+  // مرحّل فوراً (بلا مسودة — نمط س-18) وسبب نصي إلزامي وحساب
+  // مقابل قابل للتغيير، وأسطرهما، ومُشغّلات تجميد المرحّل
+  // نمط F-140. وإعادة بناء حواجز الإقفال إلزامية هنا: الإذن
+  // يُرحّل قيداً محاسبياً فتاريخه تحكمه الفترة، وحاجزا
+  // stock_receipts/stock_issues الجديدان لا يولدان إلا
+  // بـ_createClosingTriggers — والبناء DROP+CREATE فآمن
+  // التكرار أي كان مسار الوصول (درس v9 ذاته).
+  Future<void> _migrateV17(Migrator m) async {
+    await _createMovementDocTables();
+    await _createClosingTriggers();
+  }
+
+  /// ترحيلة v18 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 17→18 (ومن إصدار أدنى مباشرة): الدفعة 27 — مجموعات
+  // التعبئة وأسعارها آلي (F-032/F-033/F-208، D-026/D-187):
+  // ثلاثة جداول جديدة خالصة (المجموعات ومستوياتها وأسعار
+  // الأصناف بالمستوى) يبنيها createAll بـIF NOT EXISTS ولا
+  // مساس بجداول قائمة، وعمودا items الجديدان بحرس pragma
+  // (درس v3 — آمن التكرار أي مسار وصول): unit_group_id NULL
+  // وprice_auto NOT NULL DEFAULT 1 — فالقائمة القائمة تولد
+  // آلياً مفعلاً (افتراض D-187) وبلا مجموعة.
+  Future<void> _migrateV18(Migrator m) async {
+    await m.createAll();
+    final itemCols18 = (await customSelect(
+            "SELECT name FROM pragma_table_info('items')")
+          .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!itemCols18.contains('unit_group_id')) {
+      await customStatement(
+          'ALTER TABLE items ADD COLUMN unit_group_id INTEGER NULL');
+    }
+    if (!itemCols18.contains('price_auto')) {
+      await customStatement(
+          'ALTER TABLE items ADD COLUMN price_auto INTEGER NOT NULL DEFAULT 1');
+    }
+  }
+
+  /// ترحيلة v19 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 18→19 (من إصدار أدنى مباشرة): الدفعة 28 — التجميعي الجاهز
+  // والفكك (F-034/F-212): جدول الوصفة خالص يبنيه createAll
+  // بـIF NOT EXISTS ولا مساس بجداول قائمة (نمط v18)، وعمود
+  // «جاهز/فُكِّك» (F-034: التفصيل بعلم في الحركات) على
+  // stock_moves بـADD COLUMN بحرس pragma (درس v3 — آمن
+  // التكرار أي مسار وصول): NULL للحركات العادية و«ready»
+  // لخروج الجاهز و«broken» لحركات مكونات الفكك.
+  Future<void> _migrateV19(Migrator m) async {
+    await m.createAll();
+    final moveCols19 = (await customSelect(
+            "SELECT name FROM pragma_table_info('stock_moves')")
+          .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!moveCols19.contains('move_detail')) {
+      await customStatement(
+          'ALTER TABLE stock_moves ADD COLUMN move_detail TEXT NULL');
+    }
+  }
+
+  /// ترحيلة v20 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 19→20 (من إصدار أدنى مباشرة): الدفعة 29 — مستند التجميع
+  // (F-211، س88): جدولان جديدان خالصان SQL خاماً بنمط
+  // v15/v16/v17 المجرّب (آمنة التكرار بـIF NOT EXISTS ولا مساس
+  // بجداول قائمة) — رأس تجميع مرحّل فوراً (بلا مسودة — نمط
+  // س-18) بكمية الناتج وقيمتها الإجمالية، وأسطر مكوناته بلقطة
+  // الكلفة، ومُشغّلات تجميد المرحّل نمط F-140. وبلا حاجز فترة
+  // جديد إطلاقاً: التجميع بلا قيد محاسبي (F-211) فأرصدته حالية
+  // لا تاريخية — عين قرار التحويل الموثق D-185 (س78) — فلا
+  // إعادة بناء حواجز ولا بذر بخطوة v9 (درس v16 لا يُستدعى إلا
+  // لحاجزٍ جديد).
+  Future<void> _migrateV20(Migrator m) async {
+    await _createAssemblyTables();
+  }
+
+  /// ترحيلة v21 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 20→21 (من إصدار أدنى مباشرة): الدفعة 30 — لقطة الوحدة
+  // والعامل (س-10/D-031، F-032): عمود unit_level_id على
+  // invoice_lines بـADD COLUMN بحرس pragma (درس v3 — آمن
+  // التكرار أي مسار وصول): NULL للإدخال بالوحدة الأساسية (كل
+  // القائم) ومعرف مستوى التعبئة عند الإدخال بها، واللقطة
+  // الثلاثية (unit_id للأساسية المرجعية + unit_level_id +
+  // factor_at_entry بعامل المستوى وقت الإنشاء) مجمّدة بحرس
+  // تجميد أسطر المرحّل المحدث — إعادة بناؤه DROP+CREATE
+  // إلزامية هنا لأن CREATE IF NOT EXISTS لا تستبدل المشغل
+  // القائم (نمط v9: البناء DROP+CREATE آمن التكرار أي مسار
+  // وصول).
+  Future<void> _migrateV21(Migrator m) async {
+    final lineCols21 = (await customSelect(
+            "SELECT name FROM pragma_table_info('invoice_lines')")
+          .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!lineCols21.contains('unit_level_id')) {
+      await customStatement(
+          'ALTER TABLE invoice_lines ADD COLUMN unit_level_id INTEGER NULL');
+    }
+    await customStatement(
+        'DROP TRIGGER IF EXISTS trg_invoice_lines_frozen_update');
+    await _createInvoiceTriggers();
+  }
+
+  /// ترحيلة v22 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 21→22 (ومن إصدار أدنى مباشرة): الدفعة 32 — الإقفال السنوي
+  // (س-21/F-077/D-068) بلا جداول ولا أعمدة جديدة: إعادة بناء
+  // حواجز الإقفال DROP+CREATE بإعفاء قيود fiscal_year على
+  // moves حصراً (نمط إعادة التعريف الموثق آمنة التكرار —
+  // درس v9/v21). وCREATE IF NOT EXISTS لا يستبدل القائم
+  // (درس v9 الموثق) فالـDROP إلزامي قبله.
+  Future<void> _migrateV22(Migrator m) async {
+    await _createClosingTriggers();
+  }
+
+  /// ترحيلة v23 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 22→23 (ومن إصدار أدنى مباشرة): الدفعة 34 — تعدد العملات
+  // الفعلي (F-120/F-121/F-124، D-194): جدول أسعار الصرف
+  // التاريخية جديد خالص SQL خاماً بنمط v15..v20 (آمن التكرار
+  // بـIF NOT EXISTS وتفرد (العملة، اليوم) داخل DDL — درس س86)
+  // ومشغلات تجميد نمط F-140 — لا تعديل لسعر محفوظ أبداً.
+  // وبلا أعمدة جديدة على جداول قائمة — بنية اللقطات على
+  // المستندات قائمة من م1 (F-122/D-070) — ولا بذر بخطوة v9
+  // إلزاماً (لا حاجز فترة جديد: الأسعار مرجع عملة لا مستند
+  // قيدي — درس v16 لا يُستدعى إلا لحاجزٍ جديد).
+  Future<void> _migrateV23(Migrator m) async {
+    await _createExchangeRateTables();
+  }
+
+  /// ترحيلة v24 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 23→24 (من إصدار أدنى مباشرة): أساس الأخطاء (قرار المالك
+  // الخامس، س107) — (1) جدول error_log جديد خالص SQL خاماً
+  // بنمط v15..v23 (آمن التكرار بـIF NOT EXISTS) معفًى من
+  // اصطلاح «كل جدول» بعرف app_meta (D-055) — سجل تشخيص
+  // append-only لا سجل أعمال. (2) تحديث نصوص حواجز القاعدة
+  // القائمة برموزها DQ-xxxx: إعادة تعريف موثقة DROP+CREATE
+  // (درس v9/v21/v22) بدوال الإنشاء ذاتها بترتيب onCreate
+  // نفسه — فالحاجز الأخير هو النافذ. والترتيب حرصٌ لا
+  // رفاهية: trg_cash_no_negative تُعرف بدالّتين (الفواتير
+  // ثم السندات الأوسع) فالخاتمة يجب أن تبقى نسخة السندات.
+  Future<void> _migrateV24(Migrator m) async {
+    await _createErrorLogTable();
+    await _createLedgerTriggers();
+    await _createInvoiceTriggers();
+    await _createVoucherTriggers();
+    await _createTransferTables();
+    await _createCountTables();
+    await _createMovementDocTables();
+    await _createAssemblyTables();
+    await _createExchangeRateTables();
+    await _createClosingTriggers();
+  }
+
+  /// ترحيلة v25 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 24→25 (ومن إصدار أدنى مباشرة): س113 — لقطة الإدخال
+  // بالتعبئة على أسطر الإذنين والتحويل (نمط v21 للفواتير):
+  // ثلاثة أعمدة خالصة بـADD COLUMN بحرس pragma (درس v3 —
+  // آمنة التكرار أي مسار وصول) وDDL الإنشاء نفسه حُدّث فقاعدة
+  // الجديدة تولد بالأعمدة والقديمة ترقى بلا إعادة بناء —
+  // والغائب إدخال بالأساسية كما اعتاد (NULL بلا مساس).
+  Future<void> _migrateV25(Migrator m) async {
+    for (final table in const [
+      'stock_transfer_lines',
+      'stock_receipt_lines',
+      'stock_issue_lines',
+    ]) {
+      final cols = (await customSelect(
+              "SELECT name FROM pragma_table_info('$table')")
+            .get())
+          .map((r) => r.data['name'] as String)
+          .toSet();
+      if (!cols.contains('unit_level_id')) {
+        await customStatement(
+            'ALTER TABLE $table ADD COLUMN unit_level_id INTEGER NULL');
+      }
+      if (!cols.contains('qty_doc')) {
+        await customStatement(
+            'ALTER TABLE $table ADD COLUMN qty_doc INTEGER NULL');
+      }
+      if (!cols.contains('factor_at_entry')) {
+        await customStatement(
+            'ALTER TABLE $table ADD COLUMN factor_at_entry INTEGER NULL');
+      }
+    }
+  }
+
+  /// ترحيلة v26 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 25→26 (ومن إصدار أدنى مباشرة): س115 — الشطر الثاني من
+  // حدّا الدفعة 30: لقطة العدّ بالتعبئة على أسطر الجرد ولقطة
+  // الناتج بالتعبئة على رأس التجميع (الوصفة بالأساسية نص
+  // F-211 ثابت) — نمط v25/v21 حرفاً: ثلاثة أعمدة خالصة
+  // بـADD COLUMN بحرس pragma (درس v3 — آمنة التكرار أي مسار
+  // وصول) وDDL الإنشاء نفسه حُدّث فقاعدة الجديدة تولد
+  // بالأعمدة والقديمة ترقى بلا إعادة بناء — والغائب إدخال
+  // بالأساسية كما اعتاد (NULL بلا مساس).
+  Future<void> _migrateV26(Migrator m) async {
+    for (final table in const [
+      'stock_count_lines',
+      'assemblies',
+    ]) {
+      final cols = (await customSelect(
+              "SELECT name FROM pragma_table_info('$table')")
+            .get())
+          .map((r) => r.data['name'] as String)
+          .toSet();
+      if (!cols.contains('unit_level_id')) {
+        await customStatement(
+            'ALTER TABLE $table ADD COLUMN unit_level_id INTEGER NULL');
+      }
+      if (!cols.contains('qty_doc')) {
+        await customStatement(
+            'ALTER TABLE $table ADD COLUMN qty_doc INTEGER NULL');
+      }
+      if (!cols.contains('factor_at_entry')) {
+        await customStatement(
+            'ALTER TABLE $table ADD COLUMN factor_at_entry INTEGER NULL');
+      }
+    }
+  }
+
+  /// ترحيلة v27 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 26→27 (ومن إصدار أدنى مباشرة): س121 — تفعيل طلبات البيع
+  // والشراء (07 §3.2/D-026 بأمر المالك «أريد تفعيل طلبات
+  // البيع والشراء»): جدولان جديدان خالصان بنمط دفعة الفواتير
+  // (آمنة التكرار بـIF NOT EXISTS عبر createAll) — القلب
+  // المحاسبي باقٍ لا مساس (نص 07 §3.2 الحاكم) — وعمود
+  // المرجع `order_id` على الفواتير بـADD COLUMN بحرس pragma
+  // (درس v3 — آمنة التكرار أي مسار وصول) فالغائب فاتورة حرة
+  // كما كانت كلها قبل س121، وDDL الإنشاء نفسه حُدّث فقاعدة
+  // الجديدة تولد بالعمود والقديمة ترقى بلا إعادة بناء،
+  // والمُشغِّلات الحواجز تُبنى هنا لأي مسار وصول.
+  Future<void> _migrateV27(Migrator m) async {
+    await m.createAll();
+    final invoiceCols = (await customSelect(
+            "SELECT name FROM pragma_table_info('invoices')")
+          .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!invoiceCols.contains('order_id')) {
+      await customStatement(
+          'ALTER TABLE invoices ADD COLUMN order_id INTEGER NULL');
+    }
+    await _createOrderTables();
+    await _createOrderTriggers();
+  }
+
+  /// ترحيلة v28 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 27→28 (ومن إصدار أدنى مباشرة): p3 (س146 — خط التشفير
+  // المرحلة الثالثة بجدول المستند الخامس): إحكام سجلي الأحداث
+  // والأخطاء — بلا جداول ولا أعمدة جديدة فلا إعادة بناء:
+  // (1) ملح اشتقاق مفتاح السجلات يُزرع أول مرة (16 بايتة
+  // عشوائية hex بالSQL randomblob — عتاد القاعدة ذاتها لا
+  // دارت)، (2) سجلات ما قبل v28 تُختَم موقعياً (حمولة الأحداث
+  // ورسائل الأخطاء وسياقها) قبل إنشاء الحواجز — فالترحيلة
+  // تستعمل UPDATE بلا مساس ثم يقفل الباب بعدها، (3) شرائب
+  // الحاجز الرباعي: BEFORE UPDATE/DELETE على السجلين يرفضان
+  // بأمر صريح فانضباط append-only الموثق (D-067/07 §2.3)
+  // يصير عتاداً لا عادة كود.
+  Future<void> _migrateV28(Migrator m) async {
+    await customStatement(
+        "INSERT OR IGNORE INTO app_meta (key, value) "
+        "VALUES ('$p3LogSaltMetaKey', lower(hex(randomblob(16))))");
+    // مسار الوصول الهجين: حاجزٌ قائم من جلسة سابقة لا يسد
+    // ختم القائمة — الدروب قبل الختم حصراً (نمط س107).
+    await _dropLogGuards();
+    await _sealLegacyLogRows();
+    await _createLogGuards();
+  }
+
+  /// ترحيلة v29 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 28→29 (ومن إصدار أدنى مباشرة): د0 (س160 — أولى خارطة م4
+  // 09 §46): فهرس move_id على move_lines — المرشح الموثق س156
+  // يصير مخططاً بترحيلة مخططية واحدة: CREATE INDEX آمن
+  // التكرار بـIF NOT EXISTS فأي مسار وصول يعمل، ولا جداول
+  // ولا أعمدة ولا إعادة بناء ولا مساس بالبيانات — والفهرس
+  // يخفض فحص توازن كل قيد (زنادا DQ-0101/0102) من مسح كامل
+  // للجدول إلى بحث بالمؤشر، فهو شرط قياس عينة م4 الكاملة
+  // (م-٤: «كل دفعة تُقاس على أداء معلوم»).
+  Future<void> _migrateV29(Migrator m) async {
+    await _createMoveLinesIndex();
+  }
+
+  /// ترحيلة v30 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 29→30 (س164): إلحاق بوابة «ترحيل مسودات الآخرين» بمن كان
+  // يعتمد سلفاً — ترحيلة بيانات لا مخطط: دورٌ قائم غير النجمة
+  // وحامل وحدة الفواتير وغير الأدوار البيعية بالاسم (بائع/
+  // مندوب — كان حجبُهما بالاسم س101 ولا بوابة لهما) يُلحق
+  // مفتاحُها فرعياً بقائمة أذوناته، والحامل للبوابة أصلاً
+  // يُسقط بـNOT LIKE فآمنة التكرار أي كان مسار الوصول
+  // (v29→30 أو أصغر مباشرة). والقائمة الفارغة والنجمة لا
+  // تُمسان: النجمة تشمل البوابة أصلاً، والفارغة بلا فواتير.
+  Future<void> _migrateV30(Migrator m) async {
+    await customStatement(
+      "UPDATE roles SET permissions = permissions "
+      "|| ',invoices.post_others', updated_at = ? "
+      'WHERE is_deleted = 0 AND permissions <> \'*\' '
+      "AND permissions LIKE '%invoices%' "
+      "AND permissions NOT LIKE '%invoices.post_others%' "
+      "AND name NOT IN ('بائع', 'مندوب')",
+      [DateTime.now().millisecondsSinceEpoch],
+    );
+  }
+
+  /// ترحيلة v31 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 30→31 (ومن إصدار أدنى مباشرة): د3 (س170/D-188) — كل حدث
+  // يحمل company_id: عمود واحد بdefault الشركة الافتراضية
+  // الواحدة 'main' بADD COLUMN بحرس pragma (درس v3 — آمنة
+  // التكرار أي مسار وصول) فالصفوف القائمة تملأ بلا كتابة
+  // ولا إعادة بناء ولا مساس، والقاعدة الجديدة تولد بالعمود
+  // من DDL drift ذاته، والكتابة بقيم غير الافتراضية مع
+  // إدارة التعدد (F-112) والعزل للخادم مع أول مهايئ (د4).
+  Future<void> _migrateV31(Migrator m) async {
+    final eventCols = (await customSelect(
+            "SELECT name FROM pragma_table_info('events')")
+          .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!eventCols.contains('company_id')) {
+      await customStatement(
+          "ALTER TABLE events ADD COLUMN company_id TEXT NOT NULL "
+          "DEFAULT 'main'");
+    }
+  }
+
+  /// ترحيلة v32 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 31→32 (ومن إصدار أدنى مباشرة بحلقة الترقية): د6 (س175) —
+  // المتابعات اليومية (س74/D-184 بلفظ المالك): عمودا الحد
+  // الأدنى على الأصناف ومدة السداد على الأطراف، كلٌّ بADD
+  // COLUMN nullable بحرس pragma (نمط v31 — آمنة التكرار أي
+  // مسار وصول) فالصفوف القائمة تملأ null بلا كتابة ولا إعادة
+  // بناء ولا مساس، والغائب مصدر صامت بالمتابعات، والكتابة
+  // بقيم غير الافتراضية من النموذجين الجديدين.
+  Future<void> _migrateV32(Migrator m) async {
+    final itemCols = (await customSelect(
+            "SELECT name FROM pragma_table_info('items')")
+          .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!itemCols.contains('min_qty')) {
+      await customStatement(
+          'ALTER TABLE items ADD COLUMN min_qty INTEGER NULL');
+    }
+    final partyCols = (await customSelect(
+            "SELECT name FROM pragma_table_info('parties')")
+          .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!partyCols.contains('payment_term_days')) {
+      await customStatement(
+          'ALTER TABLE parties ADD COLUMN '
+          'payment_term_days INTEGER NULL');
+    }
+  }
+
+  /// ترحيلة v33 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 32→33 (ومن إصدار أدنى مباشرة بحلقة الترقية) (س181 —
+  // إعادة تأسيس تنظيف الرموز، أصله س166 المفقودة على قاعدة
+  // قديمة): إعادة تعريف موثقة لنصوص الحواجز بلا مخطط ولا
+  // بيانات — دوال الإنشاء كلها بـDROP داخلي (درس س107)
+  // فالاستدعاء يستبدل النصوص القديمة بنصوصها المرقّمة
+  // المنزّعة الإحالات ويرمّز حواجز الإلحاق الرباعية
+  // (DQ-1119..1122) على أي قاعدة قائمة أي كان مسار وصولها.
+  Future<void> _migrateV33(Migrator m) async {
+    await _createInvoiceTriggers();
+    await _createVoucherTriggers();
+    await _createTransferTables();
+    await _createCountTables();
+    await _createExchangeRateTables();
+    await _createMovementDocTables();
+    await _createLogGuards();
+  }
+
+  /// ترحيلة v34 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 33→34 (ومن إصدار أدنى مباشرة بحلقة الترقية) (س211/D-216):
+  // راية إلزام تغيير الكلمة على المستخدمين — ADD COLUMN بحرس
+  // pragma (نمط v31/v32 — آمنة التكرار أي مسار وصول) والافتراضي
+  // صفر فالصفوف القائمة (المدير البذري ومن قبله) باقية كما هي
+  // بلا كتابة ولا إعادة بناء، والراية تُرفع عند الولادة بcreateUser
+  // حصراً وفنجانها بchangeOwnPassword عند النجاح حصراً.
+  Future<void> _migrateV34(Migrator m) async {
+    final userCols = (await customSelect(
+            "SELECT name FROM pragma_table_info('app_users')")
+          .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!userCols.contains('must_change_password')) {
+      await customStatement(
+          'ALTER TABLE app_users ADD COLUMN '
+          'must_change_password INTEGER NOT NULL DEFAULT 0');
+    }
+  }
+
+  /// ترحيلة v35 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 34→35 (ومن إصدار أدنى مباشرة بحلقة الترقية) (س215 —
+  // الثقل الجذري للبيانات الضخمة): فهارس طرق الوصول الحارة
+  // دفعة واحدة — CREATE INDEX آمن التكرار بـIF NOT EXISTS
+  // فأي مسار وصول يعمل، ولا جداول ولا أعمدة ولا إعادة
+  // بناء ولا مساس بالبيانات — وعرف v29 (د0): كل فهرس
+  // يستبدل مسحاً كاملاً للجدول بحثاً بالمؤشر في مسارات
+  // فحص الثوابت الافتتاحي وأرصدة الحسابات والصناديق
+  // وقوائم المستندات وقراءة أسطرها.
+  Future<void> _migrateV35(Migrator m) async {
+    await _createHotDataIndexes();
+  }
+
+  /// ترحيلة v36 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 35→36 (ومن إصدار أدنى مباشرة): س227 (المرحلة صفر د3 —
+  // قفل محاولات الدخول المتدرج): عمودان على app_users بADD
+  // COLUMN بحرس pragma (درس v3 — آمنة التكرار أي كان مسار
+  // الوصول) فالصفوف القائمة تملأ بالافتراضي صفراً ولا إعادة
+  // بناء ولا مساس بالبيانات، والقاعدة الجديدة تولد بهما من
+  // DDL drift ذاته.
+  Future<void> _migrateV36(Migrator m) async {
+    final userCols = (await customSelect(
+            "SELECT name FROM pragma_table_info('app_users')")
+          .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!userCols.contains('failed_login_attempts')) {
+      await customStatement(
+          'ALTER TABLE app_users ADD COLUMN '
+          'failed_login_attempts INTEGER NOT NULL DEFAULT 0');
+    }
+    if (!userCols.contains('locked_until')) {
+      await customStatement(
+          'ALTER TABLE app_users ADD COLUMN '
+          'locked_until INTEGER NOT NULL DEFAULT 0');
+    }
+  }
+
+  /// ترحيلة v37 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 36→37 (ومن إصدار أدنى مباشرة): س227 (المرحلة صفر د4 —
+  // بوابة القوائم المالية الفرعية): ترحيلة بيانات بنمط v30
+  // حرفاً — إلحاق reports.financials بكل دور قائم يعتمد
+  // التقارير (لا النجمة ولا أمين المستودع المخصوص بالاسم
+  // «تقارير المخزون حصراً» بقرار المالك — وحجبه بالاسم
+  // سابقة v30 بالبائع والمندوب) عرف «من كان يعتمد يبقى
+  // يعتمد» فلا يفقد محاسبٌ قائمةً بترقية البوابة، والنجمة
+  // تشمل البوابة أصلاً، والحامل لها يُسقط بNOT LIKE فآمنة
+  // التكرار أي كان مسار الوصول.
+  Future<void> _migrateV37(Migrator m) async {
+    await customStatement(
+      "UPDATE roles SET permissions = permissions "
+      "|| ',reports.financials', updated_at = ? "
+      'WHERE is_deleted = 0 AND permissions <> \'*\' '
+      "AND permissions LIKE '%reports%' "
+      "AND permissions NOT LIKE '%reports.financials%' "
+      "AND name <> 'أمين مستودع'",
+      [DateTime.now().millisecondsSinceEpoch],
+    );
+  }
+
+  /// ترحيلة v38 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 37→38 (ومن إصدار أدنى مباشرة): س236 (د10 البنوك D-224):
+  // أعمدة النوع والبنك على الصناديق بحرس pragma (آمنة التكرار
+  // أي كان مسار الوصول) وجدول التسويات البنكية الخالص.
+  Future<void> _migrateV38(Migrator m) async {
+    final boxCols = (await customSelect(
+            "SELECT name FROM pragma_table_info('cash_boxes')")
+          .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!boxCols.contains('kind')) {
+      await customStatement(
+          "ALTER TABLE cash_boxes ADD COLUMN "
+          "kind TEXT NOT NULL DEFAULT 'cash'");
+    }
+    if (!boxCols.contains('bank_name')) {
+      await customStatement(
+          'ALTER TABLE cash_boxes ADD COLUMN '
+          'bank_name TEXT NULL');
+    }
+    if (!boxCols.contains('account_number')) {
+      await customStatement(
+          'ALTER TABLE cash_boxes ADD COLUMN '
+          'account_number TEXT NULL');
+    }
+    await _createBankReconciliationTableTx();
+  }
+
+  /// ترحيلة v39 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 38→39 (ومن إصدار أدنى مباشرة): س237 (المرحلة ج D-235):
+  // أعمدة السطر الحر والملاحظة على أسطر الفواتير بحرس
+  // pragma (آمنة التكرار أي كان مسار الوصول).
+  Future<void> _migrateV39(Migrator m) async {
+    final lineCols = (await customSelect(
+            "SELECT name FROM pragma_table_info('invoice_lines')")
+          .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!lineCols.contains('is_free')) {
+      await customStatement(
+          'ALTER TABLE invoice_lines ADD COLUMN '
+          "is_free INTEGER NOT NULL DEFAULT 0");
+    }
+    if (!lineCols.contains('description')) {
+      await customStatement(
+          'ALTER TABLE invoice_lines ADD COLUMN '
+          'description TEXT NULL');
+    }
+    if (!lineCols.contains('note')) {
+      await customStatement(
+          'ALTER TABLE invoice_lines ADD COLUMN '
+          'note TEXT NULL');
+    }
+  }
+
+  /// ترحيلة v40 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 39→40 (ومن إصدار أدنى مباشرة): س246 (عروض الأسعار —
+  // docs/21): جدولا العروض وأسطرها خالصان وعمود مرجع التحويل
+  // على الأوامر بحرس pragma (آمن التكرار أي كان مسار الوصول —
+  // بنمط v38 للبنوك ذاته).
+  Future<void> _migrateV40(Migrator m) async {
+    final orderCols = (await customSelect(
+            "SELECT name FROM pragma_table_info('orders')")
+          .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!orderCols.contains('quotation_id')) {
+      await customStatement(
+          'ALTER TABLE orders ADD COLUMN quotation_id INTEGER NULL');
+    }
+    await _createQuotationTables();
+    await _createQuotationTriggers();
+  }
+
+  /// ترحيلة v41 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 40→41 (ومن إصدار أدنى مباشرة): س272 (D-286 — الإضافة
+  // الفورية): عمودا وسم العجالة على الأصناف والأطراف بحرس
+  // pragma (آمن التكرار أي كان مسار الوصول — بنمط v40 ذاته).
+  Future<void> _migrateV41(Migrator m) async {
+    final itemCols = (await customSelect(
+            "SELECT name FROM pragma_table_info('items')")
+          .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!itemCols.contains('quick_created')) {
+      await customStatement(
+          'ALTER TABLE items ADD COLUMN quick_created INTEGER NOT NULL DEFAULT 0');
+    }
+    final partyCols = (await customSelect(
+            "SELECT name FROM pragma_table_info('parties')")
+          .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!partyCols.contains('quick_created')) {
+      await customStatement(
+          'ALTER TABLE parties ADD COLUMN quick_created INTEGER NOT NULL DEFAULT 0');
+    }
+  }
+
+  /// ترحيلة v42 — جسدها منقول حرفاً من سلسلة if القائمة
+  /// (وثيقة الخطة 17/تحويل 2026-12-07)، تُفهرس بالخريطة أدناه.
+  // 41→42 (ومن إصدار أدنى مباشرة): س275 (D-298 — خصم الفاتورة
+  // بالنسبة وبالمبلغ): عمود discount_fixed_doc_minor على
+  // invoices بـADD COLUMN بحرس pragma (درس v3 — آمن التكرار أي
+  // مسار وصول) — NULL للنسبة القائمة (كل القائم قبل الدفعة)
+  // — وحرس تجميد الفاتورة المرحّلة يعاد بناؤه DROP+CREATE
+  // ليكفل العمود الجديد (درس v9/v21: CREATE IF NOT EXISTS لا
+  // يستبدل المشغل القائم).
+  Future<void> _migrateV42(Migrator m) async {
+    final invoiceCols = (await customSelect(
+            "SELECT name FROM pragma_table_info('invoices')")
+          .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!invoiceCols.contains('discount_fixed_doc_minor')) {
+      await customStatement(
+          'ALTER TABLE invoices ADD COLUMN discount_fixed_doc_minor INTEGER NULL');
+    }
+    await customStatement(
+        'DROP TRIGGER IF EXISTS trg_invoices_posted_frozen');
+    await _createInvoiceTriggers();
+  }
+
+  /// جدول الترحيلات — خريطة الفهرس ← الترحيلة المسماة (س228/تحويل
+  /// 2026-12-07): الفهرس غائب فلا خطوة — عقد سلسلة if القائمة
+  /// نفسها حرفاً، وبلا فهرس مكرر قطعاً (بنية الخريطة ترفضه بنائها).
+  Map<int, Future<void> Function(Migrator)> get _migrationSteps => {
+        2: _migrateV2,
+        3: _migrateV3,
+        4: _migrateV4,
+        5: _migrateV5,
+        6: _migrateV6,
+        7: _migrateV7,
+        8: _migrateV8,
+        9: _migrateV9,
+        10: _migrateV10,
+        11: _migrateV11,
+        12: _migrateV12,
+        13: _migrateV13,
+        14: _migrateV14,
+        15: _migrateV15,
+        16: _migrateV16,
+        17: _migrateV17,
+        18: _migrateV18,
+        19: _migrateV19,
+        20: _migrateV20,
+        21: _migrateV21,
+        22: _migrateV22,
+        23: _migrateV23,
+        24: _migrateV24,
+        25: _migrateV25,
+        26: _migrateV26,
+        27: _migrateV27,
+        28: _migrateV28,
+        29: _migrateV29,
+        30: _migrateV30,
+        31: _migrateV31,
+        32: _migrateV32,
+        33: _migrateV33,
+        34: _migrateV34,
+        35: _migrateV35,
+        36: _migrateV36,
+        37: _migrateV37,
+        38: _migrateV38,
+        39: _migrateV39,
+        40: _migrateV40,
+        41: _migrateV41,
+        42: _migrateV42,
+      };
 
   /// F-015: `device_id` يتولد مرة واحدة ويعود ثابتاً في كل الاستدعاءات
   /// وبعد الترقيات — يعيش في القاعدة (بقاء تام فوق نفس القاعدة، DoD).
