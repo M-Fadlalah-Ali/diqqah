@@ -24,6 +24,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 scripts/secret_scan.py
+      # 2026-12-07 — حارس مؤشرات النواة (سدّ ثغرة G-09 حوكميّاً): نسخة
+      # الترحيل بREADME == schemaVersionValue من الشيفرة حرفياً، وأعداد
+      # الاختبارات الساكنة لا تنزل تحت الحد الأدنى الموثق، ولا مولّد
+      # مودوع ولا بقايا بايثون — والانزياح أيّاً كان يُرفض قبل الدفع.
+      - run: python3 scripts/verify_core_metrics.py
 
   strings:
     # س232 (المرحلة الأولى د12 — استخراج النصوص وفاء D-037): حارس

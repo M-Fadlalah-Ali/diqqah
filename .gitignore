@@ -33,3 +33,8 @@ verify/
 # من أسرار GitHub (DIQQAH_KEYSTORE_BASE64/DIQQAH_KEYSTORE_PASSWORD)
 # وبوابة فحص الأسرار تحرس عودتها (scripts/secret_scan.py).
 .github/keystore/
+
+# 2026-12-07 (نظافة الشجرة): بقايا بايثون التشغيل لا تُرفع للشجرة أبداً
+# (تاريخها بالمخرجات المعروضة لا بثنائياتها) — ويحرسها حارس المؤشرات.
+__pycache__/
+*.pyc
