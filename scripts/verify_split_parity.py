@@ -26,6 +26,16 @@ DB = ROOT / 'packages' / 'storage' / 'lib' / 'src' / 'database.dart'
 CLASS_RE = re.compile(r'^class\s+DiqqahDatabase\b')
 
 
+def _is_private_decl(line: str) -> bool:
+    """تصريح خاص؟ — إما بادئة السطر باسم _ وإمّا اسم معلن بعد نمط
+    الإرجاع يبدأ بـ_ (الأعضاء الصفرية البادئة تمرّ بسلة العلوية)."""
+    stripped = line.lstrip()
+    if stripped.startswith('_'):
+        return True
+    m = re.match(r'^(?:[\w<>?,.\[\]\s]+?\s+)?(_\w+)\s*[({;=]', stripped)
+    return bool(m)
+
+
 def is_code_line(line: str) -> bool:
     s = line.strip()
     return bool(s) and not s.startswith('//') and not s.startswith('/*') \
@@ -54,7 +64,8 @@ def class_public_members(lines):
             break
         if depth == 1 and re.match(r'^  ', lines[i]) \
                 and is_code_line(lines[i]) \
-                and not re.match(r'^  [@_]', lines[i]):
+                and not re.match(r'^  [@]', lines[i]) \
+                and not _is_private_decl(lines[i]):
             members.append(re.sub(r'\s+', ' ', lines[i]).strip().rstrip(','))
     return members
 
@@ -67,7 +78,7 @@ def top_level_public(lines):
             # تجاوز توجيهات المكتبة والملفات والاستيراد
             if re.match(r"^(library|import|part|export)\b", l):
                 continue
-            if re.match(r'^_', l):
+            if _is_private_decl(l):
                 continue
             out.append(re.sub(r'\s+', ' ', l).strip().rstrip(','))
     return out

@@ -217,7 +217,7 @@ class RestoreCandidate {
   void dispose() {
     try {
       _tempDir.deleteSync(recursive: true);
-    } catch (_) {}
+    } catch (_) {} // أفضل جهد: حذف دليل المؤقت بعد اكتمال العمل — فشله بقايا بلا أثر على الحكم.
   }
 }
 
@@ -343,7 +343,7 @@ Future<RestoreCandidate> prepareRestore(
     closeSqlite();
     try {
       tempDir.deleteSync(recursive: true);
-    } catch (_) {}
+    } catch (_) {} // أفضل جهد: مسح المؤقت بعد اكتمال الفحص — بقايا بلا أثر، والرفض إن وقع فقد رمي قبلها.
     // SQLite نفسه رفض الملف (ترويسة سليمة الشكل ومحتوى فاسد) — يُوحد القول
     // في فشل آمن واحد قبل أي لمس للقاعدة الحية (F-013).
     if (e is SqliteException) {

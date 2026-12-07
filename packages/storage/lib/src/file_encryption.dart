@@ -213,7 +213,7 @@ Future<(int, int)> migratePlainImagesToEncrypted(
       try {
         final tmp = File('${f.path}.enc-tmp');
         if (await tmp.exists()) await tmp.delete();
-      } catch (_) {}
+      } catch (_) {} // أفضل جهد: مسح المؤقت المتبقي — فشله بقايا ملف مؤقت بلا أثر على الأصل.
       failed++;
     }
   }

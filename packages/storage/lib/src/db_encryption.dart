@@ -233,7 +233,7 @@ Future<bool> migratePlainToEncrypted(
     // فشل آمن: المؤقت يُمسح والأصل وملفاته كما هي حرفاً.
     try {
       if (await tmp.exists()) await tmp.delete();
-    } catch (_) {}
+    } catch (_) {} // أفضل جهد: مسح المؤقت قبل إعادة رمي الأصل حرفاً — بقايا بلا أثر.
     rethrow;
   }
 }

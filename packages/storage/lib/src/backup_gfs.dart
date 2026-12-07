@@ -340,7 +340,7 @@ class GfsBackupStore {
     } finally {
       try {
         tmp.parent.deleteSync(recursive: true);
-      } catch (_) {}
+      } catch (_) {} // أفضل جهد: تفريغ دليل التحقق المؤقت بلا مساس الحكم.
     }
   }
 
@@ -539,14 +539,14 @@ class GfsBackupStore {
       if (await f.exists()) {
         try {
           await f.delete();
-        } catch (_) {}
+        } catch (_) {} // أفضل جهد: مسح الملف الجانبي للصور — بقايا بلا أثر على الكتالوج.
       }
     }
     final f = File(base);
     if (await f.exists()) {
       try {
         await f.delete();
-      } catch (_) {}
+      } catch (_) {} // أفضل جهد: فشل الحذف يترك الملف بالقرص بلا قيد — الكتالوج أُفرغ قيده بعدها.
     }
     catalog.removeEntry(fileName: fileName, folderId: folderId);
   }
@@ -623,13 +623,13 @@ class GfsBackupStore {
       if (await f.exists()) {
         try {
           await f.delete();
-        } catch (_) {}
+        } catch (_) {} // أفضل جهد: حذف ضحية GFS — فشله بقايا يلتقطها تنظيف لاحق.
       }
       final img = File(p.join(dbDir.path, imagesSiblingBase(v.fileName)));
       if (await img.exists()) {
         try {
           await img.delete();
-        } catch (_) {}
+        } catch (_) {} // أفضل جهد: حذف صور الضحية الجانبية — بقايا بلا أثر.
       }
     }
     return victims.length;

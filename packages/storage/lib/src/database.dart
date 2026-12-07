@@ -5960,6 +5960,18 @@ Future<int> _accountIdByCodeTx(String code) async {
   return rows.first.data['id'] as int;
 }
 
+/// جلب معرفات حسابات عدة بجولة معلنة — نفس قراءات [_accountIdByCodeTx]
+/// بالترتيب نفسه (نقل وتنظيم حصراً 2026-12-07: الاستعلامات ذاتها
+/// بلا دمج، فسلوك الرفض بالكود الناقص وقع في موضعه ذاته) مجمّعة بخريطة
+/// كود ← معرف — عقد المحركات التي تقيد على أرجل معلومة الكود.
+Future<Map<String, int>> _accountIdsByCodesTx(List<String> codes) async {
+  final out = <String, int>{};
+  for (final code in codes) {
+    out[code] = await _accountIdByCodeTx(code);
+  }
+  return out;
+}
+
 Future<int> _journalIdByCodeTx(String code) async {
   final rows = await customSelect(
     'SELECT id FROM journals WHERE code = ?',
@@ -8326,6 +8338,37 @@ Future<int> createInvoiceDraft(InvoiceDraft draft) async {
 ///   بالمتوسط الجاري والفرق على 58 (م-25).
 /// - مردود شراء: الصندوق أو 211 مدين / 113 بالقيمة الدفترية والفرق على
 ///   58 (س-05/D-067).
+/// ترقيم رصيد المخزون التجميعي — الدلتا الموقعة الواحدة (F-042/س7/D-067):
+/// بيان UPSERT الموحد نفسه الذي كان منسوخاً بثمانية مواضع حرفاً (مراجعة
+/// النواة 2026-12-07: نقل وتنظيم حصراً بلا أي تغيير سلوك — الحاجز يفحص
+/// كل خطوة كما هي، و`now` يمر بمعلمة فيلزم الطابع الزمني للحاضنة ذاتها).
+Future<void> _upsertStockBalance({
+  required int itemId,
+  required int warehouseId,
+  required int qtyBaseDelta,
+  required int valueMinorDelta,
+  required int now,
+}) async {
+  await customStatement(
+    'INSERT INTO stock_balances (item_id, warehouse_id, qty_base, '
+    'total_value_minor, uuid, created_at, updated_at, is_deleted) '
+    'VALUES (?, ?, ?, ?, ?, ?, ?, 0) '
+    'ON CONFLICT(item_id, warehouse_id) DO UPDATE SET '
+    'qty_base = qty_base + excluded.qty_base, '
+    'total_value_minor = total_value_minor + excluded.total_value_minor, '
+    'updated_at = excluded.updated_at',
+    [
+      itemId,
+      warehouseId,
+      qtyBaseDelta,
+      valueMinorDelta,
+      const Uuid().v4(),
+      now,
+      now,
+    ],
+  );
+}
+
 Future<int> postInvoice(int invoiceId) async {
   return transaction(() async {
     final inv = await _invoiceRowTx(invoiceId);
@@ -8356,14 +8399,19 @@ Future<int> postInvoice(int invoiceId) async {
     final journalId = await _journalIdByCodeTx(journalCode);
     final moveSeqKind = moveSequenceKindForJournal(journalCode);
 
-    final acc113 = await _accountIdByCodeTx('113');
-    final acc112 = await _accountIdByCodeTx('112');
-    final acc211 = await _accountIdByCodeTx('211');
-    final acc411 = await _accountIdByCodeTx('411');
-    final acc412 = await _accountIdByCodeTx('412');
-    final acc42 = await _accountIdByCodeTx('42');
-    final acc51 = await _accountIdByCodeTx('51');
-    final acc58 = await _accountIdByCodeTx('58');
+    // أرجل القيد المعتمدة بأكوادها (03 §4) — جولة واحدة معلنة الكود
+    // بترتيب ثابت (نقل وتنظيم 2026-12-07: قراءات الدليل الثمانية
+    // ذاتها بلا دمج — سلوك الرفض بالكود الناقص في موضعه).
+    final acc = await _accountIdsByCodesTx(
+        ['113', '112', '211', '411', '412', '42', '51', '58']);
+    final acc113 = acc['113']!,
+        acc112 = acc['112']!,
+        acc211 = acc['211']!,
+        acc411 = acc['411']!,
+        acc412 = acc['412']!,
+        acc42 = acc['42']!,
+        acc51 = acc['51']!,
+        acc58 = acc['58']!;
     final box =
         draft.isCash ? (await _cashBoxByIdTx(draft.cashBoxId!))! : null;
 
@@ -8663,23 +8711,12 @@ Future<int> postInvoice(int invoiceId) async {
 
     // أرصدة المخزون — دلتا كل سطر على حدة بالترتيب فالحاجز يفحص كل خطوة
     for (final p in plan) {
-      await customStatement(
-        'INSERT INTO stock_balances (item_id, warehouse_id, qty_base, '
-        'total_value_minor, uuid, created_at, updated_at, is_deleted) '
-        'VALUES (?, ?, ?, ?, ?, ?, ?, 0) '
-        'ON CONFLICT(item_id, warehouse_id) DO UPDATE SET '
-        'qty_base = qty_base + excluded.qty_base, '
-        'total_value_minor = total_value_minor + excluded.total_value_minor, '
-        'updated_at = excluded.updated_at',
-        [
-          p.itemId,
-          draft.warehouseId!,
-          stockIn ? p.qtyBase : -p.qtyBase,
-          stockIn ? p.stockValueMinor : -p.stockValueMinor,
-          const Uuid().v4(),
-          now,
-          now,
-        ],
+      await _upsertStockBalance(
+        itemId: p.itemId,
+        warehouseId: draft.warehouseId!,
+        qtyBaseDelta: stockIn ? p.qtyBase : -p.qtyBase,
+        valueMinorDelta: stockIn ? p.stockValueMinor : -p.stockValueMinor,
+        now: now,
       );
     }
 
@@ -9269,23 +9306,12 @@ Future<int> stockTransferPost(StockTransferDraft draft) async {
         (draft.fromWarehouseId, -line.qtyBase, -exitValue),
         (draft.toWarehouseId, line.qtyBase, exitValue),
       ]) {
-        await customStatement(
-          'INSERT INTO stock_balances (item_id, warehouse_id, qty_base, '
-          'total_value_minor, uuid, created_at, updated_at, is_deleted) '
-          'VALUES (?, ?, ?, ?, ?, ?, ?, 0) '
-          'ON CONFLICT(item_id, warehouse_id) DO UPDATE SET '
-          'qty_base = qty_base + excluded.qty_base, '
-          'total_value_minor = total_value_minor + excluded.total_value_minor, '
-          'updated_at = excluded.updated_at',
-          [
-            line.itemId,
-            delta.$1,
-            delta.$2,
-            delta.$3,
-            const Uuid().v4(),
-            now,
-            now,
-          ],
+        await _upsertStockBalance(
+          itemId: line.itemId,
+          warehouseId: delta.$1,
+          qtyBaseDelta: delta.$2,
+          valueMinorDelta: delta.$3,
+          now: now,
         );
       }
     }
@@ -10583,23 +10609,12 @@ Future<void> stockCountPost(int sessionId) async {
             refStockMoveId: moveId,
           ));
         }
-        await customStatement(
-          'INSERT INTO stock_balances (item_id, warehouse_id, qty_base, '
-          'total_value_minor, uuid, created_at, updated_at, is_deleted) '
-          'VALUES (?, ?, ?, ?, ?, ?, ?, 0) '
-          'ON CONFLICT(item_id, warehouse_id) DO UPDATE SET '
-          'qty_base = qty_base + excluded.qty_base, '
-          'total_value_minor = total_value_minor + excluded.total_value_minor, '
-          'updated_at = excluded.updated_at',
-          [
-            itemId,
-            warehouseId,
-            -qtyOut,
-            -exitValue,
-            const Uuid().v4(),
-            now,
-            now,
-          ],
+        await _upsertStockBalance(
+          itemId: itemId,
+          warehouseId: warehouseId,
+          qtyBaseDelta: -qtyOut,
+          valueMinorDelta: -exitValue,
+          now: now,
         );
         await customStatement(
           'UPDATE stock_count_lines SET system_qty_base = ?, '
@@ -10666,23 +10681,12 @@ Future<void> stockCountPost(int sessionId) async {
             amountMinor: valueIn,
           ));
         }
-        await customStatement(
-          'INSERT INTO stock_balances (item_id, warehouse_id, qty_base, '
-          'total_value_minor, uuid, created_at, updated_at, is_deleted) '
-          'VALUES (?, ?, ?, ?, ?, ?, ?, 0) '
-          'ON CONFLICT(item_id, warehouse_id) DO UPDATE SET '
-          'qty_base = qty_base + excluded.qty_base, '
-          'total_value_minor = total_value_minor + excluded.total_value_minor, '
-          'updated_at = excluded.updated_at',
-          [
-            itemId,
-            warehouseId,
-            qtyIn,
-            valueIn,
-            const Uuid().v4(),
-            now,
-            now,
-          ],
+        await _upsertStockBalance(
+          itemId: itemId,
+          warehouseId: warehouseId,
+          qtyBaseDelta: qtyIn,
+          valueMinorDelta: valueIn,
+          now: now,
         );
         await customStatement(
           'UPDATE stock_count_lines SET system_qty_base = ?, '
@@ -11171,23 +11175,12 @@ Future<List<CurrencyPositionInput>> currencyPositions() async {
           ));
         }
         totalValue += valueIn;
-        await customStatement(
-          'INSERT INTO stock_balances (item_id, warehouse_id, qty_base, '
-          'total_value_minor, uuid, created_at, updated_at, is_deleted) '
-          'VALUES (?, ?, ?, ?, ?, ?, ?, 0) '
-          'ON CONFLICT(item_id, warehouse_id) DO UPDATE SET '
-          'qty_base = qty_base + excluded.qty_base, '
-          'total_value_minor = total_value_minor + excluded.total_value_minor, '
-          'updated_at = excluded.updated_at',
-          [
-            line.itemId,
-            draft.warehouseId,
-            line.qtyBase,
-            valueIn,
-            const Uuid().v4(),
-            now,
-            now,
-          ],
+        await _upsertStockBalance(
+          itemId: line.itemId,
+          warehouseId: draft.warehouseId,
+          qtyBaseDelta: line.qtyBase,
+          valueMinorDelta: valueIn,
+          now: now,
         );
         // لقطة التكلفة على سطر المستند — لقطة تاريخية مجمدة بمُشغّل
         // الجدول (نمط F-140) فلا تحديث لاحق عليها.
@@ -11314,23 +11307,12 @@ Future<List<CurrencyPositionInput>> currencyPositions() async {
           ));
         }
         totalValue += exitValue;
-        await customStatement(
-          'INSERT INTO stock_balances (item_id, warehouse_id, qty_base, '
-          'total_value_minor, uuid, created_at, updated_at, is_deleted) '
-          'VALUES (?, ?, ?, ?, ?, ?, ?, 0) '
-          'ON CONFLICT(item_id, warehouse_id) DO UPDATE SET '
-          'qty_base = qty_base + excluded.qty_base, '
-          'total_value_minor = total_value_minor + excluded.total_value_minor, '
-          'updated_at = excluded.updated_at',
-          [
-            line.itemId,
-            draft.warehouseId,
-            -line.qtyBase,
-            -exitValue,
-            const Uuid().v4(),
-            now,
-            now,
-          ],
+        await _upsertStockBalance(
+          itemId: line.itemId,
+          warehouseId: draft.warehouseId,
+          qtyBaseDelta: -line.qtyBase,
+          valueMinorDelta: -exitValue,
+          now: now,
         );
         // لقطة التكلفة على سطر المستند — لقطة تاريخية مجمدة بمُشغّل
         // الجدول (نمط F-140) فلا تحديث لاحق عليها.
@@ -11813,23 +11795,12 @@ Future<List<CurrencyPositionInput>> currencyPositions() async {
             now,
           ],
         );
-        await customStatement(
-          'INSERT INTO stock_balances (item_id, warehouse_id, qty_base, '
-          'total_value_minor, uuid, created_at, updated_at, is_deleted) '
-          'VALUES (?, ?, ?, ?, ?, ?, ?, 0) '
-          'ON CONFLICT(item_id, warehouse_id) DO UPDATE SET '
-          'qty_base = qty_base + excluded.qty_base, '
-          'total_value_minor = total_value_minor + excluded.total_value_minor, '
-          'updated_at = excluded.updated_at',
-          [
-            compId,
-            draft.warehouseId,
-            -needed,
-            -exit,
-            const Uuid().v4(),
-            now,
-            now,
-          ],
+        await _upsertStockBalance(
+          itemId: compId,
+          warehouseId: draft.warehouseId,
+          qtyBaseDelta: -needed,
+          valueMinorDelta: -exit,
+          now: now,
         );
       }
       // الناتج يدخل جاهزاً بقيمة مكوناته المسحوبة حصراً — حتى بقيمة
@@ -11856,23 +11827,12 @@ Future<List<CurrencyPositionInput>> currencyPositions() async {
           now,
         ],
       );
-      await customStatement(
-        'INSERT INTO stock_balances (item_id, warehouse_id, qty_base, '
-        'total_value_minor, uuid, created_at, updated_at, is_deleted) '
-        'VALUES (?, ?, ?, ?, ?, ?, ?, 0) '
-        'ON CONFLICT(item_id, warehouse_id) DO UPDATE SET '
-        'qty_base = qty_base + excluded.qty_base, '
-        'total_value_minor = total_value_minor + excluded.total_value_minor, '
-        'updated_at = excluded.updated_at',
-        [
-          draft.bundleItemId,
-          draft.warehouseId,
-          draft.qtyBundles,
-          totalValue,
-          const Uuid().v4(),
-          now,
-          now,
-        ],
+      await _upsertStockBalance(
+        itemId: draft.bundleItemId,
+        warehouseId: draft.warehouseId,
+        qtyBaseDelta: draft.qtyBundles,
+        valueMinorDelta: totalValue,
+        now: now,
       );
       await _recordDocEventTx(
         entityType: 'assembly',
