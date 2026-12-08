@@ -7042,16 +7042,10 @@ Future<void> saveCloudArchiveStateText(String text) =>
   Future<int> _journalIdByCodeTx(String code) async => v_journalIdByCodeTx(this, code);
 
   @override
-  @override
-  Future<(String, String, bool, bool)?> _accountByIdTx(int id) async => v_accountByIdTx(this, id);
-
   Future<InvoiceDocument?> _invoiceRowTx(int id) async => v_invoiceRowTx(this, id);
 
   @override
   Future<int> _postMoveWithinTx( int moveId, { required String sequenceKind, bool bypassClosedPeriod = false, }) async => v_postMoveWithinTx(this, moveId, sequenceKind: sequenceKind, bypassClosedPeriod: bypassClosedPeriod);
-  @override
-  Future<Map<int, (int, int)>> _coverageByInvoiceTx( List<int> invoiceIds) async => v_coverageByInvoiceTx(this, invoiceIds);
-
 
   @override
   Future<int> _insertMoveDraftWithinTx(MoveDraft draft) async => v_insertMoveDraftWithinTx(this, draft);
