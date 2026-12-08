@@ -2805,7 +2805,6 @@ class DiqqahDatabase extends _$DiqqahDatabase with _ReportsEngine {
 
   /// القراءة المعلنة — هل مسودات البيع تحجز كمية أسطرها (س164)؟
   /// القيمة الفاسدة كالغائب (D-169): لا '1' تعني مطفأً بلا سحر.
-  @override
   Future<bool> heldInvoicesReserveQty() async {
     final row = await (select(appMeta)
           ..where((t) => t.key.equals(heldReserveQtyMetaKey)))
@@ -2966,7 +2965,6 @@ class DiqqahDatabase extends _$DiqqahDatabase with _ReportsEngine {
 
   /// القراءة المعلنة — هل يُسمح بحفظ مسودة بيع كمياتها فوق المتاح؟
   /// الغائب والفاسد مطفأً (D-169 كالغائب).
-  @override
   Future<bool> invoiceDraftOverStock() async {
     final row = await (select(appMeta)
           ..where((t) => t.key.equals(draftOverStockMetaKey)))
@@ -4660,7 +4658,6 @@ Future<String> p3LogSalt() async {
 /// p3: ختم نص سجل (حمولة JSON حدث أو رسالة/سياق خطأ) بالغلاف
 /// المعتمد `dq3log1:` — AES-256-GCM لكل سجل بنونس عشوائي فلا نمط
 /// يتكرر بين سجلات حكما متشابهة. يُستدعى قبل كل كتابة بالسجلين.
-@override
 Future<String> sealLogText(String text) async {
   return _p3LogCipher.seal(text, await p3LogSalt());
 }
@@ -4668,7 +4665,6 @@ Future<String> sealLogText(String text) async {
 /// p3: فك غلاف نص سجل — النص الخام بلا بادئة يمر كما هو (سجلات ما
 /// قبل الإحكام عرف التوافق الرجعي)، والعبث يكسر وسم GCM فترمى
 /// LogCipherIntegrityException (DQ-1108) قبل تسليم أي نص.
-@override
 Future<String> openLogText(String text) async {
   return _p3LogCipher.open(text, await p3LogSalt());
 }
@@ -7025,24 +7021,18 @@ Future<void> saveCloudArchiveStateText(String text) =>
   // أساس v43) والخلطتان الباقيتان تُشبع متطلباتها من هذه
   // الجسور، والوصول للقاعدة بمعامل واحد: كل جسر يمرر this. ═══
 
-  @override
   Future<String> deviceId() async => vDeviceId(this);
 
   Future<int> heldReceiptCustodyCap() async => vHeldReceiptCustodyCap(this);
 
-  @override
   Future<List<PeriodInfo>> ledgerPeriods() async => vLedgerPeriods(this);
 
-  @override
   Future<int> _counterWidth() async => v_counterWidth(this);
 
-  @override
   Future<int> _accountIdByCodeTx(String code) async => v_accountIdByCodeTx(this, code);
 
-  @override
   Future<int> _journalIdByCodeTx(String code) async => v_journalIdByCodeTx(this, code);
 
-  @override
   Future<InvoiceDocument?> _invoiceRowTx(int id) async => v_invoiceRowTx(this, id);
 
   @override
