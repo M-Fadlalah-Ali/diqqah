@@ -7033,26 +7033,24 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   Future<int> _journalIdByCodeTx(String code) async => v_journalIdByCodeTx(this, code);
 
-  Future<InvoiceDocument?> _invoiceRowTx(int id) async => v_invoiceRowTx(this, id);
-
   @override
   Future<int> _postMoveWithinTx( int moveId, { required String sequenceKind, bool bypassClosedPeriod = false, }) async => v_postMoveWithinTx(this, moveId, sequenceKind: sequenceKind, bypassClosedPeriod: bypassClosedPeriod);
 
   @override
   Future<int> _insertMoveDraftWithinTx(MoveDraft draft) async => v_insertMoveDraftWithinTx(this, draft);
 
-  @override
-  Future<int> _advanceSequenceWithinTx(String kind, int year) async => v_advanceSequenceWithinTx(this, kind, year);
-
   Future<void> _recordMoveEvent({ required int moveId, required String action, String? payload, }) async => v_recordMoveEvent(this, moveId: moveId, action: action, payload: payload);
 
   Future<String> _moveSnapshot(int moveId) async => v_moveSnapshot(this, moveId);
 
   @override
-  Future<CashBoxRow?> _cashBoxByIdTx(int id) async => v_cashBoxByIdTx(this, id);
+  Future<int> _cashBoxBalanceTx(int boxId) async => v_cashBoxBalanceTx(this, boxId);
+  @override
+  Future<Map<int, int>> _origQtyByItemTx(int originalInvoiceId) async => t_origQtyByItemTx(this, originalInvoiceId);
 
   @override
-  Future<int> _cashBoxBalanceTx(int boxId) async => v_cashBoxBalanceTx(this, boxId);
+  Future<Map<int, int>> _returnedQtyByItemTx( int originalInvoiceId, String returnKindVal) async => t_returnedQtyByItemTx(this, originalInvoiceId, returnKindVal);
+
 
   Future<int> cashBoxBalanceOf(int boxId) => vCashBoxBalanceOf(this, boxId);
 
@@ -7069,60 +7067,6 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   @override
   Future<Map<String, Object?>?> _itemByIdTx(int id) async => t_itemByIdTx(this, id);
-
-  @override
-  Future<WarehouseRow?> _warehouseByIdTx(int id) async => t_warehouseByIdTx(this, id);
-
-  @override
-  Future<Map<String, int>> _accountIdsByCodesTx(List<String> codes) async => t_accountIdsByCodesTx(this, codes);
-
-  @override
-  Future<(int, int)> _stockBalanceTx(int itemId, int warehouseId) async => t_stockBalanceTx(this, itemId, warehouseId);
-
-  @override
-  Future<Map<int, int>> _origQtyByItemTx(int originalInvoiceId) async => t_origQtyByItemTx(this, originalInvoiceId);
-
-  @override
-  Future<Map<int, int>> _returnedQtyByItemTx( int originalInvoiceId, String returnKindValue, ) async => t_returnedQtyByItemTx(this, originalInvoiceId, returnKindValue);
-
-  @override
-  Future<(Map<int, int>, Map<int, int>)> _originalOutMovesByItemTx( int originalInvoiceId, ) async => t_originalOutMovesByItemTx(this, originalInvoiceId);
-
-  @override
-  Future<Map<int, int>> _returnedRestoreByItemTx(int originalInvoiceId) async => t_returnedRestoreByItemTx(this, originalInvoiceId);
-
-  @override
-  Future<Map<int, int>> _returnedInQtyByItemTx(int originalInvoiceId) async => t_returnedInQtyByItemTx(this, originalInvoiceId);
-
-  @override
-  Future<int> _originalServiceCreditTx(int originalInvoiceId) async => t_originalServiceCreditTx(this, originalInvoiceId);
-
-  @override
-  Future<int> _returnedServiceReversalTx(int originalInvoiceId) async => t_returnedServiceReversalTx(this, originalInvoiceId);
-
-  @override
-  Future<List<InvoiceLineDocument>> _invoiceLinesTx(int invoiceId) async => t_invoiceLinesTx(this, invoiceId);
-
-  @override
-  Future<String> _invoiceSnapshotTx(int invoiceId) async => t_invoiceSnapshotTx(this, invoiceId);
-
-  @override
-  Future<void> _recordInvoiceEventTx({ required int invoiceId, required String action, String? payload, }) async => t_recordInvoiceEventTx(this, invoiceId: invoiceId, action: action, payload: payload);
-
-  @override
-  InvoiceDraft _draftFromRows(InvoiceDocument inv, List<InvoiceLineDocument> lines) => t_draftFromRows(this, inv, lines);
-
-  @override
-  Future<List<Map<String, Object?>>> _bundleRecipeTx(int bundleItemId) async => t_bundleRecipeTx(this, bundleItemId);
-
-  @override
-  Future<List<InvoiceValidationError>> _collectInvoiceErrors( InvoiceDraft draft, { required bool forPosting, int? excludeReservationOfInvoiceId, }) async => t_collectInvoiceErrors(this, draft, forPosting: forPosting, excludeReservationOfInvoiceId: excludeReservationOfInvoiceId);
-
-  @override
-  Future<void> _recordOrderEvent({ required int orderId, required String action, }) async => t_recordOrderEvent(this, orderId: orderId, action: action);
-
-  @override
-  Future<String> _orderSnapshot(int orderId) async => t_orderSnapshot(this, orderId);
 
   @override
   Future<Map<int, int>> orderFulfilledQtyByItem(int orderId, {int? excludeInvoiceId}) async => tOrderFulfilledQtyByItem(this, orderId, excludeInvoiceId: excludeInvoiceId);
@@ -7158,15 +7102,6 @@ Future<void> saveCloudArchiveStateText(String text) =>
   Future<OrderConversionPreview> prepareOrderConversion( int orderId) async => tPrepareOrderConversion(this, orderId);
 
   @override
-  Future<void> _recordQuotationEvent({ required int quotationId, required String action, }) async => t_recordQuotationEvent(this, quotationId: quotationId, action: action);
-
-  @override
-  Future<String> _quotationSnapshot(int quotationId) async => t_quotationSnapshot(this, quotationId);
-
-  @override
-  QuotationListRow _quotationRowOf(dynamic data) => t_quotationRowOf(this, data);
-
-  @override
   Future<int> createQuotationDraft(QuotationDraft draft) async => tCreateQuotationDraft(this, draft);
 
   @override
@@ -7197,9 +7132,6 @@ Future<void> saveCloudArchiveStateText(String text) =>
   Future<List<QuotationListRow>> listQuotations({ QuotationDirection? direction, QuotationState? state, String? dateFrom, String? dateTo, int limit = 200, }) async => tListQuotations(this, direction: direction, state: state, dateFrom: dateFrom, dateTo: dateTo, limit: limit);
 
   @override
-  Future<void> _lazyExpireSentQuotations(List<QuotationListRow> rows) async => t_lazyExpireSentQuotations(this, rows);
-
-  @override
   Future<(QuotationListRow, List<QuotationLineRow>)?> getQuotationWithLines( int quotationId) async => tGetQuotationWithLines(this, quotationId);
 
   @override
@@ -7213,9 +7145,6 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   @override
   Future<int> createInvoiceDraft(InvoiceDraft draft) async => tCreateInvoiceDraft(this, draft);
-
-  @override
-  Future<void> _upsertStockBalance({ required int itemId, required int warehouseId, required int qtyBaseDelta, required int valueMinorDelta, required int now, }) async => t_upsertStockBalance(this, itemId: itemId, warehouseId: warehouseId, qtyBaseDelta: qtyBaseDelta, valueMinorDelta: valueMinorDelta, now: now);
 
   @override
   Future<int> postInvoice(int invoiceId) async => tPostInvoice(this, invoiceId);
@@ -7272,9 +7201,6 @@ Future<void> saveCloudArchiveStateText(String text) =>
   Future<int> stockTransferPost(StockTransferDraft draft) async => tStockTransferPost(this, draft);
 
   @override
-  Future<List<StockTransferValidationError>> _collectStockTransferErrors( StockTransferDraft draft) async => t_collectStockTransferErrors(this, draft);
-
-  @override
   Future<List<StockTransferListRow>> stockTransfersOf() async => tStockTransfersOf(this);
 
   @override
@@ -7287,9 +7213,6 @@ Future<void> saveCloudArchiveStateText(String text) =>
   Future<void> stockCountSaveCounts( int sessionId, Map<int, int> countsByItemId, {Map<int, StockCountLevelSnapshot> levelsByItemId = const {}}) async => tStockCountSaveCounts(this, sessionId, countsByItemId, levelsByItemId: levelsByItemId);
 
   @override
-  Future<bool> _countLevelInvalidTx( int itemId, int countedQtyBase, StockCountLevelSnapshot snapshot) async => t_countLevelInvalidTx(this, itemId, countedQtyBase, snapshot);
-
-  @override
   Future<void> stockCountAddFoundItem( int sessionId, StockCountLineDraft line) async => tStockCountAddFoundItem(this, sessionId, line);
 
   @override
@@ -7297,9 +7220,6 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   @override
   Future<void> stockCountPost(int sessionId) async => tStockCountPost(this, sessionId);
-
-  @override
-  Future<Map<String, Object?>?> _stockCountByIdTx(int id) async => t_stockCountByIdTx(this, id);
 
   @override
   Future<List<StockCountListRow>> stockCountsOf() async => tStockCountsOf(this);
@@ -7317,22 +7237,10 @@ Future<void> saveCloudArchiveStateText(String text) =>
   Future<int> stockIssuePost(StockIssueDraft draft) async => tStockIssuePost(this, draft);
 
   @override
-  Future<int> _insertStockDocHeadWithinTx({ required String table, required String dateColumn, required String sequenceKind, required String dateText, required int warehouseId, required String reason, required int counterAccountId, required String? narration, }) async => t_insertStockDocHeadWithinTx(this, table: table, dateColumn: dateColumn, sequenceKind: sequenceKind, dateText: dateText, warehouseId: warehouseId, reason: reason, counterAccountId: counterAccountId, narration: narration);
-
-  @override
-  Future<List<StockDocValidationError>> _collectStockDocErrors({ required String dateText, required int warehouseId, required String reason, required int counterAccountId, required List<StockDocLineDraft> lines, required String direction, }) async => t_collectStockDocErrors(this, dateText: dateText, warehouseId: warehouseId, reason: reason, counterAccountId: counterAccountId, lines: lines, direction: direction);
-
-  @override
-  Future<List<StockDocListRow>> _stockDocsOf({ required String table, required String linesTable, required String dateColumn, }) async => t_stockDocsOf(this, table: table, linesTable: linesTable, dateColumn: dateColumn);
-
-  @override
   Future<List<StockDocListRow>> stockReceiptsOf() => tStockReceiptsOf(this);
 
   @override
   Future<List<StockDocListRow>> stockIssuesOf() => tStockIssuesOf(this);
-
-  @override
-  Future<List<StockDocLineRow>> _stockDocLinesOf({ required String linesTable, required int docId, }) async => t_stockDocLinesOf(this, linesTable: linesTable, docId: docId);
 
   @override
   Future<List<StockDocLineRow>> stockReceiptLinesOf(int docId) => tStockReceiptLinesOf(this, docId);
@@ -7345,12 +7253,6 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   @override
   Future<int> assemblyPost(AssemblyDraft draft) async => tAssemblyPost(this, draft);
-
-  @override
-  Future<List<AssemblyValidationError>> _collectAssemblyErrors( AssemblyDraft draft) async => t_collectAssemblyErrors(this, draft);
-
-  @override
-  Future<AssemblyValidationError?> _assemblyLevelErrorTx( AssemblyDraft draft, Map<String, Object?> bundle) async => t_assemblyLevelErrorTx(this, draft, bundle);
 
   @override
   Future<List<AssemblyListRow>> assembliesOf() async => tAssembliesOf(this);
@@ -7402,8 +7304,6 @@ Future<void> saveCloudArchiveStateText(String text) =>
   Future<int> createCashAdjustmentDraft(CashAdjustmentDraft draft) async => vCreateCashAdjustmentDraft(this, draft);
 
   Future<int> postCashAdjustment(int adjustmentId) async => vPostCashAdjustment(this, adjustmentId);
-
-  Future<void> _recordDocEventTx({ required String entityType, required String table, required int entityId, required String action, }) async => v_recordDocEventTx(this, entityType: entityType, table: table, entityId: entityId, action: action);
 
   Future<VoucherDocument?> voucherById(int id) async => vVoucherById(this, id);
 
