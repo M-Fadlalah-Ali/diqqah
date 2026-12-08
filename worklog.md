@@ -3943,3 +3943,7 @@ b94 الموثق (أندرويد +42 بايتاً وويندوز +758) — **و�
 ## س294 — تصويب جولة 602 لج4 (2026-12-08): 34 جسراً ميتاً حُذفت كاملة والسطح v47 (269/169)
 
 جولة 602 أثبتت أن حذف سطر @override وحده لا يكفي (unused_element يظل قاتلاً): **الجسر بلا مستدعٍ يُحذف كاملاً**. صُنّفت جسور الجسد 143 بتحليل المستدعين الفعليين (مكتبات عبر db.X + اختبارات عبر الواجهة + جسد الصنف ذاته): **34 جسراً ميتاً حُذفت كاملة** (أشهرها _invoiceRowTx/_advanceSequenceWithinTx/_cashBoxByIdTx وجسور الأخطاء واللقطات) — وعشرة تبقى (تستدعيها الاختبارات عبر الواجهة: cashBoxBalanceOf/cashBoxById/deleteInvoiceDraft/stockBalanceOf/stockReceiptLinesOf/stockIssueLinesOf/assemblyLinesOf/warehouseById/deleteVoucherDraft/voucherAllocationsOf) — وجسرا متطلبات التقارير (_origQtyByItemTx/_returnedQtyByItemTx) أُعيدا بعدما حُذفا زوراً (خلطة التقارير تشترطهما مجردين — سطرا الخطأ 506 أثبتاه). البوابات: صفر أخطاء وتحذيرات + الثلاثية 1,952 + التوليد IDENTICAL + السطح v47 (269/169) مطابق حرفياً + الحراس CLEAN.
+
+## س295 — تصويب جولة 603 لج4 (2026-12-08): 73 @override يتيمة أُزيلت من سائر الجسور — الخمسة المتبقية
+
+جولة 603 حمرّت بـ73 تحذير override متبقياً على جسور j3/j4 التي كانت تُشبع خلطة التجارة المؤنفة (لم يمسها s293 لمراسيها المختلفة). كُتب fix_ci_j4_s295.py بإزالة @override من كل الجسور عدا الخمسة المُشبِعة لخلطة التقارير الباقية (allLedgerAccounts/postedLedgerLines/_cashBoxBalanceTx/_origQtyByItemTx/_returnedQtyByItemTx). التحقق: صفر أخطاء وتحذيرات + 514 + التوليد IDENTICAL + السطح v47 مطابق + 809 + 629.
