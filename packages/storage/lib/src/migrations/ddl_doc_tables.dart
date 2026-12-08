@@ -1,31 +1,20 @@
-// نُقل حرفاً من database.dart بدفعة ب2 من خطة التقسيم D-223
-// (وثيقة 17 §3 — تنفيذ 2026-12-07): نقل وتنظيم حصراً، لا سلوك
-// جديد ولا تغيير مخطط ولا تغيير بالواجهة العامة. هذا الملف جزء
-// (part) من مكتبة database.dart ذاتها فلا يُستورد منفرداً.
-// عائق بنيوي مكتشف بهذه الدفعة: جسد الصنف الواحد لا يُفكّ عبر ملفات
-// part، وهذه الدوال أعضاء نسخة (تستدعي customStatement الموروثة) —
-// فنُقلت ضمن خلطة خاصة بنفس المكتبة (mixin) يطبقها الصنف بـwith
-// فتظل أعضاءه كما كانت حرفاً واستدعاءاتها بلا أي تغيير.
-// المحتوى:
-//   دوال إنشاء جداول المستندات التجارية والنظام بالDDL الخام
-//   (IF NOT EXISTS آمنة التكرار أي مسار وصول): الفواتير وأسعار
-//   الصرف وسجل الأخطاء والطلبات والعروض والتجميع والسندات والتسويات
-//   البنكية.
-part of '../database.dart';
+// مكتبة DDL جداول المستندات — جزء من مكتبة migrations/ddl.dart
+// (دفعة ج2 من الطبقة ب — وثيقة 17 §2-2/§3-ب — تنفيذ 2026-12-08):
+// نقل وتنظيم حصراً، لا سلوك جديد ولا تغيير مخطط ولا تغيير
+// بالواجهة العامة. كانت خلطة خاصة جزءاً من مكتبة database.dart
+// منذ ب2، واليوم جزء من مكتبة ddl.dart الحقيقية المستوردة من
+// database.dart حصراً (بلا تصدير — فكل مستورِد لdatabase.dart
+// لا يرى شيئاً). دوال هذه المكتبة علوية عامة بمكتبتها بمعامل
+// واحد db (DatabaseConnectionUser) — أضيق نقطة وصول تقدم
+// customStatement اعتمادها الوحيد.
+part of 'ddl.dart';
 
-/// خلطة خاصة بنفس المكتبة — دوال إنشاء جداول المستندات، منقولة
-/// حرفاً من جسد DiqqahDatabase بدفعة ب2 (وثيقة 17 §3). أعضاؤها
-/// تبقى أعضاء الصنف بالتطبيق مع الفرق أن جسده هنا يُفكّ ملفياً.
-mixin _DocTablesDdl on _$DiqqahDatabase {
-
-/// إنشاء جداول الفواتير الثمانية (05 §3.3/§4/§5 + أعمدة الاصطلاح D-055)
-/// — IF NOT EXISTS فآمنة التكرار أي كان مسار الوصول (onCreate أو 6→7).
-/// أعمدة القيم التوثيقية الإضافية موثقة في D-079: `value_base_minor` في
-/// حركة المخزون (لقطة F-140 الكاملة إلى جانب كلفة الوحدة) و
-/// `amount_base_minor`/`fx_rate` في حركة الصندوق (نمط F-122) و
-/// `line_total_doc_minor` في سطر الفاتورة (المكافئ التوثيقي) و
-/// `account_id` في الصندوق (قاعدة 03 §3 ذاتها).
-Future<void> _createInvoiceTables() async {
+/// دوال إنشاء جداول المستندات التجارية والنظام بالDDL الخام
+/// (IF NOT EXISTS آمنة التكرار أي مسار وصول) — منقولة حرفاً
+/// من جسد DiqqahDatabase بدفعة ب2 ثم بموضعها هذا بدفعة ج2:
+/// الجسد ذاته حرفاً، والفرق الوحيد معامل db الصريح وdb. على
+/// customStatement.
+Future<void> createInvoiceTables(DatabaseConnectionUser db) async {
   const statements = <String>[
     'CREATE TABLE IF NOT EXISTS "currencies" ('
         '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
@@ -165,7 +154,7 @@ Future<void> _createInvoiceTables() async {
         '"is_deleted" INTEGER NOT NULL DEFAULT 0)',
   ];
   for (final sql in statements) {
-    await customStatement(sql);
+    await db.customStatement(sql);
   }
 }
 
@@ -176,7 +165,7 @@ Future<void> _createInvoiceTables() async {
 /// (الأسعار مرجع عملة لا مستند قيدي، ولا بذر بخطوة v9 إلزاماً —
 /// درس v16 لا يُستدعى إلا لحاجزٍ جديد). والسعر عدد صحيح مكبَّر
 /// باصطلاح fxRateScale الموحد (invoice.dart).
-Future<void> _createExchangeRateTables() async {
+Future<void> createExchangeRateTables(DatabaseConnectionUser db) async {
   const statements = <String>[
     // س107: إعادة تعريف موثقة — DROP قبل CREATE لتحديث الرموز DQ.
     'DROP TRIGGER IF EXISTS trg_exchange_rate_frozen_update',
@@ -203,7 +192,7 @@ Future<void> _createExchangeRateTables() async {
         'END',
   ];
   for (final sql in statements) {
-    await customStatement(sql);
+    await db.customStatement(sql);
   }
 }
 
@@ -215,7 +204,7 @@ Future<void> _createExchangeRateTables() async {
 /// الترقيم بالمجال: error_codes.dart).
 /// آمن التكرار بـIF NOT EXISTS بنمط v15..v23، وبلا حاجز فترة:
 /// سجل تشخيص لا مستند قيدي — درس v16 لا يُستدعى إلا لحاجزٍ جديد.
-Future<void> _createErrorLogTable() async {
+Future<void> createErrorLogTable(DatabaseConnectionUser db) async {
   const statements = <String>[
     'CREATE TABLE IF NOT EXISTS "error_log" ('
         '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
@@ -227,7 +216,7 @@ Future<void> _createErrorLogTable() async {
         'ON error_log (created_at DESC)',
   ];
   for (final sql in statements) {
-    await customStatement(sql);
+    await db.customStatement(sql);
   }
 }
 
@@ -238,7 +227,7 @@ Future<void> _createErrorLogTable() async {
 /// التزام تُحوَّل لفاتورة تحمل مرجعها (invoices.order_id). جدولان
 /// خالصان بنمط دفعة الفواتير (آمنة التكرار بـIF NOT EXISTS) وباصطلاح
 /// «كل جدول» (D-055) وسلسلة «أمر ← تسليم/استلام ← فاتورة» بقرار n.
-Future<void> _createOrderTables() async {
+Future<void> createOrderTables(DatabaseConnectionUser db) async {
   const statements = <String>[
     'CREATE TABLE IF NOT EXISTS "orders" ('
         '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
@@ -283,7 +272,7 @@ Future<void> _createOrderTables() async {
         'ON order_lines (item_id)',
   ];
   for (final sql in statements) {
-    await customStatement(sql);
+    await db.customStatement(sql);
   }
 }
 
@@ -293,7 +282,7 @@ Future<void> _createOrderTables() async {
 /// العرض، والتمييز بين الجهتين بعمود الاتجاه (D-263). آمنة التكرار
 /// بIF NOT EXISTS (بنمط س107 — إعادة تعريف موثقة DROP قبل CREATE
 /// للمحفزات أدناه).
-Future<void> _createQuotationTables() async {
+Future<void> createQuotationTables(DatabaseConnectionUser db) async {
   const statements = <String>[
     'CREATE TABLE IF NOT EXISTS "quotations" ('
         '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
@@ -336,7 +325,7 @@ Future<void> _createQuotationTables() async {
         'ON quotation_lines (item_id)',
   ];
   for (final sql in statements) {
-    await customStatement(sql);
+    await db.customStatement(sql);
   }
 }
 
@@ -347,7 +336,7 @@ Future<void> _createQuotationTables() async {
 /// F-140 (لا تعديل ولا حذف — لقطة تاريخية والعكس بمستند عكسي إن حاج
 /// المالك إليه مستقبلاً). وبلا حاجز فترة: التجميع بلا قيد محاسبي
 /// فأرصدته حالية لا تاريخية — عين قرار التحويل الموثق D-185 (س78).
-Future<void> _createAssemblyTables() async {
+Future<void> createAssemblyTables(DatabaseConnectionUser db) async {
   const statements = <String>[
     'CREATE TABLE IF NOT EXISTS "assemblies" ('
         '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
@@ -410,7 +399,7 @@ Future<void> _createAssemblyTables() async {
         'END',
   ];
   for (final sql in statements) {
-    await customStatement(sql);
+    await db.customStatement(sql);
   }
 }
 
@@ -419,7 +408,7 @@ Future<void> _createAssemblyTables() async {
 /// والتسوية برقمهما المستقل (D-083 معروض). الأعمدة التنفيذية:
 /// `applied_doc_minor` على المطابقة بعملة الفاتورة (D-084 معروض)
 /// و`number`/`state`/`move_id` على المستندات الأربعة بنمط الفواتير.
-Future<void> _createVoucherTables() async {
+Future<void> createVoucherTables(DatabaseConnectionUser db) async {
   const statements = <String>[
     'CREATE TABLE IF NOT EXISTS "vouchers" ('
         '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
@@ -507,14 +496,14 @@ Future<void> _createVoucherTables() async {
         '"is_deleted" INTEGER NOT NULL DEFAULT 0)',
   ];
   for (final sql in statements) {
-    await customStatement(sql);
+    await db.customStatement(sql);
   }
 }
 
   /// إنشاء جدول التسويات البنكية (عند الإنشاء والترقية معاً — آمن
   /// التكرار بIF NOT EXISTS).
-  Future<void> _createBankReconciliationTableTx() async {
-    await customStatement(
+  Future<void> createBankReconciliationTableTx(DatabaseConnectionUser db) async {
+    await db.customStatement(
       'CREATE TABLE IF NOT EXISTS "bank_reconciliations" ('
       '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
       "'number' TEXT NOT NULL DEFAULT '', "
@@ -536,4 +525,3 @@ Future<void> _createVoucherTables() async {
       '"is_deleted" INTEGER NOT NULL DEFAULT 0)',
     );
   }
-}

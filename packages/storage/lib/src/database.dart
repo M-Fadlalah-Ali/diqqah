@@ -7,13 +7,12 @@ import 'package:drift/native.dart';
 import 'package:uuid/uuid.dart';
 
 import 'db_encryption.dart';
+import 'migrations/ddl.dart';
 import 'schema/schema.dart';
 
 export 'schema/schema.dart';
 
 part 'database.g.dart';
-part 'migrations/ddl_doc_tables.dart';
-part 'migrations/ddl_barriers.dart';
 part 'engines/vouchers.dart';
 part 'engines/trade.dart';
 part 'reports/reports.dart';
@@ -502,7 +501,7 @@ class QuotationConversionPreview {
   Sequences,
   Events,
 ])
-class DiqqahDatabase extends _$DiqqahDatabase with _DocTablesDdl, _BarrierDdl, _VouchersEngine, _TradeEngine, _ReportsEngine {
+class DiqqahDatabase extends _$DiqqahDatabase with _VouchersEngine, _TradeEngine, _ReportsEngine {
   /// مفتاح القاعدة الخام بالصيغة الست عشرية — يُضبط داخل LazyDatabase بعد
   /// تحميله من الخزنة، ويقرأه backup.dart لتصدير صورة صريحة للنسخ (P0-ج).
   /// null = قاعدة بلا خزنة (الاختبارات والقواعد في الذاكرة — نص صريح
@@ -764,34 +763,34 @@ class DiqqahDatabase extends _$DiqqahDatabase with _DocTablesDdl, _BarrierDdl, _
           // د0 (س160): فهرس move_id من أول إنشاء — فالقاعدة الجديدة
           // تولد بأدائها النهائي لا بفجوة س156 (الفهرس كان محلياً
           // بالاختبار حصراً) — والترحيلة v29 تضمن القائمة.
-          await _createMoveLinesIndex();
-          await _createLedgerTriggers();
-          await _createInvoiceTables();
-          await _createInvoiceTriggers();
-          await _createVoucherTables();
-          await _createVoucherTriggers();
-          await _createTransferTables();
-          await _createCountTables();
-          await _createMovementDocTables();
-          await _createOrderTables();
-          await _createOrderTriggers();
-          await _createQuotationTables();
-          await _createQuotationTriggers();
-          await _createAssemblyTables();
-          await _createExchangeRateTables();
-          await _createErrorLogTable();
+          await createMoveLinesIndex(this);
+          await createLedgerTriggers(this);
+          await createInvoiceTables(this);
+          await createInvoiceTriggers(this);
+          await createVoucherTables(this);
+          await createVoucherTriggers(this);
+          await createTransferTables(this);
+          await createCountTables(this);
+          await createMovementDocTables(this);
+          await createOrderTables(this);
+          await createOrderTriggers(this);
+          await createQuotationTables(this);
+          await createQuotationTriggers(this);
+          await createAssemblyTables(this);
+          await createExchangeRateTables(this);
+          await createErrorLogTable(this);
           // س215 (الثقل الجذري): الفهارس الحارة بعد إنشاء الجداول كلها
           // — درس الجولة #426 الموثق: الاستدعاء الأول كان بعد فهرس
           // move_id وقبل دوال إنشاء جداول المستندات الخام ففشل كل
           // قاعدة جديدة بـ«no such table» — فوالقاعدة الجديدة تولد
           // بأدائها النهائي لا بفجوة بعد إنشاء كل ما تفهرسه.
-          await _createHotDataIndexes();
+          await createHotDataIndexes(this);
           // p3: الملح يُزرع عند الإنشاء لا عند أول كتابة — فحالة
           // الإحكام صادقة من أول فتح (القاعدة الجديدة تُبلّغ مفعّلاً
           // بملحها المزروع وصفار أحداثها المختومة لا «الملح غائب»).
           await p3LogSalt();
           await _createLogGuards();
-          await _createClosingTriggers();
+          await createClosingTriggers(this);
           await _seedAccountingBaseline();
           await _seedInvoiceBaseline();
           await _seedVoucherBaseline();
@@ -962,7 +961,7 @@ class DiqqahDatabase extends _$DiqqahDatabase with _DocTablesDdl, _BarrierDdl, _
   // مسار الوصول (5→6 أو 1→6 مباشرة حيث onCreate زرعها سلفاً).
   Future<void> _migrateV6(Migrator m) async {
     await m.createAll();
-    await _createLedgerTriggers();
+    await createLedgerTriggers(this);
     await _seedAccountingBaseline();
   }
 
@@ -976,9 +975,9 @@ class DiqqahDatabase extends _$DiqqahDatabase with _DocTablesDdl, _BarrierDdl, _
   // أي كان مسار الوصول (onCreate زرعها سلفاً).
   Future<void> _migrateV7(Migrator m) async {
     await m.createAll();
-    await _createLedgerTriggers();
-    await _createInvoiceTables();
-    await _createInvoiceTriggers();
+    await createLedgerTriggers(this);
+    await createInvoiceTables(this);
+    await createInvoiceTriggers(this);
     await _seedAccountingBaseline();
     await _seedInvoiceBaseline();
   }
@@ -994,11 +993,11 @@ class DiqqahDatabase extends _$DiqqahDatabase with _DocTablesDdl, _BarrierDdl, _
   // ذاته فآمن التكرار أي كان مسار الوصول.
   Future<void> _migrateV8(Migrator m) async {
     await m.createAll();
-    await _createLedgerTriggers();
-    await _createInvoiceTables();
-    await _createInvoiceTriggers();
-    await _createVoucherTables();
-    await _createVoucherTriggers();
+    await createLedgerTriggers(this);
+    await createInvoiceTables(this);
+    await createInvoiceTriggers(this);
+    await createVoucherTables(this);
+    await createVoucherTriggers(this);
     await _seedAccountingBaseline();
     await _seedInvoiceBaseline();
     await _seedVoucherBaseline();
@@ -1017,9 +1016,9 @@ class DiqqahDatabase extends _$DiqqahDatabase with _DocTablesDdl, _BarrierDdl, _
     // قبل الحواجز — درس الجرد الموثق (س-19/D-186): حاجز
     // المستند القيدي لا يسبق جدوله، والبنية IF NOT EXISTS
     // فلا مساس بمسارات أعلى ولا تكرار ضار.
-    await _createCountTables();
-    await _createMovementDocTables();
-    await _createClosingTriggers();
+    await createCountTables(this);
+    await createMovementDocTables(this);
+    await createClosingTriggers(this);
   }
 
   /// ترحيلة v10 — جسدها منقول حرفاً من سلسلة if القائمة
@@ -1059,7 +1058,7 @@ class DiqqahDatabase extends _$DiqqahDatabase with _DocTablesDdl, _BarrierDdl, _
         'DROP TRIGGER IF EXISTS trg_invoices_posted_frozen');
     await customStatement(
         'UPDATE invoices SET discount_rate = discount_rate * 100');
-    await _createInvoiceTriggers();
+    await createInvoiceTriggers(this);
   }
 
   /// ترحيلة v12 — جسدها منقول حرفاً من سلسلة if القائمة
@@ -1118,7 +1117,7 @@ class DiqqahDatabase extends _$DiqqahDatabase with _DocTablesDdl, _BarrierDdl, _
     }
     await customStatement(
         'DROP TRIGGER IF EXISTS trg_invoice_lines_frozen_update');
-    await _createInvoiceTriggers();
+    await createInvoiceTriggers(this);
   }
 
   /// ترحيلة v14 — جسدها منقول حرفاً من سلسلة if القائمة
@@ -1156,7 +1155,7 @@ class DiqqahDatabase extends _$DiqqahDatabase with _DocTablesDdl, _BarrierDdl, _
   // جاهزة منذ البداية (warehouses/stock_moves/stock_balances
   // بv7) فلا أعمدة على جداول قائمة هنا أصلاً.
   Future<void> _migrateV15(Migrator m) async {
-    await _createTransferTables();
+    await createTransferTables(this);
   }
 
   /// ترحيلة v16 — جسدها منقول حرفاً من سلسلة if القائمة
@@ -1168,12 +1167,12 @@ class DiqqahDatabase extends _$DiqqahDatabase with _DocTablesDdl, _BarrierDdl, _
   // بعدّاتها ولقطة الترحيل، ومُشغّلات تجميد المرحّل نمط F-140
   // وفهرس تفرد الصنف بالجلسة. وإعادة بناء حواجز الإقفال إلزامية
   // هنا: الجلسة تُرحّل قيداً محاسبياً فتاريخها تحكمه الفترة،
-  // وحاجز stock_counts الجديد لا يولد إلا بـ_createClosingTriggers
+  // وحاجز stock_counts الجديد لا يولد إلا بـcreateClosingTriggers
   // التي لا تستدعى بالترقيات إلا بخطوتها (v9) — والبناء DROP+
   // CREATE فآمن التكرار أي كان مسار الوصول (درس v9 ذاته).
   Future<void> _migrateV16(Migrator m) async {
-    await _createCountTables();
-    await _createClosingTriggers();
+    await createCountTables(this);
+    await createClosingTriggers(this);
   }
 
   /// ترحيلة v17 — جسدها منقول حرفاً من سلسلة if القائمة
@@ -1187,11 +1186,11 @@ class DiqqahDatabase extends _$DiqqahDatabase with _DocTablesDdl, _BarrierDdl, _
   // نمط F-140. وإعادة بناء حواجز الإقفال إلزامية هنا: الإذن
   // يُرحّل قيداً محاسبياً فتاريخه تحكمه الفترة، وحاجزا
   // stock_receipts/stock_issues الجديدان لا يولدان إلا
-  // بـ_createClosingTriggers — والبناء DROP+CREATE فآمن
+  // بـcreateClosingTriggers — والبناء DROP+CREATE فآمن
   // التكرار أي كان مسار الوصول (درس v9 ذاته).
   Future<void> _migrateV17(Migrator m) async {
-    await _createMovementDocTables();
-    await _createClosingTriggers();
+    await createMovementDocTables(this);
+    await createClosingTriggers(this);
   }
 
   /// ترحيلة v18 — جسدها منقول حرفاً من سلسلة if القائمة
@@ -1256,7 +1255,7 @@ class DiqqahDatabase extends _$DiqqahDatabase with _DocTablesDdl, _BarrierDdl, _
   // إعادة بناء حواجز ولا بذر بخطوة v9 (درس v16 لا يُستدعى إلا
   // لحاجزٍ جديد).
   Future<void> _migrateV20(Migrator m) async {
-    await _createAssemblyTables();
+    await createAssemblyTables(this);
   }
 
   /// ترحيلة v21 — جسدها منقول حرفاً من سلسلة if القائمة
@@ -1284,7 +1283,7 @@ class DiqqahDatabase extends _$DiqqahDatabase with _DocTablesDdl, _BarrierDdl, _
     }
     await customStatement(
         'DROP TRIGGER IF EXISTS trg_invoice_lines_frozen_update');
-    await _createInvoiceTriggers();
+    await createInvoiceTriggers(this);
   }
 
   /// ترحيلة v22 — جسدها منقول حرفاً من سلسلة if القائمة
@@ -1296,7 +1295,7 @@ class DiqqahDatabase extends _$DiqqahDatabase with _DocTablesDdl, _BarrierDdl, _
   // درس v9/v21). وCREATE IF NOT EXISTS لا يستبدل القائم
   // (درس v9 الموثق) فالـDROP إلزامي قبله.
   Future<void> _migrateV22(Migrator m) async {
-    await _createClosingTriggers();
+    await createClosingTriggers(this);
   }
 
   /// ترحيلة v23 — جسدها منقول حرفاً من سلسلة if القائمة
@@ -1311,7 +1310,7 @@ class DiqqahDatabase extends _$DiqqahDatabase with _DocTablesDdl, _BarrierDdl, _
   // إلزاماً (لا حاجز فترة جديد: الأسعار مرجع عملة لا مستند
   // قيدي — درس v16 لا يُستدعى إلا لحاجزٍ جديد).
   Future<void> _migrateV23(Migrator m) async {
-    await _createExchangeRateTables();
+    await createExchangeRateTables(this);
   }
 
   /// ترحيلة v24 — جسدها منقول حرفاً من سلسلة if القائمة
@@ -1327,16 +1326,16 @@ class DiqqahDatabase extends _$DiqqahDatabase with _DocTablesDdl, _BarrierDdl, _
   // رفاهية: trg_cash_no_negative تُعرف بدالّتين (الفواتير
   // ثم السندات الأوسع) فالخاتمة يجب أن تبقى نسخة السندات.
   Future<void> _migrateV24(Migrator m) async {
-    await _createErrorLogTable();
-    await _createLedgerTriggers();
-    await _createInvoiceTriggers();
-    await _createVoucherTriggers();
-    await _createTransferTables();
-    await _createCountTables();
-    await _createMovementDocTables();
-    await _createAssemblyTables();
-    await _createExchangeRateTables();
-    await _createClosingTriggers();
+    await createErrorLogTable(this);
+    await createLedgerTriggers(this);
+    await createInvoiceTriggers(this);
+    await createVoucherTriggers(this);
+    await createTransferTables(this);
+    await createCountTables(this);
+    await createMovementDocTables(this);
+    await createAssemblyTables(this);
+    await createExchangeRateTables(this);
+    await createClosingTriggers(this);
   }
 
   /// ترحيلة v25 — جسدها منقول حرفاً من سلسلة if القائمة
@@ -1431,8 +1430,8 @@ class DiqqahDatabase extends _$DiqqahDatabase with _DocTablesDdl, _BarrierDdl, _
       await customStatement(
           'ALTER TABLE invoices ADD COLUMN order_id INTEGER NULL');
     }
-    await _createOrderTables();
-    await _createOrderTriggers();
+    await createOrderTables(this);
+    await createOrderTriggers(this);
   }
 
   /// ترحيلة v28 — جسدها منقول حرفاً من سلسلة if القائمة
@@ -1470,7 +1469,7 @@ class DiqqahDatabase extends _$DiqqahDatabase with _DocTablesDdl, _BarrierDdl, _
   // للجدول إلى بحث بالمؤشر، فهو شرط قياس عينة م4 الكاملة
   // (م-٤: «كل دفعة تُقاس على أداء معلوم»).
   Future<void> _migrateV29(Migrator m) async {
-    await _createMoveLinesIndex();
+    await createMoveLinesIndex(this);
   }
 
   /// ترحيلة v30 — جسدها منقول حرفاً من سلسلة if القائمة
@@ -1558,12 +1557,12 @@ class DiqqahDatabase extends _$DiqqahDatabase with _DocTablesDdl, _BarrierDdl, _
   // المنزّعة الإحالات ويرمّز حواجز الإلحاق الرباعية
   // (DQ-1119..1122) على أي قاعدة قائمة أي كان مسار وصولها.
   Future<void> _migrateV33(Migrator m) async {
-    await _createInvoiceTriggers();
-    await _createVoucherTriggers();
-    await _createTransferTables();
-    await _createCountTables();
-    await _createExchangeRateTables();
-    await _createMovementDocTables();
+    await createInvoiceTriggers(this);
+    await createVoucherTriggers(this);
+    await createTransferTables(this);
+    await createCountTables(this);
+    await createExchangeRateTables(this);
+    await createMovementDocTables(this);
     await _createLogGuards();
   }
 
@@ -1599,7 +1598,7 @@ class DiqqahDatabase extends _$DiqqahDatabase with _DocTablesDdl, _BarrierDdl, _
   // فحص الثوابت الافتتاحي وأرصدة الحسابات والصناديق
   // وقوائم المستندات وقراءة أسطرها.
   Future<void> _migrateV35(Migrator m) async {
-    await _createHotDataIndexes();
+    await createHotDataIndexes(this);
   }
 
   /// ترحيلة v36 — جسدها منقول حرفاً من سلسلة if القائمة
@@ -1677,7 +1676,7 @@ class DiqqahDatabase extends _$DiqqahDatabase with _DocTablesDdl, _BarrierDdl, _
           'ALTER TABLE cash_boxes ADD COLUMN '
           'account_number TEXT NULL');
     }
-    await _createBankReconciliationTableTx();
+    await createBankReconciliationTableTx(this);
   }
 
   /// ترحيلة v39 — جسدها منقول حرفاً من سلسلة if القائمة
@@ -1724,8 +1723,8 @@ class DiqqahDatabase extends _$DiqqahDatabase with _DocTablesDdl, _BarrierDdl, _
       await customStatement(
           'ALTER TABLE orders ADD COLUMN quotation_id INTEGER NULL');
     }
-    await _createQuotationTables();
-    await _createQuotationTriggers();
+    await createQuotationTables(this);
+    await createQuotationTriggers(this);
   }
 
   /// ترحيلة v41 — جسدها منقول حرفاً من سلسلة if القائمة
@@ -1775,7 +1774,7 @@ class DiqqahDatabase extends _$DiqqahDatabase with _DocTablesDdl, _BarrierDdl, _
     }
     await customStatement(
         'DROP TRIGGER IF EXISTS trg_invoices_posted_frozen');
-    await _createInvoiceTriggers();
+    await createInvoiceTriggers(this);
   }
 
   /// جدول الترحيلات — خريطة الفهرس ← الترحيلة المسماة (س228/تحويل

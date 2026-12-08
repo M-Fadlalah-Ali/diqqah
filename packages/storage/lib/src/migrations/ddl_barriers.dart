@@ -1,30 +1,20 @@
-// نُقل حرفاً من database.dart بدفعة ب2 من خطة التقسيم D-223
-// (وثيقة 17 §3 — تنفيذ 2026-12-07): نقل وتنظيم حصراً، لا سلوك
-// جديد ولا تغيير مخطط ولا تغيير بالواجهة العامة. هذا الملف جزء
-// (part) من مكتبة database.dart ذاتها فلا يُستورد منفرداً.
-// عائق بنيوي مكتشف بهذه الدفعة: جسد الصنف الواحد لا يُفكّ عبر ملفات
-// part، وهذه الدوال أعضاء نسخة (تستدعي customStatement الموروثة) —
-// فنُقلت ضمن خلطة خاصة بنفس المكتبة (mixin) يطبقها الصنف بـwith
-// فتظل أعضاءه كما كانت حرفاً واستدعاءاتها بلا أي تغيير.
-// المحتوى:
-//   المشغلات الحاجزة والفهارس (قلب الدفتر، الفواتير، السندات،
-//   الطلبات، العروض، حواجز الإقفال الثالثة، حراس السجل بالنسخة
-//   الاحتياطية خارج النواة) مع جداول المستندات القيدية الثلاثة
-//   (التحويل/الجرد/الإذنان) التي تؤمّنها دوال الحواجز بنفسها (س97).
-part of '../database.dart';
+// مكتبة DDL الحواجز — جزء من مكتبة migrations/ddl.dart
+// (دفعة ج2 من الطبقة ب — وثيقة 17 §2-2/§3-ب — تنفيذ 2026-12-08):
+// نقل وتنظيم حصراً، لا سلوك جديد ولا تغيير مخطط ولا تغيير
+// بالواجهة العامة. كانت خلطة خاصة جزءاً من مكتبة database.dart
+// منذ ب2، واليوم جزء من مكتبة ddl.dart الحقيقية المستوردة من
+// database.dart حصراً (بلا تصدير — فكل مستورِد لdatabase.dart
+// لا يرى شيئاً). دوال هذه المكتبة علوية عامة بمكتبتها بمعامل
+// واحد db (DatabaseConnectionUser) — أضيق نقطة وصول تقدم
+// customStatement اعتمادها الوحيد.
+part of 'ddl.dart';
 
-/// خلطة خاصة بنفس المكتبة — المُشغِّلات الحواجز والفهارس وجداول
-/// المستندات القيدية المؤمِّنة لحواجزها، منقولة حرفاً من جسد
-/// DiqqahDatabase بدفعة ب2 (وثيقة 17 §3).
-mixin _BarrierDdl on _$DiqqahDatabase {
-
-  /// المُشغِّلات الحواجز (07 §2.2 نمط D-067 — الحاجز الثاني المختبَر):
-  /// (1) التوازن والحد الأدنى للأسطر عند الانتقال إلى «مرحّل»، (2) تجميد
-  /// القيد المرحّل حقلاً حقلاً، (3) منع حذفه، و(4..6) تجميد أسطره إدراجاً
-  /// وتعديلاً وحذفاً (F-055). الرمي RAISE(ABORT) يتراجع المعاملة كاملة
-  /// فلا حالة وسطى (07 §2.4). IF NOT EXISTS فآمنة التكرار أي كان مسار
-  /// الوصول (onCreate أو ترحيلة 5→6).
-  Future<void> _createLedgerTriggers() async {
+/// المُشغِّلات الحاجزة والفهارس وجداول المستندات القيدية الثلاثة
+/// المؤمِّنة لحواجزها (س97) — منقولة حرفاً من جسد DiqqahDatabase
+/// بدفعة ب2 ثم بموضعها هذا بدفعة ج2: الجسد ذاته حرفاً، والفرق
+/// الوحيد معامل db الصريح وdb. على customStatement، والنداءات
+/// المتقاطعة بين الدوال تمرر db.
+  Future<void> createLedgerTriggers(DatabaseConnectionUser db) async {
     const triggers = <String>[
       // س107 (أساس الأخطاء): DROP قبل كل CREATE — إعادة تعريف موثقة
       // (درس v9/v21/v22) تُحدّث نصوص الحواجز المرقّمة DQ على أي قاعدة
@@ -88,7 +78,7 @@ mixin _BarrierDdl on _$DiqqahDatabase {
           "SELECT RAISE(ABORT, 'أسطر القيد المرحّل لا تحذف (DQ-0107)'); END",
     ];
     for (final sql in triggers) {
-      await customStatement(sql);
+      await db.customStatement(sql);
     }
   }
 
@@ -100,10 +90,10 @@ mixin _BarrierDdl on _$DiqqahDatabase {
   /// والاستيراد الكبير كلها على أداء معلوم. آمن التكرار بـIF NOT
   /// EXISTS (عرف الفهارس الموثقة — درس س86: فهرس @TableIndex يكسر
   /// نداءات createAll المتعددة عبر خطوات الترقية فالعرف
-  /// customStatement)، ويُبنى من أول إنشاء (onCreate) ومن الترحيلة
+  /// db.customStatement)، ويُبنى من أول إنشاء (onCreate) ومن الترحيلة
   /// v29 لأي قاعدة قائمة أي كان مسار وصولها.
-  Future<void> _createMoveLinesIndex() async {
-    await customStatement('CREATE INDEX IF NOT EXISTS ix_move_lines_move_id '
+  Future<void> createMoveLinesIndex(DatabaseConnectionUser db) async {
+    await db.customStatement('CREATE INDEX IF NOT EXISTS ix_move_lines_move_id '
         'ON move_lines (move_id)');
   }
 
@@ -119,75 +109,75 @@ mixin _BarrierDdl on _$DiqqahDatabase {
   /// 3,863 فاتورة على قيودها كانت تكلفة كل فتح). آمنة التكرار كلها
   /// بـIF NOT EXISTS (عرف الفهارس الموثقة — درس س86: فهرس
   /// @TableIndex يكسر نداءات createAll المتعددة عبر خطوات الترقية
-  /// فالعرف customStatement)، وتُبنى من أول إنشاء (onCreate) ومن
+  /// فالعرف db.customStatement)، وتُبنى من أول إنشاء (onCreate) ومن
   /// الترحيلة v35 لأي قاعدة قائمة أي كان مسار وصولها.
-  Future<void> _createHotDataIndexes() async {
+  Future<void> createHotDataIndexes(DatabaseConnectionUser db) async {
     // الدفتر — رصيد الحساب (accountBalanceOf/postedLedgerLines) وفحص
     // M3 (سطر ذمة على 112/211) ومطابقات الأرصدة كانت تمسح move_lines
     // كاملاً لكل حساب ولا فهرس على account_id أصلاً.
-    await customStatement('CREATE INDEX IF NOT EXISTS '
+    await db.customStatement('CREATE INDEX IF NOT EXISTS '
         'ix_move_lines_account ON move_lines (account_id)');
     // أعمار الذمم وفواتير الطرف وفتح ورقة الطرف — بسطر الذمة
     // (party_id) الذي كان بلا فهرس.
-    await customStatement('CREATE INDEX IF NOT EXISTS '
+    await db.customStatement('CREATE INDEX IF NOT EXISTS '
         'ix_move_lines_party ON move_lines (party_id)');
     // فحص T4 (كل فاتورة مرحّلة لها قيد): NOT EXISTS لكل فاتورة على
     // moves بربط (ref_doc_type، ref_doc_id) — وكان تمسح moves كاملاً
     // لكل فاتورة مرحّلة فالأولى O(N×M) على القاعدة الضخمة.
-    await customStatement('CREATE INDEX IF NOT EXISTS ix_moves_ref '
+    await db.customStatement('CREATE INDEX IF NOT EXISTS ix_moves_ref '
         'ON moves (ref_doc_type, ref_doc_id)');
     // حقائق ما بعد الاستعادة: MAX(date_text) على moves كان مسحاً
     // كاملاً للقيود — والفهرس يجعله قراءة أعلى المؤشر.
-    await customStatement('CREATE INDEX IF NOT EXISTS '
+    await db.customStatement('CREATE INDEX IF NOT EXISTS '
         'ix_moves_date_text ON moves (date_text)');
     // أرشيف الفواتير (ترتيب التاريخ الهابط) وحقائق ما بعد الاستعادة
     // (COUNT وMAX(invoice_date) بصيغة is_deleted = 0).
-    await customStatement('CREATE INDEX IF NOT EXISTS '
+    await db.customStatement('CREATE INDEX IF NOT EXISTS '
         'ix_invoices_deleted_date ON invoices (is_deleted, invoice_date)');
     // فواتير الطرف (س-147/الذمم والأعمار) — بلا فهرس على party_id.
-    await customStatement('CREATE INDEX IF NOT EXISTS ix_invoices_party '
+    await db.customStatement('CREATE INDEX IF NOT EXISTS ix_invoices_party '
         'ON invoices (party_id)');
     // أسطر الفاتورة — أثقل مسارات القراءة (تفاصيل الفاتورة والمردود
     // والحذف والاستيراد WHERE invoice_id) كانت بلا فهرس إطلاقاً.
-    await customStatement('CREATE INDEX IF NOT EXISTS '
+    await db.customStatement('CREATE INDEX IF NOT EXISTS '
         'ix_invoice_lines_invoice ON invoice_lines (invoice_id)');
     // حركة الصنف من فواتيره (مطابقة المخزون ومجاميع الأصناف
     // GROUP BY item_id).
-    await customStatement('CREATE INDEX IF NOT EXISTS '
+    await db.customStatement('CREATE INDEX IF NOT EXISTS '
         'ix_invoice_lines_item ON invoice_lines (item_id)');
     // حركات المخزون المرتبطة بالمستند (استيفاء الفاتورة وقراءة
     // حركاتها WHERE ref_doc_type/ref_doc_id) — كانت بلا فهرس.
-    await customStatement('CREATE INDEX IF NOT EXISTS ix_stock_moves_ref '
+    await db.customStatement('CREATE INDEX IF NOT EXISTS ix_stock_moves_ref '
         'ON stock_moves (ref_doc_type, ref_doc_id)');
     // تاريخ الصنف وحركة منشأه (GROUP BY item_id وإعادة بناء الأرصدة).
-    await customStatement('CREATE INDEX IF NOT EXISTS ix_stock_moves_item '
+    await db.customStatement('CREATE INDEX IF NOT EXISTS ix_stock_moves_item '
         'ON stock_moves (item_id)');
     // رصيد الصندوق (_cashBoxBalanceTx وزناده وفحص M1 لكل صندوق) —
     // كان مسحاً كاملاً لكل صندوق.
-    await customStatement('CREATE INDEX IF NOT EXISTS '
+    await db.customStatement('CREATE INDEX IF NOT EXISTS '
         'ix_cash_movements_box ON cash_movements (cash_box_id)');
     // الأحداث أسرع جداول نمواً (لكل عملية صف — 18,814 حدثاً بالقاعدة
     // التجريبية س214) — قراءة آخر تقديم معلق وتاريخ الكيان WHERE
     // entity_type/entity_id ORDER BY event_at كانت تمسح الجدول كله.
-    await customStatement('CREATE INDEX IF NOT EXISTS ix_events_entity '
+    await db.customStatement('CREATE INDEX IF NOT EXISTS ix_events_entity '
         'ON events (entity_type, entity_id, event_at)');
     // حقائق ما بعد الاستعادة: MAX(voucher_date) على السندات.
-    await customStatement('CREATE INDEX IF NOT EXISTS '
+    await db.customStatement('CREATE INDEX IF NOT EXISTS '
         'ix_vouchers_date ON vouchers (voucher_date)');
     // أسطر المستندات الأخرى — بنمط أسطر الفاتورة ذاته (قراءة
     // التفاصيل WHERE doc_id بلا فهرس).
-    await customStatement('CREATE INDEX IF NOT EXISTS '
+    await db.customStatement('CREATE INDEX IF NOT EXISTS '
         'ix_stock_transfer_lines_doc ON stock_transfer_lines (transfer_id)');
-    await customStatement('CREATE INDEX IF NOT EXISTS '
+    await db.customStatement('CREATE INDEX IF NOT EXISTS '
         'ix_stock_count_lines_doc ON stock_count_lines (count_id)');
-    await customStatement('CREATE INDEX IF NOT EXISTS '
+    await db.customStatement('CREATE INDEX IF NOT EXISTS '
         'ix_assembly_lines_doc ON assembly_lines (assembly_id)');
   }
 
 /// المُشغِّلات الحواجز لجداول الفواتير — الحاجز الثاني المختبَر بعد فحص
 /// المحرك (07 §2.2 نمط D-067): منع سالب المخزون والصندوق، تجميد لقطات
 /// الحركات، تجميد الفاتورة المرحّلة وأسطرها، ومنع حذفها (05 §7-4).
-Future<void> _createInvoiceTriggers() async {
+Future<void> createInvoiceTriggers(DatabaseConnectionUser db) async {
   const triggers = <String>[
     // س107: إعادة تعريف موثقة (درس v9/v21/v22) — DROP قبل CREATE
     // لتحديث نصوص الحواجز المرقّمة DQ على أي مسار.
@@ -307,7 +297,7 @@ Future<void> _createInvoiceTriggers() async {
         "END",
   ];
   for (final sql in triggers) {
-    await customStatement(sql);
+    await db.customStatement(sql);
   }
 }
 
@@ -318,7 +308,7 @@ Future<void> _createInvoiceTriggers() async {
 /// والمُشغِّلات الحواجز بنمط لقطات الحركات (F-140): التحويل المرحّل
 /// لقطة تاريخية لا تعدل ولا تحذف — والحركات الخلفية مرجعيتها إليه
 /// فتجريدها تعني فقد أثر التدقيق (07 §2.3).
-Future<void> _createTransferTables() async {
+Future<void> createTransferTables(DatabaseConnectionUser db) async {
   const statements = <String>[
     'CREATE TABLE IF NOT EXISTS "stock_transfers" ('
         '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
@@ -376,7 +366,7 @@ Future<void> _createTransferTables() async {
         'END',
   ];
   for (final sql in statements) {
-    await customStatement(sql);
+    await db.customStatement(sql);
   }
 }
 
@@ -388,9 +378,9 @@ Future<void> _createTransferTables() async {
 /// الترحيل (المحسوبة ضد الأرصدة الآنية لا لقطة عدّ قديم) لا مكتوبة
 /// أثناء العدّ. المُشغِّلات: تجميد المرحّل نمط F-140 (الجلسة المرحّلة
 /// وأسطرها لقطة تاريخية لا تعدل ولا تحذف)، وحاجز الفترة المقفلة من
-/// _createClosingTriggers (الجلسة تُرحّل قيداً محاسبياً فالتاريخ تحكمه
+/// createClosingTriggers (الجلسة تُرحّل قيداً محاسبياً فالتاريخ تحكمه
 /// الفترة خلافاً للتحويل بلا قيد).
-Future<void> _createCountTables() async {
+Future<void> createCountTables(DatabaseConnectionUser db) async {
   const statements = <String>[
     'CREATE TABLE IF NOT EXISTS "stock_counts" ('
         '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
@@ -465,7 +455,7 @@ Future<void> _createCountTables() async {
         'END',
   ];
   for (final sql in statements) {
-    await customStatement(sql);
+    await db.customStatement(sql);
   }
 }
 
@@ -474,7 +464,7 @@ Future<void> _createCountTables() async {
 /// المؤكد لا يعدل إلا بتغيير الحالة (فالانتقالات وحدها مسموحة وهي
 /// بيد المحرك)، والانتقالات المحروسة بالحرس الصريح، والمؤكد لا يحذف
 /// (الإلغاء هو الطريق — DQ-0704).
-Future<void> _createOrderTriggers() async {
+Future<void> createOrderTriggers(DatabaseConnectionUser db) async {
   const triggers = <String>[
     // س107: إعادة تعريف موثقة (درس v9/v21) — DROP قبل CREATE فتُحدَّث
     // النصوص المرقّمة على أي مسار إنشاء.
@@ -526,7 +516,7 @@ Future<void> _createOrderTriggers() async {
         "END",
   ];
   for (final sql in triggers) {
-    await customStatement(sql);
+    await db.customStatement(sql);
   }
 }
 
@@ -537,7 +527,7 @@ Future<void> _createOrderTriggers() async {
 /// محروسة (قاعدة 1: لا انتقال إلا أماماً ولا تحويل إلا بعد قبول)،
 /// وما خرج لا يُحذف (المسودة وحدها — الإلغاء للمرسَل هو الرفض أو
 /// الانتهاء لا الحذف).
-Future<void> _createQuotationTriggers() async {
+Future<void> createQuotationTriggers(DatabaseConnectionUser db) async {
   const triggers = <String>[
     // س107: إعادة تعريف موثقة — DROP قبل CREATE فتُحدَّث النصوص على
     // أي مسار إنشاء.
@@ -593,7 +583,7 @@ Future<void> _createQuotationTriggers() async {
         "والانتهاء والتحويل نهاياته (DQ-0904)'); END",
   ];
   for (final sql in triggers) {
-    await customStatement(sql);
+    await db.customStatement(sql);
   }
 }
 
@@ -604,8 +594,8 @@ Future<void> _createQuotationTriggers() async {
 /// وحساب المقابل القابل للتغيير (43/596 افتراضاً — 03 §4) ومُشغّلات
 /// تجميد المرحّل نمط F-140 (لقطة تاريخية لا تعدل ولا تحذف — والعكس
 /// بمردود لا بحذف). الإذنان سابع وثامن المستندات القيدية (حاجزا
-/// الفترة ب_createClosingTriggers).
-Future<void> _createMovementDocTables() async {
+/// الفترة بcreateClosingTriggers).
+Future<void> createMovementDocTables(DatabaseConnectionUser db) async {
   // (الجدول، عمود التاريخ، جدول الأسطر) — عرف أسطر المستندات: مفرد
   // الجذع كـ stock_transfer_lines وstock_count_lines (05 §117).
   const docTables = <(String, String, String)>[
@@ -673,7 +663,7 @@ Future<void> _createMovementDocTables() async {
     ],
   ];
   for (final sql in statements) {
-    await customStatement(sql);
+    await db.customStatement(sql);
   }
 }
 
@@ -681,7 +671,7 @@ Future<void> _createMovementDocTables() async {
 /// المحرك (نمط D-067): تجميد السند المرحّل وصفوف مطابقاته ومستندَي
 /// التحويل والتسوية، ومنع حذف المرحّل، ومنع مطابقة فاتورة مسودة،
 /// وتوسعة حاجز سالب الصندوق لتشمل الخروج بالتحويل (D-083 معروض).
-Future<void> _createVoucherTriggers() async {
+Future<void> createVoucherTriggers(DatabaseConnectionUser db) async {
   const triggers = <String>[
     // توسيع حاجز سالب الصندوق (05 §7-2): الخروج بالتحويل خروج فعلي من
     // الصندوق يقبضه الحاجز ذاته — والداخل بالتحويل دخول لا حاجز عليه.
@@ -802,11 +792,11 @@ Future<void> _createVoucherTriggers() async {
         "BEGIN SELECT RAISE(ABORT, 'التسوية المرحّلة لا تحذف (DQ-0312)'); END",
   ];
   for (final sql in triggers) {
-    await customStatement(sql);
+    await db.customStatement(sql);
   }
 }
 
-Future<void> _createClosingTriggers() async {
+Future<void> createClosingTriggers(DatabaseConnectionUser db) async {
   // ═══ حواجز الإقفال الثالثة (دفعة 6 — ترحيلة v9): المجال يفحص فترة
   // التاريخ (MoveClosedPeriod وأخواتها الأربع) والمحرك يمنع قبل أي كتابة
   // والقاعدة تحبط أي إدراج أو ترحيل خام في فترة مقفلة — الحاجز الثالث
@@ -830,9 +820,9 @@ Future<void> _createClosingTriggers() async {
   // cash_adjustments) من مخطط التهيئة القديم فقائمة على كل مسار.
   // وكل جدول يُضاف مستقبلاً إلى docTables يجب أن يبذر بانيته هنا
   // قبل الحاجز — لا في خطوة الترحيلة — إلزاماً.
-  await _createTransferTables();
-  await _createCountTables();
-  await _createMovementDocTables();
+  await createTransferTables(db);
+  await createCountTables(db);
+  await createMovementDocTables(db);
   const docTables = <(String, String, String)>[
     ('moves', 'date_text', "'posted'"),
     ('invoices', 'invoice_date', "'posted', 'paid'"),
@@ -864,18 +854,18 @@ Future<void> _createClosingTriggers() async {
     final exemption = table == 'moves'
         ? " AND COALESCE(NEW.ref_doc_type,'') <> 'fiscal_year'"
         : '';
-    await customStatement(
+    await db.customStatement(
         'DROP TRIGGER IF EXISTS trg_${table}_closed_period_insert');
-    await customStatement(
+    await db.customStatement(
         'DROP TRIGGER IF EXISTS trg_${table}_closed_period_post');
-    await customStatement(
+    await db.customStatement(
       'CREATE TRIGGER trg_${table}_closed_period_insert '
       'BEFORE INSERT ON $table FOR EACH ROW '
       "WHEN NEW.state IN ($committedStates) AND $periodClosed$exemption "
       "BEGIN SELECT RAISE(ABORT, 'فترة مقفلة: لا ترحيل فيها "
       "(حاجز القاعدة) (DQ-0601)'); END",
     );
-    await customStatement(
+    await db.customStatement(
       'CREATE TRIGGER trg_${table}_closed_period_post '
       'BEFORE UPDATE OF state ON $table FOR EACH ROW '
       "WHEN NEW.state IN ($committedStates) "
@@ -884,5 +874,4 @@ Future<void> _createClosingTriggers() async {
       "(حاجز القاعدة) (DQ-0601)'); END",
     );
   }
-}
 }
