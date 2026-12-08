@@ -12,8 +12,9 @@ import 'schema/schema.dart';
 
 export 'schema/schema.dart';
 
+import 'engines/vouchers.dart';
+
 part 'database.g.dart';
-part 'engines/vouchers.dart';
 part 'engines/trade.dart';
 part 'reports/reports.dart';
 
@@ -501,7 +502,7 @@ class QuotationConversionPreview {
   Sequences,
   Events,
 ])
-class DiqqahDatabase extends _$DiqqahDatabase with _VouchersEngine, _TradeEngine, _ReportsEngine {
+class DiqqahDatabase extends _$DiqqahDatabase with _TradeEngine, _ReportsEngine {
   /// مفتاح القاعدة الخام بالصيغة الست عشرية — يُضبط داخل LazyDatabase بعد
   /// تحميله من الخزنة، ويقرأه backup.dart لتصدير صورة صريحة للنسخ (P0-ج).
   /// null = قاعدة بلا خزنة (الاختبارات والقواعد في الذاكرة — نص صريح
@@ -1827,18 +1828,6 @@ class DiqqahDatabase extends _$DiqqahDatabase with _VouchersEngine, _TradeEngine
   /// F-015: `device_id` يتولد مرة واحدة ويعود ثابتاً في كل الاستدعاءات
   /// وبعد الترقيات — يعيش في القاعدة (بقاء تام فوق نفس القاعدة، DoD).
   @override
-  Future<String> deviceId() async {
-    final rows = await (select(appMeta)
-          ..where((t) => t.key.equals('device_id')))
-        .get();
-    if (rows.isNotEmpty) {
-      return rows.first.value;
-    }
-    final id = const Uuid().v4();
-    await into(appMeta)
-        .insert(AppMetaCompanion.insert(key: 'device_id', value: id));
-    return id;
-  }
 
   /// س107 (أساس الأخطاء): تسجيل خطأ بالسجل التشخيصي — أقصى جهد لا
   /// حاجز: فشل التسجيل ذاته (قاعدة مقفلة/قرص ممتلئ) لا يفشل التدفق
@@ -2769,15 +2758,6 @@ class DiqqahDatabase extends _$DiqqahDatabase with _VouchersEngine, _TradeEngine
   Future<int> counterWidth() => _counterWidth();
 
   @override
-  Future<int> _counterWidth() async {
-    final row = await (select(appMeta)
-          ..where((t) => t.key.equals(counterWidthMetaKey)))
-        .getSingleOrNull();
-    final parsed = row == null ? null : int.tryParse(row.value.trim());
-    return (parsed != null && isValidCounterWidth(parsed))
-        ? parsed
-        : kDefaultCounterWidth;
-  }
 
   /// ضبط عرض العدّاد (D-169) — خارج النطاق 3..8 يُرفض بلا كتابة،
   /// والواجهة تدقق قبل هذا الحرس الثانوي.
@@ -3029,13 +3009,6 @@ class DiqqahDatabase extends _$DiqqahDatabase with _VouchersEngine, _TradeEngine
   /// قراءة السقف — الصفر بلا سقف (الغائب والفاسد والسالب الشاذ صفراً
   /// كذلك بلا سحر — القراءة الصادقة لا تخترع حداً من فساد).
   @override
-  Future<int> heldReceiptCustodyCap() async {
-    final row = await (select(appMeta)
-          ..where((t) => t.key.equals(custodyCapMetaKey)))
-        .getSingleOrNull();
-    final parsed = int.tryParse(row?.value.trim() ?? '');
-    return (parsed == null || parsed < 0) ? 0 : parsed;
-  }
 
   /// ضبط السقف — والصفر يُكتب قيمةً ظاهرة («0») فيرى المالك أنه بلا
   /// سقف لا مفتاحاً يتيماً، والسالب رفضٌ صادق قبل أي كتابة.
@@ -4202,56 +4175,7 @@ class DiqqahDatabase extends _$DiqqahDatabase with _VouchersEngine, _TradeEngine
     }
   }
 
-  /// لقطة القيد الكاملة JSON للسجل (07 §2.3/D-067) — تُكتب لحظة الحدث
-  /// فتحفظ الحالة كما كانت لا كما صارت.
-  Future<String> _moveSnapshot(int moveId) async {
-    final moveRow =
-        await (select(moves)..where((t) => t.id.equals(moveId))).getSingle();
-    final lineRows =
-        await (select(moveLines)..where((t) => t.moveId.equals(moveId))).get();
-    return jsonEncode(<String, Object?>{
-      'id': moveRow.id,
-      'uuid': moveRow.uuid,
-      'journal_id': moveRow.journalId,
-      'date': moveRow.dateText,
-      'state': moveRow.state,
-      'number': moveRow.number,
-      'narration': moveRow.narration,
-      'ref_doc_type': moveRow.refDocType,
-      'ref_doc_id': moveRow.refDocId,
-      'lines': [
-        for (final l in lineRows)
-          <String, Object?>{
-            'account_id': l.accountId,
-            'debit_minor': l.debitMinor,
-            'credit_minor': l.creditMinor,
-            'party_id': l.partyId,
-            'currency_id': l.currencyId,
-            'amount_minor': l.amountMinor,
-            'fx_rate': l.fxRate,
-            'uuid': l.uuid,
-          }
-      ],
-    });
-  }
 
-  Future<void> _recordMoveEvent({
-    required int moveId,
-    required String action,
-    String? payload,
-  }) async {
-    await into(events).insert(
-      EventsCompanion.insert(
-        eventAt: DateTime.now().millisecondsSinceEpoch,
-        deviceId: await deviceId(),
-        entityType: 'move',
-        entityId: Value(moveId),
-        action: action,
-        payload: await sealLogText(payload ?? await _moveSnapshot(moveId)),
-        uuid: const Uuid().v4(),
-      ),
-    );
-  }
 
   /// س-43: إنشاء قيد مسودة متوازن — المدقق حرس التخزين الثاني بعد مدقق
   /// الواجهة: لا مسار يكتب قيداً غير مدقق (07 §1.1). القيد وأسطره وحدثه
@@ -4286,43 +4210,6 @@ class DiqqahDatabase extends _$DiqqahDatabase with _VouchersEngine, _TradeEngine
   /// فلا مسار يكتب قيداً خارج هذا الشطر (D-079). حقول العملات (F-174)
   /// تُملأ من مستنداتها واليدوية تتركها فارغة.
   @override
-  Future<int> _insertMoveDraftWithinTx(MoveDraft draft) async {
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final moveId = await into(moves).insert(
-      MovesCompanion.insert(
-        journalId: draft.journalId,
-        dateText: draft.dateText,
-        state: 'draft',
-        number: '',
-        narration: Value(draft.narration),
-        refDocType: Value(draft.refDocType),
-        refDocId: Value(draft.refDocId),
-        uuid: const Uuid().v4(),
-        createdAt: Value(now),
-        updatedAt: Value(now),
-      ),
-    );
-    for (final line in draft.lines) {
-      await into(moveLines).insert(
-        MoveLinesCompanion.insert(
-          moveId: moveId,
-          accountId: line.accountId,
-          debitMinor: Value(line.debitMinor),
-          creditMinor: Value(line.creditMinor),
-          partyId: Value(line.partyId),
-          currencyId: Value(line.currencyId ?? 1),
-          amountMinor: Value(line.amountMinor),
-          fxRate: Value(line.fxRate),
-          refStockMoveId: Value(line.refStockMoveId),
-          uuid: const Uuid().v4(),
-          createdAt: Value(now),
-          updatedAt: Value(now),
-        ),
-      );
-    }
-    await _recordMoveEvent(moveId: moveId, action: 'created');
-    return moveId;
-  }
 
   /// س-46/س-47: ترحيل المسودة — المحرك الحاكم (07 §1.1): المدقق الحاكم
   /// (قواعد المسودة + الفترة المفتوحة — 07 §1.5)، والترقيم المركزي داخل
@@ -4338,34 +4225,6 @@ class DiqqahDatabase extends _$DiqqahDatabase with _VouchersEngine, _TradeEngine
   /// يُلمس بلا ترحيل ناجح (07 §1.9/§2.4). مشترك بين القيود اليدوية
   /// وقيود المستندات المولدة (D-080 معروض).
   @override
-  Future<int> _advanceSequenceWithinTx(String kind, int year) async {
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final seqRow = await (select(sequences)
-          ..where((t) => t.kind.equals(kind) & t.year.equals(year)))
-        .getSingleOrNull();
-    final nextNumber =
-        seqRow == null ? 1 : nextSequenceNumber(seqRow.lastNumber);
-    if (seqRow == null) {
-      await into(sequences).insert(
-        SequencesCompanion.insert(
-          kind: kind,
-          year: year,
-          lastNumber: nextNumber,
-          uuid: const Uuid().v4(),
-          createdAt: Value(now),
-          updatedAt: Value(now),
-        ),
-      );
-    } else {
-      await (update(sequences)
-            ..where((t) => t.kind.equals(kind) & t.year.equals(year)))
-          .write(SequencesCompanion(
-        lastNumber: Value(nextNumber),
-        updatedAt: Value(now),
-      ));
-    }
-    return nextNumber;
-  }
 
   /// الشطر الداخلي للترحيل — داخل معاملة قائمة حصراً (المرجع نفسه):
   /// [sequenceKind] نوع التسلسل المركزي (قيود يدوية move_general وقيود
@@ -4378,84 +4237,6 @@ class DiqqahDatabase extends _$DiqqahDatabase with _VouchersEngine, _TradeEngine
   /// توجد أصلاً (MoveNoPeriod باقٍ) والتوازن والترقيم والتجميد
   /// والمُشغِّلات كما هي. القيود العادية لا تلمسه أبداً.
   @override
-  Future<int> _postMoveWithinTx(
-    int moveId, {
-    required String sequenceKind,
-    bool bypassClosedPeriod = false,
-  }) async {
-      final moveRow = await (select(moves)
-            ..where((t) => t.id.equals(moveId)))
-          .getSingleOrNull();
-      if (moveRow == null) {
-        throw StateError('لا قيد بالمعرف $moveId');
-      }
-      if (moveRow.state == 'posted') {
-        throw StateError(
-            'القيد مرحّل أصلاً — الآلة مسودة ← مرحّل بلا رجوع (07 §1.2)');
-      }
-      final lineRows = await (select(moveLines)
-            ..where((t) => t.moveId.equals(moveId)))
-          .get();
-      final draft = MoveDraft(
-        journalId: moveRow.journalId,
-        dateText: moveRow.dateText,
-        narration: moveRow.narration,
-        refDocType: moveRow.refDocType,
-        refDocId: moveRow.refDocId,
-        lines: [
-          for (final l in lineRows)
-            MoveLineDraft(
-              accountId: l.accountId,
-              partyId: l.partyId,
-              debitMinor: l.debitMinor,
-              creditMinor: l.creditMinor,
-            )
-        ],
-      );
-      final index =
-          LedgerAccountIndex.build(await allLedgerAccounts());
-      // كل الفترات لا المفتوحة حصراً — كي يميز المدقق فترةً مقفلة
-      // (MoveClosedPeriod) عن تاريخ بلا فترة (MoveNoPeriod): رسالة
-      // المالك الصادقة تختلف بين الحالتين (07 §1.5).
-      final periodInfos = await ledgerPeriods();
-      var errors = validateMoveForPosting(
-        draft,
-        index: index,
-        periods: periodInfos,
-      );
-      if (bypassClosedPeriod) {
-        // الاستثناء الموثق (الدفعة 32/س-21): رفض الفترة المقفلة فقط
-        // يسقط — وكل الأخطاء الأخرى باقية حرفاً.
-        errors = errors.where((e) => e is! MoveClosedPeriod).toList();
-      }
-      if (errors.isNotEmpty) {
-        throw LedgerValidationException(errors);
-      }
-      final period = findPeriodForDate(periodInfos, moveRow.dateText)!;
-
-      // الترقيم المركزي داخل المعاملة ذاتها (07 §1.9) — الأرقام المُصدَرة
-      // لا تُعاد أبداً: العدّاد يزحف عند الترحيل الناجح حصراً.
-      final now = DateTime.now().millisecondsSinceEpoch;
-      final year = yearOfIsoDate(moveRow.dateText);
-      final nextNumber = await _advanceSequenceWithinTx(sequenceKind, year);
-      // الصيغة الجديدة D-169 (سنة رقمين + عدّاد مبطن بلا فاصل) — للأرقام
-      // الجديدة حصراً؛ الصادرة قبلها «2026/000001» بيانات لا تُمس.
-      final numberText = formatDocumentNumber(year, nextNumber,
-          counterWidth: await _counterWidth());
-
-      // الحاجز الثاني (07 §2.2): المُشغِّلات تفحص التوازن والأسطر عند
-      // كتابة الحالة — ورفضها ABORT يتراجع المعاملة كاملة بما فيه العدّاد.
-      await (update(moves)..where((t) => t.id.equals(moveId))).write(
-        MovesCompanion(
-          state: const Value('posted'),
-          number: Value(numberText),
-          periodId: Value(period.id),
-          updatedAt: Value(now),
-        ),
-      );
-      await _recordMoveEvent(moveId: moveId, action: 'posted');
-      return moveId;
-  }
 
   /// س-48: مسودة العكس لقيد مرحّل (07 §1.3) — الأسطر نفسها بجانبين
   /// متقابلين، والوصف الافتراضي «عكس قيد …» بالرقم المخزن كما هو (قديم
@@ -4562,19 +4343,6 @@ class DiqqahDatabase extends _$DiqqahDatabase with _VouchersEngine, _TradeEngine
 
   /// قراءة الفترات بصورتها النقية — فحص الترحيل للمجال.
   @override
-  Future<List<PeriodInfo>> ledgerPeriods() async {
-    final rows = await select(periods).get();
-    return [
-      for (final p in rows)
-        PeriodInfo(
-          id: p.id,
-          fiscalYearId: p.fiscalYearId,
-          startDateText: p.startDateText,
-          endDateText: p.endDateText,
-          isOpen: p.state == 'open',
-        )
-    ];
-  }
 
   /// أسطر القيود المرحّلة (واختيارياً حساب واحد) — المواد الخام للرصيد
   /// والميزان، والحساب للمجال (computeAccountBalance/trialBalanceTotals).
@@ -4853,67 +4621,10 @@ Future<void> _seedInvoiceBaseline() async {
 /// الحساب بالكود من الدليل المزروع (03 §4: أكواد خريطة العمليات) —
 /// الغياب يرمي صريحاً لأن الدليل إعداد والكود المعتمد مرجع الخريطة.
 @override
-Future<int> _accountIdByCodeTx(String code) async {
-  final rows = await customSelect(
-    'SELECT id FROM accounts WHERE code = ?',
-    variables: [Variable.withString(code)],
-  ).get();
-  if (rows.isEmpty) {
-    throw StateError('حساب الدليل بالكود $code غير موجود — الدليل إعداد '
-        'وأكواد خريطة العمليات (03 §4) مرجع المحرك');
-  }
-  return rows.first.data['id'] as int;
-}
 
 @override
-Future<int> _journalIdByCodeTx(String code) async {
-  final rows = await customSelect(
-    'SELECT id FROM journals WHERE code = ?',
-    variables: [Variable.withString(code)],
-  ).get();
-  if (rows.isEmpty) {
-    throw StateError('الدفتر بالكود $code غير موجود من البذر (05 §3.4)');
-  }
-  return rows.first.data['id'] as int;
-}
 
 @override
-Future<InvoiceDocument?> _invoiceRowTx(int id) async {
-  final rows = await customSelect(
-    'SELECT id, kind, number, party_id, cash_box_id, warehouse_id, '
-    'invoice_date, due_date, currency_id, fx_rate, discount_rate, '
-    'discount_fixed_doc_minor, subtotal_doc_minor, discount_doc_minor, '
-    'total_doc_minor, total_base_minor, state, move_id, '
-    'original_invoice_id, narration '
-    'FROM invoices WHERE id = ? AND is_deleted = 0',
-    variables: [Variable.withInt(id)],
-  ).get();
-  if (rows.isEmpty) return null;
-  final d = rows.first.data;
-  return InvoiceDocument(
-    id: d['id'] as int,
-    kind: d['kind'] as String,
-    number: d['number'] as String,
-    partyId: d['party_id'] as int?,
-    cashBoxId: d['cash_box_id'] as int?,
-    warehouseId: d['warehouse_id'] as int?,
-    invoiceDate: d['invoice_date'] as String,
-    dueDate: d['due_date'] as String?,
-    currencyId: d['currency_id'] as int,
-    fxRate: d['fx_rate'] as int,
-    discountRate: d['discount_rate'] as int,
-    // D-298 (س275): المبلغ كما خُزن — NULL للنسبة القائمة.
-    discountFixedDocMinor: d['discount_fixed_doc_minor'] as int?,
-    subtotalDocMinor: d['subtotal_doc_minor'] as int,
-    discountDocMinor: d['discount_doc_minor'] as int,
-    totalDocMinor: d['total_doc_minor'] as int,
-    totalBaseMinor: d['total_base_minor'] as int,
-    state: d['state'] as String,
-    moveId: d['move_id'] as int?,
-    originalInvoiceId: d['original_invoice_id'] as int?,
-    narration: d['narration'] as String?,
-  );
-}
 
 // ═══════════════════════════════════════════════════════════════
 // p3 (س146 — خط التشفير المرحلة الثالثة): إحكام سجلي الأحداث والأخطاء
@@ -7314,6 +7025,203 @@ Future<String?> cloudArchiveStateText() =>
 
 Future<void> saveCloudArchiveStateText(String text) =>
     _writeAppMetaValue(cloudArchiveStateMetaKey, text);
+
+  // ═══ جسور ج3 (دفعة 2026-12-08 — وثيقة 17 §3-ب): تفويض
+  // بنفس الأسماء والتواقيع الحرفية لدوال محرك النقدية
+  // العلوية بمكتبته engines/vouchers.dart (المستوردة أعلاه)
+  // — فالواجهة العامة لا تتغير حرفاً (بوابة السطح بخط
+  // أساس v43) والخلطتان الباقيتان تُشبع متطلباتها من هذه
+  // الجسور، والوصول للقاعدة بمعامل واحد: كل جسر يمرر this. ═══
+
+  @override
+  Future<String> deviceId() async => vDeviceId(this);
+
+  @override
+  Future<int> heldReceiptCustodyCap() async => vHeldReceiptCustodyCap(this);
+
+  @override
+  Future<List<PeriodInfo>> ledgerPeriods() async => vLedgerPeriods(this);
+
+  @override
+  Future<int> _counterWidth() async => v_counterWidth(this);
+
+  @override
+  Future<int> _accountIdByCodeTx(String code) async => v_accountIdByCodeTx(this, code);
+
+  @override
+  Future<int> _journalIdByCodeTx(String code) async => v_journalIdByCodeTx(this, code);
+
+  @override
+  Future<InvoiceDocument?> _invoiceRowTx(int id) async => v_invoiceRowTx(this, id);
+
+  @override
+  Future<int> _postMoveWithinTx( int moveId, { required String sequenceKind, bool bypassClosedPeriod = false, }) async => v_postMoveWithinTx(this, moveId, sequenceKind: sequenceKind, bypassClosedPeriod: bypassClosedPeriod);
+
+  @override
+  Future<int> _insertMoveDraftWithinTx(MoveDraft draft) async => v_insertMoveDraftWithinTx(this, draft);
+
+  @override
+  Future<int> _advanceSequenceWithinTx(String kind, int year) async => v_advanceSequenceWithinTx(this, kind, year);
+
+  @override
+  Future<void> _recordMoveEvent({ required int moveId, required String action, String? payload, }) async => v_recordMoveEvent(this, moveId: moveId, action: action, payload: payload);
+
+  @override
+  Future<String> _moveSnapshot(int moveId) async => v_moveSnapshot(this, moveId);
+
+  @override
+  Future<CashBoxRow?> _cashBoxByIdTx(int id) async => v_cashBoxByIdTx(this, id);
+
+  @override
+  Future<int> _cashBoxBalanceTx(int boxId) async => v_cashBoxBalanceTx(this, boxId);
+
+  @override
+  Future<int> cashBoxBalanceOf(int boxId) => vCashBoxBalanceOf(this, boxId);
+
+  @override
+  Future<CashBoxRow?> cashBoxById(int id) => vCashBoxById(this, id);
+
+  @override
+  Future<int> createCashBox({ required String name, required int currencyId, String kind = 'cash', String? bankName, String? accountNumber, }) async => vCreateCashBox(this, name: name, currencyId: currencyId, kind: kind, bankName: bankName, accountNumber: accountNumber);
+
+  @override
+  Future<int> _createCashBoxWithinTx({ required String name, required int currencyId, String kind = 'cash', String? bankName, String? accountNumber, }) async => v_createCashBoxWithinTx(this, name: name, currencyId: currencyId, kind: kind, bankName: bankName, accountNumber: accountNumber);
+
+  @override
+  Future<void> disableCashBox(int boxId) async => vDisableCashBox(this, boxId);
+
+  @override
+  Future<int> createVoucherDraft(VoucherDraft draft) async => vCreateVoucherDraft(this, draft);
+
+  @override
+  Future<void> _replaceVoucherAllocationsTx( int voucherId, List<VoucherAllocationDraft> allocations, int now, ) async => v_replaceVoucherAllocationsTx(this, voucherId, allocations, now);
+
+  @override
+  Future<int> postVoucher(int voucherId) async => vPostVoucher(this, voucherId);
+
+  @override
+  Future<void> deleteVoucherDraft(int voucherId) async => vDeleteVoucherDraft(this, voucherId);
+
+  @override
+  Future<int> createHeldVoucher( VoucherDraft draft, { required int userId, required String userName, required String roleName, }) async => vCreateHeldVoucher(this, draft, userId: userId, userName: userName, roleName: roleName);
+
+  @override
+  Future<int> approveHeldVoucher(int voucherId) async => vApproveHeldVoucher(this, voucherId);
+
+  @override
+  Future<void> rejectHeldVoucher( int voucherId, { required int userId, required String userName, required String roleName, String? reason, }) async => vRejectHeldVoucher(this, voucherId, userId: userId, userName: userName, roleName: roleName, reason: reason);
+
+  @override
+  Future<VoucherSubmissionInfo?> voucherSubmissionOf(int voucherId) async => vVoucherSubmissionOf(this, voucherId);
+
+  @override
+  Future<List<HeldCollectionCustodyRow>> heldReceiptCustody() async => vHeldReceiptCustody(this);
+
+  @override
+  Future<List<HeldCustodyEntry>> heldReceiptCustodyEntries() async => vHeldReceiptCustodyEntries(this);
+
+  @override
+  Future<Set<int>> voucherIdsSubmittedBy(int userId) async => vVoucherIdsSubmittedBy(this, userId);
+
+  @override
+  Future<int> heldCustodyTotalOf(int userId) async => vHeldCustodyTotalOf(this, userId);
+
+  @override
+  Future<List<VoucherValidationError>> _collectVoucherErrors( VoucherDraft draft, { required bool forPosting, }) async => v_collectVoucherErrors(this, draft, forPosting: forPosting);
+
+  @override
+  Future<List<VoucherAllocationDraft>> proposeVoucherAllocations({ required VoucherKind kind, required int partyId, required int currencyId, required int amountDocMinor, }) async => vProposeVoucherAllocations(this, kind: kind, partyId: partyId, currencyId: currencyId, amountDocMinor: amountDocMinor);
+
+  @override
+  Future<List<OpenInvoiceCandidate>> openInvoicesForParty({ required VoucherKind kind, required int partyId, required int currencyId, }) async => vOpenInvoicesForParty(this, kind: kind, partyId: partyId, currencyId: currencyId);
+
+  @override
+  Future<int> createCashTransferDraft(CashTransferDraft draft) async => vCreateCashTransferDraft(this, draft);
+
+  @override
+  Future<int> postCashTransfer(int transferId) async => vPostCashTransfer(this, transferId);
+
+  @override
+  Future<List<CashTransferValidationError>> _collectTransferErrors( CashTransferDraft draft, { required bool forPosting, }) async => v_collectTransferErrors(this, draft, forPosting: forPosting);
+
+  @override
+  Future<int> createCashAdjustmentDraft(CashAdjustmentDraft draft) async => vCreateCashAdjustmentDraft(this, draft);
+
+  @override
+  Future<int> postCashAdjustment(int adjustmentId) async => vPostCashAdjustment(this, adjustmentId);
+
+  @override
+  Future<List<CashAdjustmentValidationError>> _collectAdjustmentErrors( CashAdjustmentDraft draft, { required bool forPosting, }) async => v_collectAdjustmentErrors(this, draft, forPosting: forPosting);
+
+  @override
+  Future<Map<String, Object?>?> _voucherRowTx(int id) async => v_voucherRowTx(this, id);
+
+  @override
+  Future<List<Map<String, Object?>>> _voucherAllocationsTx(int voucherId) async => v_voucherAllocationsTx(this, voucherId);
+
+  @override
+  Future<Map<String, Object?>?> _transferRowTx(int id) async => v_transferRowTx(this, id);
+
+  @override
+  Future<Map<String, Object?>?> _adjustmentRowTx(int id) async => v_adjustmentRowTx(this, id);
+
+  @override
+  VoucherDraft _voucherDraftFromRows( Map<String, Object?> v, List<Map<String, Object?>> allocs, ) => v_voucherDraftFromRows(this, v, allocs);
+
+  @override
+  Future<Map<int, (int, int)>> _coverageByInvoiceTx( List<int> invoiceIds) async => v_coverageByInvoiceTx(this, invoiceIds);
+
+  @override
+  Future<int> _coveredDocSingleTx(int invoiceId) async => v_coveredDocSingleTx(this, invoiceId);
+
+  @override
+  Future<(String, String, bool, bool)?> _accountByIdTx(int id) async => v_accountByIdTx(this, id);
+
+  @override
+  Future<bool> _accountActiveTx(int accountId) async => v_accountActiveTx(this, accountId);
+
+  @override
+  Future<bool> _isBoxAccountTx(int accountId) async => v_isBoxAccountTx(this, accountId);
+
+  @override
+  Future<String> _voucherSnapshotTx(int voucherId) async => v_voucherSnapshotTx(this, voucherId);
+
+  @override
+  Future<void> _recordVoucherEventTx({ required int voucherId, required String action, }) async => v_recordVoucherEventTx(this, voucherId: voucherId, action: action);
+
+  @override
+  Future<void> _recordDocEventTx({ required String entityType, required String table, required int entityId, required String action, }) async => v_recordDocEventTx(this, entityType: entityType, table: table, entityId: entityId, action: action);
+
+  @override
+  Future<VoucherDocument?> voucherById(int id) async => vVoucherById(this, id);
+
+  @override
+  Future<List<VoucherAllocationDocument>> voucherAllocationsOf( int voucherId) async => vVoucherAllocationsOf(this, voucherId);
+
+  @override
+  Future<int> invoiceCoveredDocMinor(int invoiceId) async => vInvoiceCoveredDocMinor(this, invoiceId);
+
+  @override
+  Future<List<BankReconciliationValidationError>> _collectBankReconErrors( BankReconciliationDraft draft, { required bool forPosting, }) async => v_collectBankReconErrors(this, draft, forPosting: forPosting);
+
+  @override
+  Future<int> createBankReconciliationDraft( BankReconciliationDraft draft) async => vCreateBankReconciliationDraft(this, draft);
+
+  @override
+  Future<int> postBankReconciliation(int bankReconId) async => vPostBankReconciliation(this, bankReconId);
+
+  @override
+  Future<Map<String, Object?>?> _bankReconRowTx(int id) async => v_bankReconRowTx(this, id);
+
+  @override
+  Future<int> _cashBoxBalanceDocTx(int boxId, int fxRate) async => v_cashBoxBalanceDocTx(this, boxId, fxRate);
+
+  @override
+  Future<int> bankBoxBookBalanceDocMinor(int boxId, {int? fxRate}) async => vBankBoxBookBalanceDocMinor(this, boxId, fxRate: fxRate);
+
+  @override
+  Future<List<BankReconciliationListRow>> bankReconciliationsOf( {int? cashBoxId}) async => vBankReconciliationsOf(this, cashBoxId: cashBoxId);
+
 }
 
 // ═══ د6 (س175) — صفوف المتابعات اليومية الثلاثة (خارج الصنف العملاق
