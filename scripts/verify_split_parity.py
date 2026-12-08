@@ -140,24 +140,135 @@ def _is_string_fragment(line: str) -> bool:
     return line.strip().startswith(("'", '"'))
 
 
-def class_public_members(lines):
-    """أسطر التصريح العامة (بادئة سطرتين داخل جسم الصنف) — التواقيع
-    بسطرها الأول مطبّعة الفراغات."""
-    start = next(i for i, l in enumerate(lines) if CLASS_RE.match(l))
+def _brace_delta_aware(line: str, state: dict) -> int:
+    """تغير عمق الأقواس بسطر — واعٍ بالنصوص والتعليقات (نضج سادس — ج3):
+    أقواس داخل نصوص SQL/interpolation لا تعدّ عمقاً بنيوياً، فكان
+    العدّ الخام يلتقط أسطر معاملات زائفة ويفوّت أعضاء حقيقيين حين
+    يتزحزح العمق بأقواس نصية — العدّان قبل/بعد كانا يتلفان معاً فبقيت
+    البوابة صادقة (الحتمية تلغي ذاتها)، لكنه حجب الرؤية الصحيحة
+    للسطح وأعجز خط أساس ج3 عن رصد أعضاء المحركات المنقولة.
+    الحالة عبر الأسطر: in_str (داخل نص) وquote (نوع الاقتباس)."""
+    delta = 0
+    i = 0
+    n = len(line)
+    while i < n:
+        c = line[i]
+        if state.get('in_str'):
+            if c == '\\':
+                i += 2
+                continue
+            if c == state['quote']:
+                state['in_str'] = False
+            i += 1
+            continue
+        if c in ("'", '"'):
+            state['in_str'] = True
+            state['quote'] = c
+            i += 1
+            continue
+        if c == '/' and i + 1 < n and line[i + 1] == '/':
+            break
+        if c == '{':
+            delta += 1
+        elif c == '}':
+            delta -= 1
+        i += 1
+    return delta
+
+
+_SIG_START_RE = re.compile(
+    r'^(?:Future<[^=]*?>|Stream<[^=]*?>|'
+    r'[A-Z][\w<>?, .]*(?:>\s*)*|void)\s+\w+\s*[\({=]')
+
+
+def _member_starts(line: str) -> bool:
+    """سطر يبدأ تعريفَ عضو (نوع ثم اسم ثم قوس/سهم/يساوي)؟ — النضج
+    السادس: أسطر المعاملات المتابعة للتواقيع المتعددة الأسطر لا تبدأ
+    بنمط نوع-فاسم فتُرفض؛ وسطر معاملات يبدأ بقوس مركّب { أو قوس
+    إغلاق ) ليس بداية توقيع قط (كان '{int? cashBoxId})...' يلتقط
+    زوراً فيُلقي التوقيع الجاري ويستبدله برأس فاسد)؛ وبادئة العضو
+    تكون سطرين أو صفراً (نمط النقل التاريخي المختلط بب2..ب5)."""
+    s = line.strip()
+    if s.startswith('{') or s.startswith(')'):
+        return False
+    return bool(_SIG_START_RE.match(s))
+
+
+def _collect_members(lines, start):
+    """تجميع تواقيع الأعضاء العامة متعددة الأسطر حتى قوس الجسد { أو
+    نهاية التصريح ; أو السهم => — بالنضج السادس (ج3): التوقيع الكامل
+    (اسم + معاملات) هو السطح الحقيقي لا أول سطر، والعدّ واعٍ للنصوص
+    (أقواس SQL لا تكسر العمق) والفحص بالعمق قبل دلتا السطر. منطق
+    ثلاثي صريح: سطر يبدأ توقيعاً (بأي بادئة سطرين/صفر) يفتح التجميع؛
+    سطر متابعة لا يبدأ توقيعاً يُتراكم على الجاري؛ وأسطر المعاملات
+    المسماة عبر أسطر لا تُلتقط زوراً كتوقيعات فتُلقي الجاري."""
     depth = 0
+    state = {'in_str': False, 'quote': None}
     members = []
-    for i in range(start, len(lines)):
-        depth += lines[i].count('{') - lines[i].count('}')
+    i = start
+    current = None
+    while i < len(lines):
+        before = depth
+        depth += _brace_delta_aware(lines[i], state)
         if depth == 0 and i > start:
             break
-        if depth == 1 and re.match(r'^  ', lines[i]) \
-                and is_code_line(lines[i]) \
-                and not re.match(r'^\s*[@}]', lines[i]) \
-                and not _is_abstract_decl(lines[i]) \
-                and not _is_private_decl(lines[i]) \
-                and not _is_string_fragment(lines[i]):
-            members.append(re.sub(r'\s+', ' ', lines[i]).strip().rstrip(','))
-    return members
+        line = lines[i]
+        s = line.strip()
+        starts_sig = _member_starts(line) and not _is_abstract_decl(line) \
+            and not _is_private_decl(line) and not _is_string_fragment(line)
+        if before == 1 and starts_sig and current is None:
+            current = s
+        elif 1 <= before <= 2 and current is not None \
+                and not starts_sig \
+                and is_code_line(line) \
+                and not (s == '}' or s.startswith('} ') or s == '});') \
+                and current.count('(') > current.count(')'):
+            # سطر متابعة داخل توقيع جارٍ — وحتى عمق 2: قوس المعاملات
+            # المسماة { يرفع العمق فيقع باقي التوقيع بعمق 2. حرسان:
+            # (1) '}' إغلاق الجسد وحده يُتجاهل بينما '})...' إغلاق
+            # المعاملات يدخل التراكم؛ (2) التراكم فقط ما دام التوقيع
+            # غير متوازن الأقواس الدائرية — فأول أسطر الجسد (بعد
+            # اكتمال التوازن) عمقُها 2 لكنها جسد لا توقيع (كانت
+            # تلوث العضو invoiceReturnSeedOf بأسطر جسده).
+            current += ' ' + s
+        i += 1
+        # إنهاء التجميع عند علامة النهاية — الفحص بلا إضافات اصطناعية
+        # (نضج سادس ج3): ';' زوراً على الرأس المقطوع كانت تُصنِّفه
+        # متطلباً مجرداً فتُسقط عضواً سهمياً حقيقياً (invoiceById)؛
+        # و'{' فاتحُ المعاملاتِ المسماة داخلَ أقواسٍ غير مغلقة ليس قوسَ
+        # جسد — قوس الجسد يتبع أقواساً متوازنة (عدّ '(' == ')').
+        if current is not None:
+            balanced = current.count('(') == current.count(')')
+            ends_body = current.endswith('{') and balanced
+            ends_arrow_body = ' async {' in current and balanced
+            if ends_body or current.endswith(';') \
+                    or current.endswith('=>') or ends_arrow_body:
+                for cut in ('{', ' async {', ';'):
+                    if current.endswith(cut):
+                        current = current[:-len(cut)].rstrip()
+                        break
+                if '=>' in current:
+                    head, _, _ = current.partition('=>')
+                    current = head.rstrip()
+                if current and _member_starts(current) \
+                        and not _is_private_decl(current) \
+                        and not _is_abstract_decl(current):
+                    members.append(re.sub(r'\s+', ' ', current).strip())
+                current = None
+    if current:
+        members.append(re.sub(r'\s+', ' ', current).strip())
+    return [m for m in members
+            if _member_starts(m)
+            and not _is_private_decl(m)
+            and not _is_abstract_decl(m)]
+
+
+def class_public_members(lines):
+    """تواقيع الأعضاء العامة لجسم الصنف كاملةً متعددة الأسطر — النضج
+    السادس (ج3): العدّ واعٍ للنصوص، والفحص بالعمق قبل دلتا السطر،
+    والتوقيع يجمع حتى قوس الجسد فيبقى السطح الموعوم كاملاً حرفياً."""
+    start = next(i for i, l in enumerate(lines) if CLASS_RE.match(l))
+    return _collect_members(lines, start)
 
 
 def _with_mixins(lines):
@@ -174,26 +285,14 @@ def _with_mixins(lines):
 
 def mixin_public_members(lines, name):
     """الأعضاء العامة بجسد خلطة معلنة بهذا الملف (تطوير ب3) — بالمنطق
-    ذاته الذي يُعدّ به أعضاء الصنف (العمق 1 وبادئة سطرتين): أعضاء
-    الخلطة أعضاء صنف للمستورِد بتطبيقها بـwith."""
+    ذاته الذي يُعدّ به أعضاء الصنف: أعضاء الخلطة أعضاء صنف للمستورِد
+    بتطبيقها بـwith — وبالنضج السادس (ج3): التواقيع كاملة متعددة
+    الأسطر والعدّ واعٍ للنصوص والبادئة المختلطة مقبولة."""
     pat = re.compile(r'^mixin\s+' + re.escape(name) + r'\b')
     if not any(pat.match(l) for l in lines):
         return []
     start = next(i for i, l in enumerate(lines) if pat.match(l))
-    depth = 0
-    members = []
-    for i in range(start, len(lines)):
-        depth += lines[i].count('{') - lines[i].count('}')
-        if depth == 0 and i > start:
-            break
-        if depth == 1 and re.match(r'^  ', lines[i]) \
-                and is_code_line(lines[i]) \
-                and not re.match(r'^\s*[@}]', lines[i]) \
-                and not _is_abstract_decl(lines[i]) \
-                and not _is_private_decl(lines[i]) \
-                and not _is_string_fragment(lines[i]):
-            members.append(re.sub(r'\s+', ' ', lines[i]).strip().rstrip(','))
-    return members
+    return _collect_members(lines, start)
 
 
 def top_level_public(lines):
