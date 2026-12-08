@@ -1,40 +1,29 @@
-// نُقل حرفاً من database.dart بدفعة ب4 من خطة التقسيم D-223
-// (وثيقة 17 §3 — تنفيذ 2026-12-07): نقل وتنظيم حصراً، لا سلوك
-// جديد ولا تغيير مخطط ولا تغيير بالواجهة العامة. هذا الملف جزء
-// (part) من مكتبة database.dart ذاتها فلا يُستورد منفرداً.
-// العائق البنيوي الأول (مكتشف بدفعة ب2): جسد الصنف الواحد لا يُفكّ
-// عبر ملفات part وهذه الأعضاء أجساد نسخة تستدعي واجهة الأساس المولَّد
-// — فنُقلت ضمن خلطة خاصة بنفس المكتبة (mixin) يطبقها الصنف بـwith
-// فتظل أعضاءه كما كانت حرفاً واستدعاءاتها بلا أي تغيير.
-// العائق البنيوي الثاني (حُسم بدفعة ب3): الأعضاء المنقولة تستدعي
-// محرك القيد الموحد ومساعدات جسد الصنف الباقية فيه (المسار الواحد
-// للقيد D-079) — والخلطة لا ترى جسد الصنف قانوناً — فالمواضع
-// المستدعاة أُعلنت متطلباتٍ مجردة بلا أجسام (16 متطلباً هنا:
-// 13 من جسد الصنف و3 من خلطة النقدية السابقة يشبعها جسدها القائم
-// بتطبيقها بـwith قبل هذه — برهان قانونية النمط بتجربة موثقة
-// d223_b4_mixintest.dart قبل التنفيذ) — فلا جسم ينتقل ولا نداء
-// يتغير — اعتمادٌ معلن صراحةً لا اعتمادٌ ضمني صامت — والوسم
-// @override على مشبتي القراءتين الجديدتين (heldInvoicesReserveQty
-// وinvoiceDraftOverStock) فرضته قاعدة annotate_overrides المفعلة،
-// فأحد عشر مشبعاً آخر موسوم سلفاً بدفعة ب3 — لا جديد بالقائمة.
-// العائق البنيوي الثالث (مكتشف بهذه الدفعة): الخلطات لا تسكن
-// أعضاء static — فثابت رأس العرض _quotationHeadSelect (static const
-// داخل الصنف) انتقل نطاق المكتبة: تصريح علوي بهذا الجزء بذات
-// الاسم والنص والقيمة، والكلمة static وحدها حُذفت (حذف كلمة واحدة
-// موثق لا أكثر) — ونداءاته من أي موضع بالمكتبة (الصنف أو الخلطات
-// أو الأجزاء) بلا أي تغيير.
-// المحتوى:
-//   محرك الفواتير: إنشاء المسودة والترحيل والقراءات والتقديم
-//   وتسليم أسطر البيع ومردوداتها،
-//   محرك الأوامر: الإنشاء والتحديث والحذف والتأكيد والإلغاء
-//   والإغلاق والتحويل والقراءات،
-//   محرك العروض: الإنشاء والتحديث والحذف والإرسال والقبول والرفض
-//   والتحويل والقراءات،
-//   المخزون: المستودعات والتحويل بينها والجرد والاستلام والصرف
-//   والتجميع وقراءات رصيدها.
-part of '../database.dart';
+// مكتبة محرك التجارة — الوحدة الحقيقية الرابعة بدفعة ج4 من الطبقة ب
+// (وثيقة 17 §2-2/§3-ب — تنفيذ 2026-12-08). كانت خلطة خاصة جزءاً من
+// مكتبة database.dart منذ ب4، واليوم مكتبة حقيقية مستقلة تستورد
+// المجال ودرِفت وdatabase.dart — استيراد دائري قانوني أثبتته
+// التجربة الحدّية الرابعة (عرف ب3/ب4 — س285).
+//
+// القرار الهندسي الفرعي (عرف §6-4): 81 جسد العنقود صارت دوال علوية
+// عامة بمعامل أول db من نوع DiqqahDatabase — يقدم بالوراثة جداول
+// درِفت وبأعضاء الجسد عبر جسوره — بأسماء مميزة بسابقة t+كبير، وكل
+// استدعاء داخلي بينها صار db.X — فالوصول للقاعدة بمعامل واحد حيث
+// لسلوك يُنقل. متطلباتها الـ16 لم تُنقل: تشبعها أجساد/جسور j1/j3
+// القائمة بجسد الصنف، والجسران الداخليان invoiceById/warehouseById
+// صارا جسرين بجسد الصنف (لهما مستدعون حقيقيون بالتطبيق).
+//
+// العوائق البنيوية الموثقة بالتجارب (س285): الرابع (ج2) الخلطات
+// لا تنتقل لمكتبة أخرى، والخامس (ج3) دوران تناسلي ممنوع، والسادس:
+// الخصوصية بمستوى المكتبة — الخاصة عبر db محظورة فتستدعى دوال v_
+// العامة مباشرة (لا v_ بأجساد هذه الخلطة أصلاً — جرد س287).
+import 'dart:convert';
 
+import 'package:diqqah_domain/diqqah_domain.dart';
+import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
 
+import '../database.dart';
+import 'vouchers.dart';
 /// استعلام رأس العرض بأعمدة القائمة المشتركة (اسم الطرف وعد الأسطر).
 const String _quotationHeadSelect =
     'SELECT q.*, p.name AS party_name, '
@@ -43,35 +32,65 @@ const String _quotationHeadSelect =
     'FROM quotations q '
     'LEFT JOIN parties p ON p.id = q.party_id ';
 
-/// خلطة خاصة بنفس المكتبة — محرك التجارة (الفواتير والأوامر
-/// والعروض والمخزون: الإذنان والتحويل والجرد والتجميع)، منقولة
-/// حرفاً من جسد DiqqahDatabase بدفعة ب4 (وثيقة 17 §3). أعضاؤها
-/// تبقى أعضاء الصنف بالتطبيق مع الفرق أن جسدها هنا يُفكّ ملفياً —
-/// ومتطلباتها المجردة يشبعها جسد الصنف وخلطة النقدية السابقة.
-mixin _TradeEngine on _$DiqqahDatabase {
-  // ── متطلبات مجردة من جسد الصنف — أجسادها القائمة تشبعها ──
-  Future<String> deviceId();
-  Future<List<PeriodInfo>> ledgerPeriods();
-  Future<String> sealLogText(String text);
-  Future<String> openLogText(String text);
-  Future<bool> heldInvoicesReserveQty();
-  Future<bool> invoiceDraftOverStock();
-  Future<int> _accountIdByCodeTx(String code);
-  Future<int> _journalIdByCodeTx(String code);
-  Future<InvoiceDocument?> _invoiceRowTx(int id);
-  Future<int> _insertMoveDraftWithinTx(MoveDraft draft);
-  Future<int> _advanceSequenceWithinTx(String kind, int year);
-  Future<int> _postMoveWithinTx(int moveId, {required String sequenceKind});
-  Future<int> _counterWidth();
-  // ── متطلبات مجردة من خلطة النقدية السابقة — أعضاؤها القائمة تشبعها ──
-  Future<void> _recordDocEventTx({required String entityType, required String table, required int entityId, required String action});
-  Future<CashBoxRow?> _cashBoxByIdTx(int id);
-  Future<int> _cashBoxBalanceTx(int boxId);
+/// قيمة مخزون محاكاة داخل التخطيط — تُقرأ مرة وتتطور بكل سطر على حدة
+/// فتطابق الكتابة المتسلسلة حرفاً (تكلفة الخروج بالترتيب — D-067).
+class _StockSim {
+/// قارئ رصيد الصنف — يمرر من محرك الفواتير (نسخ دالة عضو الفئة) كي
+/// يبقى الصنف أعلى المستوى بلا اعتماد على مثال القاعدة.
+final Future<(int, int)> Function(int itemId, int warehouseId) readBalance;
+final int warehouseId;
+final Map<int, (int, int)> _byItem = {};
 
-  // ── الأعضاء المنقولة حرفاً بترتيبها الأصلي ──
+_StockSim(this.readBalance, this.warehouseId);
 
-Future<Map<String, Object?>?> _itemByIdTx(int id) async {
-  final rows = await customSelect(
+Future<(int, int)> of(int itemId) async {
+  final existing = _byItem[itemId];
+  if (existing != null) return existing;
+  final balance = await readBalance(itemId, warehouseId);
+  _byItem[itemId] = balance;
+  return balance;
+}
+
+void apply(int itemId, int qtyDelta, int valueDelta) {
+  final current = _byItem[itemId] ?? (0, 0);
+  _byItem[itemId] = (current.$1 + qtyDelta, current.$2 + valueDelta);
+}
+}
+
+/// خطة سطر مخزني داخل فاتورة — قيمه محسوبة مقدماً فالكتابة تكرر
+/// المحاكاة حرفاً ولا تعيد الحساب (لا فجوة بين الفحص والتنفيذ).
+class _StockLinePlan {
+final int lineIndex;
+final int itemId;
+final int qtyBase;
+
+/// قيمة حركة المخزون ودلتا الرصيد القيمية: دخول الشراء صافي السطر،
+/// خروج البيع تكلفته المحمولة، دخول مردود البيع لقطة الأصل (م-25)،
+/// خروج مردود الشراء القيمة الدفترية الجارية (D-067).
+final int stockValueMinor;
+
+/// نظير سطر التكلفة 51: تكلفة البيع أو المتوسط الجاري للمردود —
+/// والفرق بينه وبين [stockValueMinor] يجمع على 58 فروق التكلفة.
+/// (الدفعة 28: سطر التجميعي خططه تُجمع في سطر 51 واحد بالمبلغ
+/// المركب — F-034 — فالنظير صار لكل سطر فاتورة لا لكل خطة.)
+final int counterpartMinor;
+
+/// علم «جاهز/فُكِّك» (F-034/الدفعة 28): «ready» لخروج التجميعي
+/// الجاهز و«broken» لحركات مكونات الفكك — وNULL لبقية الحركات.
+final String? detail;
+
+const _StockLinePlan({
+  required this.lineIndex,
+  required this.itemId,
+  required this.qtyBase,
+  required this.stockValueMinor,
+  required this.counterpartMinor,
+  this.detail,
+});
+}
+
+Future<Map<String, Object?>?> t_itemByIdTx(DiqqahDatabase db, int id) async {
+  final rows = await db.customSelect(
     // س-10 (الدفعة 30): unit_group_id مع القراءة — مدقق مستوى التعبئة
     // يفحص انتماء المستوى لمجموعة الصنف من هذه القراءة ذاتها.
     'SELECT id, sku, name, kind, base_unit_id, is_active, '
@@ -82,8 +101,8 @@ Future<Map<String, Object?>?> _itemByIdTx(int id) async {
   return rows.isEmpty ? null : rows.first.data;
 }
 
-Future<WarehouseRow?> _warehouseByIdTx(int id) async {
-  final rows = await customSelect(
+Future<WarehouseRow?> t_warehouseByIdTx(DiqqahDatabase db, int id) async {
+  final rows = await db.customSelect(
     'SELECT id, name, is_active FROM warehouses '
     'WHERE id = ? AND is_deleted = 0',
     variables: [Variable.withInt(id)],
@@ -101,18 +120,18 @@ Future<WarehouseRow?> _warehouseByIdTx(int id) async {
 /// بالترتيب نفسه (نقل وتنظيم حصراً 2026-12-07: الاستعلامات ذاتها
 /// بلا دمج، فسلوك الرفض بالكود الناقص وقع في موضعه ذاته) مجمّعة بخريطة
 /// كود ← معرف — عقد المحركات التي تقيد على أرجل معلومة الكود.
-Future<Map<String, int>> _accountIdsByCodesTx(List<String> codes) async {
+Future<Map<String, int>> t_accountIdsByCodesTx(DiqqahDatabase db, List<String> codes) async {
   final out = <String, int>{};
   for (final code in codes) {
-    out[code] = await _accountIdByCodeTx(code);
+    out[code] = await v_accountIdByCodeTx(db, code);
   }
   return out;
 }
 
 /// رصيد صنف في مستودعه (كمية، قيمة) — مصدر الترصيد القيمة الإجمالية
 /// (D-067) والغائب صفر.
-Future<(int, int)> _stockBalanceTx(int itemId, int warehouseId) async {
-  final rows = await customSelect(
+Future<(int, int)> t_stockBalanceTx(DiqqahDatabase db, int itemId, int warehouseId) async {
+  final rows = await db.customSelect(
     'SELECT qty_base, total_value_minor FROM stock_balances '
     'WHERE item_id = ? AND warehouse_id = ?',
     variables: [Variable.withInt(itemId), Variable.withInt(warehouseId)],
@@ -123,8 +142,8 @@ Future<(int, int)> _stockBalanceTx(int itemId, int warehouseId) async {
 }
 
 /// كمية الأصل لكل صنف (مجموع أسطره — التكرار مشروع فيتجمّع).
-Future<Map<int, int>> _origQtyByItemTx(int originalInvoiceId) async {
-  final rows = await customSelect(
+Future<Map<int, int>> t_origQtyByItemTx(DiqqahDatabase db, int originalInvoiceId) async {
+  final rows = await db.customSelect(
     'SELECT item_id, SUM(qty_base) AS q FROM invoice_lines '
     'WHERE invoice_id = ? GROUP BY item_id',
     variables: [Variable.withInt(originalInvoiceId)],
@@ -134,11 +153,11 @@ Future<Map<int, int>> _origQtyByItemTx(int originalInvoiceId) async {
 
 /// كمية المردودات المرحّلة للأصل لكل صنف بنوعها (س-05/س-11: المتبقي
 /// من الأصل مطروحاً منه مردوداته).
-Future<Map<int, int>> _returnedQtyByItemTx(
+Future<Map<int, int>> t_returnedQtyByItemTx(DiqqahDatabase db, 
   int originalInvoiceId,
   String returnKindValue,
 ) async {
-  final rows = await customSelect(
+  final rows = await db.customSelect(
     'SELECT il.item_id AS item_id, SUM(il.qty_base) AS q '
     'FROM invoice_lines il JOIN invoices i ON i.id = il.invoice_id '
     "WHERE i.original_invoice_id = ?1 AND i.kind = ?2 AND i.state <> 'draft' "
@@ -153,10 +172,10 @@ Future<Map<int, int>> _returnedQtyByItemTx(
 
 /// حركات خروج الأصل لكل صنف (كمية، قيمة) — مصدر لقطة التكلفة لمردود
 /// البيع (م-25: «لقطة تكلفة خروج الأصل المخزنة في حركة الخروج»).
-Future<(Map<int, int>, Map<int, int>)> _originalOutMovesByItemTx(
+Future<(Map<int, int>, Map<int, int>)> t_originalOutMovesByItemTx(DiqqahDatabase db, 
   int originalInvoiceId,
 ) async {
-  final rows = await customSelect(
+  final rows = await db.customSelect(
     "SELECT item_id, SUM(-qty_base) AS q, SUM(value_base_minor) AS v "
     "FROM stock_moves WHERE ref_doc_type = 'invoice' AND ref_doc_id = ?1 "
     'AND qty_base < 0 GROUP BY item_id',
@@ -173,8 +192,8 @@ Future<(Map<int, int>, Map<int, int>)> _originalOutMovesByItemTx(
 
 /// قيم الاستعادة الممنوحة سلفاً لمردودات أصل بيع (دخول المخزون) لكل
 /// صنف — كي يمتص آخر مردود ما تبقى من قيمة الأصل بلا غبار (D-067).
-Future<Map<int, int>> _returnedRestoreByItemTx(int originalInvoiceId) async {
-  final rows = await customSelect(
+Future<Map<int, int>> t_returnedRestoreByItemTx(DiqqahDatabase db, int originalInvoiceId) async {
+  final rows = await db.customSelect(
     "SELECT sm.item_id AS item_id, SUM(sm.value_base_minor) AS v "
     "FROM stock_moves sm JOIN invoices i ON i.id = sm.ref_doc_id "
     "WHERE sm.ref_doc_type = 'invoice' AND i.original_invoice_id = ?1 "
@@ -186,8 +205,8 @@ Future<Map<int, int>> _returnedRestoreByItemTx(int originalInvoiceId) async {
 
 /// س111: كميات الدخول المرجعة بمردودات أصل بيع لكل صنف — موازين
 /// الجاهز والفكك بالمرآة النسبية (كميات لا قيم).
-Future<Map<int, int>> _returnedInQtyByItemTx(int originalInvoiceId) async {
-  final rows = await customSelect(
+Future<Map<int, int>> t_returnedInQtyByItemTx(DiqqahDatabase db, int originalInvoiceId) async {
+  final rows = await db.customSelect(
     "SELECT sm.item_id AS item_id, SUM(sm.qty_base) AS q "
     "FROM stock_moves sm JOIN invoices i ON i.id = sm.ref_doc_id "
     "WHERE sm.ref_doc_type = 'invoice' AND i.original_invoice_id = ?1 "
@@ -199,9 +218,9 @@ Future<Map<int, int>> _returnedInQtyByItemTx(int originalInvoiceId) async {
 
 /// س111: رجل 211 الدائنة بقيد أصل البيع (D-190) — لقطة تكلفة
 /// الخدمات المفككة التي عُدّلت على المورد الخارجي.
-Future<int> _originalServiceCreditTx(int originalInvoiceId) async {
-  final acc211 = await _accountIdByCodeTx('211');
-  final row = await customSelect(
+Future<int> t_originalServiceCreditTx(DiqqahDatabase db, int originalInvoiceId) async {
+  final acc211 = await v_accountIdByCodeTx(db, '211');
+  final row = await db.customSelect(
     'SELECT COALESCE(SUM(ml.credit_minor), 0) AS v '
     'FROM move_lines ml JOIN moves m ON m.id = ml.move_id '
     "WHERE m.ref_doc_type = 'invoice' AND m.ref_doc_id = ?1 "
@@ -216,9 +235,9 @@ Future<int> _originalServiceCreditTx(int originalInvoiceId) async {
 
 /// س111: ما عُكس سلفاً من رجل 211 بمردودات أصل بيع — كي لا يتجاوز
 /// العكسُ الرجلَ الأصلية مهما تعددت المردودات.
-Future<int> _returnedServiceReversalTx(int originalInvoiceId) async {
-  final acc211 = await _accountIdByCodeTx('211');
-  final row = await customSelect(
+Future<int> t_returnedServiceReversalTx(DiqqahDatabase db, int originalInvoiceId) async {
+  final acc211 = await v_accountIdByCodeTx(db, '211');
+  final row = await db.customSelect(
     'SELECT COALESCE(SUM(ml.debit_minor), 0) AS v '
     'FROM move_lines ml JOIN moves m ON m.id = ml.move_id '
     'JOIN invoices i ON i.id = m.ref_doc_id '
@@ -232,8 +251,8 @@ Future<int> _returnedServiceReversalTx(int originalInvoiceId) async {
   return row.data['v'] as int;
 }
 
-Future<List<InvoiceLineDocument>> _invoiceLinesTx(int invoiceId) async {
-  final rows = await customSelect(
+Future<List<InvoiceLineDocument>> t_invoiceLinesTx(DiqqahDatabase db, int invoiceId) async {
+  final rows = await db.customSelect(
     'SELECT id, invoice_id, item_id, unit_id, factor_at_entry, '
     'unit_level_id, qty, '
     'qty_base, unit_price_minor, discount_minor, tax_rate, '
@@ -274,9 +293,9 @@ Future<List<InvoiceLineDocument>> _invoiceLinesTx(int invoiceId) async {
 }
 
 /// لقطة الفاتورة الكاملة JSON للسجل (07 §2.3/D-067) — تُكتب لحظة الحدث.
-Future<String> _invoiceSnapshotTx(int invoiceId) async {
-  final inv = (await _invoiceRowTx(invoiceId))!;
-  final lines = await _invoiceLinesTx(invoiceId);
+Future<String> t_invoiceSnapshotTx(DiqqahDatabase db, int invoiceId) async {
+  final inv = (await v_invoiceRowTx(db, invoiceId))!;
+  final lines = await t_invoiceLinesTx(db, invoiceId);
   return jsonEncode(<String, Object?>{
     'id': inv.id,
     'kind': inv.kind,
@@ -316,19 +335,19 @@ Future<String> _invoiceSnapshotTx(int invoiceId) async {
   });
 }
 
-Future<void> _recordInvoiceEventTx({
+Future<void> t_recordInvoiceEventTx(DiqqahDatabase db, {
   required int invoiceId,
   required String action,
   String? payload,
 }) async {
-  await into(events).insert(
+  await db.into(db.events).insert(
     EventsCompanion.insert(
       eventAt: DateTime.now().millisecondsSinceEpoch,
-      deviceId: await deviceId(),
+      deviceId: await db.deviceId(),
       entityType: 'invoice',
       entityId: Value(invoiceId),
       action: action,
-      payload: await sealLogText(payload ?? await _invoiceSnapshotTx(invoiceId)),
+      payload: await db.sealLogText(payload ?? await t_invoiceSnapshotTx(db, invoiceId)),
       uuid: const Uuid().v4(),
     ),
   );
@@ -336,7 +355,7 @@ Future<void> _recordInvoiceEventTx({
 
 /// إعادة بناء مسودة الفاتورة من صفوفها — التحقق على ما خُزّن لا على ما
 /// قيل (07 §1.1: لا ثقة بالمدخلات بعد كتابتها).
-InvoiceDraft _draftFromRows(InvoiceDocument inv, List<InvoiceLineDocument> lines) {
+InvoiceDraft t_draftFromRows(DiqqahDatabase db, InvoiceDocument inv, List<InvoiceLineDocument> lines) {
   return InvoiceDraft(
     kind: InvoiceKind.fromStorage(inv.kind),
     dateText: inv.invoiceDate,
@@ -389,7 +408,7 @@ InvoiceDraft _draftFromRows(InvoiceDocument inv, List<InvoiceLineDocument> lines
 /// يستثني الفاتورة قيد الترحيل حتى لا يحجزها القديم ضدّ اعتمادها
 /// (اعتماد المعلّقة يحرر حجزها إلى الخصم الفعلي). وبالإعداد المطفأ
 /// الفحص كما كان س101 حرفاً: مسودة لا مساس بالكمية.
-Future<List<_StockLinePlan>> _planStockLines(
+Future<List<_StockLinePlan>> t_planStockLines(DiqqahDatabase db, 
   InvoiceDraft draft,
   List<InvoiceLineResult> results,
   List<InvoiceValidationError> errors, {
@@ -408,14 +427,14 @@ Future<List<_StockLinePlan>> _planStockLines(
 }) async {
   final plans = <_StockLinePlan>[];
   if (draft.warehouseId == null) return plans;
-  final sim = _StockSim(_stockBalanceTx, draft.warehouseId!);
+  final sim = _StockSim((int itemId, int warehouseId) => t_stockBalanceTx(db, itemId, warehouseId), draft.warehouseId!);
   // س102: خريطة الحجز تُقرأ مرة واحدة هنا فيصدق الفحص المتسلسل كلّه
   // عليها — والمردود الشرائي (خروج مخزني برفقه البيع) يفحص الرصيد
   // الفعلي حصراً بلا حجز (حد الدفعة، موثق بالحدود الصادقة).
   final reserveOn = draft.kind == InvoiceKind.sale &&
-      await heldInvoicesReserveQty();
+      await db.heldInvoicesReserveQty();
   final reserved = reserveOn
-      ? await heldSaleReservationsByItem(
+      ? await db.heldSaleReservationsByItem(
           warehouseId: draft.warehouseId!,
           excludeInvoiceId: excludeReservationOfInvoiceId)
       : const <int, int>{};
@@ -428,23 +447,23 @@ Future<List<_StockLinePlan>> _planStockLines(
   final origLineQty = <int, int>{};
   final restoredVal = <int, int>{};
   if (draft.kind.isReturn && draft.originalInvoiceId != null) {
-    returnedQty.addAll(await _returnedQtyByItemTx(
+    returnedQty.addAll(await t_returnedQtyByItemTx(db, 
         draft.originalInvoiceId!, draft.kind.storageValue));
     if (draft.kind == InvoiceKind.saleReturn) {
       final (qty, value) =
-          await _originalOutMovesByItemTx(draft.originalInvoiceId!);
+          await t_originalOutMovesByItemTx(db, draft.originalInvoiceId!);
       origMoveQty.addAll(qty);
       origMoveVal.addAll(value);
-      restoredVal.addAll(await _returnedRestoreByItemTx(draft.originalInvoiceId!));
+      restoredVal.addAll(await t_returnedRestoreByItemTx(db, draft.originalInvoiceId!));
       // س111: موازين المرآة النسبية — كميات الدخول المرجعة لكل صنف
       // (حركات المردودات السابقة) وكميات أسطر الأصل المبيعة.
-      restoredQty.addAll(await _returnedInQtyByItemTx(draft.originalInvoiceId!));
-      origLineQty.addAll(await _origQtyByItemTx(draft.originalInvoiceId!));
+      restoredQty.addAll(await t_returnedInQtyByItemTx(db, draft.originalInvoiceId!));
+      origLineQty.addAll(await t_origQtyByItemTx(db, draft.originalInvoiceId!));
     }
   }
   for (var i = 0; i < draft.lines.length; i++) {
     final line = draft.lines[i];
-    final item = await _itemByIdTx(line.itemId);
+    final item = await t_itemByIdTx(db, line.itemId);
     if (item == null) continue;
     final kind = item['kind'] as String;
     // الخدمة بلا مخزون ولا تكلفة — والبضاعة والتجميعي مخزونيان.
@@ -476,7 +495,7 @@ Future<List<_StockLinePlan>> _planStockLines(
       var brokenShare = line.qtyBase - readyShare;
       // سعة الفكك المتبقية: أضيق مكوّن بضاعة بكمية وصفته — وحصة
       // الفكك لا تتجاوزها وإلا رُفض السطر بالمتبقي القابل للاستعادة.
-      final recipe = await _bundleRecipeTx(line.itemId);
+      final recipe = await t_bundleRecipeTx(db, line.itemId);
       int? capacity;
       for (final r in recipe) {
         if ((r['kind'] as String) == 'service') continue;
@@ -549,9 +568,9 @@ Future<List<_StockLinePlan>> _planStockLines(
         // عكس تكلفة الخدمات المفككة (عكس D-190): من رجل الأصل 211
         // دائناً حصراً لا بإعادة حساب — والحصة نسبةً لحصة الفكك
         // المرجعة، مقيدة بمتبقي الرجل عن مردودات الأصل كلها.
-        final sOrig = await _originalServiceCreditTx(originalId);
+        final sOrig = await t_originalServiceCreditTx(db, originalId);
         if (sOrig > 0 && brokenExited > 0) {
-          final reversed = await _returnedServiceReversalTx(originalId);
+          final reversed = await t_returnedServiceReversalTx(db, originalId);
           final remainingService = sOrig - reversed;
           if (remainingService > 0) {
             var rev = roundHalfAwayFromZeroRatio(
@@ -603,7 +622,7 @@ Future<List<_StockLinePlan>> _planStockLines(
         continue;
       }
       // النقص يفكك — الوصفة إلزاماً وسلامة مكوناتها شرطاً (س-09/F-034).
-      final recipe = await _bundleRecipeTx(line.itemId);
+      final recipe = await t_bundleRecipeTx(db, line.itemId);
       if (recipe.isEmpty) {
         errors.add(InvoiceBundleRecipeRequired(i, label));
         continue;
@@ -780,8 +799,8 @@ Future<List<_StockLinePlan>> _planStockLines(
 /// قراءة وصفة تجميعي بمكوناتها من القاعدة — انعكاس مستخدم بالمخطط
 /// (نمط القراءات الداخلية للمحرك): نوع كل مكوّن وتفعيله واسمه وكمية
 /// الوصفة وتكلفة الخدمة (F-212).
-Future<List<Map<String, Object?>>> _bundleRecipeTx(int bundleItemId) async {
-  final rows = await customSelect(
+Future<List<Map<String, Object?>>> t_bundleRecipeTx(DiqqahDatabase db, int bundleItemId) async {
+  final rows = await db.customSelect(
     'SELECT bc.component_item_id, bc.qty_base, bc.cost_minor, '
     'i.kind, i.name, i.sku, i.is_active '
     'FROM bundle_components bc '
@@ -798,7 +817,7 @@ Future<List<Map<String, Object?>>> _bundleRecipeTx(int bundleItemId) async {
 /// والنوع) ثم المستودع ثم جهة الدفع ثم الأصل والمتبقي للمردود ثم
 /// الاكتفاء (المخزون والصندوق). «رسالة واحدة أول خطأ» عرضاً (نمط س-36)
 /// والقائمة كاملة للفحص.
-Future<List<InvoiceValidationError>> _collectInvoiceErrors(
+Future<List<InvoiceValidationError>> t_collectInvoiceErrors(DiqqahDatabase db, 
   InvoiceDraft draft, {
   required bool forPosting,
 
@@ -810,7 +829,7 @@ Future<List<InvoiceValidationError>> _collectInvoiceErrors(
   if (errors.isNotEmpty) return errors;
 
   if (forPosting) {
-    final period = findPeriodForDate(await ledgerPeriods(), draft.dateText);
+    final period = findPeriodForDate(await db.ledgerPeriods(), draft.dateText);
     if (period == null) {
       errors.add(InvoiceNoPeriod(draft.dateText));
     } else if (!period.isOpen) {
@@ -821,7 +840,7 @@ Future<List<InvoiceValidationError>> _collectInvoiceErrors(
   final itemByLine = <Map<String, Object?>?>[];
   var hasStock = false;
   for (final line in draft.lines) {
-    final item = await _itemByIdTx(line.itemId);
+    final item = await t_itemByIdTx(db, line.itemId);
     itemByLine.add(item);
     // البضاعة والتجميعي مخزونيان — والتجميعي رصيده الجاهز (F-034).
     if (item != null &&
@@ -860,7 +879,7 @@ Future<List<InvoiceValidationError>> _collectInvoiceErrors(
       var levelValid = false;
       int levelFactor = 0;
       if (groupId != null) {
-        final levelRows = await customSelect(
+        final levelRows = await db.customSelect(
           'SELECT group_id, factor FROM unit_group_levels '
           'WHERE id = ? AND is_deleted = 0',
           variables: [Variable.withInt(line.unitLevelId!)],
@@ -899,14 +918,14 @@ Future<List<InvoiceValidationError>> _collectInvoiceErrors(
   if (hasStock) {
     final warehouse = draft.warehouseId == null
         ? null
-        : await _warehouseByIdTx(draft.warehouseId!);
+        : await t_warehouseByIdTx(db, draft.warehouseId!);
     if (warehouse == null || !warehouse.isActive) {
       errors.add(InvoiceWarehouseMissing(draft.warehouseId));
     }
   }
 
   if (draft.isCash) {
-    final box = await _cashBoxByIdTx(draft.cashBoxId!);
+    final box = await v_cashBoxByIdTx(db, draft.cashBoxId!);
     if (box == null) {
       errors.add(InvoiceBoxMissing(draft.cashBoxId!));
     } else if (box.currencyId != draft.currencyId) {
@@ -914,7 +933,7 @@ Future<List<InvoiceValidationError>> _collectInvoiceErrors(
           box.name, box.currencyId, draft.currencyId));
     }
   } else if (draft.partyId != null) {
-    final party = await (select(parties)
+    final party = await (db.select(db.parties)
           ..where((t) => t.id.equals(draft.partyId!)))
         .getSingleOrNull();
     if (party == null) {
@@ -928,7 +947,7 @@ Future<List<InvoiceValidationError>> _collectInvoiceErrors(
   // حرفاً، والمتبقي محسوبٌ من بقية فواتير الأمر فلا تحسب فاتورةٌ
   // نفسها مرتين (إنشاءً أو ترحيلاً بالاستثناء الممرر).
   if (draft.orderId != null) {
-    final orderRow = await customSelect(
+    final orderRow = await db.customSelect(
       'SELECT id, state, direction FROM orders WHERE id = ? '
       'AND is_deleted = 0',
       variables: [Variable.withInt(draft.orderId!)],
@@ -941,9 +960,9 @@ Future<List<InvoiceValidationError>> _collectInvoiceErrors(
           draft.orderId!,
           OrderState.fromStorage(orderRow.data['state'] as String).label));
     } else {
-      final fulfilled = await orderFulfilledQtyByItem(draft.orderId!,
+      final fulfilled = await db.orderFulfilledQtyByItem(draft.orderId!,
           excludeInvoiceId: excludeReservationOfInvoiceId);
-      final orderedRows = await customSelect(
+      final orderedRows = await db.customSelect(
         'SELECT item_id, SUM(qty_base) AS ordered FROM order_lines '
         'WHERE order_id = ? AND is_deleted = 0 GROUP BY item_id',
         variables: [Variable.withInt(draft.orderId!)],
@@ -968,7 +987,7 @@ Future<List<InvoiceValidationError>> _collectInvoiceErrors(
   }
 
   if (draft.kind.isReturn && draft.originalInvoiceId != null) {
-    final original = await _invoiceRowTx(draft.originalInvoiceId!);
+    final original = await v_invoiceRowTx(db, draft.originalInvoiceId!);
     if (original == null) {
       errors.add(InvoiceOriginalNotFound(draft.originalInvoiceId!));
     } else {
@@ -981,8 +1000,8 @@ Future<List<InvoiceValidationError>> _collectInvoiceErrors(
       if (InvoiceKind.fromStorage(original.kind) != expected) {
         errors.add(InvoiceOriginalKindMismatch(original.id, expected.label));
       }
-      final origQty = await _origQtyByItemTx(original.id);
-      final returnedQty = await _returnedQtyByItemTx(
+      final origQty = await t_origQtyByItemTx(db, original.id);
+      final returnedQty = await t_returnedQtyByItemTx(db, 
           original.id, draft.kind.storageValue);
       for (var i = 0; i < draft.lines.length; i++) {
         final line = draft.lines[i];
@@ -1009,9 +1028,9 @@ Future<List<InvoiceValidationError>> _collectInvoiceErrors(
   // وبقية فحوص الإنشاء (البنية والمراجع والأصل والأمر والصندوق)
   // باقية حرفاً فلا مسودة فاسدة البنية مهما فُعل.
   final totals = computeInvoiceTotals(draft);
-  final skipStockPlan = !forPosting && await invoiceDraftOverStock();
+  final skipStockPlan = !forPosting && await db.invoiceDraftOverStock();
   if (!skipStockPlan) {
-    await _planStockLines(draft, totals.lines, errors,
+    await t_planStockLines(db, draft, totals.lines, errors,
         excludeReservationOfInvoiceId: excludeReservationOfInvoiceId);
     if (errors.isNotEmpty) return errors;
   }
@@ -1020,9 +1039,9 @@ Future<List<InvoiceValidationError>> _collectInvoiceErrors(
   if (draft.isCash &&
       (draft.kind == InvoiceKind.purchase ||
           draft.kind == InvoiceKind.saleReturn)) {
-    final box = await _cashBoxByIdTx(draft.cashBoxId!);
+    final box = await v_cashBoxByIdTx(db, draft.cashBoxId!);
     if (box != null) {
-      final balance = await _cashBoxBalanceTx(box.id);
+      final balance = await v_cashBoxBalanceTx(db, box.id);
       if (balance < totals.totalBaseMinor) {
         errors.add(InvoiceBoxInsufficient(box.name, balance));
       }
@@ -1033,31 +1052,31 @@ Future<List<InvoiceValidationError>> _collectInvoiceErrors(
 
 /// س121 — سطر الأحداث المصرية (07 §2.3): لقطة الأمر الكاملة بمعاملة
 /// العملية ذاتها فلا حدث بلا عملية ولا عملية بلا حدث.
-Future<void> _recordOrderEvent({
+Future<void> t_recordOrderEvent(DiqqahDatabase db, {
   required int orderId,
   required String action,
 }) async {
-  await into(events).insert(
+  await db.into(db.events).insert(
     EventsCompanion.insert(
       eventAt: DateTime.now().millisecondsSinceEpoch,
-      deviceId: await deviceId(),
+      deviceId: await db.deviceId(),
       entityType: 'order',
       entityId: Value(orderId),
       action: action,
-      payload: await sealLogText(await _orderSnapshot(orderId)),
+      payload: await db.sealLogText(await t_orderSnapshot(db, orderId)),
       uuid: const Uuid().v4(),
     ),
   );
 }
 
 /// لقطة الأمر الكاملة للحدث (الرأس وأسطره) — JSON حرفاً.
-Future<String> _orderSnapshot(int orderId) async {
-  final orderRow = await customSelect(
+Future<String> t_orderSnapshot(DiqqahDatabase db, int orderId) async {
+  final orderRow = await db.customSelect(
     'SELECT * FROM orders WHERE id = ?',
     variables: [Variable.withInt(orderId)],
   ).getSingleOrNull();
   if (orderRow == null) return '{}';
-  final lines = await customSelect(
+  final lines = await db.customSelect(
     'SELECT * FROM order_lines WHERE order_id = ? ORDER BY id',
     variables: [Variable.withInt(orderId)],
   ).get();
@@ -1073,9 +1092,9 @@ Future<String> _orderSnapshot(int orderId) async {
 /// تحسباً (مسودة أو معلقة أو مرحّلة — كلها التزام قائم حتى تحذف)،
 /// و[excludeInvoiceId] يستثني الفاتورة ذاتها عند الترحيل فلا تحسب
 /// ضد نفسها.
-Future<Map<int, int>> orderFulfilledQtyByItem(int orderId,
+Future<Map<int, int>> tOrderFulfilledQtyByItem(DiqqahDatabase db, int orderId,
     {int? excludeInvoiceId}) async {
-  final rows = await customSelect(
+  final rows = await db.customSelect(
     'SELECT il.item_id AS item_id, SUM(il.qty_base) AS fulfilled '
     'FROM invoice_lines il '
     'JOIN invoices inv ON inv.id = il.invoice_id '
@@ -1098,7 +1117,7 @@ Future<Map<int, int>> orderFulfilledQtyByItem(int orderId,
 /// الواجهة: لا مسار يكتب أمراً غير مدقق. الأمر وأسطره وحدثه
 /// («created» بلقطته) معاملة واحدة (07 §2.4). المسودة بلا رقم:
 /// الترقيم لحظة التأكيد حصراً (لحظة الالتزام — 07 §1.9).
-Future<int> createOrderDraft(OrderDraft draft) async {
+Future<int> tCreateOrderDraft(DiqqahDatabase db, OrderDraft draft) async {
   final errors = validateOrderSpec(OrderSpec(
     direction: draft.direction,
     orderDate: draft.orderDate,
@@ -1120,9 +1139,9 @@ Future<int> createOrderDraft(OrderDraft draft) async {
   if (errors.isNotEmpty) {
     throw OrderValidationException(errors);
   }
-  final orderId = await transaction(() async {
+  final orderId = await db.transaction(() async {
     final now = DateTime.now().millisecondsSinceEpoch;
-    await customStatement(
+    await db.customStatement(
       "INSERT INTO orders (direction, number, party_id, warehouse_id, "
       "order_date, expected_date, currency_id, state, narration, "
       "quotation_id, uuid, created_at, updated_at, is_deleted) "
@@ -1142,11 +1161,11 @@ Future<int> createOrderDraft(OrderDraft draft) async {
         now,
       ],
     );
-    final orderId = (await customSelect(
+    final orderId = (await db.customSelect(
       'SELECT last_insert_rowid() AS id',
     ).getSingle()).data['id'] as int;
     for (final l in draft.lines) {
-      await customStatement(
+      await db.customStatement(
         'INSERT INTO order_lines (order_id, item_id, unit_id, '
         'unit_level_id, factor_at_entry, qty, qty_base, '
         'unit_price_minor, uuid, created_at, updated_at, is_deleted) '
@@ -1166,14 +1185,14 @@ Future<int> createOrderDraft(OrderDraft draft) async {
         ],
       );
     }
-    await _recordOrderEvent(orderId: orderId, action: 'created');
+    await t_recordOrderEvent(db, orderId: orderId, action: 'created');
     return orderId;
   });
   // س246: ولادة ابن من عرض مقبول تحدّث حالته — فإذا حُوّل آخر بنده
   // صار «محوّلاً» نهائياً (docs/21 §3/1).
   final qid = draft.quotationId;
   if (qid != null) {
-    await syncQuotationConvertedState(qid);
+    await db.syncQuotationConvertedState(qid);
   }
   return orderId;
 }
@@ -1181,7 +1200,7 @@ Future<int> createOrderDraft(OrderDraft draft) async {
 /// س121: تعديل أمر مسودة — المسودة حرة التحرير والمؤكد مجمّد (حاجز
 /// SQL trg_orders_frozen الظهير الدائم، والفحص الصريح هنا يرفض
 /// بأصحّ لسان). الحدث «updated» بلقطته داخل المعاملة ذاتها.
-Future<void> updateOrderDraft(int orderId, OrderDraft draft) async {
+Future<void> tUpdateOrderDraft(DiqqahDatabase db, int orderId, OrderDraft draft) async {
   final errors = validateOrderSpec(OrderSpec(
     direction: draft.direction,
     orderDate: draft.orderDate,
@@ -1203,8 +1222,8 @@ Future<void> updateOrderDraft(int orderId, OrderDraft draft) async {
   if (errors.isNotEmpty) {
     throw OrderValidationException(errors);
   }
-  return transaction(() async {
-    final row = await customSelect(
+  return db.transaction(() async {
+    final row = await db.customSelect(
       'SELECT state FROM orders WHERE id = ? AND is_deleted = 0',
       variables: [Variable.withInt(orderId)],
     ).getSingleOrNull();
@@ -1215,7 +1234,7 @@ Future<void> updateOrderDraft(int orderId, OrderDraft draft) async {
       throw OrderValidationException(const [OrderFrozen()]);
     }
     final now = DateTime.now().millisecondsSinceEpoch;
-    await customStatement(
+    await db.customStatement(
       'UPDATE orders SET direction = ?, party_id = ?, warehouse_id = ?, '
       'order_date = ?, expected_date = ?, currency_id = ?, narration = ?, '
       'quotation_id = COALESCE(?, quotation_id), updated_at = ? '
@@ -1235,12 +1254,12 @@ Future<void> updateOrderDraft(int orderId, OrderDraft draft) async {
         orderId,
       ],
     );
-    await customStatement(
+    await db.customStatement(
       'DELETE FROM order_lines WHERE order_id = ?',
       [orderId],
     );
     for (final l in draft.lines) {
-      await customStatement(
+      await db.customStatement(
         'INSERT INTO order_lines (order_id, item_id, unit_id, '
         'unit_level_id, factor_at_entry, qty, qty_base, '
         'unit_price_minor, uuid, created_at, updated_at, is_deleted) '
@@ -1260,22 +1279,22 @@ Future<void> updateOrderDraft(int orderId, OrderDraft draft) async {
         ],
       );
     }
-    await _recordOrderEvent(orderId: orderId, action: 'updated');
+    await t_recordOrderEvent(db, orderId: orderId, action: 'updated');
   });
 }
 
 /// س121: حذف أمر مسودة — المسودة وحدها تحذف (حاجز trg_orders_no_delete
 /// الظهير) والأسطر معها في المعاملة ذاتها.
-Future<void> deleteOrderDraft(int orderId) async {
+Future<void> tDeleteOrderDraft(DiqqahDatabase db, int orderId) async {
   // س246: الرابط يُقرأ قبل الحذف الصلب — فحذف الابن يعيد كلمته للعرض
   // الأصل فتُزامَن حالته (docs/21 §3/1).
-  final linkRow = await customSelect(
+  final linkRow = await db.customSelect(
     'SELECT quotation_id FROM orders WHERE id = ? AND is_deleted = 0',
     variables: [Variable.withInt(orderId)],
   ).getSingleOrNull();
   final quotationId = linkRow?.data['quotation_id'] as int?;
-  await transaction(() async {
-    final row = await customSelect(
+  await db.transaction(() async {
+    final row = await db.customSelect(
       'SELECT state FROM orders WHERE id = ? AND is_deleted = 0',
       variables: [Variable.withInt(orderId)],
     ).getSingleOrNull();
@@ -1285,11 +1304,11 @@ Future<void> deleteOrderDraft(int orderId) async {
     if ((row.data['state'] as String) != 'draft') {
       throw OrderValidationException(const [OrderFrozen()]);
     }
-    await customStatement(
+    await db.customStatement(
       'DELETE FROM order_lines WHERE order_id = ?',
       [orderId],
     );
-    await customStatement(
+    await db.customStatement(
       'DELETE FROM orders WHERE id = ?',
       [orderId],
     );
@@ -1297,16 +1316,16 @@ Future<void> deleteOrderDraft(int orderId) async {
   // س246: المزامنة بعد الحذف — المتبقي عاد للعرض فيقيم على «مقبول»
   // (الطرف النهائي لا يتحرك).
   if (quotationId != null) {
-    await syncQuotationConvertedState(quotationId);
+    await db.syncQuotationConvertedState(quotationId);
   }
 }
 
 /// س121: تأكيد الأمر — لحظة الالتزام: فحصٌ مزدوج (المحرك ثم الحواجز)
 /// وترقيم بمعاملة التأكيد ذاتها (07 §1.9 — لا رقم يُصدر بلا أمر
 /// مؤكد مكتوب) وحدث «confirmed» بلقطته الرقمية.
-Future<String> confirmOrder(int orderId) async {
-  return transaction(() async {
-    final orderRow = await customSelect(
+Future<String> tConfirmOrder(DiqqahDatabase db, int orderId) async {
+  return db.transaction(() async {
+    final orderRow = await db.customSelect(
       'SELECT * FROM orders WHERE id = ? AND is_deleted = 0',
       variables: [Variable.withInt(orderId)],
     ).getSingleOrNull();
@@ -1320,7 +1339,7 @@ Future<String> confirmOrder(int orderId) async {
     }
     final direction = OrderDirection.fromStorage(
         orderRow.data['direction'] as String);
-    final lineRows = await customSelect(
+    final lineRows = await db.customSelect(
       'SELECT * FROM order_lines WHERE order_id = ? AND is_deleted = 0 '
       'ORDER BY id',
       variables: [Variable.withInt(orderId)],
@@ -1356,16 +1375,16 @@ Future<String> confirmOrder(int orderId) async {
     final year =
         int.tryParse(orderRow.data['order_date'].toString().split('-').first) ??
             DateTime.now().year;
-    final nextNumber = await _advanceSequenceWithinTx(
+    final nextNumber = await v_advanceSequenceWithinTx(db, 
         orderSequenceKind(direction), year);
     final numberText = formatDocumentNumber(year, nextNumber);
     final now = DateTime.now().millisecondsSinceEpoch;
-    await customStatement(
+    await db.customStatement(
       "UPDATE orders SET state = 'confirmed', number = ?, updated_at = ? "
       'WHERE id = ?',
       [numberText, now, orderId],
     );
-    await _recordOrderEvent(orderId: orderId, action: 'confirmed');
+    await t_recordOrderEvent(db, orderId: orderId, action: 'confirmed');
     return numberText;
   });
 }
@@ -1374,14 +1393,14 @@ Future<String> confirmOrder(int orderId) async {
 /// كان قد حُوِّل من فواتير يبقى قائماً بذاته فلا مساس بالقلب.
 /// س246: إلغاء ابن من عرض يعيد كلمته للعرض الأصل فتُزامَن حالته —
 /// فالملغاة لا تُحسب تحويلاً (docs/21 §3/1).
-Future<void> cancelOrder(int orderId) async {
-  final linkRow = await customSelect(
+Future<void> tCancelOrder(DiqqahDatabase db, int orderId) async {
+  final linkRow = await db.customSelect(
     'SELECT quotation_id FROM orders WHERE id = ? AND is_deleted = 0',
     variables: [Variable.withInt(orderId)],
   ).getSingleOrNull();
   final quotationId = linkRow?.data['quotation_id'] as int?;
-  await transaction(() async {
-    final orderRow = await customSelect(
+  await db.transaction(() async {
+    final orderRow = await db.customSelect(
       'SELECT state FROM orders WHERE id = ? AND is_deleted = 0',
       variables: [Variable.withInt(orderId)],
     ).getSingleOrNull();
@@ -1393,22 +1412,22 @@ Future<void> cancelOrder(int orderId) async {
       throw OrderValidationException(
           [OrderTransitionInvalid(state, OrderState.cancelled)]);
     }
-    await customStatement(
+    await db.customStatement(
       "UPDATE orders SET state = 'cancelled', updated_at = ? WHERE id = ?",
       [DateTime.now().millisecondsSinceEpoch, orderId],
     );
-    await _recordOrderEvent(orderId: orderId, action: 'cancelled');
+    await t_recordOrderEvent(db, orderId: orderId, action: 'cancelled');
   });
   if (quotationId != null) {
-    await syncQuotationConvertedState(quotationId);
+    await db.syncQuotationConvertedState(quotationId);
   }
 }
 
 /// س121: إغلاق الأمر — بعد الوفاء الكامل حصراً (حرس DQ-0706: المتبقي
 /// أكبر من صفر مرفوض) والوفاء محسوب من فواتير الأمر لحظة الإغلاق.
-Future<void> closeOrder(int orderId) async {
-  return transaction(() async {
-    final orderRow = await customSelect(
+Future<void> tCloseOrder(DiqqahDatabase db, int orderId) async {
+  return db.transaction(() async {
+    final orderRow = await db.customSelect(
       'SELECT state FROM orders WHERE id = ? AND is_deleted = 0',
       variables: [Variable.withInt(orderId)],
     ).getSingleOrNull();
@@ -1420,11 +1439,11 @@ Future<void> closeOrder(int orderId) async {
       throw OrderValidationException(
           [OrderTransitionInvalid(state, OrderState.closed)]);
     }
-    final lines = await customSelect(
+    final lines = await db.customSelect(
       'SELECT * FROM order_lines WHERE order_id = ? AND is_deleted = 0',
       variables: [Variable.withInt(orderId)],
     ).get();
-    final fulfilled = await orderFulfilledQtyByItem(orderId);
+    final fulfilled = await db.orderFulfilledQtyByItem(orderId);
     final fulfilment = computeOrderFulfilment(
       lines
           .map((r) => OrderLineSpec(
@@ -1442,11 +1461,11 @@ Future<void> closeOrder(int orderId) async {
     if (closeErrors.isNotEmpty) {
       throw OrderValidationException(closeErrors);
     }
-    await customStatement(
+    await db.customStatement(
       "UPDATE orders SET state = 'closed', updated_at = ? WHERE id = ?",
       [DateTime.now().millisecondsSinceEpoch, orderId],
     );
-    await _recordOrderEvent(orderId: orderId, action: 'closed');
+    await t_recordOrderEvent(db, orderId: orderId, action: 'closed');
   });
 }
 
@@ -1458,7 +1477,7 @@ Future<void> closeOrder(int orderId) async {
 /// تاريخ الأمر بعقد مدى الفواتير ذاته — الفارغان معاً فلا فلتر، وإلا
 /// فمدقق التقارير أولاً (D-077: المدقق حرس أول فالفاسد يرمي بلسانه لا
 /// بصمت) والمقارنة نصية بISO على الصيغة المخزنة YYYY-MM-DD.
-Future<List<OrderListRow>> listOrders({
+Future<List<OrderListRow>> tListOrders(DiqqahDatabase db, {
   OrderDirection? direction,
   OrderState? state,
   String? dateFrom,
@@ -1491,7 +1510,7 @@ Future<List<OrderListRow>> listOrders({
     where.add('o.order_date <= ?');
     args.add(to);
   }
-  final rows = await customSelect(
+  final rows = await db.customSelect(
     'SELECT o.*, p.name AS party_name, '
     '(SELECT COUNT(*) FROM order_lines ol WHERE ol.order_id = o.id '
     ' AND ol.is_deleted = 0) AS lines_count, '
@@ -1534,10 +1553,10 @@ Future<List<OrderListRow>> listOrders({
 /// صف. التجميع النهائي بقاعدة الوحدة (D-138: لا عدد مفبرك يجمع قلماً
 /// بعلبة) يعمل بالواجهة فوق هذه الأزواج الخام. قراءة خالصة — لا
 /// ترحيلة ولا مساس بالجداول.
-Future<Map<int, List<(int, String)>>> orderQtyPairsByOrder(
+Future<Map<int, List<(int, String)>>> tOrderQtyPairsByOrder(DiqqahDatabase db, 
     List<int> orderIds) async {
   if (orderIds.isEmpty) return const {};
-  final rows = await customSelect(
+  final rows = await db.customSelect(
     'SELECT ol.order_id AS order_id, ol.qty AS qty, u.name AS unit_name '
     'FROM order_lines ol '
     'LEFT JOIN units u ON u.id = ol.unit_id '
@@ -1557,9 +1576,9 @@ Future<Map<int, List<(int, String)>>> orderQtyPairsByOrder(
 }
 
 /// س121: تفصيل الأمر — الرأس وأسطره بأسماء الأصناف للعرض.
-Future<(OrderListRow, List<OrderLineRow>)?> getOrderWithLines(
+Future<(OrderListRow, List<OrderLineRow>)?> tGetOrderWithLines(DiqqahDatabase db, 
     int orderId) async {
-  final headRows = await customSelect(
+  final headRows = await db.customSelect(
     'SELECT o.*, p.name AS party_name, '
     '(SELECT COUNT(*) FROM order_lines ol WHERE ol.order_id = o.id '
     ' AND ol.is_deleted = 0) AS lines_count, '
@@ -1589,7 +1608,7 @@ Future<(OrderListRow, List<OrderLineRow>)?> getOrderWithLines(
     // س246: مرجع عرض الأصل — null للأوامر المستقلة.
     quotationId: h.data['quotation_id'] as int?,
   );
-  final lineRows = await customSelect(
+  final lineRows = await db.customSelect(
     'SELECT ol.*, i.sku AS item_sku, i.name AS item_name '
     'FROM order_lines ol '
     'LEFT JOIN items i ON i.id = ol.item_id '
@@ -1616,9 +1635,9 @@ Future<(OrderListRow, List<OrderLineRow>)?> getOrderWithLines(
 
 /// س121: خلاصة التحويل — فحص صلاحية التحويل (المؤكد حصراً) ثم
 /// الوفاء محسوباً لحظة الاستدعاء فترى الواجهة المتبقي الحقيقي.
-Future<OrderConversionPreview> prepareOrderConversion(
+Future<OrderConversionPreview> tPrepareOrderConversion(DiqqahDatabase db, 
     int orderId) async {
-  final detail = await getOrderWithLines(orderId);
+  final detail = await db.getOrderWithLines(orderId);
   if (detail == null) {
     throw OrderValidationException(const [OrderFrozen()]);
   }
@@ -1628,7 +1647,7 @@ Future<OrderConversionPreview> prepareOrderConversion(
   if (convertErrors.isNotEmpty) {
     throw OrderValidationException(convertErrors);
   }
-  final fulfilled = await orderFulfilledQtyByItem(orderId);
+  final fulfilled = await db.orderFulfilledQtyByItem(orderId);
   final fulfilment = computeOrderFulfilment(
     lines
         .map((l) => OrderLineSpec(
@@ -1649,35 +1668,33 @@ Future<OrderConversionPreview> prepareOrderConversion(
   );
 }
 
-/// ═══ س246 — عروض الأسعار: المحرك (docs/21 §2 بأربع قواعدها) ═══
-
 /// س246 — سطر الأحداث المصرية للعروض (07 §2.3 بنمط الطلبات): لقطة
 /// العرض الكاملة بمعاملة العملية ذاتها فلا حدث بلا عملية.
-Future<void> _recordQuotationEvent({
+Future<void> t_recordQuotationEvent(DiqqahDatabase db, {
   required int quotationId,
   required String action,
 }) async {
-  await into(events).insert(
+  await db.into(db.events).insert(
     EventsCompanion.insert(
       eventAt: DateTime.now().millisecondsSinceEpoch,
-      deviceId: await deviceId(),
+      deviceId: await db.deviceId(),
       entityType: 'quotation',
       entityId: Value(quotationId),
       action: action,
-      payload: await sealLogText(await _quotationSnapshot(quotationId)),
+      payload: await db.sealLogText(await t_quotationSnapshot(db, quotationId)),
       uuid: const Uuid().v4(),
     ),
   );
 }
 
 /// لقطة العرض الكاملة للحدث (الرأس وأسطره) — JSON حرفاً.
-Future<String> _quotationSnapshot(int quotationId) async {
-  final quotationRow = await customSelect(
+Future<String> t_quotationSnapshot(DiqqahDatabase db, int quotationId) async {
+  final quotationRow = await db.customSelect(
     'SELECT * FROM quotations WHERE id = ?',
     variables: [Variable.withInt(quotationId)],
   ).getSingleOrNull();
   if (quotationRow == null) return '{}';
-  final lines = await customSelect(
+  final lines = await db.customSelect(
     'SELECT * FROM quotation_lines WHERE quotation_id = ? ORDER BY id',
     variables: [Variable.withInt(quotationId)],
   ).get();
@@ -1689,7 +1706,7 @@ Future<String> _quotationSnapshot(int quotationId) async {
 
 /// س246 — خريطة صف quotations الخام إلى صف القائمة (بنمط الأوامر —
 /// الاستعلامات كلها تمر من هنا فلا ازدواج).
-QuotationListRow _quotationRowOf(dynamic data) {
+QuotationListRow t_quotationRowOf(DiqqahDatabase db, dynamic data) {
   final d = data as Map<String, dynamic>;
   return QuotationListRow(
     id: d['id'] as int,
@@ -1712,7 +1729,7 @@ QuotationListRow _quotationRowOf(dynamic data) {
 /// بلا رقم — الترقيم لحظة الإرسال حصراً (قاعدة 3 بنمط الطلبات 07 §1.9).
 /// الصلاحية لقطة تاريخ انتهاء (المحسوبة من مدخل الأيام D-264) تُخزن
 /// مع المستند، والمجموع بعملة العرض لعرضه بجوار أسعاره (D-262).
-Future<int> createQuotationDraft(QuotationDraft draft) async {
+Future<int> tCreateQuotationDraft(DiqqahDatabase db, QuotationDraft draft) async {
   final errors = validateQuotationSpec(QuotationSpec(
     direction: draft.direction,
     quoteDate: draft.quoteDate,
@@ -1733,9 +1750,9 @@ Future<int> createQuotationDraft(QuotationDraft draft) async {
   if (errors.isNotEmpty) {
     throw QuotationValidationException(errors);
   }
-  return transaction(() async {
+  return db.transaction(() async {
     final now = DateTime.now().millisecondsSinceEpoch;
-    await customStatement(
+    await db.customStatement(
       "INSERT INTO quotations (direction, number, party_id, quote_date, "
       "valid_until, currency_id, state, total_doc_minor, narration, uuid, "
       "created_at, updated_at, is_deleted) "
@@ -1763,11 +1780,11 @@ Future<int> createQuotationDraft(QuotationDraft draft) async {
         now,
       ],
     );
-    final quotationId = (await customSelect(
+    final quotationId = (await db.customSelect(
       'SELECT last_insert_rowid() AS id',
     ).getSingle()).data['id'] as int;
     for (final l in draft.lines) {
-      await customStatement(
+      await db.customStatement(
         'INSERT INTO quotation_lines (quotation_id, item_id, unit_id, '
         'unit_level_id, factor_at_entry, qty, qty_base, '
         'unit_price_minor, uuid, created_at, updated_at, is_deleted) '
@@ -1787,7 +1804,7 @@ Future<int> createQuotationDraft(QuotationDraft draft) async {
         ],
       );
     }
-    await _recordQuotationEvent(quotationId: quotationId, action: 'created');
+    await t_recordQuotationEvent(db, quotationId: quotationId, action: 'created');
     return quotationId;
   });
 }
@@ -1795,7 +1812,7 @@ Future<int> createQuotationDraft(QuotationDraft draft) async {
 /// س246 — تعديل عرض مسودة (قاعدة 2: المسودة وحدها حرة التحرير — الحاجز
 /// trg_quotations_frozen الظهير الدائم والفحص الصريح هنا يرفض بأصحّ
 /// لسان). الحدث «updated» بلقطته داخل المعاملة ذاتها.
-Future<void> updateQuotationDraft(
+Future<void> tUpdateQuotationDraft(DiqqahDatabase db, 
     int quotationId, QuotationDraft draft) async {
   final errors = validateQuotationSpec(QuotationSpec(
     direction: draft.direction,
@@ -1817,8 +1834,8 @@ Future<void> updateQuotationDraft(
   if (errors.isNotEmpty) {
     throw QuotationValidationException(errors);
   }
-  return transaction(() async {
-    final row = await customSelect(
+  return db.transaction(() async {
+    final row = await db.customSelect(
       'SELECT state FROM quotations WHERE id = ? AND is_deleted = 0',
       variables: [Variable.withInt(quotationId)],
     ).getSingleOrNull();
@@ -1829,7 +1846,7 @@ Future<void> updateQuotationDraft(
       throw const QuotationValidationException([QuotationFrozen()]);
     }
     final now = DateTime.now().millisecondsSinceEpoch;
-    await customStatement(
+    await db.customStatement(
       'UPDATE quotations SET direction = ?, party_id = ?, quote_date = ?, '
       'valid_until = ?, currency_id = ?, total_doc_minor = ?, '
       'narration = ?, updated_at = ? WHERE id = ?',
@@ -1855,12 +1872,12 @@ Future<void> updateQuotationDraft(
         quotationId,
       ],
     );
-    await customStatement(
+    await db.customStatement(
       'DELETE FROM quotation_lines WHERE quotation_id = ?',
       [quotationId],
     );
     for (final l in draft.lines) {
-      await customStatement(
+      await db.customStatement(
         'INSERT INTO quotation_lines (quotation_id, item_id, unit_id, '
         'unit_level_id, factor_at_entry, qty, qty_base, '
         'unit_price_minor, uuid, created_at, updated_at, is_deleted) '
@@ -1880,15 +1897,15 @@ Future<void> updateQuotationDraft(
         ],
       );
     }
-    await _recordQuotationEvent(quotationId: quotationId, action: 'updated');
+    await t_recordQuotationEvent(db, quotationId: quotationId, action: 'updated');
   });
 }
 
 /// س246 — حذف عرض مسودة (قاعدة 2: المسودة وحدها تحذف — حاجز
 /// trg_quotations_no_delete الظهير) والأسطر معها في المعاملة ذاتها.
-Future<void> deleteQuotationDraft(int quotationId) async {
-  return transaction(() async {
-    final row = await customSelect(
+Future<void> tDeleteQuotationDraft(DiqqahDatabase db, int quotationId) async {
+  return db.transaction(() async {
+    final row = await db.customSelect(
       'SELECT state FROM quotations WHERE id = ? AND is_deleted = 0',
       variables: [Variable.withInt(quotationId)],
     ).getSingleOrNull();
@@ -1898,11 +1915,11 @@ Future<void> deleteQuotationDraft(int quotationId) async {
     if ((row.data['state'] as String) != 'draft') {
       throw const QuotationValidationException([QuotationFrozen()]);
     }
-    await customStatement(
+    await db.customStatement(
       'DELETE FROM quotation_lines WHERE quotation_id = ?',
       [quotationId],
     );
-    await customStatement(
+    await db.customStatement(
       'DELETE FROM quotations WHERE id = ?',
       [quotationId],
     );
@@ -1915,9 +1932,9 @@ Future<void> deleteQuotationDraft(int quotationId) async {
 /// (المحسوبة من مدخل الأيام) فلا تُمسّ عند الإرسال — والفحص الخامل
 /// (قاعدة 4) يتكفل بمنتهيها لحظة قراءته (مستند مؤرَّخ خلفياً يُقرأ
 /// «منتهياً» بلسانه الصادق).
-Future<String> sendQuotation(int quotationId) async {
-  return transaction(() async {
-    final quotationRow = await customSelect(
+Future<String> tSendQuotation(DiqqahDatabase db, int quotationId) async {
+  return db.transaction(() async {
+    final quotationRow = await db.customSelect(
       'SELECT * FROM quotations WHERE id = ? AND is_deleted = 0',
       variables: [Variable.withInt(quotationId)],
     ).getSingleOrNull();
@@ -1930,7 +1947,7 @@ Future<String> sendQuotation(int quotationId) async {
       throw QuotationValidationException(
           [QuotationTransitionInvalid(state, QuotationState.sent)]);
     }
-    final lineRows = await customSelect(
+    final lineRows = await db.customSelect(
       'SELECT * FROM quotation_lines WHERE quotation_id = ? '
       'AND is_deleted = 0 ORDER BY id',
       variables: [Variable.withInt(quotationId)],
@@ -1942,15 +1959,15 @@ Future<String> sendQuotation(int quotationId) async {
             (quotationRow.data['quote_date'] as String).split('-').first) ??
         DateTime.now().year;
     final nextNumber =
-        await _advanceSequenceWithinTx(kQuotationSequenceKind, year);
+        await v_advanceSequenceWithinTx(db, kQuotationSequenceKind, year);
     final numberText = formatDocumentNumber(year, nextNumber);
     final now = DateTime.now().millisecondsSinceEpoch;
-    await customStatement(
+    await db.customStatement(
       "UPDATE quotations SET state = 'sent', number = ?, "
       'updated_at = ? WHERE id = ?',
       [numberText, now, quotationId],
     );
-    await _recordQuotationEvent(quotationId: quotationId, action: 'sent');
+    await t_recordQuotationEvent(db, quotationId: quotationId, action: 'sent');
     return numberText;
   });
 }
@@ -1958,9 +1975,9 @@ Future<String> sendQuotation(int quotationId) async {
 /// س246 — قبول العرض (قاعدة 1: لا قبول إلا بعد إرسال): اتفاق مسجَّل —
 /// قال الطرف نعم فيبقى العرض وثيقة الحقيقة الحية تنتظر لحظة إنشاء
 /// الطلب (docs/21 §2).
-Future<void> acceptQuotation(int quotationId) async {
-  return transaction(() async {
-    final quotationRow = await customSelect(
+Future<void> tAcceptQuotation(DiqqahDatabase db, int quotationId) async {
+  return db.transaction(() async {
+    final quotationRow = await db.customSelect(
       'SELECT state FROM quotations WHERE id = ? AND is_deleted = 0',
       variables: [Variable.withInt(quotationId)],
     ).getSingleOrNull();
@@ -1973,19 +1990,19 @@ Future<void> acceptQuotation(int quotationId) async {
       throw QuotationValidationException(
           [QuotationTransitionInvalid(state, QuotationState.accepted)]);
     }
-    await customStatement(
+    await db.customStatement(
       "UPDATE quotations SET state = 'accepted', updated_at = ? WHERE id = ?",
       [DateTime.now().millisecondsSinceEpoch, quotationId],
     );
-    await _recordQuotationEvent(quotationId: quotationId, action: 'accepted');
+    await t_recordQuotationEvent(db, quotationId: quotationId, action: 'accepted');
   });
 }
 
 /// س246 — رفض العرض (قاعدة 1: من المُرسَل حصراً): قال الطرف لا — نهاية
 /// قراءة فقط.
-Future<void> rejectQuotation(int quotationId) async {
-  return transaction(() async {
-    final quotationRow = await customSelect(
+Future<void> tRejectQuotation(DiqqahDatabase db, int quotationId) async {
+  return db.transaction(() async {
+    final quotationRow = await db.customSelect(
       'SELECT state FROM quotations WHERE id = ? AND is_deleted = 0',
       variables: [Variable.withInt(quotationId)],
     ).getSingleOrNull();
@@ -1998,12 +2015,12 @@ Future<void> rejectQuotation(int quotationId) async {
       throw QuotationValidationException(
           [QuotationTransitionInvalid(state, QuotationState.rejected)]);
     }
-    await customStatement(
+    await db.customStatement(
       "UPDATE quotations SET state = 'rejected', updated_at = ? "
       'WHERE id = ?',
       [DateTime.now().millisecondsSinceEpoch, quotationId],
     );
-    await _recordQuotationEvent(quotationId: quotationId, action: 'rejected');
+    await t_recordQuotationEvent(db, quotationId: quotationId, action: 'rejected');
   });
 }
 
@@ -2012,8 +2029,8 @@ Future<void> rejectQuotation(int quotationId) async {
 /// مؤكدة أو مغلقة — كلها التزام قائم حتى يُلغى أو يُحذف) يحسب كميته
 /// المحوَّلة، فالملغاة تُعيد كلمتها للعرض ليتحول باقيها بعرضٍ واحد
 /// (docs/21 §3/1).
-Future<Map<int, int>> quotationConvertedQtyByItem(int quotationId) async {
-  final rows = await customSelect(
+Future<Map<int, int>> tQuotationConvertedQtyByItem(DiqqahDatabase db, int quotationId) async {
+  final rows = await db.customSelect(
     'SELECT ol.item_id AS item_id, SUM(ol.qty_base) AS converted '
     'FROM order_lines ol '
     'JOIN orders o ON o.id = ol.order_id '
@@ -2033,9 +2050,9 @@ Future<Map<int, int>> quotationConvertedQtyByItem(int quotationId) async {
 /// المرجعة للعرض (ولادة وتعديل وحذف وإلغاء) فتلتئم الحالة بلا
 /// مؤقتات. الطرف النهائي لا يتحرك (قاعدة 1) فالملغاة تُعيد الكمية
 /// للعرض المقيم على «مقبول» لا على «محوَّل».
-Future<void> syncQuotationConvertedState(int quotationId) async {
-  return transaction(() async {
-    final quotationRow = await customSelect(
+Future<void> tSyncQuotationConvertedState(DiqqahDatabase db, int quotationId) async {
+  return db.transaction(() async {
+    final quotationRow = await db.customSelect(
       'SELECT state FROM quotations WHERE id = ? AND is_deleted = 0',
       variables: [Variable.withInt(quotationId)],
     ).getSingleOrNull();
@@ -2043,12 +2060,12 @@ Future<void> syncQuotationConvertedState(int quotationId) async {
     final state =
         QuotationState.fromStorage(quotationRow.data['state'] as String);
     if (state != QuotationState.accepted) return;
-    final lineRows = await customSelect(
+    final lineRows = await db.customSelect(
       'SELECT * FROM quotation_lines WHERE quotation_id = ? '
       'AND is_deleted = 0',
       variables: [Variable.withInt(quotationId)],
     ).get();
-    final converted = await quotationConvertedQtyByItem(quotationId);
+    final converted = await db.quotationConvertedQtyByItem(quotationId);
     final conversion = computeQuotationConversion(
       lineRows
           .map((r) => QuotationLineSpec(
@@ -2063,12 +2080,12 @@ Future<void> syncQuotationConvertedState(int quotationId) async {
       converted,
     );
     if (!isQuotationFullyConverted(conversion)) return;
-    await customStatement(
+    await db.customStatement(
       "UPDATE quotations SET state = 'converted', updated_at = ? "
       'WHERE id = ?',
       [DateTime.now().millisecondsSinceEpoch, quotationId],
     );
-    await _recordQuotationEvent(
+    await t_recordQuotationEvent(db, 
         quotationId: quotationId, action: 'converted');
   });
 }
@@ -2076,9 +2093,9 @@ Future<void> syncQuotationConvertedState(int quotationId) async {
 /// س246 — إغلاق التحويل بكلمة صريحة (docs/21 §3/1: «أو أُغلق بكلمة
 /// صريحة»): من «مقبول» إلى «محوَّل» ولو بقي متبقٍ — قرار المالك أن
 /// الوعد انتهى فلا تحويل بعده.
-Future<void> markQuotationConverted(int quotationId) async {
-  return transaction(() async {
-    final quotationRow = await customSelect(
+Future<void> tMarkQuotationConverted(DiqqahDatabase db, int quotationId) async {
+  return db.transaction(() async {
+    final quotationRow = await db.customSelect(
       'SELECT state FROM quotations WHERE id = ? AND is_deleted = 0',
       variables: [Variable.withInt(quotationId)],
     ).getSingleOrNull();
@@ -2091,12 +2108,12 @@ Future<void> markQuotationConverted(int quotationId) async {
       throw QuotationValidationException(
           [QuotationTransitionInvalid(state, QuotationState.converted)]);
     }
-    await customStatement(
+    await db.customStatement(
       "UPDATE quotations SET state = 'converted', updated_at = ? "
       'WHERE id = ?',
       [DateTime.now().millisecondsSinceEpoch, quotationId],
     );
-    await _recordQuotationEvent(
+    await t_recordQuotationEvent(db, 
         quotationId: quotationId, action: 'converted');
   });
 }
@@ -2105,7 +2122,7 @@ Future<void> markQuotationConverted(int quotationId) async {
 /// الفواتير والطلبات ذاته — الفارغان معاً فلا فلتر وإلا فمدقق
 /// التقارير أولاً)، وبفحص الصلاحية الخامل (قاعدة 4): المُرسَل الذي
 /// مضت صلاحيته يُنقل «منتهياً» لحظة قراءته فتظهر القائمة واقعها.
-Future<List<QuotationListRow>> listQuotations({
+Future<List<QuotationListRow>> tListQuotations(DiqqahDatabase db, {
   QuotationDirection? direction,
   QuotationState? state,
   String? dateFrom,
@@ -2138,7 +2155,7 @@ Future<List<QuotationListRow>> listQuotations({
     where.add('q.quote_date <= ?');
     args.add(to);
   }
-  final rows = await customSelect(
+  final rows = await db.customSelect(
     '$_quotationHeadSelect'
     'WHERE ${where.join(' AND ')} '
     'ORDER BY q.id DESC LIMIT ?',
@@ -2148,15 +2165,15 @@ Future<List<QuotationListRow>> listQuotations({
       Variable.withInt(limit),
     ],
   ).get();
-  final result = [for (final r in rows) _quotationRowOf(r.data)];
-  await _lazyExpireSentQuotations(result);
+  final result = [for (final r in rows) t_quotationRowOf(db, r.data)];
+  await t_lazyExpireSentQuotations(db, result);
   return result;
 }
 
 /// س246 — الفحص الخامل (قاعدة 4): ينقل المُرسَل المنتهي صلاحيته إلى
 /// «منتهي» لحظة قراءته — داخل معاملة واحدة لكل ما انتهى بلا حدث
 /// لكل صف (حدث واحد جماعي لقطته قائمة المعرفات).
-Future<void> _lazyExpireSentQuotations(List<QuotationListRow> rows) async {
+Future<void> t_lazyExpireSentQuotations(DiqqahDatabase db, List<QuotationListRow> rows) async {
   final today = todayIsoDate();
   final expiredIds = <int>[];
   for (final q in rows) {
@@ -2166,9 +2183,9 @@ Future<void> _lazyExpireSentQuotations(List<QuotationListRow> rows) async {
     }
   }
   if (expiredIds.isEmpty) return;
-  await transaction(() async {
+  await db.transaction(() async {
     for (final id in expiredIds) {
-      await customStatement(
+      await db.customStatement(
         "UPDATE quotations SET state = 'expired', updated_at = ? "
         'WHERE id = ? AND state = ?',
         [
@@ -2177,7 +2194,7 @@ Future<void> _lazyExpireSentQuotations(List<QuotationListRow> rows) async {
           QuotationState.sent.storageValue,
         ],
       );
-      await _recordQuotationEvent(quotationId: id, action: 'expired');
+      await t_recordQuotationEvent(db, quotationId: id, action: 'expired');
     }
   });
   for (final q in rows) {
@@ -2189,17 +2206,17 @@ Future<void> _lazyExpireSentQuotations(List<QuotationListRow> rows) async {
 
 /// س246 — تفصيل العرض — الرأس وأسطره بأسماء الأصناف للعرض، وبالفحص
 /// الخامل (قاعدة 4) عند قراءة الواحد.
-Future<(QuotationListRow, List<QuotationLineRow>)?> getQuotationWithLines(
+Future<(QuotationListRow, List<QuotationLineRow>)?> tGetQuotationWithLines(DiqqahDatabase db, 
     int quotationId) async {
-  final headRows = await customSelect(
+  final headRows = await db.customSelect(
     '$_quotationHeadSelect'
     'WHERE q.id = ? AND q.is_deleted = 0',
     variables: [Variable.withInt(quotationId)],
   ).get();
   if (headRows.isEmpty) return null;
-  final head = _quotationRowOf(headRows.first.data);
-  await _lazyExpireSentQuotations([head]);
-  final lineRows = await customSelect(
+  final head = t_quotationRowOf(db, headRows.first.data);
+  await t_lazyExpireSentQuotations(db, [head]);
+  final lineRows = await db.customSelect(
     'SELECT ql.*, i.sku AS item_sku, i.name AS item_name '
     'FROM quotation_lines ql '
     'LEFT JOIN items i ON i.id = ql.item_id '
@@ -2228,9 +2245,9 @@ Future<(QuotationListRow, List<QuotationLineRow>)?> getQuotationWithLines(
 /// صلاحية التحويل (المقبول حصراً — لا تحويل إلا بعد قبول) ثم المحوَّل
 /// محسوباً لحظة الاستدعاء فترى الواجهة المتبقي الحقيقي وتفتح النموذج
 /// ببنود المتبقي محددة سلفاً (الافتراض: كل العرض).
-Future<QuotationConversionPreview> prepareQuotationConversion(
+Future<QuotationConversionPreview> tPrepareQuotationConversion(DiqqahDatabase db, 
     int quotationId) async {
-  final detail = await getQuotationWithLines(quotationId);
+  final detail = await db.getQuotationWithLines(quotationId);
   if (detail == null) {
     throw const QuotationValidationException([QuotationFrozen()]);
   }
@@ -2240,7 +2257,7 @@ Future<QuotationConversionPreview> prepareQuotationConversion(
   if (convertErrors.isNotEmpty) {
     throw QuotationValidationException(convertErrors);
   }
-  final converted = await quotationConvertedQtyByItem(quotationId);
+  final converted = await db.quotationConvertedQtyByItem(quotationId);
   final conversion = computeQuotationConversion(
     lines
         .map((l) => QuotationLineSpec(
@@ -2264,9 +2281,9 @@ Future<QuotationConversionPreview> prepareQuotationConversion(
 /// س246 — الأوامر الأبناء للعرض (المرجع المزدوج: الطلب يحمل عرضه
 /// بorders.quotation_id — والعرض يعرض أبناءه محسوبين فالتحويل الجزئي
 /// يولد أكثر من ابن).
-Future<List<QuotationChildOrder>> quotationChildOrders(
+Future<List<QuotationChildOrder>> tQuotationChildOrders(DiqqahDatabase db, 
     int quotationId) async {
-  final rows = await customSelect(
+  final rows = await db.customSelect(
     'SELECT id, number, state, order_date FROM orders '
     'WHERE quotation_id = ? AND is_deleted = 0 '
     'ORDER BY id DESC',
@@ -2285,8 +2302,8 @@ Future<List<QuotationChildOrder>> quotationChildOrders(
 
 /// س246 — رقم عرض الأصل لأمر محوَّل منها (لعرض رابط الأصل بتفصيل
 /// الأمر) — null للأوامر المستقلة والعرض المحذوف.
-Future<String?> quotationNumberOf(int quotationId) async {
-  final rows = await customSelect(
+Future<String?> tQuotationNumberOf(DiqqahDatabase db, int quotationId) async {
+  final rows = await db.customSelect(
     'SELECT number FROM quotations '
     'WHERE id = ? AND is_deleted = 0 AND number <> \'\'',
     variables: [Variable.withInt(quotationId)],
@@ -2299,19 +2316,19 @@ Future<String?> quotationNumberOf(int quotationId) async {
 /// الواجهة: لا مسار يكتب مستنداً غير مدقق. المسودة والأسطر وحدثها
 /// («created» بلقطتها) معاملة واحدة (07 §2.4) — والمسودة بلا رقم:
 /// الترقيم لحظة الترحيل حصراً (07 §1.9).
-Future<int> createInvoiceDraft(InvoiceDraft draft) async {
+Future<int> tCreateInvoiceDraft(DiqqahDatabase db, InvoiceDraft draft) async {
   final structureErrors = validateInvoiceDraftStructure(draft);
   if (structureErrors.isNotEmpty) {
     throw InvoiceValidationException(structureErrors);
   }
-  return transaction(() async {
-    final errors = await _collectInvoiceErrors(draft, forPosting: false);
+  return db.transaction(() async {
+    final errors = await t_collectInvoiceErrors(db, draft, forPosting: false);
     if (errors.isNotEmpty) {
       throw InvoiceValidationException(errors);
     }
     final now = DateTime.now().millisecondsSinceEpoch;
     final totals = computeInvoiceTotals(draft);
-    await customStatement(
+    await db.customStatement(
       'INSERT INTO invoices (kind, number, party_id, cash_box_id, '
       'warehouse_id, invoice_date, due_date, currency_id, fx_rate, '
       'discount_rate, discount_fixed_doc_minor, subtotal_doc_minor, '
@@ -2345,7 +2362,7 @@ Future<int> createInvoiceDraft(InvoiceDraft draft) async {
         now,
       ],
     );
-    final invoiceId = (await customSelect(
+    final invoiceId = (await db.customSelect(
       'SELECT last_insert_rowid() AS id',
     ).getSingle()).data['id'] as int;
     for (final r in totals.lines) {
@@ -2355,7 +2372,7 @@ Future<int> createInvoiceDraft(InvoiceDraft draft) async {
       // كالقائم (qty = qtyBase).
       final factorAtEntry =
           r.line.qtyBase ~/ (r.line.qty ?? r.line.qtyBase);
-      await customStatement(
+      await db.customStatement(
         'INSERT INTO invoice_lines (invoice_id, item_id, unit_id, '
         'factor_at_entry, unit_level_id, qty, qty_base, '
         'unit_price_minor, discount_minor, '
@@ -2387,7 +2404,7 @@ Future<int> createInvoiceDraft(InvoiceDraft draft) async {
         ],
       );
     }
-    await _recordInvoiceEventTx(invoiceId: invoiceId, action: 'created');
+    await t_recordInvoiceEventTx(db, invoiceId: invoiceId, action: 'created');
     return invoiceId;
   });
 }
@@ -2410,14 +2427,14 @@ Future<int> createInvoiceDraft(InvoiceDraft draft) async {
 /// بيان UPSERT الموحد نفسه الذي كان منسوخاً بثمانية مواضع حرفاً (مراجعة
 /// النواة 2026-12-07: نقل وتنظيم حصراً بلا أي تغيير سلوك — الحاجز يفحص
 /// كل خطوة كما هي، و`now` يمر بمعلمة فيلزم الطابع الزمني للحاضنة ذاتها).
-Future<void> _upsertStockBalance({
+Future<void> t_upsertStockBalance(DiqqahDatabase db, {
   required int itemId,
   required int warehouseId,
   required int qtyBaseDelta,
   required int valueMinorDelta,
   required int now,
 }) async {
-  await customStatement(
+  await db.customStatement(
     'INSERT INTO stock_balances (item_id, warehouse_id, qty_base, '
     'total_value_minor, uuid, created_at, updated_at, is_deleted) '
     'VALUES (?, ?, ?, ?, ?, ?, ?, 0) '
@@ -2437,20 +2454,20 @@ Future<void> _upsertStockBalance({
   );
 }
 
-Future<int> postInvoice(int invoiceId) async {
-  return transaction(() async {
-    final inv = await _invoiceRowTx(invoiceId);
+Future<int> tPostInvoice(DiqqahDatabase db, int invoiceId) async {
+  return db.transaction(() async {
+    final inv = await v_invoiceRowTx(db, invoiceId);
     if (inv == null) {
       throw StateError('لا فاتورة بالمعرف $invoiceId');
     }
     if (inv.state != 'draft') {
       throw InvoiceValidationException([InvoiceStateNotDraft(inv.state)]);
     }
-    final lineRows = await _invoiceLinesTx(invoiceId);
-    final draft = _draftFromRows(inv, lineRows);
+    final lineRows = await t_invoiceLinesTx(db, invoiceId);
+    final draft = t_draftFromRows(db, inv, lineRows);
     // س102: فاتورة قيد الترحيل تُستثنى من حجزها القديم — الاعتماد يحرر
     // حجز المعلّقة إلى الخصم الفعلي فلا تعترضها مطالبتها السابقة.
-    final errors = await _collectInvoiceErrors(draft, forPosting: true,
+    final errors = await t_collectInvoiceErrors(db, draft, forPosting: true,
         excludeReservationOfInvoiceId: invoiceId);
     if (errors.isNotEmpty) {
       throw InvoiceValidationException(errors);
@@ -2460,17 +2477,17 @@ Future<int> postInvoice(int invoiceId) async {
     final year = yearOfIsoDate(draft.dateText);
 
     final invoiceNumber = formatDocumentNumber(year,
-        await _advanceSequenceWithinTx(invoiceSequenceKind(draft.kind), year),
-        counterWidth: await _counterWidth());
+        await v_advanceSequenceWithinTx(db, invoiceSequenceKind(draft.kind), year),
+        counterWidth: await v_counterWidth(db, ));
 
     final journalCode = draft.kind.isSalesSide ? 'sales' : 'purchase';
-    final journalId = await _journalIdByCodeTx(journalCode);
+    final journalId = await v_journalIdByCodeTx(db, journalCode);
     final moveSeqKind = moveSequenceKindForJournal(journalCode);
 
     // أرجل القيد المعتمدة بأكوادها (03 §4) — جولة واحدة معلنة الكود
     // بترتيب ثابت (نقل وتنظيم 2026-12-07: قراءات الدليل الثمانية
     // ذاتها بلا دمج — سلوك الرفض بالكود الناقص في موضعه).
-    final acc = await _accountIdsByCodesTx(
+    final acc = await t_accountIdsByCodesTx(db, 
         ['113', '112', '211', '411', '412', '42', '51', '58']);
     final acc113 = acc['113']!,
         acc112 = acc['112']!,
@@ -2481,7 +2498,7 @@ Future<int> postInvoice(int invoiceId) async {
         acc51 = acc['51']!,
         acc58 = acc['58']!;
     final box =
-        draft.isCash ? (await _cashBoxByIdTx(draft.cashBoxId!))! : null;
+        draft.isCash ? (await v_cashBoxByIdTx(db, draft.cashBoxId!))! : null;
 
     final planErrors = <InvoiceValidationError>[];
     // س110 (D-190): خريطة تكاليف الخدمات المفككة لأسطر التجميعي —
@@ -2489,7 +2506,7 @@ Future<int> postInvoice(int invoiceId) async {
     final serviceCostsByLine = <int, int>{};
     // س111: خريطة عكس تكلفة الخدمات المفككة بمردود التجميعي.
     final serviceRestoreByLine = <int, int>{};
-    final plan = await _planStockLines(draft, totals.lines, planErrors,
+    final plan = await t_planStockLines(db, draft, totals.lines, planErrors,
         excludeReservationOfInvoiceId: invoiceId,
         serviceCostsByLine: serviceCostsByLine,
         serviceRestoreByLine: serviceRestoreByLine);
@@ -2518,7 +2535,7 @@ Future<int> postInvoice(int invoiceId) async {
     final stockIn =
         draft.kind == InvoiceKind.purchase || draft.kind == InvoiceKind.saleReturn;
     for (final p in plan) {
-      await customStatement(
+      await db.customStatement(
         "INSERT INTO stock_moves (item_id, qty_base, from_warehouse_id, "
         "to_warehouse_id, value_base_minor, unit_cost_base_minor, state, "
         "ref_doc_type, ref_doc_id, move_detail, uuid, created_at, "
@@ -2538,7 +2555,7 @@ Future<int> postInvoice(int invoiceId) async {
           now,
         ],
       );
-      stockMoveIds.add((await customSelect(
+      stockMoveIds.add((await db.customSelect(
         'SELECT last_insert_rowid() AS id',
       ).getSingle()).data['id'] as int);
     }
@@ -2767,7 +2784,7 @@ Future<int> postInvoice(int invoiceId) async {
       }
     }
 
-    final moveId = await _insertMoveDraftWithinTx(MoveDraft(
+    final moveId = await v_insertMoveDraftWithinTx(db, MoveDraft(
       journalId: journalId,
       dateText: draft.dateText,
       narration: draft.narration ?? draft.kind.label,
@@ -2775,11 +2792,11 @@ Future<int> postInvoice(int invoiceId) async {
       refDocId: invoiceId,
       lines: moveLines,
     ));
-    await _postMoveWithinTx(moveId, sequenceKind: moveSeqKind);
+    await v_postMoveWithinTx(db, moveId, sequenceKind: moveSeqKind);
 
     // أرصدة المخزون — دلتا كل سطر على حدة بالترتيب فالحاجز يفحص كل خطوة
     for (final p in plan) {
-      await _upsertStockBalance(
+      await t_upsertStockBalance(db, 
         itemId: p.itemId,
         warehouseId: draft.warehouseId!,
         qtyBaseDelta: stockIn ? p.qtyBase : -p.qtyBase,
@@ -2793,7 +2810,7 @@ Future<int> postInvoice(int invoiceId) async {
     if (box != null) {
       final cashIn = draft.kind == InvoiceKind.sale ||
           draft.kind == InvoiceKind.purchaseReturn;
-      await customStatement(
+      await db.customStatement(
         "INSERT INTO cash_movements (cash_box_id, kind, amount_minor, "
         "amount_base_minor, fx_rate, ref_doc_type, ref_doc_id, user_id, "
         "uuid, created_at, updated_at, is_deleted) "
@@ -2815,7 +2832,7 @@ Future<int> postInvoice(int invoiceId) async {
     // أسطر الفاتورة بمجاميعها النهائية — قبل تغيير الحالة كي لا يجمد
     // المُشغِّل تحديثها (نمط الحواجز: الترتيب جزء من الصحة)
     for (var i = 0; i < totals.lines.length; i++) {
-      await customStatement(
+      await db.customStatement(
         'UPDATE invoice_lines SET line_total_doc_minor = ?, '
         'line_total_base_minor = ?, updated_at = ? WHERE id = ?',
         [
@@ -2830,7 +2847,7 @@ Future<int> postInvoice(int invoiceId) async {
     // حالة الفاتورة ورقمها وقيدُها — النقدية «مدفوعة» فوراً (س-03/س-06)
     // والمردودات والآجل «مرحّلة»
     final newState = draft.isCash && !draft.kind.isReturn ? 'paid' : 'posted';
-    await customStatement(
+    await db.customStatement(
       'UPDATE invoices SET state = ?, number = ?, move_id = ?, '
       'subtotal_doc_minor = ?, discount_doc_minor = ?, total_doc_minor = ?, '
       'total_base_minor = ?, updated_at = ? WHERE id = ?',
@@ -2846,7 +2863,7 @@ Future<int> postInvoice(int invoiceId) async {
         invoiceId,
       ],
     );
-    await _recordInvoiceEventTx(invoiceId: invoiceId, action: 'posted');
+    await t_recordInvoiceEventTx(db, invoiceId: invoiceId, action: 'posted');
     return invoiceId;
   });
 }
@@ -2854,74 +2871,62 @@ Future<int> postInvoice(int invoiceId) async {
 /// س-59: حذف مسودة فاتورة — المسودة حصراً وباللقطة الكاملة في سجل
 /// الأحداث (السجل يوثق حتى إلغاء المسودات — نمط القيود المعتمد)،
 /// والمرحّلة مستحيلة الحذف حرساً هنا ومشغلاً في القاعدة.
-Future<void> deleteInvoiceDraft(int invoiceId) async {
-  return transaction(() async {
-    final inv = await _invoiceRowTx(invoiceId);
+Future<void> tDeleteInvoiceDraft(DiqqahDatabase db, int invoiceId) async {
+  return db.transaction(() async {
+    final inv = await v_invoiceRowTx(db, invoiceId);
     if (inv == null) return;
     if (inv.state != 'draft') {
       throw InvoiceValidationException([InvoiceStateNotDraft(inv.state)]);
     }
-    final snapshot = await _invoiceSnapshotTx(invoiceId);
-    await customStatement(
+    final snapshot = await t_invoiceSnapshotTx(db, invoiceId);
+    await db.customStatement(
       'DELETE FROM invoice_lines WHERE invoice_id = ?',
       [invoiceId],
     );
-    await customStatement('DELETE FROM invoices WHERE id = ?', [invoiceId]);
-    await into(events).insert(
+    await db.customStatement('DELETE FROM invoices WHERE id = ?', [invoiceId]);
+    await db.into(db.events).insert(
       EventsCompanion.insert(
         eventAt: DateTime.now().millisecondsSinceEpoch,
-        deviceId: await deviceId(),
+        deviceId: await db.deviceId(),
         entityType: 'invoice',
         entityId: Value(invoiceId),
         action: 'draft_deleted',
-        payload: await sealLogText(snapshot),
+        payload: await db.sealLogText(snapshot),
         uuid: const Uuid().v4(),
       ),
     );
   });
 }
 
-// ─── قراءات الفواتير العامة — التخزين يقرأ ولا يحسب (نمط القلب) ───
-
-Future<InvoiceDocument?> invoiceById(int id) => _invoiceRowTx(id);
-
-
-Future<List<InvoiceLineDocument>> invoiceLines(int invoiceId) =>
-    _invoiceLinesTx(invoiceId);
-
-// ─── س101: تقديم الفاتورة للاعتماد — حدث تدقيق بهوية المانِح ───
-// بوابة «المندوب يعلق» (كلمة المالك): المسودة المحفوظة بدور معلّق
-// تُسجَّل لها وقائعُ تقديمٍ بسجل الأحداث (الجدول المصير الكامل append-only
-// 07 §2.3) بهوية من قدّمها ومتى — لا عمود جديد ولا مخطط؛ والمطالعة من
-// الحدث الأخير حصراً فالتقديمات المتعاقبة (إعادة حفظ لاحقة) بالأحدث فوزاً.
-// وصورة التقديم (InvoiceSubmissionInfo) بدفتر الصفوف آخر الملف عرفها.
+Future<List<InvoiceLineDocument>> tInvoiceLines(DiqqahDatabase db, int invoiceId) =>
+    t_invoiceLinesTx(db, invoiceId);
 
 /// تسجيل تقديم مسودة فاتورة للاعتماد بهوية المانِح — المسودة حصراً
 /// (المرحّلة لا تُقدَّم)، والفاتورة الغائبة برسالته. الحدث تدقيقٌ لا
 /// شرط ترحيل: المحرك (postInvoice) يتحقق بحالته لا بحدثه.
-Future<void> recordInvoiceSubmission(
+Future<void> tRecordInvoiceSubmission(DiqqahDatabase db, 
   int invoiceId, {
   required int userId,
   required String userName,
   required String roleName,
 }) async {
-  return transaction(() async {
-    final inv = await _invoiceRowTx(invoiceId);
+  return db.transaction(() async {
+    final inv = await v_invoiceRowTx(db, invoiceId);
     if (inv == null) {
       throw StateError('لا فاتورة بالمعرف $invoiceId');
     }
     if (inv.state != 'draft') {
       throw InvoiceValidationException([InvoiceStateNotDraft(inv.state)]);
     }
-    await into(events).insert(
+    await db.into(db.events).insert(
       EventsCompanion.insert(
         eventAt: DateTime.now().millisecondsSinceEpoch,
-        deviceId: await deviceId(),
+        deviceId: await db.deviceId(),
         entityType: 'invoice',
         entityId: Value(invoiceId),
         userId: Value(userId),
         action: 'submitted_for_approval',
-        payload: await sealLogText(jsonEncode(<String, Object?>{
+        payload: await db.sealLogText(jsonEncode(<String, Object?>{
           'by_user_id': userId,
           'by_user_name': userName,
           'by_role_name': roleName,
@@ -2934,8 +2939,8 @@ Future<void> recordInvoiceSubmission(
 
 /// آخر تقديم معلق لفاتورة — من أحداثها بالأحدث فوزاً، والغائب null
 /// (مسودة قديمة سبقت الدفعة أو مسودة صاحب صلاحية لا يعلّق).
-Future<InvoiceSubmissionInfo?> invoiceSubmissionOf(int invoiceId) async {
-  final rows = await customSelect(
+Future<InvoiceSubmissionInfo?> tInvoiceSubmissionOf(DiqqahDatabase db, int invoiceId) async {
+  final rows = await db.customSelect(
     "SELECT user_id, payload, event_at FROM events "
     "WHERE entity_type = 'invoice' AND entity_id = ? "
     "AND action = 'submitted_for_approval' "
@@ -2945,7 +2950,7 @@ Future<InvoiceSubmissionInfo?> invoiceSubmissionOf(int invoiceId) async {
   if (rows.isEmpty) return null;
   final r = rows.single;
   final payload =
-      jsonDecode(await openLogText(r.data['payload'] as String))
+      jsonDecode(await db.openLogText(r.data['payload'] as String))
           as Map<String, dynamic>;
   return InvoiceSubmissionInfo(
     invoiceId: invoiceId,
@@ -2970,11 +2975,11 @@ Future<InvoiceSubmissionInfo?> invoiceSubmissionOf(int invoiceId) async {
 /// و[excludeInvoiceId] يستثني فاتورة قيد الترحيل حتى لا يحجزها حجزُها
 /// القديم ضدّ ترحيلها — حجزها لحظة الترحيل يتحرك خصماً فعلياً
 /// بالمحرك (postInvoice) لا حساباً معلقاً.
-Future<Map<int, int>> heldSaleReservationsByItem({
+Future<Map<int, int>> tHeldSaleReservationsByItem(DiqqahDatabase db, {
   required int warehouseId,
   int? excludeInvoiceId,
 }) async {
-  final rows = await customSelect(
+  final rows = await db.customSelect(
     'SELECT il.item_id AS item_id, SUM(il.qty_base) AS qty '
     'FROM invoice_lines il '
     'JOIN invoices inv ON inv.id = il.invoice_id '
@@ -2996,26 +3001,21 @@ Future<Map<int, int>> heldSaleReservationsByItem({
   };
 }
 
-// ─── دفعة (12) متابعة التسليم (س-137..س-142/D-131..D-134) ───
-// علم عمل لا محاسبة: تحديثان جزئيان موثقان على السطر المرحّلة (الحرس
-// المحدَّث يسمح بهذين العمودين حصراً بلا فك إقفال)، وقارئة واحدة
-// لسطور البيع غير المستلمة — لا جداول جديدة ولا قيود ولا مخزون.
-
 /// س-137/D-131: تحديد/إزالة تحديد مربع «مستلم» على سطر — يحفظ فوراً
 /// بقاعدة البيانات على المرحّلة كما على المسودة، والسطر الغائب
 /// برسالته (لا صمت على معرف فاسد).
-Future<void> setInvoiceLineDelivered(
+Future<void> tSetInvoiceLineDelivered(DiqqahDatabase db, 
   int lineId, {
   required bool delivered,
 }) async {
-  final existing = await customSelect(
+  final existing = await db.customSelect(
     'SELECT id FROM invoice_lines WHERE id = ?',
     variables: [Variable.withInt(lineId)],
   ).get();
   if (existing.isEmpty) {
     throw StateError('لا سطر فاتورة بالمعرف $lineId');
   }
-  await customStatement(
+  await db.customStatement(
     'UPDATE invoice_lines SET delivered = ?, updated_at = ? WHERE id = ?',
     [delivered ? 1 : 0, DateTime.now().millisecondsSinceEpoch, lineId],
   );
@@ -3023,18 +3023,18 @@ Future<void> setInvoiceLineDelivered(
 
 /// س-138/D-132: تعيين المورد المسؤول على السطر — اختيار المالك يُخزَّن
 /// كما هو (ولا تخمين لحظة العرض)، والسطر الغائب برسالته.
-Future<void> setInvoiceLineSupplier(
+Future<void> tSetInvoiceLineSupplier(DiqqahDatabase db, 
   int lineId, {
   required int? supplierPartyId,
 }) async {
-  final existing = await customSelect(
+  final existing = await db.customSelect(
     'SELECT id FROM invoice_lines WHERE id = ?',
     variables: [Variable.withInt(lineId)],
   ).get();
   if (existing.isEmpty) {
     throw StateError('لا سطر فاتورة بالمعرف $lineId');
   }
-  await customStatement(
+  await db.customStatement(
     'UPDATE invoice_lines SET supplier_party_id = ?, updated_at = ? '
     'WHERE id = ?',
     [supplierPartyId, DateTime.now().millisecondsSinceEpoch, lineId],
@@ -3047,11 +3047,11 @@ Future<void> setInvoiceLineSupplier(
 /// لا محاسبة نمط D-131: الحرس يجمّد المال والبنية حصراً فالملاحظة
 /// تُحدّث على المرحّلة بلا فك إقفال — والسطر الغائب برسالته،
 /// والفراغ (نص فارغ أو null) يمحو الملاحظة ولا يخزّن فارغاً.
-Future<void> setInvoiceLineDeliveryNote(
+Future<void> tSetInvoiceLineDeliveryNote(DiqqahDatabase db, 
   int lineId, {
   required String? note,
 }) async {
-  final existing = await customSelect(
+  final existing = await db.customSelect(
     'SELECT id FROM invoice_lines WHERE id = ?',
     variables: [Variable.withInt(lineId)],
   ).get();
@@ -3059,7 +3059,7 @@ Future<void> setInvoiceLineDeliveryNote(
     throw StateError('لا سطر فاتورة بالمعرف $lineId');
   }
   final trimmed = note?.trim();
-  await customStatement(
+  await db.customStatement(
     'UPDATE invoice_lines SET delivery_note = ?, updated_at = ? WHERE id = ?',
     [
       (trimmed == null || trimmed.isEmpty) ? null : trimmed,
@@ -3072,8 +3072,8 @@ Future<void> setInvoiceLineDeliveryNote(
 /// س-138/D-132: اقتراح المورد — آخر فاتورة شراء مرحّلة فيها الصنف
 /// فطرفها هو المقترح، وبلا شراء سابق null (فيُدخل يدوياً بلفظ
 /// اختيار المالك «٢. أ»).
-Future<int?> latestSupplierPartyIdForItem(int itemId) async {
-  final rows = await customSelect(
+Future<int?> tLatestSupplierPartyIdForItem(DiqqahDatabase db, int itemId) async {
+  final rows = await db.customSelect(
     'SELECT inv.party_id AS party_id '
     'FROM invoice_lines il '
     'JOIN invoices inv ON inv.id = il.invoice_id '
@@ -3091,8 +3091,8 @@ Future<int?> latestSupplierPartyIdForItem(int itemId) async {
 /// (المسودة ليست بيعاً واقعياً بعد)، والمردودات ليست تسليم زبون فلا
 /// تدخل، والأقدم أولاً بلفظ البوابة، والقراءة خالصة بلا جداول جديدة
 /// (D-089 روحاً).
-Future<List<UndeliveredLineRow>> undeliveredSaleLinesReport() async {
-  final rows = await customSelect(
+Future<List<UndeliveredLineRow>> tUndeliveredSaleLinesReport(DiqqahDatabase db, ) async {
+  final rows = await db.customSelect(
     'SELECT il.id AS line_id, inv.id AS invoice_id, inv.kind AS kind, '
     'inv.number AS number, inv.invoice_date AS invoice_date, '
     'il.item_id AS item_id, i.sku AS sku, i.name AS item_name, '
@@ -3134,18 +3134,18 @@ Future<List<UndeliveredLineRow>> undeliveredSaleLinesReport() async {
 }
 
 /// رصيد صنف في مستودعه (كمية، قيمة إجمالية — D-067) للقراءة والفحص.
-Future<(int, int)> stockBalanceOf({
+Future<(int, int)> tStockBalanceOf(DiqqahDatabase db, {
   required int itemId,
   required int warehouseId,
 }) =>
-    _stockBalanceTx(itemId, warehouseId);
+    t_stockBalanceTx(db, itemId, warehouseId);
 
 /// كميات الأصناف المتاحة في مستودع واحد — خريطة (صنف ← كمية) للقراءة
 /// الخالصة من stock_balances حصراً (D-106، دفعة 8 س39): عرض المتاح في
 /// قائمة اختيار الأصناف بالفاتورة (س-108) — قراءة لا جداول تجميع ولا
 /// أرقام مخزنة، والمستودع غير الموجود بالخريطة متاحه صفر.
-Future<Map<int, int>> stockQuantitiesByItem({required int warehouseId}) async {
-  final rows = await customSelect(
+Future<Map<int, int>> tStockQuantitiesByItem(DiqqahDatabase db, {required int warehouseId}) async {
+  final rows = await db.customSelect(
     'SELECT item_id, SUM(qty_base) AS qty FROM stock_balances '
     'WHERE warehouse_id = ? GROUP BY item_id',
     variables: [Variable.withInt(warehouseId)],
@@ -3161,8 +3161,8 @@ Future<Map<int, int>> stockQuantitiesByItem({required int warehouseId}) async {
 /// مستند أيهما أحدث (بلفظ المالك «تاريخ أول المدة المحدد إن لم يكن هو
 /// بداية العام»). المسودات خارجها (التقارير لا تراها أصلاً)، ولا مستندات
 /// فالعدم null ويقع الافتراض على أول السنة.
-Future<String?> earliestDocumentDate() async {
-  final rows = await customSelect(
+Future<String?> tEarliestDocumentDate(DiqqahDatabase db, ) async {
+  final rows = await db.customSelect(
     "SELECT MIN(d) AS d FROM ("
     "SELECT MIN(invoice_date) AS d FROM invoices "
     "WHERE is_deleted = 0 AND state <> 'draft' "
@@ -3173,21 +3173,13 @@ Future<String?> earliestDocumentDate() async {
   return rows.first.data['d'] as String?;
 }
 
-Future<WarehouseRow?> warehouseById(int id) => _warehouseByIdTx(id);
-
-// ═══ الدفعة 24 (أولى م2) — تعدد المستودعات والتحويل بينها ═══
-// المحرك بنمط دفعة السندات: المدقق البنيوي بالمجال والفحوص المحركية
-// هنا على ما خُزّن لا على ما قيل، والحاجز الثاني مُشغِّلات القاعدة
-// (التجميد أعلاه)، والترحيل معاملة واحدة أي رفض يتراجع كله بما فيه
-// العدّاد (07 §1.9/§2.4).
-
 /// إنشاء مستودع جديد (س-18 مركز الرفض: الاسم فريد بغير فارغ — نمط
 /// الصناديق). بلا حساب ورقي: المخزون حساب 113 موحداً على الشركة.
-Future<int> warehouseCreate({required String name}) async {
+Future<int> tWarehouseCreate(DiqqahDatabase db, {required String name}) async {
   final err = warehouseNameError(name);
   if (err != null) throw StateError(err);
   final trimmed = name.trim();
-  final dup = await customSelect(
+  final dup = await db.customSelect(
     'SELECT id FROM warehouses WHERE name = ? AND is_deleted = 0',
     variables: [Variable.withString(trimmed)],
   ).get();
@@ -3196,28 +3188,28 @@ Future<int> warehouseCreate({required String name}) async {
         'وأسماء المستودعات فريدة');
   }
   final now = DateTime.now().millisecondsSinceEpoch;
-  await customStatement(
+  await db.customStatement(
     'INSERT INTO warehouses (name, is_active, uuid, created_at, '
     'updated_at, is_deleted) VALUES (?, 1, ?, ?, ?, 0)',
     [trimmed, const Uuid().v4(), now, now],
   );
-  return (await customSelect('SELECT last_insert_rowid() AS id')
+  return (await db.customSelect('SELECT last_insert_rowid() AS id')
           .getSingle())
       .data['id'] as int;
 }
 
 /// إعادة تسمية مستودع قائم — الاسم الذاتي يمر (الاستثناء الذاتي نمط
 /// D-153) والغير مكرر يقبل فلا يُحبس تعديل مستودع قديم باسمه نفسه.
-Future<void> warehouseRename({
+Future<void> tWarehouseRename(DiqqahDatabase db, {
   required int id,
   required String name,
 }) async {
   final err = warehouseNameError(name);
   if (err != null) throw StateError(err);
   final trimmed = name.trim();
-  final row = await _warehouseByIdTx(id);
+  final row = await t_warehouseByIdTx(db, id);
   if (row == null) throw StateError('لا مستودع بالمعرف $id');
-  final dup = await customSelect(
+  final dup = await db.customSelect(
     'SELECT id FROM warehouses WHERE name = ? AND is_deleted = 0 '
     'AND id <> ?',
     variables: [Variable.withString(trimmed), Variable.withInt(id)],
@@ -3226,7 +3218,7 @@ Future<void> warehouseRename({
     throw StateError('اسم المستودع «$trimmed» مستخدم سلفاً — '
         'وأسماء المستودعات فريدة');
   }
-  await customStatement(
+  await db.customStatement(
     'UPDATE warehouses SET name = ?, updated_at = ? WHERE id = ?',
     [trimmed, DateTime.now().millisecondsSinceEpoch, id],
   );
@@ -3237,14 +3229,14 @@ Future<void> warehouseRename({
 /// (03 §6-3): لا يُعطَّل آخر مستودع نشط (يبقى باب الإدخال مغلقاً
 /// وإلا رحلت كل فاتورة بلا مستودع) ولا مستودع برصيد قائم — يُفرَّغ
 /// أولاً بالتحويل أو تسوية الجرد. الأرصدة باقية مهما فعلت.
-Future<void> warehouseSetActive({
+Future<void> tWarehouseSetActive(DiqqahDatabase db, {
   required int id,
   required bool active,
 }) async {
-  final row = await _warehouseByIdTx(id);
+  final row = await t_warehouseByIdTx(db, id);
   if (row == null) throw StateError('لا مستودع بالمعرف $id');
   if (!active && row.isActive) {
-    final activeCount = (await customSelect(
+    final activeCount = (await db.customSelect(
       'SELECT COUNT(*) AS c FROM warehouses '
       'WHERE is_active = 1 AND is_deleted = 0',
     ).getSingle()).data['c'] as int;
@@ -3252,7 +3244,7 @@ Future<void> warehouseSetActive({
       throw StateError('المستودع «${row.name}» آخر مستودع نشط — '
           'لا يُعطَّل حتى يُنشأ مستودع آخر');
     }
-    final bal = await customSelect(
+    final bal = await db.customSelect(
       'SELECT qty_base FROM stock_balances '
       'WHERE warehouse_id = ? AND (qty_base <> 0 OR total_value_minor <> 0) '
       'LIMIT 1',
@@ -3263,7 +3255,7 @@ Future<void> warehouseSetActive({
           'آمن (نمط 03 §6-3): يُفرَّغ أولاً بالتحويل أو تسوية الجرد');
     }
   }
-  await customStatement(
+  await db.customStatement(
     'UPDATE warehouses SET is_active = ?, updated_at = ? WHERE id = ?',
     [active ? 1 : 0, DateTime.now().millisecondsSinceEpoch, id],
   );
@@ -3276,23 +3268,23 @@ Future<void> warehouseSetActive({
 /// السنوي داخل المعاملة ذاتها (07 §1.9)، وحدث «posted» بلقطة الصف
 /// الكاملة في المعاملة نفسها (07 §2.3). لا فحص فترة: لا قيد بذاك
 /// التاريخ أصلاً وأرصدته حالية دائماً لا تاريخية.
-Future<int> stockTransferPost(StockTransferDraft draft) async {
+Future<int> tStockTransferPost(DiqqahDatabase db, StockTransferDraft draft) async {
   final structural =
       validateStockTransferStructure(draft);
   if (structural.isNotEmpty) {
     throw StockTransferValidationException(structural);
   }
-  return transaction(() async {
-    final errors = await _collectStockTransferErrors(draft);
+  return db.transaction(() async {
+    final errors = await t_collectStockTransferErrors(db, draft);
     if (errors.isNotEmpty) {
       throw StockTransferValidationException(errors);
     }
     final now = DateTime.now().millisecondsSinceEpoch;
     final year = yearOfIsoDate(draft.dateText);
     final number = formatDocumentNumber(year,
-        await _advanceSequenceWithinTx('stock_transfer', year),
-        counterWidth: await _counterWidth());
-    await customStatement(
+        await v_advanceSequenceWithinTx(db, 'stock_transfer', year),
+        counterWidth: await v_counterWidth(db, ));
+    await db.customStatement(
       "INSERT INTO stock_transfers (number, transfer_date, "
       "from_warehouse_id, to_warehouse_id, narration, state, uuid, "
       "created_at, updated_at, is_deleted) "
@@ -3308,15 +3300,15 @@ Future<int> stockTransferPost(StockTransferDraft draft) async {
         now,
       ],
     );
-    final transferId = (await customSelect(
+    final transferId = (await db.customSelect(
       'SELECT last_insert_rowid() AS id',
     ).getSingle()).data['id'] as int;
     for (final line in draft.lines) {
       final (qty, value) =
-          await _stockBalanceTx(line.itemId, draft.fromWarehouseId);
+          await t_stockBalanceTx(db, line.itemId, draft.fromWarehouseId);
       final exitValue = wacExitValue(value, qty, line.qtyBase);
       final unitCost = roundHalfAwayFromZeroRatio(exitValue, line.qtyBase);
-      await customStatement(
+      await db.customStatement(
         'INSERT INTO stock_transfer_lines (transfer_id, item_id, '
         'qty_base, unit_level_id, qty_doc, factor_at_entry, '
         'unit_cost_base_minor, value_base_minor, uuid, '
@@ -3342,7 +3334,7 @@ Future<int> stockTransferPost(StockTransferDraft draft) async {
         (-line.qtyBase, draft.fromWarehouseId, null),
         (line.qtyBase, null, draft.toWarehouseId),
       ]) {
-        await customStatement(
+        await db.customStatement(
           'INSERT INTO stock_moves (item_id, qty_base, from_warehouse_id, '
           'to_warehouse_id, value_base_minor, unit_cost_base_minor, '
           "state, ref_doc_type, ref_doc_id, uuid, created_at, "
@@ -3369,7 +3361,7 @@ Future<int> stockTransferPost(StockTransferDraft draft) async {
         (draft.fromWarehouseId, -line.qtyBase, -exitValue),
         (draft.toWarehouseId, line.qtyBase, exitValue),
       ]) {
-        await _upsertStockBalance(
+        await t_upsertStockBalance(db, 
           itemId: line.itemId,
           warehouseId: delta.$1,
           qtyBaseDelta: delta.$2,
@@ -3378,7 +3370,7 @@ Future<int> stockTransferPost(StockTransferDraft draft) async {
         );
       }
     }
-    await _recordDocEventTx(
+    await v_recordDocEventTx(db, 
       entityType: 'stock_transfer',
       table: 'stock_transfers',
       entityId: transferId,
@@ -3391,16 +3383,16 @@ Future<int> stockTransferPost(StockTransferDraft draft) async {
 /// فحوص التحويل بقاعدة البيانات — س-18: المستودعان موجودان نشطان،
 /// والأصناف موجودة نشطة بضاعة (الخدمة بلا مخزون — س-08)، ورصيد
 /// المصدر يكفي (منع السالب — F-042).
-Future<List<StockTransferValidationError>> _collectStockTransferErrors(
+Future<List<StockTransferValidationError>> t_collectStockTransferErrors(DiqqahDatabase db, 
     StockTransferDraft draft) async {
   final errors = <StockTransferValidationError>[];
-  final from = await _warehouseByIdTx(draft.fromWarehouseId);
+  final from = await t_warehouseByIdTx(db, draft.fromWarehouseId);
   if (from == null) {
     errors.add(StockTransferWarehouseMissing(draft.fromWarehouseId));
   } else if (!from.isActive) {
     errors.add(StockTransferWarehouseInactive(from.name));
   }
-  final to = await _warehouseByIdTx(draft.toWarehouseId);
+  final to = await t_warehouseByIdTx(db, draft.toWarehouseId);
   if (to == null) {
     errors.add(StockTransferWarehouseMissing(draft.toWarehouseId));
   } else if (!to.isActive) {
@@ -3408,7 +3400,7 @@ Future<List<StockTransferValidationError>> _collectStockTransferErrors(
   }
   for (var i = 0; i < draft.lines.length; i++) {
     final line = draft.lines[i];
-    final item = await _itemByIdTx(line.itemId);
+    final item = await t_itemByIdTx(db, line.itemId);
     if (item == null) {
       errors.add(StockTransferItemMissing(line.itemId, i));
       continue;
@@ -3431,7 +3423,7 @@ Future<List<StockTransferValidationError>> _collectStockTransferErrors(
       var levelValid = false;
       var levelFactor = 0;
       if (groupId != null) {
-        final levelRows = await customSelect(
+        final levelRows = await db.customSelect(
           'SELECT group_id, factor FROM unit_group_levels '
           'WHERE id = ? AND is_deleted = 0',
           variables: [Variable.withInt(line.unitLevelId!)],
@@ -3452,7 +3444,7 @@ Future<List<StockTransferValidationError>> _collectStockTransferErrors(
       }
     }
     final (qty, _) =
-        await _stockBalanceTx(line.itemId, draft.fromWarehouseId);
+        await t_stockBalanceTx(db, line.itemId, draft.fromWarehouseId);
     if (line.qtyBase > qty) {
       errors.add(StockTransferStockInsufficient(
         itemLabel: label,
@@ -3467,8 +3459,8 @@ Future<List<StockTransferValidationError>> _collectStockTransferErrors(
 
 /// سجل التحويلات — الرؤوس بأسماء المستودعين وعدد الأسطر ومجاميعها
 /// (قراءة عرض خالصة — التخزين يقرأ لا يحسب).
-Future<List<StockTransferListRow>> stockTransfersOf() async {
-  final rows = await customSelect(
+Future<List<StockTransferListRow>> tStockTransfersOf(DiqqahDatabase db, ) async {
+  final rows = await db.customSelect(
     'SELECT t.id, t.number, t.transfer_date, t.state, t.narration, '
     't.from_warehouse_id, t.to_warehouse_id, '
     'wf.name AS from_name, wt.name AS to_name, '
@@ -3503,9 +3495,9 @@ Future<List<StockTransferListRow>> stockTransfersOf() async {
 }
 
 /// أسطر تحويل قائم — للعرض التفصيلي (اللقطة المخزنة لا حساب جديد).
-Future<List<StockTransferLineRow>> stockTransferLinesOf(
+Future<List<StockTransferLineRow>> tStockTransferLinesOf(DiqqahDatabase db, 
     int transferId) async {
-  final rows = await customSelect(
+  final rows = await db.customSelect(
     'SELECT l.item_id, i.name AS item_name, i.sku, l.qty_base, '
     'l.unit_cost_base_minor, l.value_base_minor '
     'FROM stock_transfer_lines l '
@@ -3533,20 +3525,20 @@ Future<List<StockTransferLineRow>> stockTransferLinesOf(
 /// داخل المعاملة ذاتها (07 §1.9) فرفض الافتتاح لا يحرق رقماً،
 /// وحدث «created» بلقطة (07 §2.3). ومنع الجلستين المتوازيتين على
 /// مستودع واحد (سجل الرسائل: StockCountOpenSessionExists).
-Future<int> stockCountStart(StockCountStartDraft draft) async {
+Future<int> tStockCountStart(DiqqahDatabase db, StockCountStartDraft draft) async {
   final structural = validateStockCountStartStructure(draft);
   if (structural.isNotEmpty) {
     throw StockCountValidationException(structural);
   }
-  return transaction(() async {
+  return db.transaction(() async {
     final errors = <StockCountValidationError>[];
-    final warehouse = await _warehouseByIdTx(draft.warehouseId);
+    final warehouse = await t_warehouseByIdTx(db, draft.warehouseId);
     if (warehouse == null) {
       errors.add(StockCountWarehouseMissing(draft.warehouseId));
     } else if (!warehouse.isActive) {
       errors.add(StockCountWarehouseInactive(warehouse.name));
     }
-    final openSession = await customSelect(
+    final openSession = await db.customSelect(
       "SELECT id FROM stock_counts WHERE warehouse_id = ? AND state = "
       "'open' AND is_deleted = 0 LIMIT 1",
       variables: [Variable.withInt(draft.warehouseId)],
@@ -3561,9 +3553,9 @@ Future<int> stockCountStart(StockCountStartDraft draft) async {
     final year = yearOfIsoDate(draft.dateText);
     final number = formatDocumentNumber(
         year,
-        await _advanceSequenceWithinTx('stock_count', year),
-        counterWidth: await _counterWidth());
-    await customStatement(
+        await v_advanceSequenceWithinTx(db, 'stock_count', year),
+        counterWidth: await v_counterWidth(db, ));
+    await db.customStatement(
       "INSERT INTO stock_counts (number, count_date, warehouse_id, scope, "
       "scope_category, narration, state, uuid, created_at, updated_at, "
       "is_deleted) VALUES (?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, 0)",
@@ -3581,7 +3573,7 @@ Future<int> stockCountStart(StockCountStartDraft draft) async {
         now,
       ],
     );
-    final sessionId = (await customSelect(
+    final sessionId = (await db.customSelect(
       'SELECT last_insert_rowid() AS id',
     ).getSingle()).data['id'] as int;
     // بذر الأسطر من أرصدة المستودع داخل النطاق — المجموعة بتصنيفها
@@ -3592,7 +3584,7 @@ Future<int> stockCountStart(StockCountStartDraft draft) async {
       draft.warehouseId,
       if (draft.scope == StockCountScope.group) draft.scopeCategory!.trim(),
     ];
-    final seed = await customSelect(
+    final seed = await db.customSelect(
       'SELECT b.item_id AS item_id FROM stock_balances b '
       'JOIN items i ON i.id = b.item_id '
       'WHERE b.warehouse_id = ? AND b.is_deleted = 0 '
@@ -3604,7 +3596,7 @@ Future<int> stockCountStart(StockCountStartDraft draft) async {
       ],
     ).get();
     for (final row in seed) {
-      await customStatement(
+      await db.customStatement(
         'INSERT INTO stock_count_lines (count_id, item_id, counted_qty_base, '
         'uuid, created_at, updated_at, is_deleted) '
         'VALUES (?, ?, NULL, ?, ?, ?, 0)',
@@ -3617,7 +3609,7 @@ Future<int> stockCountStart(StockCountStartDraft draft) async {
         ],
       );
     }
-    await _recordDocEventTx(
+    await v_recordDocEventTx(db, 
       entityType: 'stock_count',
       table: 'stock_counts',
       entityId: sessionId,
@@ -3635,15 +3627,15 @@ Future<int> stockCountStart(StockCountStartDraft draft) async {
 /// س89 والإذنين والتحويل س113): المستوى من مجموعة الصنف حصراً وعاملُه
 /// يطابق العدّة المدخلة بالمخزونية، والمخالف مرفوض بلا كتابة —
 /// وإعادة العدّ بالأساسية تمحو اللقطة (NULL) فآخر عدّ هو المعروض.
-Future<void> stockCountSaveCounts(
+Future<void> tStockCountSaveCounts(DiqqahDatabase db, 
     int sessionId, Map<int, int> countsByItemId,
     {Map<int, StockCountLevelSnapshot> levelsByItemId = const {}}) async {
   final structural = validateStockCountCounts(countsByItemId);
   if (structural.isNotEmpty) {
     throw StockCountValidationException(structural);
   }
-  await transaction(() async {
-    final session = await _stockCountByIdTx(sessionId);
+  await db.transaction(() async {
+    final session = await t_stockCountByIdTx(db, sessionId);
     if (session == null) {
       throw StockCountValidationException([StockCountNotFound(sessionId)]);
     }
@@ -3657,10 +3649,10 @@ Future<void> stockCountSaveCounts(
     for (final entry in countsByItemId.entries) {
       final snapshot = levelsByItemId[entry.key];
       if (snapshot != null) {
-        final invalid = await _countLevelInvalidTx(entry.key, entry.value,
+        final invalid = await t_countLevelInvalidTx(db, entry.key, entry.value,
             snapshot);
         if (invalid) {
-          final item = await _itemByIdTx(entry.key);
+          final item = await t_itemByIdTx(db, entry.key);
           levelErrors.add(StockCountLevelInvalid(
             levelIndex,
             item == null
@@ -3681,7 +3673,7 @@ Future<void> stockCountSaveCounts(
       // س115: الأعمدة الثلاثة nullable فالكتابة بقيم خام عبر
       // customStatement (نمط الإدراجات — Variable لا يحمل null)،
       // والوجود يُتحقق قبلها فالرفض بلا كتابة عينَ السابق.
-      final existing = await customSelect(
+      final existing = await db.customSelect(
         'SELECT id FROM stock_count_lines '
         'WHERE count_id = ? AND item_id = ? AND is_deleted = 0',
         variables: [
@@ -3696,7 +3688,7 @@ Future<void> stockCountSaveCounts(
               .indexOf(entry.key)),
         ]);
       }
-      await customStatement(
+      await db.customStatement(
         'UPDATE stock_count_lines SET counted_qty_base = ?, '
         'unit_level_id = ?, qty_doc = ?, factor_at_entry = ?, '
         'updated_at = ? WHERE id = ?',
@@ -3716,14 +3708,14 @@ Future<void> stockCountSaveCounts(
 /// س115: فحص لقطة عدّ بالتعبئة — المستوى من مجموعة الصنف حصراً
 /// وعاملُه ≥2 والعدّة بالمخزونية تساوي المدخل × العامل (نمط حرس
 /// الفواتير س89). TRUE = غير صالحة.
-Future<bool> _countLevelInvalidTx(
+Future<bool> t_countLevelInvalidTx(DiqqahDatabase db, 
     int itemId, int countedQtyBase, StockCountLevelSnapshot snapshot) async {
-  final item = await _itemByIdTx(itemId);
+  final item = await t_itemByIdTx(db, itemId);
   final groupId = item == null ? null : item['unit_group_id'] as int?;
   var levelValid = false;
   var levelFactor = 0;
   if (groupId != null) {
-    final levelRows = await customSelect(
+    final levelRows = await db.customSelect(
       'SELECT group_id, factor FROM unit_group_levels '
       'WHERE id = ? AND is_deleted = 0',
       variables: [Variable.withInt(snapshot.unitLevelId)],
@@ -3744,14 +3736,14 @@ Future<bool> _countLevelInvalidTx(
 /// الرف، داخل النطاق حصراً (المجموعة بتصنيفها) وبضاعة نشطة وعدّته
 /// موجبة (وجوده فعلاً يعني عدّة). رصيد الصفير يعني زيادة من الصفر
 /// وتكلفتها بمرجع التكلفة المتاح لحظة الترحيل (قرار D-186).
-Future<void> stockCountAddFoundItem(
+Future<void> tStockCountAddFoundItem(DiqqahDatabase db, 
     int sessionId, StockCountLineDraft line) async {
   final structural = validateStockCountFoundLine(line);
   if (structural.isNotEmpty) {
     throw StockCountValidationException(structural);
   }
-  await transaction(() async {
-    final session = await _stockCountByIdTx(sessionId);
+  await db.transaction(() async {
+    final session = await t_stockCountByIdTx(db, sessionId);
     if (session == null) {
       throw StockCountValidationException([StockCountNotFound(sessionId)]);
     }
@@ -3759,7 +3751,7 @@ Future<void> stockCountAddFoundItem(
       throw StockCountValidationException([const StockCountAlreadyPosted()]);
     }
     final errors = <StockCountValidationError>[];
-    final item = await _itemByIdTx(line.itemId);
+    final item = await t_itemByIdTx(db, line.itemId);
     if (item == null) {
       throw StockCountValidationException(
           [StockCountItemMissing(line.itemId, 0)]);
@@ -3773,7 +3765,7 @@ Future<void> stockCountAddFoundItem(
     // س115: حرس مستوى التعبئة لسطر المكتشف (نمط العدّات أعلاه) —
     // والمخالف مرفوض بلا كتابة.
     if (line.unitLevelId != null &&
-        await _countLevelInvalidTx(
+        await t_countLevelInvalidTx(db, 
           line.itemId,
           line.countedQtyBase,
           StockCountLevelSnapshot(
@@ -3795,7 +3787,7 @@ Future<void> stockCountAddFoundItem(
         ));
       }
     }
-    final existing = await customSelect(
+    final existing = await db.customSelect(
       'SELECT id FROM stock_count_lines WHERE count_id = ? AND item_id = ? '
       'AND is_deleted = 0',
       variables: [
@@ -3810,7 +3802,7 @@ Future<void> stockCountAddFoundItem(
       throw StockCountValidationException(errors);
     }
     final now = DateTime.now().millisecondsSinceEpoch;
-    await customStatement(
+    await db.customStatement(
       'INSERT INTO stock_count_lines (count_id, item_id, counted_qty_base, '
       'unit_level_id, qty_doc, factor_at_entry, '
       'uuid, created_at, updated_at, is_deleted) '
@@ -3855,9 +3847,9 @@ Future<void> stockCountAddFoundItem(
 /// (روح D-043: الإلغاء حذف منطقي) فالجلسة بلا ترحيل لا أثر لها ولا
 /// لأسطرها — والمرحّلة لقطة تاريخية لا تُلغى (نمط F-140) — والإلغاء
 /// يحرر مستودعَها لجلسة جديدة (حرس الجلسة المفتوحة الواحدة).
-Future<void> stockCountCancel(int sessionId) async {
-  await transaction(() async {
-    final session = await _stockCountByIdTx(sessionId);
+Future<void> tStockCountCancel(DiqqahDatabase db, int sessionId) async {
+  await db.transaction(() async {
+    final session = await t_stockCountByIdTx(db, sessionId);
     if (session == null) {
       throw StockCountValidationException([StockCountNotFound(sessionId)]);
     }
@@ -3865,12 +3857,12 @@ Future<void> stockCountCancel(int sessionId) async {
       throw StockCountValidationException([const StockCountNotOpen()]);
     }
     final now = DateTime.now().millisecondsSinceEpoch;
-    await customStatement(
+    await db.customStatement(
       'UPDATE stock_counts SET is_deleted = 1, updated_at = ? '
       'WHERE id = ? AND state = \'open\' AND is_deleted = 0',
       [now, sessionId],
     );
-    await customStatement(
+    await db.customStatement(
       'UPDATE stock_count_lines SET is_deleted = 1, updated_at = ? '
       'WHERE count_id = ?',
       [now, sessionId],
@@ -3878,9 +3870,9 @@ Future<void> stockCountCancel(int sessionId) async {
   });
 }
 
-Future<void> stockCountPost(int sessionId) async {
-  await transaction(() async {
-    final session = await _stockCountByIdTx(sessionId);
+Future<void> tStockCountPost(DiqqahDatabase db, int sessionId) async {
+  await db.transaction(() async {
+    final session = await t_stockCountByIdTx(db, sessionId);
     if (session == null) {
       throw StockCountValidationException([StockCountNotFound(sessionId)]);
     }
@@ -3888,7 +3880,7 @@ Future<void> stockCountPost(int sessionId) async {
       throw StockCountValidationException([const StockCountAlreadyPosted()]);
     }
     final warehouseId = session['warehouse_id'] as int;
-    final warehouse = await _warehouseByIdTx(warehouseId);
+    final warehouse = await t_warehouseByIdTx(db, warehouseId);
     if (warehouse == null) {
       throw StockCountValidationException(
           [StockCountWarehouseMissing(warehouseId)]);
@@ -3897,7 +3889,7 @@ Future<void> stockCountPost(int sessionId) async {
       throw StockCountValidationException(
           [StockCountWarehouseInactive(warehouse.name)]);
     }
-    final lineRows = await customSelect(
+    final lineRows = await db.customSelect(
       'SELECT l.id, l.item_id, l.counted_qty_base, i.name, i.sku, '
       'i.kind, i.is_active, i.category, i.purchase_price_minor '
       'FROM stock_count_lines l JOIN items i ON i.id = l.item_id '
@@ -3928,10 +3920,10 @@ Future<void> stockCountPost(int sessionId) async {
     }
     final now = DateTime.now().millisecondsSinceEpoch;
     final dateText = session['count_date'] as String;
-    final acc113 = await _accountIdByCodeTx('113');
-    final acc43 = await _accountIdByCodeTx('43');
-    final acc56 = await _accountIdByCodeTx('56');
-    final journalId = await _journalIdByCodeTx('stock');
+    final acc113 = await v_accountIdByCodeTx(db, '113');
+    final acc43 = await v_accountIdByCodeTx(db, '43');
+    final acc56 = await v_accountIdByCodeTx(db, '56');
+    final journalId = await v_journalIdByCodeTx(db, 'stock');
     // حركات المخزون أولاً لأخذ معرفاتها لربط أسطر 113 (نمط الفواتير)
     // ثم القيد المجمع ثم دلتا الأرصدة — كله بالمعاملة ذاتها.
     final moveLines = <MoveLineDraft>[];
@@ -3940,11 +3932,11 @@ Future<void> stockCountPost(int sessionId) async {
       final itemId = d['item_id'] as int;
       final counted = d['counted_qty_base'] as int;
       final (systemQty, systemValue) =
-          await _stockBalanceTx(itemId, warehouseId);
+          await t_stockBalanceTx(db, itemId, warehouseId);
       final diff = counted - systemQty;
       if (diff == 0) {
         // فرق صفري: لقطة اتجاهها none بلا حركة ولا قيد
-        await customStatement(
+        await db.customStatement(
           'UPDATE stock_count_lines SET system_qty_base = ?, '
           "diff_qty_base = 0, direction = 'none', value_base_minor = 0, "
           'unit_cost_base_minor = 0, updated_at = ? WHERE id = ?',
@@ -3956,7 +3948,7 @@ Future<void> stockCountPost(int sessionId) async {
         // عجز — الخروج بالامتصاص (D-067)
         final qtyOut = -diff;
         final exitValue = wacExitValue(systemValue, systemQty, qtyOut);
-        await customStatement(
+        await db.customStatement(
           "INSERT INTO stock_moves (item_id, qty_base, from_warehouse_id, "
           "to_warehouse_id, value_base_minor, unit_cost_base_minor, state, "
           "ref_doc_type, ref_doc_id, uuid, created_at, updated_at, "
@@ -3974,7 +3966,7 @@ Future<void> stockCountPost(int sessionId) async {
             now,
           ],
         );
-        final moveId = (await customSelect(
+        final moveId = (await db.customSelect(
           'SELECT last_insert_rowid() AS id',
         ).getSingle()).data['id'] as int;
         if (exitValue > 0) {
@@ -3992,14 +3984,14 @@ Future<void> stockCountPost(int sessionId) async {
             refStockMoveId: moveId,
           ));
         }
-        await _upsertStockBalance(
+        await t_upsertStockBalance(db, 
           itemId: itemId,
           warehouseId: warehouseId,
           qtyBaseDelta: -qtyOut,
           valueMinorDelta: -exitValue,
           now: now,
         );
-        await customStatement(
+        await db.customStatement(
           'UPDATE stock_count_lines SET system_qty_base = ?, '
           'diff_qty_base = ?, direction = ?, value_base_minor = ?, '
           'unit_cost_base_minor = ?, updated_at = ? WHERE id = ?',
@@ -4028,7 +4020,7 @@ Future<void> stockCountPost(int sessionId) async {
           valueIn = purchase * qtyIn;
           unitCost = purchase;
         }
-        await customStatement(
+        await db.customStatement(
           "INSERT INTO stock_moves (item_id, qty_base, from_warehouse_id, "
           "to_warehouse_id, value_base_minor, unit_cost_base_minor, state, "
           "ref_doc_type, ref_doc_id, uuid, created_at, updated_at, "
@@ -4046,7 +4038,7 @@ Future<void> stockCountPost(int sessionId) async {
             now,
           ],
         );
-        final moveId = (await customSelect(
+        final moveId = (await db.customSelect(
           'SELECT last_insert_rowid() AS id',
         ).getSingle()).data['id'] as int;
         if (valueIn > 0) {
@@ -4064,14 +4056,14 @@ Future<void> stockCountPost(int sessionId) async {
             amountMinor: valueIn,
           ));
         }
-        await _upsertStockBalance(
+        await t_upsertStockBalance(db, 
           itemId: itemId,
           warehouseId: warehouseId,
           qtyBaseDelta: qtyIn,
           valueMinorDelta: valueIn,
           now: now,
         );
-        await customStatement(
+        await db.customStatement(
           'UPDATE stock_count_lines SET system_qty_base = ?, '
           'diff_qty_base = ?, direction = ?, value_base_minor = ?, '
           'unit_cost_base_minor = ?, updated_at = ? WHERE id = ?',
@@ -4090,7 +4082,7 @@ Future<void> stockCountPost(int sessionId) async {
     // القيد المجمع بمرجع الجلسة — بأسطر لا يمرر صفراً (الزيادة بلا
     // تكلفة حركة بلا قيد) فجلسة فروقاتها كلها صفرية القيمة بلا قيد.
     if (moveLines.isNotEmpty) {
-      final moveId = await _insertMoveDraftWithinTx(MoveDraft(
+      final moveId = await v_insertMoveDraftWithinTx(db, MoveDraft(
         journalId: journalId,
         dateText: dateText,
         narration: session['narration'] as String? ??
@@ -4099,14 +4091,14 @@ Future<void> stockCountPost(int sessionId) async {
         refDocId: sessionId,
         lines: moveLines,
       ));
-      await _postMoveWithinTx(moveId, sequenceKind: 'move_stock');
+      await v_postMoveWithinTx(db, moveId, sequenceKind: 'move_stock');
     }
-    await customStatement(
+    await db.customStatement(
       "UPDATE stock_counts SET state = 'posted', updated_at = ? "
       'WHERE id = ?',
       [now, sessionId],
     );
-    await _recordDocEventTx(
+    await v_recordDocEventTx(db, 
       entityType: 'stock_count',
       table: 'stock_counts',
       entityId: sessionId,
@@ -4116,8 +4108,8 @@ Future<void> stockCountPost(int sessionId) async {
 }
 
 /// رأس جلسة جرد بالمعرف داخل معاملة قائمة (نمط القلب — الأداة المشتركة).
-Future<Map<String, Object?>?> _stockCountByIdTx(int id) async {
-  final rows = await customSelect(
+Future<Map<String, Object?>?> t_stockCountByIdTx(DiqqahDatabase db, int id) async {
+  final rows = await db.customSelect(
     'SELECT id, number, count_date, warehouse_id, scope, scope_category, '
     "narration, state FROM stock_counts WHERE id = ? AND is_deleted = 0",
     variables: [Variable.withInt(id)],
@@ -4127,8 +4119,8 @@ Future<Map<String, Object?>?> _stockCountByIdTx(int id) async {
 
 /// سجل جلسات الجرد — الرؤوس بأسماء مستودعاتها وعدّاداتها المجمعية
 /// (قراءة عرض خالصة — التخزين يقرأ لا يحسب)، الأحدث أولاً.
-Future<List<StockCountListRow>> stockCountsOf() async {
-  final rows = await customSelect(
+Future<List<StockCountListRow>> tStockCountsOf(DiqqahDatabase db, ) async {
+  final rows = await db.customSelect(
     'SELECT c.id, c.number, c.count_date, c.warehouse_id, c.scope, '
     'c.scope_category, c.narration, c.state, '
     'w.name AS warehouse_name, '
@@ -4172,8 +4164,8 @@ Future<List<StockCountListRow>> stockCountsOf() async {
 
 /// أسطر جلسة جرد — للعدّ المتكرر قبل الترحيل (بالرصيد الآني ليسحق
 /// الفرق على الشاشة) وللقطة بعد الترحيل (اللقطة المخزنة لا حساب جديد).
-Future<List<StockCountLineRow>> stockCountLinesOf(int sessionId) async {
-  final rows = await customSelect(
+Future<List<StockCountLineRow>> tStockCountLinesOf(DiqqahDatabase db, int sessionId) async {
+  final rows = await db.customSelect(
     'SELECT l.item_id, i.name AS item_name, i.sku, i.category, '
     'l.counted_qty_base, l.unit_level_id, l.qty_doc, l.factor_at_entry, '
     'l.system_qty_base, l.diff_qty_base, '
@@ -4203,841 +4195,574 @@ Future<List<StockCountLineRow>> stockCountLinesOf(int sessionId) async {
   ];
 }
 
-  // ═══ الدفعة 26 — إذنا المخزون (F-209/F-210، س85/D-189) ═══
-  // المحرك على نمط التحويل والجرد: المدقق البنيوي في المجال والفحوص
-  // المحركية هنا على ما خُزّن لا على ما قيل، والحاجز الثاني مُشغِّلات
-  // القاعدة (التجميد نمط F-140 وحاجزا الفترة — سابع وثامن المستندات
-  // القيدية)، وكل ترحيل معاملة واحدة أي رفض يتراجع كله بما فيه
-  // العدّاد فلا رقم يُحرق بترحيل مرفوض (07 §1.9).
-
   /// ترحيل إذن إدخال المخزون (F-209) — بلا مسودة (نمط س-18: الرفض قبل
   /// الكتابة حصراً). الزيادة بتقييم زيادة الجرد المقرر (D-186): المتوسط
   /// الحالي عند رصيد موجب فلا يمس المتوسط، وسعر الشراء المسجل عند رصيد
   /// صفير، وصفر بلا مرجعين فلا سطر قيد لها (حركة بقيمة صفر). المقابل
   /// افتراضه 43 من الواجهة وقابل التغيير من الحسابات المفعلة حصراً.
-  Future<int> stockReceiptPost(StockReceiptDraft draft) async {
-    final structural = validateStockReceiptStructure(draft);
-    if (structural.isNotEmpty) {
-      throw StockDocValidationException(structural);
-    }
-    return transaction(() => _stockReceiptPostWithinTx(draft));
+Future<int> tStockReceiptPost(DiqqahDatabase db, StockReceiptDraft draft) async {
+  final structural = validateStockReceiptStructure(draft);
+  if (structural.isNotEmpty) {
+    throw StockDocValidationException(structural);
   }
+  return db.transaction(() => t_stockReceiptPostWithinTx(db, draft));
+}
 
   /// س141: الشطر الداخلي لترحيل إذن الإدخال — داخل معاملة قائمة حصراً:
   /// استيراد الأرصدة الكاملة يمر به داخل معاملته الواحدة فلا مسار
   /// ترحيل ثاني ولا إذن يُكتب خارج المحرك الموحد (07 §1.1).
-  Future<int> _stockReceiptPostWithinTx(StockReceiptDraft draft) async {
-      final errors = await _collectStockDocErrors(
-        dateText: draft.dateText,
-        warehouseId: draft.warehouseId,
-        reason: draft.reason,
-        counterAccountId: draft.counterAccountId,
-        lines: draft.lines,
-        direction: 'receipt',
-      );
-      if (errors.isNotEmpty) {
-        throw StockDocValidationException(errors);
-      }
-      final docId = await _insertStockDocHeadWithinTx(
-        table: 'stock_receipts',
-        dateColumn: 'receipt_date',
-        sequenceKind: 'stock_receipt',
-        dateText: draft.dateText,
-        warehouseId: draft.warehouseId,
-        reason: draft.reason,
-        counterAccountId: draft.counterAccountId,
-        narration: draft.narration,
-      );
-      final acc113 = await _accountIdByCodeTx('113');
-      final moveLines = <MoveLineDraft>[];
-      var totalValue = 0;
-      final now = DateTime.now().millisecondsSinceEpoch;
-      for (final line in draft.lines) {
-        // تقييم الزيادة بروح D-186 — المتوسط الحاكم لا يتغير بإضافة
-        // كمية بتكلفته (05: الترصيد بالقيمة الإجمالية D-067) — إلا سطر
-        // القيمة الصريحة (س141): رصيد أول المدة قيمة تاريخية من الملف
-        // لا زيادة جرد تُقيَّن، فتُصدَّق كما وردت.
-        final (systemQty, systemValue) =
-            await _stockBalanceTx(line.itemId, draft.warehouseId);
-        final item = await _itemByIdTx(line.itemId);
-        final int valueIn;
-        final int unitCost;
-        if (line.valueBaseMinor != null) {
-          valueIn = line.valueBaseMinor!;
-          unitCost = roundHalfAwayFromZeroRatio(valueIn, line.qtyBase);
-        } else if (systemQty > 0) {
-          valueIn = roundHalfAwayFromZeroRatio(
-              systemValue * line.qtyBase, systemQty);
-          unitCost = roundHalfAwayFromZeroRatio(valueIn, line.qtyBase);
-        } else {
-          final purchase =
-              (item?['purchase_price_minor'] as int?) ?? 0;
-          valueIn = purchase * line.qtyBase;
-          unitCost = purchase;
-        }
-        await customStatement(
-          'INSERT INTO stock_receipt_lines (doc_id, item_id, qty_base, '
-          'unit_level_id, qty_doc, factor_at_entry, '
-          'unit_cost_base_minor, value_base_minor, uuid, created_at, '
-          'updated_at, is_deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)',
-          [
-            docId,
-            line.itemId,
-            line.qtyBase,
-            line.unitLevelId,
-            line.qtyDoc,
-            line.factorAtEntry,
-            unitCost,
-            valueIn,
-            const Uuid().v4(),
-            now,
-            now,
-          ],
-        );
-        await customStatement(
-          "INSERT INTO stock_moves (item_id, qty_base, from_warehouse_id, "
-          "to_warehouse_id, value_base_minor, unit_cost_base_minor, state, "
-          "ref_doc_type, ref_doc_id, uuid, created_at, updated_at, "
-          "is_deleted) VALUES (?, ?, NULL, ?, ?, ?, 'posted', "
-          "'stock_receipt', ?, ?, ?, ?, 0)",
-          [
-            line.itemId,
-            line.qtyBase,
-            draft.warehouseId,
-            valueIn,
-            unitCost,
-            docId,
-            const Uuid().v4(),
-            now,
-            now,
-          ],
-        );
-        final moveId = (await customSelect(
-          'SELECT last_insert_rowid() AS id',
-        ).getSingle()).data['id'] as int;
-        if (valueIn > 0) {
-          moveLines.add(MoveLineDraft(
-            accountId: acc113,
-            debitMinor: valueIn,
-            currencyId: 1,
-            amountMinor: valueIn,
-            refStockMoveId: moveId,
-          ));
-        }
-        totalValue += valueIn;
-        await _upsertStockBalance(
-          itemId: line.itemId,
-          warehouseId: draft.warehouseId,
-          qtyBaseDelta: line.qtyBase,
-          valueMinorDelta: valueIn,
-          now: now,
-        );
-        // لقطة التكلفة على سطر المستند — لقطة تاريخية مجمدة بمُشغّل
-        // الجدول (نمط F-140) فلا تحديث لاحق عليها.
-      }
-      // القيد — 113 مدين بحركاته / المقابل دائن بمجموع القيم — والزيادة
-      // بلا مرجع تكلفة كلها بلا قيد (D-186: قيمة صفر بلا سطر قيد).
-      if (totalValue > 0) {
-        moveLines.add(MoveLineDraft(
-          accountId: draft.counterAccountId,
-          creditMinor: totalValue,
-          currencyId: 1,
-          amountMinor: totalValue,
-        ));
-        final moveId = await _insertMoveDraftWithinTx(MoveDraft(
-          journalId: await _journalIdByCodeTx('stock'),
-          dateText: draft.dateText,
-          narration: draft.narration ?? 'إذن إدخال مخزون (${draft.reason})',
-          refDocType: 'stock_receipt',
-          refDocId: docId,
-          lines: moveLines,
-        ));
-        await _postMoveWithinTx(moveId, sequenceKind: 'move_stock');
-      }
-      await _recordDocEventTx(
-        entityType: 'stock_receipt',
-        table: 'stock_receipts',
-        entityId: docId,
-        action: 'posted',
-      );
-      return docId;
-  }
-
-  /// ترحيل إذن إخراج المخزون (F-210) — بلا مسودة، والخروج بتكلفة
-  /// المتوسط الحاكم بالامتصاص (F-047/D-067) وبحماية السالب (F-042):
-  /// الفحص على ما خُزّن قبل الكتابة والحاجز في القاعدة احتياطاً.
-  /// المقابل افتراضه 596 من الواجهة وقابل التغيير من الحسابات المفعلة.
-  Future<int> stockIssuePost(StockIssueDraft draft) async {
-    final structural = validateStockIssueStructure(draft);
-    if (structural.isNotEmpty) {
-      throw StockDocValidationException(structural);
-    }
-    return transaction(() async {
-      final errors = await _collectStockDocErrors(
-        dateText: draft.dateText,
-        warehouseId: draft.warehouseId,
-        reason: draft.reason,
-        counterAccountId: draft.counterAccountId,
-        lines: draft.lines,
-        direction: 'issue',
-      );
-      if (errors.isNotEmpty) {
-        throw StockDocValidationException(errors);
-      }
-      final docId = await _insertStockDocHeadWithinTx(
-        table: 'stock_issues',
-        dateColumn: 'issue_date',
-        sequenceKind: 'stock_issue',
-        dateText: draft.dateText,
-        warehouseId: draft.warehouseId,
-        reason: draft.reason,
-        counterAccountId: draft.counterAccountId,
-        narration: draft.narration,
-      );
-      final acc113 = await _accountIdByCodeTx('113');
-      final moveLines = <MoveLineDraft>[];
-      var totalValue = 0;
-      final now = DateTime.now().millisecondsSinceEpoch;
-      for (final line in draft.lines) {
-        final (systemQty, systemValue) =
-            await _stockBalanceTx(line.itemId, draft.warehouseId);
-        // الخروج بالامتصاص (D-067) — ما خرج يحمل قيمته كاملة
-        // والباقي بمتوسطه السابق بلا غبار تقريب.
-        final exitValue =
-            wacExitValue(systemValue, systemQty, line.qtyBase);
-        final unitCost =
-            roundHalfAwayFromZeroRatio(exitValue, line.qtyBase);
-        await customStatement(
-          'INSERT INTO stock_issue_lines (doc_id, item_id, qty_base, '
-          'unit_level_id, qty_doc, factor_at_entry, '
-          'unit_cost_base_minor, value_base_minor, uuid, created_at, '
-          'updated_at, is_deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)',
-          [
-            docId,
-            line.itemId,
-            line.qtyBase,
-            line.unitLevelId,
-            line.qtyDoc,
-            line.factorAtEntry,
-            unitCost,
-            exitValue,
-            const Uuid().v4(),
-            now,
-            now,
-          ],
-        );
-        await customStatement(
-          "INSERT INTO stock_moves (item_id, qty_base, from_warehouse_id, "
-          "to_warehouse_id, value_base_minor, unit_cost_base_minor, state, "
-          "ref_doc_type, ref_doc_id, uuid, created_at, updated_at, "
-          "is_deleted) VALUES (?, ?, ?, NULL, ?, ?, 'posted', "
-          "'stock_issue', ?, ?, ?, ?, 0)",
-          [
-            line.itemId,
-            -line.qtyBase,
-            draft.warehouseId,
-            exitValue,
-            unitCost,
-            docId,
-            const Uuid().v4(),
-            now,
-            now,
-          ],
-        );
-        final moveId = (await customSelect(
-          'SELECT last_insert_rowid() AS id',
-        ).getSingle()).data['id'] as int;
-        if (exitValue > 0) {
-          moveLines.add(MoveLineDraft(
-            accountId: acc113,
-            creditMinor: exitValue,
-            currencyId: 1,
-            amountMinor: exitValue,
-            refStockMoveId: moveId,
-          ));
-        }
-        totalValue += exitValue;
-        await _upsertStockBalance(
-          itemId: line.itemId,
-          warehouseId: draft.warehouseId,
-          qtyBaseDelta: -line.qtyBase,
-          valueMinorDelta: -exitValue,
-          now: now,
-        );
-        // لقطة التكلفة على سطر المستند — لقطة تاريخية مجمدة بمُشغّل
-        // الجدول (نمط F-140) فلا تحديث لاحق عليها.
-      }
-      // القيد — المقابل مدين بمجموع القيم / 113 دائن بحركاته — والخروج
-      // بلا قيمة (رصيد صفيري القيمة) بلا قيد.
-      if (totalValue > 0) {
-        moveLines.add(MoveLineDraft(
-          accountId: draft.counterAccountId,
-          debitMinor: totalValue,
-          currencyId: 1,
-          amountMinor: totalValue,
-        ));
-        final moveId = await _insertMoveDraftWithinTx(MoveDraft(
-          journalId: await _journalIdByCodeTx('stock'),
-          dateText: draft.dateText,
-          narration: draft.narration ?? 'إذن إخراج مخزون (${draft.reason})',
-          refDocType: 'stock_issue',
-          refDocId: docId,
-          lines: moveLines,
-        ));
-        await _postMoveWithinTx(moveId, sequenceKind: 'move_stock');
-      }
-      await _recordDocEventTx(
-        entityType: 'stock_issue',
-        table: 'stock_issues',
-        entityId: docId,
-        action: 'posted',
-      );
-      return docId;
-    });
-  }
-
-  /// رأس الإذن — إدراج مرحّل برقمه من التسلسل السنوي داخل المعاملة
-  /// ذاتها (07 §1.9: لا رقم بلا ترحيل ناجح) بكل شطرَي الإذنين.
-  Future<int> _insertStockDocHeadWithinTx({
-    required String table,
-    required String dateColumn,
-    required String sequenceKind,
-    required String dateText,
-    required int warehouseId,
-    required String reason,
-    required int counterAccountId,
-    required String? narration,
-  }) async {
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final year = yearOfIsoDate(dateText);
-    final number = formatDocumentNumber(year,
-        await _advanceSequenceWithinTx(sequenceKind, year),
-        counterWidth: await _counterWidth());
-    await customStatement(
-      'INSERT INTO $table (number, $dateColumn, warehouse_id, reason, '
-      "counter_account_id, narration, state, uuid, created_at, updated_at, "
-      "is_deleted) VALUES (?, ?, ?, ?, ?, ?, 'posted', ?, ?, ?, 0)",
-      [
-        number,
-        dateText,
-        warehouseId,
-        reason.trim(),
-        counterAccountId,
-        narration,
-        const Uuid().v4(),
-        now,
-        now,
-      ],
+Future<int> t_stockReceiptPostWithinTx(DiqqahDatabase db, StockReceiptDraft draft) async {
+    final errors = await t_collectStockDocErrors(db, 
+      dateText: draft.dateText,
+      warehouseId: draft.warehouseId,
+      reason: draft.reason,
+      counterAccountId: draft.counterAccountId,
+      lines: draft.lines,
+      direction: 'receipt',
     );
-    return (await customSelect('SELECT last_insert_rowid() AS id')
-            .getSingle())
-        .data['id'] as int;
-  }
-
-  /// فحوص الإذنين بقاعدة البيانات — المستودع موجود نشط، والحساب المقابل
-  /// موجود مفعّل (F-209/F-210: من الحسابات المفعلة حصراً)، والأصناف
-  /// موجودة نشطة بضاعة (س-08)، والإخراج بحماية السالب (F-042) على ما
-  /// خُزّن لا على ما قيل.
-  Future<List<StockDocValidationError>> _collectStockDocErrors({
-    required String dateText,
-    required int warehouseId,
-    required String reason,
-    required int counterAccountId,
-    required List<StockDocLineDraft> lines,
-    required String direction,
-  }) async {
-    final errors = <StockDocValidationError>[];
-    final warehouse = await _warehouseByIdTx(warehouseId);
-    if (warehouse == null) {
-      errors.add(StockDocWarehouseMissing(warehouseId, direction: direction));
-    } else if (!warehouse.isActive) {
-      errors.add(StockDocWarehouseInactive(warehouse.name,
-          direction: direction));
+    if (errors.isNotEmpty) {
+      throw StockDocValidationException(errors);
     }
-    final accRows = await customSelect(
-      'SELECT code, name, is_active FROM accounts '
-      'WHERE id = ? AND is_deleted = 0',
-      variables: [Variable.withInt(counterAccountId)],
-    ).get();
-    if (accRows.isEmpty) {
-      errors.add(StockDocCounterAccountMissing(counterAccountId,
-          direction: direction));
-    } else if ((accRows.first.data['is_active'] as int) != 1) {
-      final label = '${accRows.first.data['name']} '
-          '(${accRows.first.data['code']})';
-      errors.add(StockDocCounterAccountInactive(label, direction: direction));
-    }
-    for (var i = 0; i < lines.length; i++) {
-      final line = lines[i];
-      final item = await _itemByIdTx(line.itemId);
-      if (item == null) {
-        errors.add(StockDocItemMissing(line.itemId, i, direction: direction));
-        continue;
-      }
-      final label =
-          itemDisplayLabel(item['name'] as String, item['sku'] as String);
-      if ((item['is_active'] as int) != 1) {
-        errors.add(StockDocItemInactive(label, i, direction: direction));
-        continue;
-      }
-      if ((item['kind'] as String) != 'good') {
-        errors.add(StockDocItemNotGood(label, i, direction: direction));
-        continue;
-      }
-      // س113: حرس مستوى التعبئة (نمط الفواتير س89) — المستوى من
-      // مجموعة الصنف حصراً وعاملُه يطابق الكمية المدخلة، والتحويل
-      // المخالف مرفوض بلا كتابة.
-      if (line.unitLevelId != null) {
-        final groupId = item['unit_group_id'] as int?;
-        var levelValid = false;
-        var levelFactor = 0;
-        if (groupId != null) {
-          final levelRows = await customSelect(
-            'SELECT group_id, factor FROM unit_group_levels '
-            'WHERE id = ? AND is_deleted = 0',
-            variables: [Variable.withInt(line.unitLevelId!)],
-          ).get();
-          if (levelRows.isNotEmpty &&
-              levelRows.first.data['group_id'] as int == groupId) {
-            levelFactor = levelRows.first.data['factor'] as int;
-            levelValid = levelFactor >= 2;
-          }
-        }
-        final qtyDoc = line.qtyDoc ?? 0;
-        final factor = line.factorAtEntry ?? 0;
-        if (!levelValid ||
-            qtyDoc <= 0 ||
-            factor != levelFactor ||
-            line.qtyBase != qtyDoc * factor) {
-          errors.add(StockDocLevelInvalid(i, label, direction: direction));
-        }
-      }
-      if (direction == 'issue') {
-        final (qty, _) = await _stockBalanceTx(line.itemId, warehouseId);
-        if (line.qtyBase > qty) {
-          errors.add(StockDocStockInsufficient(
-            itemLabel: label,
-            onHandQty: qty,
-            requestedQty: line.qtyBase,
-            lineIndex: i,
-            direction: direction,
-          ));
-        }
-      }
-    }
-    return errors;
-  }
-
-  /// سجل إذن — الرؤوس باسم مستودعه وعدد أسطره ومجاميعه وسببه (قراءة
-  /// عرض خالصة — التخزين يقرأ لا يحسب) باتجاه واحد لكل نداء.
-  Future<List<StockDocListRow>> _stockDocsOf({
-    required String table,
-    required String linesTable,
-    required String dateColumn,
-  }) async {
-    final rows = await customSelect(
-      'SELECT d.id, d.number, d.$dateColumn AS doc_date, d.state, '
-      'd.reason, d.narration, d.warehouse_id, w.name AS warehouse_name, '
-      'COUNT(l.id) AS line_count, '
-      'COALESCE(SUM(l.qty_base), 0) AS total_qty, '
-      'COALESCE(SUM(l.value_base_minor), 0) AS total_value '
-      'FROM $table d '
-      'LEFT JOIN warehouses w ON w.id = d.warehouse_id '
-      'LEFT JOIN $linesTable l ON l.doc_id = d.id AND l.is_deleted = 0 '
-      'WHERE d.is_deleted = 0 '
-      'GROUP BY d.id ORDER BY d.id DESC',
-    ).get();
-    return [
-      for (final r in rows)
-        StockDocListRow(
-          id: r.data['id'] as int,
-          number: r.data['number'] as String,
-          dateText: r.data['doc_date'] as String,
-          state: r.data['state'] as String,
-          reason: r.data['reason'] as String,
-          narration: r.data['narration'] as String?,
-          warehouseId: r.data['warehouse_id'] as int,
-          warehouseName: r.data['warehouse_name'] as String?,
-          lineCount: r.data['line_count'] as int,
-          totalQtyBase: r.data['total_qty'] as int,
-          totalValueMinor: r.data['total_value'] as int,
-        ),
-    ];
-  }
-
-  /// سجل إذون الإدخال — الأحدث أولاً.
-  Future<List<StockDocListRow>> stockReceiptsOf() => _stockDocsOf(
+    final docId = await t_insertStockDocHeadWithinTx(db, 
       table: 'stock_receipts',
-      linesTable: 'stock_receipt_lines',
-      dateColumn: 'receipt_date');
-
-  /// سجل إذون الإخراج — الأحدث أولاً.
-  Future<List<StockDocListRow>> stockIssuesOf() => _stockDocsOf(
-      table: 'stock_issues',
-      linesTable: 'stock_issue_lines',
-      dateColumn: 'issue_date');
-
-  /// أسطر إذن معين بتفصيله — للسجل والتفصيل (قراءة خالصة).
-  Future<List<StockDocLineRow>> _stockDocLinesOf({
-    required String linesTable,
-    required int docId,
-  }) async {
-    final rows = await customSelect(
-      'SELECT l.item_id, l.qty_base, l.unit_cost_base_minor, '
-      'l.value_base_minor, i.name, i.sku '
-      'FROM $linesTable l JOIN items i ON i.id = l.item_id '
-      'WHERE l.doc_id = ? AND l.is_deleted = 0 ORDER BY l.id',
-      variables: [Variable.withInt(docId)],
-    ).get();
-    return [
-      for (final r in rows)
-        StockDocLineRow(
-          itemId: r.data['item_id'] as int,
-          itemName: r.data['name'] as String?,
-          sku: r.data['sku'] as String?,
-          qtyBase: r.data['qty_base'] as int,
-          unitCostBaseMinor: r.data['unit_cost_base_minor'] as int,
-          valueBaseMinor: r.data['value_base_minor'] as int,
-        ),
-    ];
-  }
-
-  /// أسطر إذن إدخال بالمعرف.
-  Future<List<StockDocLineRow>> stockReceiptLinesOf(int docId) =>
-      _stockDocLinesOf(linesTable: 'stock_receipt_lines', docId: docId);
-
-  /// أسطر إذن إخراج بالمعرف.
-  Future<List<StockDocLineRow>> stockIssueLinesOf(int docId) =>
-      _stockDocLinesOf(linesTable: 'stock_issue_lines', docId: docId);
-
-  // ═══ الدفعة 29 — مستند التجميع (F-211، س88) ═══
-  // المحرك على نمط التحويل والجرد: المدقق البنيوي في المجال والفحوص
-  // المحركية هنا على ما خُزّن لا على ما قيل، والحاجز الثاني مُشغِّلات
-  // القاعدة (تجميد المرحّل نمط F-140)، وكل ترحيل معاملة واحدة أي رفض
-  // يتراجع كله بما فيه العدّاد فلا رقم يُحرق بترحيل مرفوض (07 §1.9).
-  // والتجميع **بلا قيد محاسبي** (F-211): نقل قيمة بين أصناف داخل 113
-  // — قيمة الناتج الداخل مجموع قيم المكونات الخارجة حصراً فيثبت
-  // الثابت F-178 حرفاً — بروح النقل بين المستودعات (بلا حاجز فترة:
-  // الأرصدة حالية لا تاريخية — D-185/س78).
-
-  /// معاينة مستند تجميع — قراءة خالصة لا كتابة (نمط المعاينة هي
-  /// التنفيذ D-183 والفرق الحي D-106): أسطر المكونات المطلوبة بالوصفة
-  /// × العدد ومتاحها وقيمتها التقديرية بالمتوسط الحاكم لحظة النداء،
-  /// وأخطاء الصلاحية والاكتفاء كاملةً فما يُرى هو ما سينفذ حرفاً.
-  Future<AssemblyPreviewResult> assemblyPreview({
-    required String dateText,
-    required int warehouseId,
-    required int bundleItemId,
-    required int qtyBundles,
-    int? unitLevelId,
-    int? qtyDoc,
-    int? factorAtEntry,
-  }) async {
-    final draft = AssemblyDraft(
-      dateText: dateText,
-      warehouseId: warehouseId,
-      bundleItemId: bundleItemId,
-      qtyBundles: qtyBundles,
-      unitLevelId: unitLevelId,
-      qtyDoc: qtyDoc,
-      factorAtEntry: factorAtEntry,
+      dateColumn: 'receipt_date',
+      sequenceKind: 'stock_receipt',
+      dateText: draft.dateText,
+      warehouseId: draft.warehouseId,
+      reason: draft.reason,
+      counterAccountId: draft.counterAccountId,
+      narration: draft.narration,
     );
-    final structural = validateAssemblyStructure(draft);
-    if (structural.isNotEmpty) {
-      return AssemblyPreviewResult(
-        bundleLabel: null,
-        totalValueMinor: 0,
-        lines: const [],
-        errors: structural,
-      );
-    }
-    final errors = <AssemblyValidationError>[];
-    final lines = <AssemblyPreviewLine>[];
-    String? bundleLabel;
+    final acc113 = await v_accountIdByCodeTx(db, '113');
+    final moveLines = <MoveLineDraft>[];
     var totalValue = 0;
-    final warehouse = await _warehouseByIdTx(warehouseId);
-    if (warehouse == null) {
-      errors.add(AssemblyWarehouseMissing(warehouseId));
-    } else if (!warehouse.isActive) {
-      errors.add(AssemblyWarehouseInactive(warehouse.name));
-    }
-    final bundle = await _itemByIdTx(bundleItemId);
-    if (bundle == null) {
-      errors.add(AssemblyBundleItemMissing(bundleItemId));
-    } else {
-      bundleLabel =
-          itemDisplayLabel(bundle['name'] as String, bundle['sku'] as String);
-      if ((bundle['is_active'] as int) == 0) {
-        errors.add(AssemblyBundleItemInactive(bundleLabel));
-      } else if ((bundle['kind'] as String) != 'bundle') {
-        errors.add(AssemblyBundleItemNotBundle(bundleLabel));
+    final now = DateTime.now().millisecondsSinceEpoch;
+    for (final line in draft.lines) {
+      // تقييم الزيادة بروح D-186 — المتوسط الحاكم لا يتغير بإضافة
+      // كمية بتكلفته (05: الترصيد بالقيمة الإجمالية D-067) — إلا سطر
+      // القيمة الصريحة (س141): رصيد أول المدة قيمة تاريخية من الملف
+      // لا زيادة جرد تُقيَّن، فتُصدَّق كما وردت.
+      final (systemQty, systemValue) =
+          await t_stockBalanceTx(db, line.itemId, draft.warehouseId);
+      final item = await t_itemByIdTx(db, line.itemId);
+      final int valueIn;
+      final int unitCost;
+      if (line.valueBaseMinor != null) {
+        valueIn = line.valueBaseMinor!;
+        unitCost = roundHalfAwayFromZeroRatio(valueIn, line.qtyBase);
+      } else if (systemQty > 0) {
+        valueIn = roundHalfAwayFromZeroRatio(
+            systemValue * line.qtyBase, systemQty);
+        unitCost = roundHalfAwayFromZeroRatio(valueIn, line.qtyBase);
       } else {
-        // س115: حرس مستوى الناتج بالمعاينة أيضاً — المعاينة هي
-        // التنفيذ (D-183) فما يُرى من الأخطاء هو ما سيرفض بالترحيل.
-        final levelError = await _assemblyLevelErrorTx(draft, bundle);
-        if (levelError != null) {
-          errors.add(levelError);
-        }
+        final purchase =
+            (item?['purchase_price_minor'] as int?) ?? 0;
+        valueIn = purchase * line.qtyBase;
+        unitCost = purchase;
       }
-    }
-    if (errors.isEmpty) {
-      final recipe = await _bundleRecipeTx(bundleItemId);
-      if (recipe.isEmpty) {
-        errors.add(const AssemblyRecipeRequired());
-      }
-      for (var i = 0; i < recipe.length; i++) {
-        final r = recipe[i];
-        final compId = r['component_item_id'] as int;
-        final kind = r['kind'] as String;
-        final label =
-            itemDisplayLabel(r['name'] as String, r['sku'] as String);
-        if ((r['is_active'] as int) == 0) {
-          errors.add(AssemblyComponentInactive(i, label));
-          continue;
-        }
-        if (kind == 'bundle') {
-          errors.add(AssemblyComponentIsBundle(i, label));
-          continue;
-        }
-        if (kind == 'service') {
-          // F-212/F-211 — الحد الصادق: المكوّن الخدمي لا يُسحب في
-          // التجميع (لا مخزون له ولا قيمة داخل 113 — قيمته من صميم
-          // البيع لا البناء) فيظهر بالمعاينة عِلمَه بلا قيمة ولا طلب.
-          lines.add(AssemblyPreviewLine(
-            itemId: compId,
-            label: label,
-            isService: true,
-            qtyNeeded: 0,
-            qtyAvailable: 0,
-            valueMinor: 0,
-          ));
-          continue;
-        }
-        final needed = (r['qty_base'] as int) * qtyBundles;
-        final (qty, value) = await _stockBalanceTx(compId, warehouseId);
-        final estimate = wacExitValue(value, qty, needed);
-        lines.add(AssemblyPreviewLine(
-          itemId: compId,
-          label: label,
-          isService: false,
-          qtyNeeded: needed,
-          qtyAvailable: qty,
-          valueMinor: estimate,
-        ));
-        totalValue += estimate;
-        if (needed > qty) {
-          errors.add(AssemblyComponentInsufficient(
-            index: i,
-            componentLabel: label,
-            neededQty: needed,
-            onHandQty: qty,
-          ));
-        }
-      }
-    }
-    return AssemblyPreviewResult(
-      bundleLabel: bundleLabel,
-      totalValueMinor: totalValue,
-      lines: lines,
-      errors: errors,
-    );
-  }
-
-  /// ترحيل مستند التجميع (F-211) — بلا مسودة (نمط س-18): المكونات
-  /// تُسحب من رصيد المستودع بكميات الوصفة × العدد بالمتوسط الحاكم
-  /// بالامتصاص (F-047/D-067) بحماية السالب (F-042)، والناتج يدخل
-  /// جاهزاً بقيمة مكوناته المسحوبة حصراً — **بلا قيد محاسبي** فمجموع
-  /// قيمة 113 ثابت قبل وبعد (الثابت F-178، بروح النقل D-185)، والرقم
-  /// من التسلسل السنوي المستقل داخل المعاملة ذاتها (07 §1.9).
-  Future<int> assemblyPost(AssemblyDraft draft) async {
-    final structural = validateAssemblyStructure(draft);
-    if (structural.isNotEmpty) {
-      throw AssemblyValidationException(structural);
-    }
-    return transaction(() async {
-      final errors = await _collectAssemblyErrors(draft);
-      if (errors.isNotEmpty) {
-        throw AssemblyValidationException(errors);
-      }
-      final recipe = await _bundleRecipeTx(draft.bundleItemId);
-      final now = DateTime.now().millisecondsSinceEpoch;
-      // خطة الخروج أولاً بقراءات الآنية — قيمة الناتج مجموع الخارج
-      // حصراً فالرأس يُزرع بقيَمته النهائية (الرأس مجمّد لا يُحدَّث —
-      // نمط F-140) والمكوّن الواحد سطراً واحداً بتفرد الوصفة.
-      final exits = <(int, int, int)>[]; // (componentItemId, needed, exit)
-      var totalValue = 0;
-      for (final r in recipe) {
-        if ((r['kind'] as String) == 'service') {
-          // F-212/F-211 — الحد الصادق: الخدمة بلا مخزون ولا قيمة
-          // بنائية (عِلمَها بالمعاينة) — لا سطر ولا حركة ولا قيمة.
-          continue;
-        }
-        final compId = r['component_item_id'] as int;
-        final needed = (r['qty_base'] as int) * draft.qtyBundles;
-        final (qty, value) =
-            await _stockBalanceTx(compId, draft.warehouseId);
-        final exit = wacExitValue(value, qty, needed);
-        exits.add((compId, needed, exit));
-        totalValue += exit;
-      }
-      final year = yearOfIsoDate(draft.dateText);
-      final number = formatDocumentNumber(
-          year,
-          await _advanceSequenceWithinTx('assembly', year),
-          counterWidth: await _counterWidth());
-      await customStatement(
-        "INSERT INTO assemblies (number, assembly_date, warehouse_id, "
-        "bundle_item_id, qty_base, unit_level_id, qty_doc, factor_at_entry, "
-        "total_value_minor, state, uuid, "
-        "created_at, updated_at, is_deleted) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'posted', ?, ?, ?, 0)",
+      await db.customStatement(
+        'INSERT INTO stock_receipt_lines (doc_id, item_id, qty_base, '
+        'unit_level_id, qty_doc, factor_at_entry, '
+        'unit_cost_base_minor, value_base_minor, uuid, created_at, '
+        'updated_at, is_deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)',
         [
-          number,
-          draft.dateText,
-          draft.warehouseId,
-          draft.bundleItemId,
-          draft.qtyBundles,
-          draft.unitLevelId,
-          draft.qtyDoc,
-          draft.factorAtEntry,
-          totalValue,
+          docId,
+          line.itemId,
+          line.qtyBase,
+          line.unitLevelId,
+          line.qtyDoc,
+          line.factorAtEntry,
+          unitCost,
+          valueIn,
           const Uuid().v4(),
           now,
           now,
         ],
       );
-      final docId = (await customSelect(
-        'SELECT last_insert_rowid() AS id',
-      ).getSingle()).data['id'] as int;
-      for (final (compId, needed, exit) in exits) {
-        final unitCost =
-            needed > 0 ? roundHalfAwayFromZeroRatio(exit, needed) : 0;
-        await customStatement(
-          'INSERT INTO assembly_lines (assembly_id, item_id, qty_base, '
-          'unit_cost_base_minor, value_base_minor, uuid, created_at, '
-          'updated_at, is_deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)',
-          [
-            docId,
-            compId,
-            needed,
-            unitCost,
-            exit,
-            const Uuid().v4(),
-            now,
-            now,
-          ],
-        );
-        await customStatement(
-          "INSERT INTO stock_moves (item_id, qty_base, from_warehouse_id, "
-          "to_warehouse_id, value_base_minor, unit_cost_base_minor, state, "
-          "ref_doc_type, ref_doc_id, uuid, created_at, updated_at, "
-          "is_deleted) VALUES (?, ?, ?, NULL, ?, ?, 'posted', "
-          "'assembly', ?, ?, ?, ?, 0)",
-          [
-            compId,
-            -needed,
-            draft.warehouseId,
-            -exit,
-            unitCost,
-            docId,
-            const Uuid().v4(),
-            now,
-            now,
-          ],
-        );
-        await _upsertStockBalance(
-          itemId: compId,
-          warehouseId: draft.warehouseId,
-          qtyBaseDelta: -needed,
-          valueMinorDelta: -exit,
-          now: now,
-        );
-      }
-      // الناتج يدخل جاهزاً بقيمة مكوناته المسحوبة حصراً — حتى بقيمة
-      // صفرية (مكونات بلا مرجع تكلفة روح D-186) فالكمية تدخل ولا
-      // القيمة، وفي الحالتين يثبت مجموع 113 (F-178).
-      final bundleUnitCost = draft.qtyBundles > 0
-          ? roundHalfAwayFromZeroRatio(totalValue, draft.qtyBundles)
-          : 0;
-      await customStatement(
+      await db.customStatement(
         "INSERT INTO stock_moves (item_id, qty_base, from_warehouse_id, "
         "to_warehouse_id, value_base_minor, unit_cost_base_minor, state, "
         "ref_doc_type, ref_doc_id, uuid, created_at, updated_at, "
         "is_deleted) VALUES (?, ?, NULL, ?, ?, ?, 'posted', "
-        "'assembly', ?, ?, ?, ?, 0)",
+        "'stock_receipt', ?, ?, ?, ?, 0)",
         [
-          draft.bundleItemId,
-          draft.qtyBundles,
+          line.itemId,
+          line.qtyBase,
           draft.warehouseId,
-          totalValue,
-          bundleUnitCost,
+          valueIn,
+          unitCost,
           docId,
           const Uuid().v4(),
           now,
           now,
         ],
       );
-      await _upsertStockBalance(
-        itemId: draft.bundleItemId,
+      final moveId = (await db.customSelect(
+        'SELECT last_insert_rowid() AS id',
+      ).getSingle()).data['id'] as int;
+      if (valueIn > 0) {
+        moveLines.add(MoveLineDraft(
+          accountId: acc113,
+          debitMinor: valueIn,
+          currencyId: 1,
+          amountMinor: valueIn,
+          refStockMoveId: moveId,
+        ));
+      }
+      totalValue += valueIn;
+      await t_upsertStockBalance(db, 
+        itemId: line.itemId,
         warehouseId: draft.warehouseId,
-        qtyBaseDelta: draft.qtyBundles,
-        valueMinorDelta: totalValue,
+        qtyBaseDelta: line.qtyBase,
+        valueMinorDelta: valueIn,
         now: now,
       );
-      await _recordDocEventTx(
-        entityType: 'assembly',
-        table: 'assemblies',
-        entityId: docId,
-        action: 'posted',
-      );
-      return docId;
-    });
-  }
+      // لقطة التكلفة على سطر المستند — لقطة تاريخية مجمدة بمُشغّل
+      // الجدول (نمط F-140) فلا تحديث لاحق عليها.
+    }
+    // القيد — 113 مدين بحركاته / المقابل دائن بمجموع القيم — والزيادة
+    // بلا مرجع تكلفة كلها بلا قيد (D-186: قيمة صفر بلا سطر قيد).
+    if (totalValue > 0) {
+      moveLines.add(MoveLineDraft(
+        accountId: draft.counterAccountId,
+        creditMinor: totalValue,
+        currencyId: 1,
+        amountMinor: totalValue,
+      ));
+      final moveId = await v_insertMoveDraftWithinTx(db, MoveDraft(
+        journalId: await v_journalIdByCodeTx(db, 'stock'),
+        dateText: draft.dateText,
+        narration: draft.narration ?? 'إذن إدخال مخزون (${draft.reason})',
+        refDocType: 'stock_receipt',
+        refDocId: docId,
+        lines: moveLines,
+      ));
+      await v_postMoveWithinTx(db, moveId, sequenceKind: 'move_stock');
+    }
+    await v_recordDocEventTx(db, 
+      entityType: 'stock_receipt',
+      table: 'stock_receipts',
+      entityId: docId,
+      action: 'posted',
+    );
+    return docId;
+}
 
-  /// فحوص التجميع بقاعدة البيانات — المستودع موجود نشط، والصنف
-  /// التجميعي موجود نشطاً تجميعياً صاحب وصفة، ومكونات الوصفة صالحة
-  /// (نشطة بضاعة أو خدمة — لا تداخل تجميعي)، ومكونات البضاعة كافية
-  /// (منع السالب F-042) على ما خُزّن لا على ما قيل.
-  Future<List<AssemblyValidationError>> _collectAssemblyErrors(
-      AssemblyDraft draft) async {
-    final errors = <AssemblyValidationError>[];
-    final warehouse = await _warehouseByIdTx(draft.warehouseId);
-    if (warehouse == null) {
-      errors.add(AssemblyWarehouseMissing(draft.warehouseId));
-    } else if (!warehouse.isActive) {
-      errors.add(AssemblyWarehouseInactive(warehouse.name));
+  /// ترحيل إذن إخراج المخزون (F-210) — بلا مسودة، والخروج بتكلفة
+  /// المتوسط الحاكم بالامتصاص (F-047/D-067) وبحماية السالب (F-042):
+  /// الفحص على ما خُزّن قبل الكتابة والحاجز في القاعدة احتياطاً.
+  /// المقابل افتراضه 596 من الواجهة وقابل التغيير من الحسابات المفعلة.
+Future<int> tStockIssuePost(DiqqahDatabase db, StockIssueDraft draft) async {
+  final structural = validateStockIssueStructure(draft);
+  if (structural.isNotEmpty) {
+    throw StockDocValidationException(structural);
+  }
+  return db.transaction(() async {
+    final errors = await t_collectStockDocErrors(db, 
+      dateText: draft.dateText,
+      warehouseId: draft.warehouseId,
+      reason: draft.reason,
+      counterAccountId: draft.counterAccountId,
+      lines: draft.lines,
+      direction: 'issue',
+    );
+    if (errors.isNotEmpty) {
+      throw StockDocValidationException(errors);
     }
-    final bundle = await _itemByIdTx(draft.bundleItemId);
-    if (bundle == null) {
-      errors.add(AssemblyBundleItemMissing(draft.bundleItemId));
-      return errors;
+    final docId = await t_insertStockDocHeadWithinTx(db, 
+      table: 'stock_issues',
+      dateColumn: 'issue_date',
+      sequenceKind: 'stock_issue',
+      dateText: draft.dateText,
+      warehouseId: draft.warehouseId,
+      reason: draft.reason,
+      counterAccountId: draft.counterAccountId,
+      narration: draft.narration,
+    );
+    final acc113 = await v_accountIdByCodeTx(db, '113');
+    final moveLines = <MoveLineDraft>[];
+    var totalValue = 0;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    for (final line in draft.lines) {
+      final (systemQty, systemValue) =
+          await t_stockBalanceTx(db, line.itemId, draft.warehouseId);
+      // الخروج بالامتصاص (D-067) — ما خرج يحمل قيمته كاملة
+      // والباقي بمتوسطه السابق بلا غبار تقريب.
+      final exitValue =
+          wacExitValue(systemValue, systemQty, line.qtyBase);
+      final unitCost =
+          roundHalfAwayFromZeroRatio(exitValue, line.qtyBase);
+      await db.customStatement(
+        'INSERT INTO stock_issue_lines (doc_id, item_id, qty_base, '
+        'unit_level_id, qty_doc, factor_at_entry, '
+        'unit_cost_base_minor, value_base_minor, uuid, created_at, '
+        'updated_at, is_deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)',
+        [
+          docId,
+          line.itemId,
+          line.qtyBase,
+          line.unitLevelId,
+          line.qtyDoc,
+          line.factorAtEntry,
+          unitCost,
+          exitValue,
+          const Uuid().v4(),
+          now,
+          now,
+        ],
+      );
+      await db.customStatement(
+        "INSERT INTO stock_moves (item_id, qty_base, from_warehouse_id, "
+        "to_warehouse_id, value_base_minor, unit_cost_base_minor, state, "
+        "ref_doc_type, ref_doc_id, uuid, created_at, updated_at, "
+        "is_deleted) VALUES (?, ?, ?, NULL, ?, ?, 'posted', "
+        "'stock_issue', ?, ?, ?, ?, 0)",
+        [
+          line.itemId,
+          -line.qtyBase,
+          draft.warehouseId,
+          exitValue,
+          unitCost,
+          docId,
+          const Uuid().v4(),
+          now,
+          now,
+        ],
+      );
+      final moveId = (await db.customSelect(
+        'SELECT last_insert_rowid() AS id',
+      ).getSingle()).data['id'] as int;
+      if (exitValue > 0) {
+        moveLines.add(MoveLineDraft(
+          accountId: acc113,
+          creditMinor: exitValue,
+          currencyId: 1,
+          amountMinor: exitValue,
+          refStockMoveId: moveId,
+        ));
+      }
+      totalValue += exitValue;
+      await t_upsertStockBalance(db, 
+        itemId: line.itemId,
+        warehouseId: draft.warehouseId,
+        qtyBaseDelta: -line.qtyBase,
+        valueMinorDelta: -exitValue,
+        now: now,
+      );
+      // لقطة التكلفة على سطر المستند — لقطة تاريخية مجمدة بمُشغّل
+      // الجدول (نمط F-140) فلا تحديث لاحق عليها.
     }
-    final bundleLabel =
+    // القيد — المقابل مدين بمجموع القيم / 113 دائن بحركاته — والخروج
+    // بلا قيمة (رصيد صفيري القيمة) بلا قيد.
+    if (totalValue > 0) {
+      moveLines.add(MoveLineDraft(
+        accountId: draft.counterAccountId,
+        debitMinor: totalValue,
+        currencyId: 1,
+        amountMinor: totalValue,
+      ));
+      final moveId = await v_insertMoveDraftWithinTx(db, MoveDraft(
+        journalId: await v_journalIdByCodeTx(db, 'stock'),
+        dateText: draft.dateText,
+        narration: draft.narration ?? 'إذن إخراج مخزون (${draft.reason})',
+        refDocType: 'stock_issue',
+        refDocId: docId,
+        lines: moveLines,
+      ));
+      await v_postMoveWithinTx(db, moveId, sequenceKind: 'move_stock');
+    }
+    await v_recordDocEventTx(db, 
+      entityType: 'stock_issue',
+      table: 'stock_issues',
+      entityId: docId,
+      action: 'posted',
+    );
+    return docId;
+  });
+}
+
+  /// رأس الإذن — إدراج مرحّل برقمه من التسلسل السنوي داخل المعاملة
+  /// ذاتها (07 §1.9: لا رقم بلا ترحيل ناجح) بكل شطرَي الإذنين.
+Future<int> t_insertStockDocHeadWithinTx(DiqqahDatabase db, {
+  required String table,
+  required String dateColumn,
+  required String sequenceKind,
+  required String dateText,
+  required int warehouseId,
+  required String reason,
+  required int counterAccountId,
+  required String? narration,
+}) async {
+  final now = DateTime.now().millisecondsSinceEpoch;
+  final year = yearOfIsoDate(dateText);
+  final number = formatDocumentNumber(year,
+      await v_advanceSequenceWithinTx(db, sequenceKind, year),
+      counterWidth: await v_counterWidth(db, ));
+  await db.customStatement(
+    'INSERT INTO $table (number, $dateColumn, warehouse_id, reason, '
+    "counter_account_id, narration, state, uuid, created_at, updated_at, "
+    "is_deleted) VALUES (?, ?, ?, ?, ?, ?, 'posted', ?, ?, ?, 0)",
+    [
+      number,
+      dateText,
+      warehouseId,
+      reason.trim(),
+      counterAccountId,
+      narration,
+      const Uuid().v4(),
+      now,
+      now,
+    ],
+  );
+  return (await db.customSelect('SELECT last_insert_rowid() AS id')
+          .getSingle())
+      .data['id'] as int;
+}
+
+  /// فحوص الإذنين بقاعدة البيانات — المستودع موجود نشط، والحساب المقابل
+  /// موجود مفعّل (F-209/F-210: من الحسابات المفعلة حصراً)، والأصناف
+  /// موجودة نشطة بضاعة (س-08)، والإخراج بحماية السالب (F-042) على ما
+  /// خُزّن لا على ما قيل.
+Future<List<StockDocValidationError>> t_collectStockDocErrors(DiqqahDatabase db, {
+  required String dateText,
+  required int warehouseId,
+  required String reason,
+  required int counterAccountId,
+  required List<StockDocLineDraft> lines,
+  required String direction,
+}) async {
+  final errors = <StockDocValidationError>[];
+  final warehouse = await t_warehouseByIdTx(db, warehouseId);
+  if (warehouse == null) {
+    errors.add(StockDocWarehouseMissing(warehouseId, direction: direction));
+  } else if (!warehouse.isActive) {
+    errors.add(StockDocWarehouseInactive(warehouse.name,
+        direction: direction));
+  }
+  final accRows = await db.customSelect(
+    'SELECT code, name, is_active FROM accounts '
+    'WHERE id = ? AND is_deleted = 0',
+    variables: [Variable.withInt(counterAccountId)],
+  ).get();
+  if (accRows.isEmpty) {
+    errors.add(StockDocCounterAccountMissing(counterAccountId,
+        direction: direction));
+  } else if ((accRows.first.data['is_active'] as int) != 1) {
+    final label = '${accRows.first.data['name']} '
+        '(${accRows.first.data['code']})';
+    errors.add(StockDocCounterAccountInactive(label, direction: direction));
+  }
+  for (var i = 0; i < lines.length; i++) {
+    final line = lines[i];
+    final item = await t_itemByIdTx(db, line.itemId);
+    if (item == null) {
+      errors.add(StockDocItemMissing(line.itemId, i, direction: direction));
+      continue;
+    }
+    final label =
+        itemDisplayLabel(item['name'] as String, item['sku'] as String);
+    if ((item['is_active'] as int) != 1) {
+      errors.add(StockDocItemInactive(label, i, direction: direction));
+      continue;
+    }
+    if ((item['kind'] as String) != 'good') {
+      errors.add(StockDocItemNotGood(label, i, direction: direction));
+      continue;
+    }
+    // س113: حرس مستوى التعبئة (نمط الفواتير س89) — المستوى من
+    // مجموعة الصنف حصراً وعاملُه يطابق الكمية المدخلة، والتحويل
+    // المخالف مرفوض بلا كتابة.
+    if (line.unitLevelId != null) {
+      final groupId = item['unit_group_id'] as int?;
+      var levelValid = false;
+      var levelFactor = 0;
+      if (groupId != null) {
+        final levelRows = await db.customSelect(
+          'SELECT group_id, factor FROM unit_group_levels '
+          'WHERE id = ? AND is_deleted = 0',
+          variables: [Variable.withInt(line.unitLevelId!)],
+        ).get();
+        if (levelRows.isNotEmpty &&
+            levelRows.first.data['group_id'] as int == groupId) {
+          levelFactor = levelRows.first.data['factor'] as int;
+          levelValid = levelFactor >= 2;
+        }
+      }
+      final qtyDoc = line.qtyDoc ?? 0;
+      final factor = line.factorAtEntry ?? 0;
+      if (!levelValid ||
+          qtyDoc <= 0 ||
+          factor != levelFactor ||
+          line.qtyBase != qtyDoc * factor) {
+        errors.add(StockDocLevelInvalid(i, label, direction: direction));
+      }
+    }
+    if (direction == 'issue') {
+      final (qty, _) = await t_stockBalanceTx(db, line.itemId, warehouseId);
+      if (line.qtyBase > qty) {
+        errors.add(StockDocStockInsufficient(
+          itemLabel: label,
+          onHandQty: qty,
+          requestedQty: line.qtyBase,
+          lineIndex: i,
+          direction: direction,
+        ));
+      }
+    }
+  }
+  return errors;
+}
+
+  /// سجل إذن — الرؤوس باسم مستودعه وعدد أسطره ومجاميعه وسببه (قراءة
+  /// عرض خالصة — التخزين يقرأ لا يحسب) باتجاه واحد لكل نداء.
+Future<List<StockDocListRow>> t_stockDocsOf(DiqqahDatabase db, {
+  required String table,
+  required String linesTable,
+  required String dateColumn,
+}) async {
+  final rows = await db.customSelect(
+    'SELECT d.id, d.number, d.$dateColumn AS doc_date, d.state, '
+    'd.reason, d.narration, d.warehouse_id, w.name AS warehouse_name, '
+    'COUNT(l.id) AS line_count, '
+    'COALESCE(SUM(l.qty_base), 0) AS total_qty, '
+    'COALESCE(SUM(l.value_base_minor), 0) AS total_value '
+    'FROM $table d '
+    'LEFT JOIN warehouses w ON w.id = d.warehouse_id '
+    'LEFT JOIN $linesTable l ON l.doc_id = d.id AND l.is_deleted = 0 '
+    'WHERE d.is_deleted = 0 '
+    'GROUP BY d.id ORDER BY d.id DESC',
+  ).get();
+  return [
+    for (final r in rows)
+      StockDocListRow(
+        id: r.data['id'] as int,
+        number: r.data['number'] as String,
+        dateText: r.data['doc_date'] as String,
+        state: r.data['state'] as String,
+        reason: r.data['reason'] as String,
+        narration: r.data['narration'] as String?,
+        warehouseId: r.data['warehouse_id'] as int,
+        warehouseName: r.data['warehouse_name'] as String?,
+        lineCount: r.data['line_count'] as int,
+        totalQtyBase: r.data['total_qty'] as int,
+        totalValueMinor: r.data['total_value'] as int,
+      ),
+  ];
+}
+
+  /// سجل إذون الإدخال — الأحدث أولاً.
+Future<List<StockDocListRow>> tStockReceiptsOf(DiqqahDatabase db, ) => t_stockDocsOf(db, 
+    table: 'stock_receipts',
+    linesTable: 'stock_receipt_lines',
+    dateColumn: 'receipt_date');
+
+  /// سجل إذون الإخراج — الأحدث أولاً.
+Future<List<StockDocListRow>> tStockIssuesOf(DiqqahDatabase db, ) => t_stockDocsOf(db, 
+    table: 'stock_issues',
+    linesTable: 'stock_issue_lines',
+    dateColumn: 'issue_date');
+
+  /// أسطر إذن معين بتفصيله — للسجل والتفصيل (قراءة خالصة).
+Future<List<StockDocLineRow>> t_stockDocLinesOf(DiqqahDatabase db, {
+  required String linesTable,
+  required int docId,
+}) async {
+  final rows = await db.customSelect(
+    'SELECT l.item_id, l.qty_base, l.unit_cost_base_minor, '
+    'l.value_base_minor, i.name, i.sku '
+    'FROM $linesTable l JOIN items i ON i.id = l.item_id '
+    'WHERE l.doc_id = ? AND l.is_deleted = 0 ORDER BY l.id',
+    variables: [Variable.withInt(docId)],
+  ).get();
+  return [
+    for (final r in rows)
+      StockDocLineRow(
+        itemId: r.data['item_id'] as int,
+        itemName: r.data['name'] as String?,
+        sku: r.data['sku'] as String?,
+        qtyBase: r.data['qty_base'] as int,
+        unitCostBaseMinor: r.data['unit_cost_base_minor'] as int,
+        valueBaseMinor: r.data['value_base_minor'] as int,
+      ),
+  ];
+}
+
+  /// أسطر إذن إدخال بالمعرف.
+Future<List<StockDocLineRow>> tStockReceiptLinesOf(DiqqahDatabase db, int docId) =>
+    t_stockDocLinesOf(db, linesTable: 'stock_receipt_lines', docId: docId);
+
+  /// أسطر إذن إخراج بالمعرف.
+Future<List<StockDocLineRow>> tStockIssueLinesOf(DiqqahDatabase db, int docId) =>
+    t_stockDocLinesOf(db, linesTable: 'stock_issue_lines', docId: docId);
+
+  /// معاينة مستند تجميع — قراءة خالصة لا كتابة (نمط المعاينة هي
+  /// التنفيذ D-183 والفرق الحي D-106): أسطر المكونات المطلوبة بالوصفة
+  /// × العدد ومتاحها وقيمتها التقديرية بالمتوسط الحاكم لحظة النداء،
+  /// وأخطاء الصلاحية والاكتفاء كاملةً فما يُرى هو ما سينفذ حرفاً.
+Future<AssemblyPreviewResult> tAssemblyPreview(DiqqahDatabase db, {
+  required String dateText,
+  required int warehouseId,
+  required int bundleItemId,
+  required int qtyBundles,
+  int? unitLevelId,
+  int? qtyDoc,
+  int? factorAtEntry,
+}) async {
+  final draft = AssemblyDraft(
+    dateText: dateText,
+    warehouseId: warehouseId,
+    bundleItemId: bundleItemId,
+    qtyBundles: qtyBundles,
+    unitLevelId: unitLevelId,
+    qtyDoc: qtyDoc,
+    factorAtEntry: factorAtEntry,
+  );
+  final structural = validateAssemblyStructure(draft);
+  if (structural.isNotEmpty) {
+    return AssemblyPreviewResult(
+      bundleLabel: null,
+      totalValueMinor: 0,
+      lines: const [],
+      errors: structural,
+    );
+  }
+  final errors = <AssemblyValidationError>[];
+  final lines = <AssemblyPreviewLine>[];
+  String? bundleLabel;
+  var totalValue = 0;
+  final warehouse = await t_warehouseByIdTx(db, warehouseId);
+  if (warehouse == null) {
+    errors.add(AssemblyWarehouseMissing(warehouseId));
+  } else if (!warehouse.isActive) {
+    errors.add(AssemblyWarehouseInactive(warehouse.name));
+  }
+  final bundle = await t_itemByIdTx(db, bundleItemId);
+  if (bundle == null) {
+    errors.add(AssemblyBundleItemMissing(bundleItemId));
+  } else {
+    bundleLabel =
         itemDisplayLabel(bundle['name'] as String, bundle['sku'] as String);
     if ((bundle['is_active'] as int) == 0) {
       errors.add(AssemblyBundleItemInactive(bundleLabel));
-      return errors;
-    }
-    if ((bundle['kind'] as String) != 'bundle') {
+    } else if ((bundle['kind'] as String) != 'bundle') {
       errors.add(AssemblyBundleItemNotBundle(bundleLabel));
-      return errors;
+    } else {
+      // س115: حرس مستوى الناتج بالمعاينة أيضاً — المعاينة هي
+      // التنفيذ (D-183) فما يُرى من الأخطاء هو ما سيرفض بالترحيل.
+      final levelError = await t_assemblyLevelErrorTx(db, draft, bundle);
+      if (levelError != null) {
+        errors.add(levelError);
+      }
     }
-    // س115: حرس مستوى الناتج بالتعبئة (نمط الفواتير س89 والإذنين
-    // والتحويل س113) — المستوى من مجموعة التجميعي حصراً وعاملُه
-    // يطابق العدد المدخل بالمخزونية، والمخالف مرفوض بلا كتابة —
-    // والوصفة بالأساسية نص F-211 ثابت لا مساس بها.
-    final levelError = await _assemblyLevelErrorTx(draft, bundle);
-    if (levelError != null) {
-      errors.add(levelError);
-      return errors;
-    }
-    final recipe = await _bundleRecipeTx(draft.bundleItemId);
+  }
+  if (errors.isEmpty) {
+    final recipe = await t_bundleRecipeTx(db, bundleItemId);
     if (recipe.isEmpty) {
       errors.add(const AssemblyRecipeRequired());
-      return errors;
     }
     for (var i = 0; i < recipe.length; i++) {
       final r = recipe[i];
+      final compId = r['component_item_id'] as int;
       final kind = r['kind'] as String;
       final label =
           itemDisplayLabel(r['name'] as String, r['sku'] as String);
@@ -5049,10 +4774,32 @@ Future<List<StockCountLineRow>> stockCountLinesOf(int sessionId) async {
         errors.add(AssemblyComponentIsBundle(i, label));
         continue;
       }
-      if (kind == 'service') continue; // F-212 — بلا مخزون ولا قيمة
-      final needed = (r['qty_base'] as int) * draft.qtyBundles;
-      final (qty, _) = await _stockBalanceTx(
-          r['component_item_id'] as int, draft.warehouseId);
+      if (kind == 'service') {
+        // F-212/F-211 — الحد الصادق: المكوّن الخدمي لا يُسحب في
+        // التجميع (لا مخزون له ولا قيمة داخل 113 — قيمته من صميم
+        // البيع لا البناء) فيظهر بالمعاينة عِلمَه بلا قيمة ولا طلب.
+        lines.add(AssemblyPreviewLine(
+          itemId: compId,
+          label: label,
+          isService: true,
+          qtyNeeded: 0,
+          qtyAvailable: 0,
+          valueMinor: 0,
+        ));
+        continue;
+      }
+      final needed = (r['qty_base'] as int) * qtyBundles;
+      final (qty, value) = await t_stockBalanceTx(db, compId, warehouseId);
+      final estimate = wacExitValue(value, qty, needed);
+      lines.add(AssemblyPreviewLine(
+        itemId: compId,
+        label: label,
+        isService: false,
+        qtyNeeded: needed,
+        qtyAvailable: qty,
+        valueMinor: estimate,
+      ));
+      totalValue += estimate;
       if (needed > qty) {
         errors.add(AssemblyComponentInsufficient(
           index: i,
@@ -5062,102 +4809,330 @@ Future<List<StockCountLineRow>> stockCountLinesOf(int sessionId) async {
         ));
       }
     }
+  }
+  return AssemblyPreviewResult(
+    bundleLabel: bundleLabel,
+    totalValueMinor: totalValue,
+    lines: lines,
+    errors: errors,
+  );
+}
+
+  /// ترحيل مستند التجميع (F-211) — بلا مسودة (نمط س-18): المكونات
+  /// تُسحب من رصيد المستودع بكميات الوصفة × العدد بالمتوسط الحاكم
+  /// بالامتصاص (F-047/D-067) بحماية السالب (F-042)، والناتج يدخل
+  /// جاهزاً بقيمة مكوناته المسحوبة حصراً — **بلا قيد محاسبي** فمجموع
+  /// قيمة 113 ثابت قبل وبعد (الثابت F-178، بروح النقل D-185)، والرقم
+  /// من التسلسل السنوي المستقل داخل المعاملة ذاتها (07 §1.9).
+Future<int> tAssemblyPost(DiqqahDatabase db, AssemblyDraft draft) async {
+  final structural = validateAssemblyStructure(draft);
+  if (structural.isNotEmpty) {
+    throw AssemblyValidationException(structural);
+  }
+  return db.transaction(() async {
+    final errors = await t_collectAssemblyErrors(db, draft);
+    if (errors.isNotEmpty) {
+      throw AssemblyValidationException(errors);
+    }
+    final recipe = await t_bundleRecipeTx(db, draft.bundleItemId);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    // خطة الخروج أولاً بقراءات الآنية — قيمة الناتج مجموع الخارج
+    // حصراً فالرأس يُزرع بقيَمته النهائية (الرأس مجمّد لا يُحدَّث —
+    // نمط F-140) والمكوّن الواحد سطراً واحداً بتفرد الوصفة.
+    final exits = <(int, int, int)>[]; // (componentItemId, needed, exit)
+    var totalValue = 0;
+    for (final r in recipe) {
+      if ((r['kind'] as String) == 'service') {
+        // F-212/F-211 — الحد الصادق: الخدمة بلا مخزون ولا قيمة
+        // بنائية (عِلمَها بالمعاينة) — لا سطر ولا حركة ولا قيمة.
+        continue;
+      }
+      final compId = r['component_item_id'] as int;
+      final needed = (r['qty_base'] as int) * draft.qtyBundles;
+      final (qty, value) =
+          await t_stockBalanceTx(db, compId, draft.warehouseId);
+      final exit = wacExitValue(value, qty, needed);
+      exits.add((compId, needed, exit));
+      totalValue += exit;
+    }
+    final year = yearOfIsoDate(draft.dateText);
+    final number = formatDocumentNumber(
+        year,
+        await v_advanceSequenceWithinTx(db, 'assembly', year),
+        counterWidth: await v_counterWidth(db, ));
+    await db.customStatement(
+      "INSERT INTO assemblies (number, assembly_date, warehouse_id, "
+      "bundle_item_id, qty_base, unit_level_id, qty_doc, factor_at_entry, "
+      "total_value_minor, state, uuid, "
+      "created_at, updated_at, is_deleted) "
+      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'posted', ?, ?, ?, 0)",
+      [
+        number,
+        draft.dateText,
+        draft.warehouseId,
+        draft.bundleItemId,
+        draft.qtyBundles,
+        draft.unitLevelId,
+        draft.qtyDoc,
+        draft.factorAtEntry,
+        totalValue,
+        const Uuid().v4(),
+        now,
+        now,
+      ],
+    );
+    final docId = (await db.customSelect(
+      'SELECT last_insert_rowid() AS id',
+    ).getSingle()).data['id'] as int;
+    for (final (compId, needed, exit) in exits) {
+      final unitCost =
+          needed > 0 ? roundHalfAwayFromZeroRatio(exit, needed) : 0;
+      await db.customStatement(
+        'INSERT INTO assembly_lines (assembly_id, item_id, qty_base, '
+        'unit_cost_base_minor, value_base_minor, uuid, created_at, '
+        'updated_at, is_deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)',
+        [
+          docId,
+          compId,
+          needed,
+          unitCost,
+          exit,
+          const Uuid().v4(),
+          now,
+          now,
+        ],
+      );
+      await db.customStatement(
+        "INSERT INTO stock_moves (item_id, qty_base, from_warehouse_id, "
+        "to_warehouse_id, value_base_minor, unit_cost_base_minor, state, "
+        "ref_doc_type, ref_doc_id, uuid, created_at, updated_at, "
+        "is_deleted) VALUES (?, ?, ?, NULL, ?, ?, 'posted', "
+        "'assembly', ?, ?, ?, ?, 0)",
+        [
+          compId,
+          -needed,
+          draft.warehouseId,
+          -exit,
+          unitCost,
+          docId,
+          const Uuid().v4(),
+          now,
+          now,
+        ],
+      );
+      await t_upsertStockBalance(db, 
+        itemId: compId,
+        warehouseId: draft.warehouseId,
+        qtyBaseDelta: -needed,
+        valueMinorDelta: -exit,
+        now: now,
+      );
+    }
+    // الناتج يدخل جاهزاً بقيمة مكوناته المسحوبة حصراً — حتى بقيمة
+    // صفرية (مكونات بلا مرجع تكلفة روح D-186) فالكمية تدخل ولا
+    // القيمة، وفي الحالتين يثبت مجموع 113 (F-178).
+    final bundleUnitCost = draft.qtyBundles > 0
+        ? roundHalfAwayFromZeroRatio(totalValue, draft.qtyBundles)
+        : 0;
+    await db.customStatement(
+      "INSERT INTO stock_moves (item_id, qty_base, from_warehouse_id, "
+      "to_warehouse_id, value_base_minor, unit_cost_base_minor, state, "
+      "ref_doc_type, ref_doc_id, uuid, created_at, updated_at, "
+      "is_deleted) VALUES (?, ?, NULL, ?, ?, ?, 'posted', "
+      "'assembly', ?, ?, ?, ?, 0)",
+      [
+        draft.bundleItemId,
+        draft.qtyBundles,
+        draft.warehouseId,
+        totalValue,
+        bundleUnitCost,
+        docId,
+        const Uuid().v4(),
+        now,
+        now,
+      ],
+    );
+    await t_upsertStockBalance(db, 
+      itemId: draft.bundleItemId,
+      warehouseId: draft.warehouseId,
+      qtyBaseDelta: draft.qtyBundles,
+      valueMinorDelta: totalValue,
+      now: now,
+    );
+    await v_recordDocEventTx(db, 
+      entityType: 'assembly',
+      table: 'assemblies',
+      entityId: docId,
+      action: 'posted',
+    );
+    return docId;
+  });
+}
+
+  /// فحوص التجميع بقاعدة البيانات — المستودع موجود نشط، والصنف
+  /// التجميعي موجود نشطاً تجميعياً صاحب وصفة، ومكونات الوصفة صالحة
+  /// (نشطة بضاعة أو خدمة — لا تداخل تجميعي)، ومكونات البضاعة كافية
+  /// (منع السالب F-042) على ما خُزّن لا على ما قيل.
+Future<List<AssemblyValidationError>> t_collectAssemblyErrors(DiqqahDatabase db, 
+    AssemblyDraft draft) async {
+  final errors = <AssemblyValidationError>[];
+  final warehouse = await t_warehouseByIdTx(db, draft.warehouseId);
+  if (warehouse == null) {
+    errors.add(AssemblyWarehouseMissing(draft.warehouseId));
+  } else if (!warehouse.isActive) {
+    errors.add(AssemblyWarehouseInactive(warehouse.name));
+  }
+  final bundle = await t_itemByIdTx(db, draft.bundleItemId);
+  if (bundle == null) {
+    errors.add(AssemblyBundleItemMissing(draft.bundleItemId));
     return errors;
   }
+  final bundleLabel =
+      itemDisplayLabel(bundle['name'] as String, bundle['sku'] as String);
+  if ((bundle['is_active'] as int) == 0) {
+    errors.add(AssemblyBundleItemInactive(bundleLabel));
+    return errors;
+  }
+  if ((bundle['kind'] as String) != 'bundle') {
+    errors.add(AssemblyBundleItemNotBundle(bundleLabel));
+    return errors;
+  }
+  // س115: حرس مستوى الناتج بالتعبئة (نمط الفواتير س89 والإذنين
+  // والتحويل س113) — المستوى من مجموعة التجميعي حصراً وعاملُه
+  // يطابق العدد المدخل بالمخزونية، والمخالف مرفوض بلا كتابة —
+  // والوصفة بالأساسية نص F-211 ثابت لا مساس بها.
+  final levelError = await t_assemblyLevelErrorTx(db, draft, bundle);
+  if (levelError != null) {
+    errors.add(levelError);
+    return errors;
+  }
+  final recipe = await t_bundleRecipeTx(db, draft.bundleItemId);
+  if (recipe.isEmpty) {
+    errors.add(const AssemblyRecipeRequired());
+    return errors;
+  }
+  for (var i = 0; i < recipe.length; i++) {
+    final r = recipe[i];
+    final kind = r['kind'] as String;
+    final label =
+        itemDisplayLabel(r['name'] as String, r['sku'] as String);
+    if ((r['is_active'] as int) == 0) {
+      errors.add(AssemblyComponentInactive(i, label));
+      continue;
+    }
+    if (kind == 'bundle') {
+      errors.add(AssemblyComponentIsBundle(i, label));
+      continue;
+    }
+    if (kind == 'service') continue; // F-212 — بلا مخزون ولا قيمة
+    final needed = (r['qty_base'] as int) * draft.qtyBundles;
+    final (qty, _) = await t_stockBalanceTx(db, 
+        r['component_item_id'] as int, draft.warehouseId);
+    if (needed > qty) {
+      errors.add(AssemblyComponentInsufficient(
+        index: i,
+        componentLabel: label,
+        neededQty: needed,
+        onHandQty: qty,
+      ));
+    }
+  }
+  return errors;
+}
 
   /// س115: فحص لقطة الناتج بالتعبئة — المستوى من مجموعة التجميعي
   /// حصراً وعاملُه ≥2 والعدد بالمخزونية يساوي المدخل × العامل
   /// (نمط حرس الفواتير س89). NULL = صالحة، وإلا خطأها الجاهز.
-  Future<AssemblyValidationError?> _assemblyLevelErrorTx(
-      AssemblyDraft draft, Map<String, Object?> bundle) async {
-    final levelId = draft.unitLevelId;
-    if (levelId == null) return null;
-    final groupId = bundle['unit_group_id'] as int?;
-    var levelValid = false;
-    var levelFactor = 0;
-    if (groupId != null) {
-      final levelRows = await customSelect(
-        'SELECT group_id, factor FROM unit_group_levels '
-        'WHERE id = ? AND is_deleted = 0',
-        variables: [Variable.withInt(levelId)],
-      ).get();
-      if (levelRows.isNotEmpty &&
-          levelRows.first.data['group_id'] as int == groupId) {
-        levelFactor = levelRows.first.data['factor'] as int;
-        levelValid = levelFactor >= 2;
-      }
+Future<AssemblyValidationError?> t_assemblyLevelErrorTx(DiqqahDatabase db, 
+    AssemblyDraft draft, Map<String, Object?> bundle) async {
+  final levelId = draft.unitLevelId;
+  if (levelId == null) return null;
+  final groupId = bundle['unit_group_id'] as int?;
+  var levelValid = false;
+  var levelFactor = 0;
+  if (groupId != null) {
+    final levelRows = await db.customSelect(
+      'SELECT group_id, factor FROM unit_group_levels '
+      'WHERE id = ? AND is_deleted = 0',
+      variables: [Variable.withInt(levelId)],
+    ).get();
+    if (levelRows.isNotEmpty &&
+        levelRows.first.data['group_id'] as int == groupId) {
+      levelFactor = levelRows.first.data['factor'] as int;
+      levelValid = levelFactor >= 2;
     }
-    final qtyDoc = draft.qtyDoc ?? 0;
-    final factor = draft.factorAtEntry ?? 0;
-    if (!levelValid ||
-        qtyDoc <= 0 ||
-        factor != levelFactor ||
-        draft.qtyBundles != qtyDoc * factor) {
-      return AssemblyLevelInvalid(itemDisplayLabel(
-          bundle['name'] as String, bundle['sku'] as String));
-    }
-    return null;
   }
+  final qtyDoc = draft.qtyDoc ?? 0;
+  final factor = draft.factorAtEntry ?? 0;
+  if (!levelValid ||
+      qtyDoc <= 0 ||
+      factor != levelFactor ||
+      draft.qtyBundles != qtyDoc * factor) {
+    return AssemblyLevelInvalid(itemDisplayLabel(
+        bundle['name'] as String, bundle['sku'] as String));
+  }
+  return null;
+}
 
   /// سجل التجميعات — الأحدث أولاً برأسه بأسمائه المحسوبة ومجاميعه
   /// (قراءة عرض خالصة — التخزين يقرأ لا يحسب، نمط قراءة الإذنين)
   /// وبلقطة الناتج بالتعبئة س115 للعرض («2 (بالمستوى) = 24»).
-  Future<List<AssemblyListRow>> assembliesOf() async {
-    final rows = await customSelect(
-      'SELECT a.id, a.number, a.assembly_date, a.state, a.qty_base, '
-      'a.unit_level_id, a.qty_doc, a.factor_at_entry, '
-      'a.total_value_minor, a.warehouse_id, w.name AS warehouse_name, '
-      'a.bundle_item_id, i.name AS bundle_name, i.sku AS bundle_sku, '
-      'COUNT(l.id) AS line_count '
-      'FROM assemblies a '
-      'LEFT JOIN warehouses w ON w.id = a.warehouse_id '
-      'LEFT JOIN items i ON i.id = a.bundle_item_id '
-      'LEFT JOIN assembly_lines l ON l.assembly_id = a.id '
-      'AND l.is_deleted = 0 '
-      'WHERE a.is_deleted = 0 '
-      'GROUP BY a.id ORDER BY a.id DESC',
-    ).get();
-    return [
-      for (final r in rows)
-        AssemblyListRow(
-          id: r.data['id'] as int,
-          number: r.data['number'] as String,
-          assemblyDate: r.data['assembly_date'] as String,
-          state: r.data['state'] as String,
-          qtyBase: r.data['qty_base'] as int,
-          unitLevelId: r.data['unit_level_id'] as int?,
-          qtyDoc: r.data['qty_doc'] as int?,
-          factorAtEntry: r.data['factor_at_entry'] as int?,
-          totalValueMinor: r.data['total_value_minor'] as int,
-          warehouseId: r.data['warehouse_id'] as int,
-          warehouseName: r.data['warehouse_name'] as String?,
-          bundleItemId: r.data['bundle_item_id'] as int,
-          bundleName: r.data['bundle_name'] as String?,
-          bundleSku: r.data['bundle_sku'] as String?,
-          lineCount: r.data['line_count'] as int,
-        ),
-    ];
-  }
+Future<List<AssemblyListRow>> tAssembliesOf(DiqqahDatabase db, ) async {
+  final rows = await db.customSelect(
+    'SELECT a.id, a.number, a.assembly_date, a.state, a.qty_base, '
+    'a.unit_level_id, a.qty_doc, a.factor_at_entry, '
+    'a.total_value_minor, a.warehouse_id, w.name AS warehouse_name, '
+    'a.bundle_item_id, i.name AS bundle_name, i.sku AS bundle_sku, '
+    'COUNT(l.id) AS line_count '
+    'FROM assemblies a '
+    'LEFT JOIN warehouses w ON w.id = a.warehouse_id '
+    'LEFT JOIN items i ON i.id = a.bundle_item_id '
+    'LEFT JOIN assembly_lines l ON l.assembly_id = a.id '
+    'AND l.is_deleted = 0 '
+    'WHERE a.is_deleted = 0 '
+    'GROUP BY a.id ORDER BY a.id DESC',
+  ).get();
+  return [
+    for (final r in rows)
+      AssemblyListRow(
+        id: r.data['id'] as int,
+        number: r.data['number'] as String,
+        assemblyDate: r.data['assembly_date'] as String,
+        state: r.data['state'] as String,
+        qtyBase: r.data['qty_base'] as int,
+        unitLevelId: r.data['unit_level_id'] as int?,
+        qtyDoc: r.data['qty_doc'] as int?,
+        factorAtEntry: r.data['factor_at_entry'] as int?,
+        totalValueMinor: r.data['total_value_minor'] as int,
+        warehouseId: r.data['warehouse_id'] as int,
+        warehouseName: r.data['warehouse_name'] as String?,
+        bundleItemId: r.data['bundle_item_id'] as int,
+        bundleName: r.data['bundle_name'] as String?,
+        bundleSku: r.data['bundle_sku'] as String?,
+        lineCount: r.data['line_count'] as int,
+      ),
+  ];
+}
 
   /// أسطر تجميع معين — لقطة الكلفة المخزنة (F-140) قراءة خالصة.
-  Future<List<AssemblyLineRow>> assemblyLinesOf(int assemblyId) async {
-    final rows = await customSelect(
-      'SELECT l.item_id, l.qty_base, l.unit_cost_base_minor, '
-      'l.value_base_minor, i.name, i.sku '
-      'FROM assembly_lines l JOIN items i ON i.id = l.item_id '
-      'WHERE l.assembly_id = ? AND l.is_deleted = 0 ORDER BY l.id',
-      variables: [Variable.withInt(assemblyId)],
-    ).get();
-    return [
-      for (final r in rows)
-        AssemblyLineRow(
-          itemId: r.data['item_id'] as int,
-          itemName: r.data['name'] as String?,
-          sku: r.data['sku'] as String?,
-          qtyBase: r.data['qty_base'] as int,
-          unitCostBaseMinor: r.data['unit_cost_base_minor'] as int,
-          valueBaseMinor: r.data['value_base_minor'] as int,
-        ),
-    ];
-  }
+Future<List<AssemblyLineRow>> tAssemblyLinesOf(DiqqahDatabase db, int assemblyId) async {
+  final rows = await db.customSelect(
+    'SELECT l.item_id, l.qty_base, l.unit_cost_base_minor, '
+    'l.value_base_minor, i.name, i.sku '
+    'FROM assembly_lines l JOIN items i ON i.id = l.item_id '
+    'WHERE l.assembly_id = ? AND l.is_deleted = 0 ORDER BY l.id',
+    variables: [Variable.withInt(assemblyId)],
+  ).get();
+  return [
+    for (final r in rows)
+      AssemblyLineRow(
+        itemId: r.data['item_id'] as int,
+        itemName: r.data['name'] as String?,
+        sku: r.data['sku'] as String?,
+        qtyBase: r.data['qty_base'] as int,
+        unitCostBaseMinor: r.data['unit_cost_base_minor'] as int,
+        valueBaseMinor: r.data['value_base_minor'] as int,
+      ),
+  ];
 }
+

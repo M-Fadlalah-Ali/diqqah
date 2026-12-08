@@ -14,8 +14,9 @@ export 'schema/schema.dart';
 
 import 'engines/vouchers.dart';
 
+import 'engines/trade.dart';
+
 part 'database.g.dart';
-part 'engines/trade.dart';
 part 'reports/reports.dart';
 
 /// س218 (علّة b72 الحيّة المالِفية — أول فتح قاعدة مشفرة برمز البوابة
@@ -502,7 +503,7 @@ class QuotationConversionPreview {
   Sequences,
   Events,
 ])
-class DiqqahDatabase extends _$DiqqahDatabase with _TradeEngine, _ReportsEngine {
+class DiqqahDatabase extends _$DiqqahDatabase with _ReportsEngine {
   /// مفتاح القاعدة الخام بالصيغة الست عشرية — يُضبط داخل LazyDatabase بعد
   /// تحميله من الخزنة، ويقرأه backup.dart لتصدير صورة صريحة للنسخ (P0-ج).
   /// null = قاعدة بلا خزنة (الاختبارات والقواعد في الذاكرة — نص صريح
@@ -7069,6 +7070,311 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   Future<int> createCashBox({ required String name, required int currencyId, String kind = 'cash', String? bankName, String? accountNumber, }) async => vCreateCashBox(this, name: name, currencyId: currencyId, kind: kind, bankName: bankName, accountNumber: accountNumber);
 
+  // ═══ جسور ج4 (دفعة 2026-12-08 — وثيقة 17 §3-ب): تفويض
+  // بنفس الأسماء والتواقيع الحرفية لدوال محرك التجارة
+  // العلوية بمكتبته engines/trade.dart (المستوردة أعلاه)
+  // — فالواجهة العامة لا تتغير حرفاً، والخلطتان
+  // الباقيتان تُشبع متطلباتها من هذه الجسور، والوصول
+  // للقاعدة بمعامل واحد: كل جسر يمرر this. ═══
+
+  @override
+  Future<Map<String, Object?>?> _itemByIdTx(int id) async => t_itemByIdTx(this, id);
+
+  @override
+  Future<WarehouseRow?> _warehouseByIdTx(int id) async => t_warehouseByIdTx(this, id);
+
+  @override
+  Future<Map<String, int>> _accountIdsByCodesTx(List<String> codes) async => t_accountIdsByCodesTx(this, codes);
+
+  @override
+  Future<(int, int)> _stockBalanceTx(int itemId, int warehouseId) async => t_stockBalanceTx(this, itemId, warehouseId);
+
+  @override
+  Future<Map<int, int>> _origQtyByItemTx(int originalInvoiceId) async => t_origQtyByItemTx(this, originalInvoiceId);
+
+  @override
+  Future<Map<int, int>> _returnedQtyByItemTx( int originalInvoiceId, String returnKindValue, ) async => t_returnedQtyByItemTx(this, originalInvoiceId, returnKindValue);
+
+  @override
+  Future<(Map<int, int>, Map<int, int>)> _originalOutMovesByItemTx( int originalInvoiceId, ) async => t_originalOutMovesByItemTx(this, originalInvoiceId);
+
+  @override
+  Future<Map<int, int>> _returnedRestoreByItemTx(int originalInvoiceId) async => t_returnedRestoreByItemTx(this, originalInvoiceId);
+
+  @override
+  Future<Map<int, int>> _returnedInQtyByItemTx(int originalInvoiceId) async => t_returnedInQtyByItemTx(this, originalInvoiceId);
+
+  @override
+  Future<int> _originalServiceCreditTx(int originalInvoiceId) async => t_originalServiceCreditTx(this, originalInvoiceId);
+
+  @override
+  Future<int> _returnedServiceReversalTx(int originalInvoiceId) async => t_returnedServiceReversalTx(this, originalInvoiceId);
+
+  @override
+  Future<List<InvoiceLineDocument>> _invoiceLinesTx(int invoiceId) async => t_invoiceLinesTx(this, invoiceId);
+
+  @override
+  Future<String> _invoiceSnapshotTx(int invoiceId) async => t_invoiceSnapshotTx(this, invoiceId);
+
+  @override
+  Future<void> _recordInvoiceEventTx({ required int invoiceId, required String action, String? payload, }) async => t_recordInvoiceEventTx(this, invoiceId: invoiceId, action: action, payload: payload);
+
+  @override
+  InvoiceDraft _draftFromRows(InvoiceDocument inv, List<InvoiceLineDocument> lines) => t_draftFromRows(this, inv, lines);
+
+  @override
+  Future<List<Map<String, Object?>>> _bundleRecipeTx(int bundleItemId) async => t_bundleRecipeTx(this, bundleItemId);
+
+  @override
+  Future<List<InvoiceValidationError>> _collectInvoiceErrors( InvoiceDraft draft, { required bool forPosting, int? excludeReservationOfInvoiceId, }) async => t_collectInvoiceErrors(this, draft, forPosting: forPosting, excludeReservationOfInvoiceId: excludeReservationOfInvoiceId);
+
+  @override
+  Future<void> _recordOrderEvent({ required int orderId, required String action, }) async => t_recordOrderEvent(this, orderId: orderId, action: action);
+
+  @override
+  Future<String> _orderSnapshot(int orderId) async => t_orderSnapshot(this, orderId);
+
+  @override
+  Future<Map<int, int>> orderFulfilledQtyByItem(int orderId, {int? excludeInvoiceId}) async => tOrderFulfilledQtyByItem(this, orderId, excludeInvoiceId: excludeInvoiceId);
+
+  @override
+  Future<int> createOrderDraft(OrderDraft draft) async => tCreateOrderDraft(this, draft);
+
+  @override
+  Future<void> updateOrderDraft(int orderId, OrderDraft draft) async => tUpdateOrderDraft(this, orderId, draft);
+
+  @override
+  Future<void> deleteOrderDraft(int orderId) async => tDeleteOrderDraft(this, orderId);
+
+  @override
+  Future<String> confirmOrder(int orderId) async => tConfirmOrder(this, orderId);
+
+  @override
+  Future<void> cancelOrder(int orderId) async => tCancelOrder(this, orderId);
+
+  @override
+  Future<void> closeOrder(int orderId) async => tCloseOrder(this, orderId);
+
+  @override
+  Future<List<OrderListRow>> listOrders({ OrderDirection? direction, OrderState? state, String? dateFrom, String? dateTo, int limit = 200, }) async => tListOrders(this, direction: direction, state: state, dateFrom: dateFrom, dateTo: dateTo, limit: limit);
+
+  @override
+  Future<Map<int, List<(int, String)>>> orderQtyPairsByOrder( List<int> orderIds) async => tOrderQtyPairsByOrder(this, orderIds);
+
+  @override
+  Future<(OrderListRow, List<OrderLineRow>)?> getOrderWithLines( int orderId) async => tGetOrderWithLines(this, orderId);
+
+  @override
+  Future<OrderConversionPreview> prepareOrderConversion( int orderId) async => tPrepareOrderConversion(this, orderId);
+
+  @override
+  Future<void> _recordQuotationEvent({ required int quotationId, required String action, }) async => t_recordQuotationEvent(this, quotationId: quotationId, action: action);
+
+  @override
+  Future<String> _quotationSnapshot(int quotationId) async => t_quotationSnapshot(this, quotationId);
+
+  @override
+  QuotationListRow _quotationRowOf(dynamic data) => t_quotationRowOf(this, data);
+
+  @override
+  Future<int> createQuotationDraft(QuotationDraft draft) async => tCreateQuotationDraft(this, draft);
+
+  @override
+  Future<void> updateQuotationDraft( int quotationId, QuotationDraft draft) async => tUpdateQuotationDraft(this, quotationId, draft);
+
+  @override
+  Future<void> deleteQuotationDraft(int quotationId) async => tDeleteQuotationDraft(this, quotationId);
+
+  @override
+  Future<String> sendQuotation(int quotationId) async => tSendQuotation(this, quotationId);
+
+  @override
+  Future<void> acceptQuotation(int quotationId) async => tAcceptQuotation(this, quotationId);
+
+  @override
+  Future<void> rejectQuotation(int quotationId) async => tRejectQuotation(this, quotationId);
+
+  @override
+  Future<Map<int, int>> quotationConvertedQtyByItem(int quotationId) async => tQuotationConvertedQtyByItem(this, quotationId);
+
+  @override
+  Future<void> syncQuotationConvertedState(int quotationId) async => tSyncQuotationConvertedState(this, quotationId);
+
+  @override
+  Future<void> markQuotationConverted(int quotationId) async => tMarkQuotationConverted(this, quotationId);
+
+  @override
+  Future<List<QuotationListRow>> listQuotations({ QuotationDirection? direction, QuotationState? state, String? dateFrom, String? dateTo, int limit = 200, }) async => tListQuotations(this, direction: direction, state: state, dateFrom: dateFrom, dateTo: dateTo, limit: limit);
+
+  @override
+  Future<void> _lazyExpireSentQuotations(List<QuotationListRow> rows) async => t_lazyExpireSentQuotations(this, rows);
+
+  @override
+  Future<(QuotationListRow, List<QuotationLineRow>)?> getQuotationWithLines( int quotationId) async => tGetQuotationWithLines(this, quotationId);
+
+  @override
+  Future<QuotationConversionPreview> prepareQuotationConversion( int quotationId) async => tPrepareQuotationConversion(this, quotationId);
+
+  @override
+  Future<List<QuotationChildOrder>> quotationChildOrders( int quotationId) async => tQuotationChildOrders(this, quotationId);
+
+  @override
+  Future<String?> quotationNumberOf(int quotationId) async => tQuotationNumberOf(this, quotationId);
+
+  @override
+  Future<int> createInvoiceDraft(InvoiceDraft draft) async => tCreateInvoiceDraft(this, draft);
+
+  @override
+  Future<void> _upsertStockBalance({ required int itemId, required int warehouseId, required int qtyBaseDelta, required int valueMinorDelta, required int now, }) async => t_upsertStockBalance(this, itemId: itemId, warehouseId: warehouseId, qtyBaseDelta: qtyBaseDelta, valueMinorDelta: valueMinorDelta, now: now);
+
+  @override
+  Future<int> postInvoice(int invoiceId) async => tPostInvoice(this, invoiceId);
+
+  @override
+  Future<void> deleteInvoiceDraft(int invoiceId) async => tDeleteInvoiceDraft(this, invoiceId);
+
+  @override
+  Future<List<InvoiceLineDocument>> invoiceLines(int invoiceId) => tInvoiceLines(this, invoiceId);
+
+  @override
+  Future<void> recordInvoiceSubmission( int invoiceId, { required int userId, required String userName, required String roleName, }) async => tRecordInvoiceSubmission(this, invoiceId, userId: userId, userName: userName, roleName: roleName);
+
+  @override
+  Future<InvoiceSubmissionInfo?> invoiceSubmissionOf(int invoiceId) async => tInvoiceSubmissionOf(this, invoiceId);
+
+  @override
+  Future<Map<int, int>> heldSaleReservationsByItem({ required int warehouseId, int? excludeInvoiceId, }) async => tHeldSaleReservationsByItem(this, warehouseId: warehouseId, excludeInvoiceId: excludeInvoiceId);
+
+  @override
+  Future<void> setInvoiceLineDelivered( int lineId, { required bool delivered, }) async => tSetInvoiceLineDelivered(this, lineId, delivered: delivered);
+
+  @override
+  Future<void> setInvoiceLineSupplier( int lineId, { required int? supplierPartyId, }) async => tSetInvoiceLineSupplier(this, lineId, supplierPartyId: supplierPartyId);
+
+  @override
+  Future<void> setInvoiceLineDeliveryNote( int lineId, { required String? note, }) async => tSetInvoiceLineDeliveryNote(this, lineId, note: note);
+
+  @override
+  Future<int?> latestSupplierPartyIdForItem(int itemId) async => tLatestSupplierPartyIdForItem(this, itemId);
+
+  @override
+  Future<List<UndeliveredLineRow>> undeliveredSaleLinesReport() async => tUndeliveredSaleLinesReport(this);
+
+  @override
+  Future<(int, int)> stockBalanceOf({ required int itemId, required int warehouseId, }) => tStockBalanceOf(this, itemId: itemId, warehouseId: warehouseId);
+
+  @override
+  Future<Map<int, int>> stockQuantitiesByItem({required int warehouseId}) async => tStockQuantitiesByItem(this, warehouseId: warehouseId);
+
+  @override
+  Future<String?> earliestDocumentDate() async => tEarliestDocumentDate(this);
+
+  @override
+  Future<int> warehouseCreate({required String name}) async => tWarehouseCreate(this, name: name);
+
+  @override
+  Future<void> warehouseRename({ required int id, required String name, }) async => tWarehouseRename(this, id: id, name: name);
+
+  @override
+  Future<void> warehouseSetActive({ required int id, required bool active, }) async => tWarehouseSetActive(this, id: id, active: active);
+
+  @override
+  Future<int> stockTransferPost(StockTransferDraft draft) async => tStockTransferPost(this, draft);
+
+  @override
+  Future<List<StockTransferValidationError>> _collectStockTransferErrors( StockTransferDraft draft) async => t_collectStockTransferErrors(this, draft);
+
+  @override
+  Future<List<StockTransferListRow>> stockTransfersOf() async => tStockTransfersOf(this);
+
+  @override
+  Future<List<StockTransferLineRow>> stockTransferLinesOf( int transferId) async => tStockTransferLinesOf(this, transferId);
+
+  @override
+  Future<int> stockCountStart(StockCountStartDraft draft) async => tStockCountStart(this, draft);
+
+  @override
+  Future<void> stockCountSaveCounts( int sessionId, Map<int, int> countsByItemId, {Map<int, StockCountLevelSnapshot> levelsByItemId = const {}}) async => tStockCountSaveCounts(this, sessionId, countsByItemId, levelsByItemId: levelsByItemId);
+
+  @override
+  Future<bool> _countLevelInvalidTx( int itemId, int countedQtyBase, StockCountLevelSnapshot snapshot) async => t_countLevelInvalidTx(this, itemId, countedQtyBase, snapshot);
+
+  @override
+  Future<void> stockCountAddFoundItem( int sessionId, StockCountLineDraft line) async => tStockCountAddFoundItem(this, sessionId, line);
+
+  @override
+  Future<void> stockCountCancel(int sessionId) async => tStockCountCancel(this, sessionId);
+
+  @override
+  Future<void> stockCountPost(int sessionId) async => tStockCountPost(this, sessionId);
+
+  @override
+  Future<Map<String, Object?>?> _stockCountByIdTx(int id) async => t_stockCountByIdTx(this, id);
+
+  @override
+  Future<List<StockCountListRow>> stockCountsOf() async => tStockCountsOf(this);
+
+  @override
+  Future<List<StockCountLineRow>> stockCountLinesOf(int sessionId) async => tStockCountLinesOf(this, sessionId);
+
+  @override
+  Future<int> stockReceiptPost(StockReceiptDraft draft) async => tStockReceiptPost(this, draft);
+
+  @override
+  Future<int> _stockReceiptPostWithinTx(StockReceiptDraft draft) async => t_stockReceiptPostWithinTx(this, draft);
+
+  @override
+  Future<int> stockIssuePost(StockIssueDraft draft) async => tStockIssuePost(this, draft);
+
+  @override
+  Future<int> _insertStockDocHeadWithinTx({ required String table, required String dateColumn, required String sequenceKind, required String dateText, required int warehouseId, required String reason, required int counterAccountId, required String? narration, }) async => t_insertStockDocHeadWithinTx(this, table: table, dateColumn: dateColumn, sequenceKind: sequenceKind, dateText: dateText, warehouseId: warehouseId, reason: reason, counterAccountId: counterAccountId, narration: narration);
+
+  @override
+  Future<List<StockDocValidationError>> _collectStockDocErrors({ required String dateText, required int warehouseId, required String reason, required int counterAccountId, required List<StockDocLineDraft> lines, required String direction, }) async => t_collectStockDocErrors(this, dateText: dateText, warehouseId: warehouseId, reason: reason, counterAccountId: counterAccountId, lines: lines, direction: direction);
+
+  @override
+  Future<List<StockDocListRow>> _stockDocsOf({ required String table, required String linesTable, required String dateColumn, }) async => t_stockDocsOf(this, table: table, linesTable: linesTable, dateColumn: dateColumn);
+
+  @override
+  Future<List<StockDocListRow>> stockReceiptsOf() => tStockReceiptsOf(this);
+
+  @override
+  Future<List<StockDocListRow>> stockIssuesOf() => tStockIssuesOf(this);
+
+  @override
+  Future<List<StockDocLineRow>> _stockDocLinesOf({ required String linesTable, required int docId, }) async => t_stockDocLinesOf(this, linesTable: linesTable, docId: docId);
+
+  @override
+  Future<List<StockDocLineRow>> stockReceiptLinesOf(int docId) => tStockReceiptLinesOf(this, docId);
+
+  @override
+  Future<List<StockDocLineRow>> stockIssueLinesOf(int docId) => tStockIssueLinesOf(this, docId);
+
+  @override
+  Future<AssemblyPreviewResult> assemblyPreview({ required String dateText, required int warehouseId, required int bundleItemId, required int qtyBundles, int? unitLevelId, int? qtyDoc, int? factorAtEntry, }) async => tAssemblyPreview(this, dateText: dateText, warehouseId: warehouseId, bundleItemId: bundleItemId, qtyBundles: qtyBundles, unitLevelId: unitLevelId, qtyDoc: qtyDoc, factorAtEntry: factorAtEntry);
+
+  @override
+  Future<int> assemblyPost(AssemblyDraft draft) async => tAssemblyPost(this, draft);
+
+  @override
+  Future<List<AssemblyValidationError>> _collectAssemblyErrors( AssemblyDraft draft) async => t_collectAssemblyErrors(this, draft);
+
+  @override
+  Future<AssemblyValidationError?> _assemblyLevelErrorTx( AssemblyDraft draft, Map<String, Object?> bundle) async => t_assemblyLevelErrorTx(this, draft, bundle);
+
+  @override
+  Future<List<AssemblyListRow>> assembliesOf() async => tAssembliesOf(this);
+
+  @override
+  Future<List<AssemblyLineRow>> assemblyLinesOf(int assemblyId) async => tAssemblyLinesOf(this, assemblyId);
+
+  @override
+  Future<InvoiceDocument?> invoiceById(int id) => v_invoiceRowTx(this, id);
+
+  @override
+  Future<WarehouseRow?> warehouseById(int id) => t_warehouseByIdTx(this, id);
+
+
   Future<int> _createCashBoxWithinTx({ required String name, required int currencyId, String kind = 'cash', String? bankName, String? accountNumber, }) async => v_createCashBoxWithinTx(this, name: name, currencyId: currencyId, kind: kind, bankName: bankName, accountNumber: accountNumber);
 
   Future<void> disableCashBox(int boxId) async => vDisableCashBox(this, boxId);
@@ -7774,62 +8080,7 @@ class InvoiceLineDocument {
 
 // ─── محرك الفواتير: القراءة الداخلية والتحقق والتخطيط والترحيل ───
 
-/// قيمة مخزون محاكاة داخل التخطيط — تُقرأ مرة وتتطور بكل سطر على حدة
-/// فتطابق الكتابة المتسلسلة حرفاً (تكلفة الخروج بالترتيب — D-067).
-class _StockSim {
-  /// قارئ رصيد الصنف — يمرر من محرك الفواتير (نسخ دالة عضو الفئة) كي
-  /// يبقى الصنف أعلى المستوى بلا اعتماد على مثال القاعدة.
-  final Future<(int, int)> Function(int itemId, int warehouseId) readBalance;
-  final int warehouseId;
-  final Map<int, (int, int)> _byItem = {};
 
-  _StockSim(this.readBalance, this.warehouseId);
-
-  Future<(int, int)> of(int itemId) async {
-    final existing = _byItem[itemId];
-    if (existing != null) return existing;
-    final balance = await readBalance(itemId, warehouseId);
-    _byItem[itemId] = balance;
-    return balance;
-  }
-
-  void apply(int itemId, int qtyDelta, int valueDelta) {
-    final current = _byItem[itemId] ?? (0, 0);
-    _byItem[itemId] = (current.$1 + qtyDelta, current.$2 + valueDelta);
-  }
-}
-
-/// خطة سطر مخزني داخل فاتورة — قيمه محسوبة مقدماً فالكتابة تكرر
-/// المحاكاة حرفاً ولا تعيد الحساب (لا فجوة بين الفحص والتنفيذ).
-class _StockLinePlan {
-  final int lineIndex;
-  final int itemId;
-  final int qtyBase;
-
-  /// قيمة حركة المخزون ودلتا الرصيد القيمية: دخول الشراء صافي السطر،
-  /// خروج البيع تكلفته المحمولة، دخول مردود البيع لقطة الأصل (م-25)،
-  /// خروج مردود الشراء القيمة الدفترية الجارية (D-067).
-  final int stockValueMinor;
-
-  /// نظير سطر التكلفة 51: تكلفة البيع أو المتوسط الجاري للمردود —
-  /// والفرق بينه وبين [stockValueMinor] يجمع على 58 فروق التكلفة.
-  /// (الدفعة 28: سطر التجميعي خططه تُجمع في سطر 51 واحد بالمبلغ
-  /// المركب — F-034 — فالنظير صار لكل سطر فاتورة لا لكل خطة.)
-  final int counterpartMinor;
-
-  /// علم «جاهز/فُكِّك» (F-034/الدفعة 28): «ready» لخروج التجميعي
-  /// الجاهز و«broken» لحركات مكونات الفكك — وNULL لبقية الحركات.
-  final String? detail;
-
-  const _StockLinePlan({
-    required this.lineIndex,
-    required this.itemId,
-    required this.qtyBase,
-    required this.stockValueMinor,
-    required this.counterpartMinor,
-    this.detail,
-  });
-}
 
 /// اقتراح آخر سعر فعلي لصنف مع طرف (F-146/D-183) — قراءة خالصة.
 /// D-287 (س272): القائمة صارت ثلاثة أسعار لكل صنف (بموافقة المالك:
