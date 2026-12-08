@@ -2756,7 +2756,6 @@ class DiqqahDatabase extends _$DiqqahDatabase with _TradeEngine, _ReportsEngine 
   /// القراءة المعلنة للواجهة (بطاقة الإعدادات تعرض القيمة النافذة).
   Future<int> counterWidth() => _counterWidth();
 
-  @override
 
   /// ضبط عرض العدّاد (D-169) — خارج النطاق 3..8 يُرفض بلا كتابة،
   /// والواجهة تدقق قبل هذا الحرس الثانوي.
@@ -3007,7 +3006,6 @@ class DiqqahDatabase extends _$DiqqahDatabase with _TradeEngine, _ReportsEngine 
 
   /// قراءة السقف — الصفر بلا سقف (الغائب والفاسد والسالب الشاذ صفراً
   /// كذلك بلا سحر — القراءة الصادقة لا تخترع حداً من فساد).
-  @override
 
   /// ضبط السقف — والصفر يُكتب قيمةً ظاهرة («0») فيرى المالك أنه بلا
   /// سقف لا مفتاحاً يتيماً، والسالب رفضٌ صادق قبل أي كتابة.
@@ -4208,7 +4206,6 @@ class DiqqahDatabase extends _$DiqqahDatabase with _TradeEngine, _ReportsEngine 
   /// محرك الفواتير (دفعة 4) يعيد استخدامه داخل معاملة الترحيل الواحدة
   /// فلا مسار يكتب قيداً خارج هذا الشطر (D-079). حقول العملات (F-174)
   /// تُملأ من مستنداتها واليدوية تتركها فارغة.
-  @override
 
   /// س-46/س-47: ترحيل المسودة — المحرك الحاكم (07 §1.1): المدقق الحاكم
   /// (قواعد المسودة + الفترة المفتوحة — 07 §1.5)، والترقيم المركزي داخل
@@ -4223,7 +4220,6 @@ class DiqqahDatabase extends _$DiqqahDatabase with _TradeEngine, _ReportsEngine 
   /// ويكتبه في المعاملة ذاتها فلا رقم يُصدر بلا قيد مكتوب ولا عدّاد
   /// يُلمس بلا ترحيل ناجح (07 §1.9/§2.4). مشترك بين القيود اليدوية
   /// وقيود المستندات المولدة (D-080 معروض).
-  @override
 
   /// الشطر الداخلي للترحيل — داخل معاملة قائمة حصراً (المرجع نفسه):
   /// [sequenceKind] نوع التسلسل المركزي (قيود يدوية move_general وقيود
@@ -4235,7 +4231,6 @@ class DiqqahDatabase extends _$DiqqahDatabase with _TradeEngine, _ReportsEngine 
   /// ولا قيد يُكتب خارج المحرك، والحاجز الباقي كاملٌ: الفترة يجب أن
   /// توجد أصلاً (MoveNoPeriod باقٍ) والتوازن والترقيم والتجميد
   /// والمُشغِّلات كما هي. القيود العادية لا تلمسه أبداً.
-  @override
 
   /// س-48: مسودة العكس لقيد مرحّل (07 §1.3) — الأسطر نفسها بجانبين
   /// متقابلين، والوصف الافتراضي «عكس قيد …» بالرقم المخزن كما هو (قديم
@@ -4619,11 +4614,8 @@ Future<void> _seedInvoiceBaseline() async {
 
 /// الحساب بالكود من الدليل المزروع (03 §4: أكواد خريطة العمليات) —
 /// الغياب يرمي صريحاً لأن الدليل إعداد والكود المعتمد مرجع الخريطة.
-@override
 
-@override
 
-@override
 
 // ═══════════════════════════════════════════════════════════════
 // p3 (س146 — خط التشفير المرحلة الثالثة): إحكام سجلي الأحداث والأخطاء
@@ -7035,7 +7027,6 @@ Future<void> saveCloudArchiveStateText(String text) =>
   @override
   Future<String> deviceId() async => vDeviceId(this);
 
-  @override
   Future<int> heldReceiptCustodyCap() async => vHeldReceiptCustodyCap(this);
 
   @override
@@ -7051,10 +7042,16 @@ Future<void> saveCloudArchiveStateText(String text) =>
   Future<int> _journalIdByCodeTx(String code) async => v_journalIdByCodeTx(this, code);
 
   @override
+  @override
+  Future<(String, String, bool, bool)?> _accountByIdTx(int id) async => v_accountByIdTx(this, id);
+
   Future<InvoiceDocument?> _invoiceRowTx(int id) async => v_invoiceRowTx(this, id);
 
   @override
   Future<int> _postMoveWithinTx( int moveId, { required String sequenceKind, bool bypassClosedPeriod = false, }) async => v_postMoveWithinTx(this, moveId, sequenceKind: sequenceKind, bypassClosedPeriod: bypassClosedPeriod);
+  @override
+  Future<Map<int, (int, int)>> _coverageByInvoiceTx( List<int> invoiceIds) async => v_coverageByInvoiceTx(this, invoiceIds);
+
 
   @override
   Future<int> _insertMoveDraftWithinTx(MoveDraft draft) async => v_insertMoveDraftWithinTx(this, draft);
@@ -7062,10 +7059,8 @@ Future<void> saveCloudArchiveStateText(String text) =>
   @override
   Future<int> _advanceSequenceWithinTx(String kind, int year) async => v_advanceSequenceWithinTx(this, kind, year);
 
-  @override
   Future<void> _recordMoveEvent({ required int moveId, required String action, String? payload, }) async => v_recordMoveEvent(this, moveId: moveId, action: action, payload: payload);
 
-  @override
   Future<String> _moveSnapshot(int moveId) async => v_moveSnapshot(this, moveId);
 
   @override
@@ -7074,151 +7069,64 @@ Future<void> saveCloudArchiveStateText(String text) =>
   @override
   Future<int> _cashBoxBalanceTx(int boxId) async => v_cashBoxBalanceTx(this, boxId);
 
-  @override
   Future<int> cashBoxBalanceOf(int boxId) => vCashBoxBalanceOf(this, boxId);
 
-  @override
   Future<CashBoxRow?> cashBoxById(int id) => vCashBoxById(this, id);
 
-  @override
   Future<int> createCashBox({ required String name, required int currencyId, String kind = 'cash', String? bankName, String? accountNumber, }) async => vCreateCashBox(this, name: name, currencyId: currencyId, kind: kind, bankName: bankName, accountNumber: accountNumber);
 
-  @override
   Future<int> _createCashBoxWithinTx({ required String name, required int currencyId, String kind = 'cash', String? bankName, String? accountNumber, }) async => v_createCashBoxWithinTx(this, name: name, currencyId: currencyId, kind: kind, bankName: bankName, accountNumber: accountNumber);
 
-  @override
   Future<void> disableCashBox(int boxId) async => vDisableCashBox(this, boxId);
 
-  @override
   Future<int> createVoucherDraft(VoucherDraft draft) async => vCreateVoucherDraft(this, draft);
 
-  @override
-  Future<void> _replaceVoucherAllocationsTx( int voucherId, List<VoucherAllocationDraft> allocations, int now, ) async => v_replaceVoucherAllocationsTx(this, voucherId, allocations, now);
-
-  @override
   Future<int> postVoucher(int voucherId) async => vPostVoucher(this, voucherId);
 
-  @override
   Future<void> deleteVoucherDraft(int voucherId) async => vDeleteVoucherDraft(this, voucherId);
 
-  @override
   Future<int> createHeldVoucher( VoucherDraft draft, { required int userId, required String userName, required String roleName, }) async => vCreateHeldVoucher(this, draft, userId: userId, userName: userName, roleName: roleName);
 
-  @override
   Future<int> approveHeldVoucher(int voucherId) async => vApproveHeldVoucher(this, voucherId);
 
-  @override
   Future<void> rejectHeldVoucher( int voucherId, { required int userId, required String userName, required String roleName, String? reason, }) async => vRejectHeldVoucher(this, voucherId, userId: userId, userName: userName, roleName: roleName, reason: reason);
 
-  @override
   Future<VoucherSubmissionInfo?> voucherSubmissionOf(int voucherId) async => vVoucherSubmissionOf(this, voucherId);
 
-  @override
   Future<List<HeldCollectionCustodyRow>> heldReceiptCustody() async => vHeldReceiptCustody(this);
 
-  @override
   Future<List<HeldCustodyEntry>> heldReceiptCustodyEntries() async => vHeldReceiptCustodyEntries(this);
 
-  @override
   Future<Set<int>> voucherIdsSubmittedBy(int userId) async => vVoucherIdsSubmittedBy(this, userId);
 
-  @override
   Future<int> heldCustodyTotalOf(int userId) async => vHeldCustodyTotalOf(this, userId);
 
-  @override
-  Future<List<VoucherValidationError>> _collectVoucherErrors( VoucherDraft draft, { required bool forPosting, }) async => v_collectVoucherErrors(this, draft, forPosting: forPosting);
-
-  @override
   Future<List<VoucherAllocationDraft>> proposeVoucherAllocations({ required VoucherKind kind, required int partyId, required int currencyId, required int amountDocMinor, }) async => vProposeVoucherAllocations(this, kind: kind, partyId: partyId, currencyId: currencyId, amountDocMinor: amountDocMinor);
 
-  @override
   Future<List<OpenInvoiceCandidate>> openInvoicesForParty({ required VoucherKind kind, required int partyId, required int currencyId, }) async => vOpenInvoicesForParty(this, kind: kind, partyId: partyId, currencyId: currencyId);
 
-  @override
   Future<int> createCashTransferDraft(CashTransferDraft draft) async => vCreateCashTransferDraft(this, draft);
 
-  @override
   Future<int> postCashTransfer(int transferId) async => vPostCashTransfer(this, transferId);
 
-  @override
-  Future<List<CashTransferValidationError>> _collectTransferErrors( CashTransferDraft draft, { required bool forPosting, }) async => v_collectTransferErrors(this, draft, forPosting: forPosting);
-
-  @override
   Future<int> createCashAdjustmentDraft(CashAdjustmentDraft draft) async => vCreateCashAdjustmentDraft(this, draft);
 
-  @override
   Future<int> postCashAdjustment(int adjustmentId) async => vPostCashAdjustment(this, adjustmentId);
 
-  @override
-  Future<List<CashAdjustmentValidationError>> _collectAdjustmentErrors( CashAdjustmentDraft draft, { required bool forPosting, }) async => v_collectAdjustmentErrors(this, draft, forPosting: forPosting);
-
-  @override
-  Future<Map<String, Object?>?> _voucherRowTx(int id) async => v_voucherRowTx(this, id);
-
-  @override
-  Future<List<Map<String, Object?>>> _voucherAllocationsTx(int voucherId) async => v_voucherAllocationsTx(this, voucherId);
-
-  @override
-  Future<Map<String, Object?>?> _transferRowTx(int id) async => v_transferRowTx(this, id);
-
-  @override
-  Future<Map<String, Object?>?> _adjustmentRowTx(int id) async => v_adjustmentRowTx(this, id);
-
-  @override
-  VoucherDraft _voucherDraftFromRows( Map<String, Object?> v, List<Map<String, Object?>> allocs, ) => v_voucherDraftFromRows(this, v, allocs);
-
-  @override
-  Future<Map<int, (int, int)>> _coverageByInvoiceTx( List<int> invoiceIds) async => v_coverageByInvoiceTx(this, invoiceIds);
-
-  @override
-  Future<int> _coveredDocSingleTx(int invoiceId) async => v_coveredDocSingleTx(this, invoiceId);
-
-  @override
-  Future<(String, String, bool, bool)?> _accountByIdTx(int id) async => v_accountByIdTx(this, id);
-
-  @override
-  Future<bool> _accountActiveTx(int accountId) async => v_accountActiveTx(this, accountId);
-
-  @override
-  Future<bool> _isBoxAccountTx(int accountId) async => v_isBoxAccountTx(this, accountId);
-
-  @override
-  Future<String> _voucherSnapshotTx(int voucherId) async => v_voucherSnapshotTx(this, voucherId);
-
-  @override
-  Future<void> _recordVoucherEventTx({ required int voucherId, required String action, }) async => v_recordVoucherEventTx(this, voucherId: voucherId, action: action);
-
-  @override
   Future<void> _recordDocEventTx({ required String entityType, required String table, required int entityId, required String action, }) async => v_recordDocEventTx(this, entityType: entityType, table: table, entityId: entityId, action: action);
 
-  @override
   Future<VoucherDocument?> voucherById(int id) async => vVoucherById(this, id);
 
-  @override
   Future<List<VoucherAllocationDocument>> voucherAllocationsOf( int voucherId) async => vVoucherAllocationsOf(this, voucherId);
 
-  @override
   Future<int> invoiceCoveredDocMinor(int invoiceId) async => vInvoiceCoveredDocMinor(this, invoiceId);
 
-  @override
-  Future<List<BankReconciliationValidationError>> _collectBankReconErrors( BankReconciliationDraft draft, { required bool forPosting, }) async => v_collectBankReconErrors(this, draft, forPosting: forPosting);
-
-  @override
   Future<int> createBankReconciliationDraft( BankReconciliationDraft draft) async => vCreateBankReconciliationDraft(this, draft);
 
-  @override
   Future<int> postBankReconciliation(int bankReconId) async => vPostBankReconciliation(this, bankReconId);
 
-  @override
-  Future<Map<String, Object?>?> _bankReconRowTx(int id) async => v_bankReconRowTx(this, id);
-
-  @override
-  Future<int> _cashBoxBalanceDocTx(int boxId, int fxRate) async => v_cashBoxBalanceDocTx(this, boxId, fxRate);
-
-  @override
   Future<int> bankBoxBookBalanceDocMinor(int boxId, {int? fxRate}) async => vBankBoxBookBalanceDocMinor(this, boxId, fxRate: fxRate);
 
-  @override
   Future<List<BankReconciliationListRow>> bankReconciliationsOf( {int? cashBoxId}) async => vBankReconciliationsOf(this, cashBoxId: cashBoxId);
 
 }
