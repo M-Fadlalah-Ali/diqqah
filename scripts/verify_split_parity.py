@@ -10,6 +10,12 @@
 - الوضع check: يقارن السطح الحالي بملف مرجعي — حرفياً؛ أول سطر
   مختلف أو غائب أو زائد = رفض بخروج 1 وقائمة أوجه الاختلاف.
 
+النضج الخامس (ج1 — الطبقة ب — 2026-12-08): المكتبات المصدَّرة
+export وأجزاؤها تُضم للعدّ — فالجداول الـ19 بمكتبة المخطط الحقيقية
+schema/schema.dart (المستوردة المصدَّرة من database.dart بدفعة ج1)
+تُعدّ من موضعها الجديد فيبقى السطح الموعوم للمستورد مطابقاً حرفاً
+وخط الأساس ذاته صالحاً بلا إعادة الالتقاط.
+
 النقاء عمداً: عدّ ساكن بالنص — نفس منطق الاستخراج قبل الدفعة وبعدها
 هو الضمان (الاستخراج الحتمي يلغي ذاته عند التطابق)، والملفات المولدة
 (.g.dart) مستثناة فلا يدخل المولَّد بالبوابة. أجزاء part الحالية
@@ -97,6 +103,32 @@ def part_files(src: str):
         if not p.endswith('.g.dart'):
             out.append(DB.parent / p)
     return [p for p in out if p.exists()]
+
+
+def parts_of(path: Path):
+    """ملفات part المصرّح بها بملف غير العملاق — نسبية إليه هو
+    (لا .g.dart أبداً) — لتطوير ج1 (عدّ أجزاء المكتبات المصدَّرة)."""
+    out = []
+    for m in re.finditer(r"^part\s+'([^']+)';",
+                         path.read_text(encoding='utf-8'), re.M):
+        p = m.group(1)
+        if not p.endswith('.g.dart'):
+            out.append(path.parent / p)
+    return [p for p in out if p.exists()]
+
+
+def export_files(src: str):
+    """مكتبات export المصرّح بها بملف العملاق (تطوير ج1 — الطبقة ب):
+    export يمدّ فضاء أسماء المكتبة للمستوردين بالحرف ذاته فتصريحات
+    المكتبة المصدَّرة العلوية العمومية (وأجزائها) جزء من السطح
+    الموعوم للمستورد — جداول المخطط بمكتبة schema تُعدّ من موضعها
+    الجديد فلا يسقط التصريح من العدّ حين يغادر كونه جزءاً."""
+    out = []
+    for m in re.finditer(r"^export\s+'([^']+)';", src, re.M):
+        p = DB.parent / m.group(1)
+        if p.exists() and p.suffix == '.dart':
+            out.append(p)
+    return out
 
 
 def _is_string_fragment(line: str) -> bool:
@@ -197,6 +229,15 @@ def current_surface():
     for p in part_list:
         plines = p.read_text(encoding='utf-8').split('\n')
         tops += top_level_public(plines)
+    # تطوير ج1 (الطبقة ب): المكتبات المصدَّرة export وأجزاؤها — تصريحاتها
+    # العلوية العمومية في فضاء أسماء مستوردي database.dart بالحرف
+    # (الجداول الـ19 بمكتبة المخطط تُعدّ من موضعها الجديد بعد ج1).
+    for e in export_files(src):
+        elines = e.read_text(encoding='utf-8').split('\n')
+        tops += top_level_public(elines)
+        for ep in parts_of(e):
+            tops += top_level_public(
+                ep.read_text(encoding='utf-8').split('\n'))
     return {
         'class_public_members': sorted(members),
         'library_top_level_public': sorted(tops),

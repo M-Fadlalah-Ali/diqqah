@@ -7,12 +7,11 @@ import 'package:drift/native.dart';
 import 'package:uuid/uuid.dart';
 
 import 'db_encryption.dart';
+import 'schema/schema.dart';
+
+export 'schema/schema.dart';
 
 part 'database.g.dart';
-part 'schema/tables_items.dart';
-part 'schema/tables_access.dart';
-part 'schema/tables_ledger.dart';
-part 'schema/tables_meta.dart';
 part 'migrations/ddl_doc_tables.dart';
 part 'migrations/ddl_barriers.dart';
 part 'engines/vouchers.dart';
