@@ -16,8 +16,12 @@ import 'engines/vouchers.dart';
 
 import 'engines/trade.dart';
 
+import 'reports/rows.dart';
+export 'reports/rows.dart';
+
+import 'reports/reports.dart';
+
 part 'database.g.dart';
-part 'reports/reports.dart';
 
 /// س218 (علّة b72 الحيّة المالِفية — أول فتح قاعدة مشفرة برمز البوابة
 /// DQ-0999): «Invalid argument in isolate message: object is unsendable
@@ -501,7 +505,7 @@ class QuotationConversionPreview {
   Sequences,
   Events,
 ])
-class DiqqahDatabase extends _$DiqqahDatabase with _ReportsEngine {
+class DiqqahDatabase extends _$DiqqahDatabase {
   /// مفتاح القاعدة الخام بالصيغة الست عشرية — يُضبط داخل LazyDatabase بعد
   /// تحميله من الخزنة، ويقرأه backup.dart لتصدير صورة صريحة للنسخ (P0-ج).
   /// null = قاعدة بلا خزنة (الاختبارات والقواعد في الذاكرة — نص صريح
@@ -4312,7 +4316,6 @@ class DiqqahDatabase extends _$DiqqahDatabase with _ReportsEngine {
 
   /// قراءة الحسابات بترتيب أكوادها (1، 11، 111، 1111 — فرز الدليل
   /// المعجمي الصحيح) بصورتها النقية — التخزين يقرأ ولا يحسب.
-  @override
   Future<List<AccountInfo>> allLedgerAccounts() async {
     final rows = await (select(accounts)
           ..orderBy([(t) => OrderingTerm(expression: t.code)]))
@@ -4337,7 +4340,6 @@ class DiqqahDatabase extends _$DiqqahDatabase with _ReportsEngine {
 
   /// أسطر القيود المرحّلة (واختيارياً حساب واحد) — المواد الخام للرصيد
   /// والميزان، والحساب للمجال (computeAccountBalance/trialBalanceTotals).
-  @override
   Future<List<LedgerLine>> postedLedgerLines({int? accountId}) async {
     final rows = await customSelect(
       "SELECT l.move_id AS move_id, l.account_id AS account_id, "
@@ -7039,13 +7041,7 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   Future<String> _moveSnapshot(int moveId) async => v_moveSnapshot(this, moveId);
 
-  @override
   Future<int> _cashBoxBalanceTx(int boxId) async => v_cashBoxBalanceTx(this, boxId);
-  @override
-  Future<Map<int, int>> _origQtyByItemTx(int originalInvoiceId) async => t_origQtyByItemTx(this, originalInvoiceId);
-
-  @override
-  Future<Map<int, int>> _returnedQtyByItemTx( int originalInvoiceId, String returnKindVal) async => t_returnedQtyByItemTx(this, originalInvoiceId, returnKindVal);
 
 
   Future<int> cashBoxBalanceOf(int boxId) => vCashBoxBalanceOf(this, boxId);
@@ -7247,6 +7243,34 @@ Future<void> saveCloudArchiveStateText(String text) =>
   Future<int> bankBoxBookBalanceDocMinor(int boxId, {int? fxRate}) async => vBankBoxBookBalanceDocMinor(this, boxId, fxRate: fxRate);
 
   Future<List<BankReconciliationListRow>> bankReconciliationsOf( {int? cashBoxId}) async => vBankReconciliationsOf(this, cashBoxId: cashBoxId);
+
+  // ═══ جسور ج5 (دفعة 2026-12-09 — وثيقة 17 §3-ب): تفويض
+  // بنفس الأسماء والتواقيع الحرفية لدوال مكتبة التقارير
+  // العلوية reports/reports.dart (المستوردة أعلاه) — فالواجهة
+  // العامة لا تتغير حرفاً (بوابة السطح بخط أساس v47)،
+  // والوصول للقاعدة بمعامل واحد: كل جسر يمرر this. ═══
+
+  Future<TrialBalanceReport> trialBalanceReport() async => r_trialBalanceReport(this);
+  Future<IncomeStatement> incomeStatementReport({ required String fromText, required String toText, }) async => r_incomeStatementReport(this, fromText: fromText, toText: toText);
+  Future<BalanceSheet> balanceSheetReport({required String asOfText}) async => r_balanceSheetReport(this, asOfText: asOfText);
+  Future<AccountStatementReport> accountStatementReport(int accountId) async => r_accountStatementReport(this, accountId);
+  Future<PartyStatementReport> partyStatementReport(int partyId) async => r_partyStatementReport(this, partyId);
+  Future<List<ItemStockMoveRow>> itemStockMovesReport(int itemId) async => r_itemStockMovesReport(this, itemId);
+  Future<List<CashBoxReportRow>> cashBoxesReport() async => r_cashBoxesReport(this);
+  Future<List<ReceivablesPayablesRow>> receivablesPayablesReport() async => r_receivablesPayablesReport(this);
+  Future<List<InvoiceReturnCandidate>> invoiceReturnCandidatesOf( String originalKindStorageValue) async => r_invoiceReturnCandidatesOf(this, originalKindStorageValue);
+  Future<InvoiceReturnSeed?> invoiceReturnSeedOf({ required int originalInvoiceId, required InvoiceKind returnKind, }) async => r_invoiceReturnSeedOf(this, originalInvoiceId: originalInvoiceId, returnKind: returnKind);
+  Future<AgingReport> agingReport({ required List<int> thresholds, String? kindStorageValue, }) async => r_agingReport(this, thresholds: thresholds, kindStorageValue: kindStorageValue);
+  Future<JournalBookReport> journalBookReport({ String? fromText, String? toText, String? journalKind, }) async => r_journalBookReport(this, fromText: fromText, toText: toText, journalKind: journalKind);
+  Future<List<InventoryReportRow>> inventoryReport() async => r_inventoryReport(this);
+  Future<InventoryReconciliationReport> inventoryLedgerReconciliation() async => r_inventoryLedgerReconciliation(this);
+  Future<List<SalesMovementRow>> salesMovementReport({ required String fromText, required String toText, }) async => r_salesMovementReport(this, fromText: fromText, toText: toText);
+  Future<List<PurchasesMovementRow>> purchasesMovementReport({ required String fromText, required String toText, }) async => r_purchasesMovementReport(this, fromText: fromText, toText: toText);
+  Future<List<WarehouseRow>> warehousesOf() async => r_warehousesOf(this);
+  Future<List<InvoiceListRow>> invoicesListReport({ String? fromText, String? toText, String? kindStorageValue, int? partyId, String? receiptFilter, String? stateFilter, String? sideFilter, }) async => r_invoicesListReport(this, fromText: fromText, toText: toText, kindStorageValue: kindStorageValue, partyId: partyId, receiptFilter: receiptFilter, stateFilter: stateFilter, sideFilter: sideFilter);
+  Future<List<VoucherListRow>> vouchersListReport({ String? fromText, String? toText, int? partyId, String? stateFilter, }) async => r_vouchersListReport(this, fromText: fromText, toText: toText, partyId: partyId, stateFilter: stateFilter);
+  Future<List<BoxTransferListRow>> boxTransfersListReport({ String? fromText, String? toText, }) async => r_boxTransfersListReport(this, fromText: fromText, toText: toText);
+  Future<List<CashAdjustmentListRow>> cashAdjustmentsListReport({ String? fromText, String? toText, }) async => r_cashAdjustmentsListReport(this, fromText: fromText, toText: toText);
 
 }
 

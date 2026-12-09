@@ -1,271 +1,29 @@
-// نُقل حرفاً من database.dart بدفعة ب5 من خطة التقسيم D-223
-// (وثيقة 17 §3 — تنفيذ 2026-12-07): نقل وتنظيم حصراً، لا سلوك
-// جديد ولا تغيير مخطط ولا تغيير بالواجهة العامة. هذا الملف جزء
-// (part) من مكتبة database.dart ذاتها فلا يُستورد منفرداً.
-// العائق البنيوي الأول (مكتشف بدفعة ب2): جسد الصنف الواحد لا يُفكّ
-// عبر ملفات part وهذه الأعضاء أجساد نسخة تستدعي واجهة الأساس المولَّد
-// — فنُقلت ضمن خلطة خاصة بنفس المكتبة (mixin) يطبقها الصنف بـwith
-// فتظل أعضاءه كما كانت حرفاً واستدعاءاتها بلا أي تغيير.
-// العائق البنيوي الثاني (حُسم بدفعة ب3): الأعضاء المنقولة تستدعي
-// مساعدات جسد الصنف الباقية فيه — والخلطة لا ترى جسد الصنف قانوناً
-// — فالمواضع المستدعاة أُعلنت متطلباتٍ مجردة بلا أجسام (5 هنا:
-// 2 من جسد الصنف يشبعها بأجسادها القائمة بوسم @override عليها —
-// و3 من الخلطات السابقة يشبعها جسدها القائم بتطبيقها بwith قبل هذه:
-// واحدة من خلطة النقدية ب3 واثنتان من خلطة التجارة ب4) — فلا جسم
-// ينتقل ولا نداء يتغير — اعتمادٌ معلن صراحةً لا اعتماد ضمني صامت.
-// صفوف العرض: تصاريح علوية بنطاق المكتبة كانت فوق جسد الصنف —
-// انتقلت أعلى هذا الجزء بذات النص حرفاً (ولا عضو static هنا أصلاً
-// فلا عائق ب4 الثالث يحدث).
-// المحتوى:
-//   التقارير والقوائم: ميزان المراجعة، وقائمة الدخل، والميزانية،
-//   وكشفا الحساب والطرف، وحركات صنف المخزون، وتقرير الصناديق،
-//   والذمم، ومردودتا الفاتورة، وأعمار الذمم، ودفتر اليومية،
-//   والمخزون ومصادقته، وحركتا البيع والشراء، والمستودعات،
-//   وقوائم المستندات الأربع (الفواتير والسندات وتحويلات الصناديق
-//   وتسوياتها) بصفوف عرضها الثمانية عشر.
-part of '../database.dart';
+// مكتبة أجساد التقارير — الوحدة الحقيقية الخامسة بدفعة ج5
+// من الطبقة ب (وثيقة 17 §2-2/§3-ب — تنفيذ 2026-12-09). كانت خلطة
+// خاصة _ReportsEngine جزءاً من مكتبة database.dart منذ ب5 — واليوم
+// مكتبة حقيقية مستقلة تستورد المجال ودرِفت وdatabase.dart (استيراد
+// دائري قانوني — التجربة الحدّية الرابعة س285) ومكتبتي المحركين
+// (ج3/ج4) ومكتبة صفوف العرض.
+//
+// القرار الهندسي الفرعي (عرف §6-4 — معروض بدفعة ج5): 21 جسد
+// القارئات صارت دوال علوية بمعامل أول db من نوع DiqqahDatabase
+// بسابقة r_ — فالوصول للقاعدة بمعامل واحد حيث لسلوك يُنقل.
+// متطلبات الخلطة الخمسة انحلت بلا جسور متطلبات: نداءان على db
+// مباشرة (allLedgerAccounts وpostedLedgerLines — جسرا جسد الصنف
+// القائمان بأسمائها)، وv_cashBoxBalanceTx نداء مباشر بمكتبة ج3،
+// وt_origQtyByItemTx وt_returnedQtyByItemTx نداءان مباشران بمكتبة
+// ج4 (عرف ج3/ج4: الخصوصية عبر المكتبات محظورة فالنداء المباشر
+// بالاسم العام) — فلا جسم ينتقل للمتطلبات ولا نداء يغيّر المعنى.
+// جسد الصنف يبقي جسور تفويض بالأسماء والتواقيع الحرفية (وثيقة 17
+// §3-ب) فالواجهة العامة لا تتغير حرفاً (بوابة السطح بخط أساس v47).
 
-/// سطر في كشف الحساب (س-146/D-137) — قيدٌ بتاريخه ورقمه وبيانه
-/// ومدينه ودائنه والرصيد التراكمي بعده.
-class AccountStatementEntry {
-  final int moveId;
-  final String moveDate;
-  final String moveNumber;
-  final String? narration;
-  final int debitMinor;
-  final int creditMinor;
+import 'package:diqqah_domain/diqqah_domain.dart';
+import 'package:drift/drift.dart';
 
-  /// الرصيد التراكمي بعد القيد باتجاه الحساب الطبيعي (نمط الميزان:
-  /// موجب على جانبه الطبيعي وسالب على المعاكس — لا يُقلب خفية).
-  final int runningBalanceMinor;
-
-  const AccountStatementEntry({
-    required this.moveId,
-    required this.moveDate,
-    required this.moveNumber,
-    required this.narration,
-    required this.debitMinor,
-    required this.creditMinor,
-    required this.runningBalanceMinor,
-  });
-}
-
-/// كشف الحساب كاملاً (س-146/D-137) — «دفتر الأستاذ» المعروف: كل قيود
-/// الحساب بترتيب الزمن، والمجاميع والرصيد النهائي يطابقان صف الحساب
-/// في ميزان المراجعة حصراً.
-class AccountStatementReport {
-  final AccountInfo account;
-  final List<AccountStatementEntry> entries;
-  final int totalDebitMinor;
-  final int totalCreditMinor;
-  final int closingBalanceMinor;
-
-  const AccountStatementReport({
-    required this.account,
-    required this.entries,
-    required this.totalDebitMinor,
-    required this.totalCreditMinor,
-    required this.closingBalanceMinor,
-  });
-}
-
-/// سطر في كشف حساب الطرف (س-147) — قيدٌ على طرف بذمّته.
-class PartyStatementEntry {
-  final int moveId;
-  final String moveDate;
-  final String moveNumber;
-  final String? narration;
-  final String accountCode;
-  final int debitMinor;
-  final int creditMinor;
-
-  /// الصافي التراكمي بعد القيد: موجب «هم يدينون لنا» وسالب «نحن
-  /// مدينون لهم» — بصيغة الذمم ذاتها (مدين − دائن).
-  final int runningNetDebitMinor;
-
-  const PartyStatementEntry({
-    required this.moveId,
-    required this.moveDate,
-    required this.moveNumber,
-    required this.narration,
-    required this.accountCode,
-    required this.debitMinor,
-    required this.creditMinor,
-    required this.runningNetDebitMinor,
-  });
-}
-
-/// كشف حساب الطرف كاملاً (س-147) — ضابطه: صافيه النهائي يطابق صف
-/// الطرف في تقرير الذمم حصراً (مدين − دائن على أرجل طرفه).
-class PartyStatementReport {
-  final int partyId;
-  final String partyName;
-  final List<PartyStatementEntry> entries;
-  final int totalDebitMinor;
-  final int totalCreditMinor;
-  final int closingNetDebitMinor;
-
-  const PartyStatementReport({
-    required this.partyId,
-    required this.partyName,
-    required this.entries,
-    required this.totalDebitMinor,
-    required this.totalCreditMinor,
-    required this.closingNetDebitMinor,
-  });
-}
-
-/// حركة الصنف الواحد (س-145/D-136) — لقطات مخزونه من سجل الحركات
-/// حصراً بفاتورتها وتاريخها، بترتيب الورود (لقطات لا تعدل — F-140).
-class ItemStockMoveRow {
-  final int moveId;
-  final bool isIn;
-  final int qtyBase;
-  final String? warehouseName;
-  final int valueBaseMinor;
-  final String dateText;
-  final String? docLabel;
-
-  const ItemStockMoveRow({
-    required this.moveId,
-    required this.isIn,
-    required this.qtyBase,
-    required this.warehouseName,
-    required this.valueBaseMinor,
-    required this.dateText,
-    required this.docLabel,
-  });
-}
-
-// ═══ دفعة (15) «ما قبل إغلاق م1» — صفوف التقريرَين الجديدَين ═══
-// (درس بنية الملف الكبرى س43: الأصناف الجديدة خارج الصنف العملاق
-// DiqqahDatabase حصراً بعد إقفاله — فتوليد database.g.dart يبقى سالماً)
-
-/// س-151/D-149: فاتورة مفتوحة داخل أعمار طرف — رصيدها المفتوح
-/// بوحدات المستند والأساسية، وأيام تجاوزها عن موعد الاستحقاق
-/// (سالب = لم يستحق بعد، وصفر = استحقاق اليوم).
-class AgingInvoiceRow {
-  final int invoiceId;
-  final String number;
-  final String invoiceDate;
-  final String? dueDate;
-  final int remainingDocMinor;
-  final int remainingBaseMinor;
-  final int daysOver;
-  final String currencyCode;
-
-  const AgingInvoiceRow({
-    required this.invoiceId,
-    required this.number,
-    required this.invoiceDate,
-    required this.dueDate,
-    required this.remainingDocMinor,
-    required this.remainingBaseMinor,
-    required this.daysOver,
-    required this.currencyCode,
-  });
-}
-
-/// س-151/D-149: صف طرف واحد بتقرير الأعمار — مبالغه موزعة على الفوهج
-/// بمؤشر الفوهة (0 = غير مستحق، ثم الفوهج بالترتيب، وأخيراً «أكثر من
-/// آخر فوهة»)، والاتجاهان بمجال الذمم (05 §5): هم يدينون لنا / نحن
-/// مدينون لهم، وفواتيره المفتوحة مدخلها (D-135).
-class AgingPartyRow {
-  final int partyId;
-  final String partyName;
-  final bool theyOweUs;
-
-  /// المبالغ بالأساسية بمؤشر الفوهة — بطول الفوهج + 2 دائماً.
-  final List<int> bucketMinor;
-  final List<AgingInvoiceRow> invoices;
-
-  int get totalMinor => bucketMinor.fold(0, (a, b) => a + b);
-
-  const AgingPartyRow({
-    required this.partyId,
-    required this.partyName,
-    required this.theyOweUs,
-    required this.bucketMinor,
-    required this.invoices,
-  });
-}
-
-/// س-151/D-149: تقرير الأعمار كاملاً — الفوهج بنسخها المعتمدة
-/// ولسانها المحسوب («حتى 30 يوماً»...)، وصفوف الأطراف بترتيب
-/// المدينة ثم الدائنة (D-130)، ومجاميع الفوهج والإجمالي.
-class AgingReport {
-  final List<int> thresholds;
-  final List<String> bucketLabels;
-  final List<AgingPartyRow> parties;
-  final List<int> bucketTotalsMinor;
-
-  int get totalMinor => bucketTotalsMinor.fold(0, (a, b) => a + b);
-
-  const AgingReport({
-    required this.thresholds,
-    required this.bucketLabels,
-    required this.parties,
-    required this.bucketTotalsMinor,
-  });
-}
-
-/// س-152/D-150: سطر قيد بدفتر اليومية — الحساب الورقي والطرف
-/// والجانبتان كما خُزّنت.
-class JournalBookLine {
-  final String accountCode;
-  final String accountName;
-  final String? partyName;
-  final int debitMinor;
-  final int creditMinor;
-
-  const JournalBookLine({
-    required this.accountCode,
-    required this.accountName,
-    required this.partyName,
-    required this.debitMinor,
-    required this.creditMinor,
-  });
-}
-
-/// س-152/D-150: قيد واحد بدفتر اليومية — ترويسته (التاريخ والرقم
-/// والدفتر والبيان) وأسطره، بمجاميع جانبَيه من أسطره حصراً.
-class JournalBookEntry {
-  final int moveId;
-  final String moveDate;
-  final String moveNumber;
-  final String journalName;
-  final String? narration;
-  final List<JournalBookLine> lines;
-  final int totalDebitMinor;
-  final int totalCreditMinor;
-
-  const JournalBookEntry({
-    required this.moveId,
-    required this.moveDate,
-    required this.moveNumber,
-    required this.journalName,
-    required this.narration,
-    required this.lines,
-    required this.totalDebitMinor,
-    required this.totalCreditMinor,
-  });
-}
-
-/// س-152/D-150: دفتر اليومية كاملاً — القيود بترتيب الزمن ومجموعا
-/// الجانبين، وضابط توازنهما روح F-068: المجموعان متساويان حصراً.
-class JournalBookReport {
-  final List<JournalBookEntry> entries;
-  final int totalDebitMinor;
-  final int totalCreditMinor;
-
-  bool get isBalanced => totalDebitMinor == totalCreditMinor;
-
-  const JournalBookReport({
-    required this.entries,
-    required this.totalDebitMinor,
-    required this.totalCreditMinor,
-  });
-}
+import '../database.dart';
+import '../engines/vouchers.dart';
+import '../engines/trade.dart';
+import 'rows.dart';
 
 /// بانِي صف طرف بالأعمار — يجمع فواتير الطرف الواحد قبل تصفيته
 /// (أداة داخلية للقارئة لا واجهة عامة).
@@ -308,285 +66,24 @@ class _AgingPartyBuilder {
   }
 }
 
-/// بانِي قيد دفتر اليومية — يبني الصف عند أول سطر ثم يملاه ببقية
-/// الأسطر (أداة داخلية للقارئة لا واجهة عامة).
-class JournalBookBuilder {
-  final int moveId;
-  final String moveDate;
-  final String moveNumber;
-  final String journalName;
-  final String? narration;
-  final List<JournalBookLine> lines = [];
-  int _debit = 0;
-  int _credit = 0;
-
-  JournalBookBuilder({
-    required this.moveId,
-    required this.moveDate,
-    required this.moveNumber,
-    required this.journalName,
-    required this.narration,
-  });
-
-  /// القيد يُبنى بعد اكتمال الأسطر حصراً — مجاميعه من أسطره المخزونة
-  /// لا من لقطة مبكرة.
-  JournalBookEntry build() => JournalBookEntry(
-        moveId: moveId,
-        moveDate: moveDate,
-        moveNumber: moveNumber,
-        journalName: journalName,
-        narration: narration,
-        lines: List<JournalBookLine>.unmodifiable(lines),
-        totalDebitMinor: _debit,
-        totalCreditMinor: _credit,
-      );
-
-  void addLine(JournalBookLine line) {
-    lines.add(line);
-    _debit += line.debitMinor;
-    _credit += line.creditMinor;
-  }
-}
-
-/// صورة مستودع (05 §3.3) — المستودع الواحد في م1 ببنية تعددية.
-class WarehouseRow {
-  final int id;
-  final String name;
-  final bool isActive;
-
-  const WarehouseRow({
-    required this.id,
-    required this.name,
-    required this.isActive,
-  });
-}
-
-/// صف قائمة فواتير للتصفح (05 §4.1).
-class InvoiceListRow {
-  final int id;
-  final String kind;
-
-  /// فارغ للمسودة — الترقيم لحظة الترحيل حصراً (07 §1.9).
-  final String number;
-  final String invoiceDate;
-  final String state;
-  final int totalDocMinor;
-  final int totalBaseMinor;
-  final String currencyCode;
-
-  /// الطرف للآجل واسم صندوق النقدية للنقدي — أحدهما فأعلى.
-  final String? partyName;
-  final String? boxName;
-
-  /// الدفعة 21 (F-168): عدّادا أسطر الفاتورة من القاعدة — الكلي
-  /// وغير المستلم منه. الأساس الذي يُبنى عليه لسان الحالة والفلتر،
-  /// فلا إعادة حساب عند العرض ولا انحراف بين الشاشة والمطبوع.
-  final int linesTotal;
-  final int linesUndelivered;
-
-  const InvoiceListRow({
-    required this.id,
-    required this.kind,
-    required this.number,
-    required this.invoiceDate,
-    required this.state,
-    required this.totalDocMinor,
-    required this.totalBaseMinor,
-    required this.currencyCode,
-    required this.partyName,
-    required this.boxName,
-    required this.linesTotal,
-    required this.linesUndelivered,
-  });
-
-  /// «فاتورة بيع » + الرقم المخزن كما هو (قديم أو جديد — D-169) —
-  /// والمسودة بلا رقم بعد فتسميتها «— مسودة».
-  String get displayLabel {
-    final k = InvoiceKind.fromStorage(kind);
-    final kindLabel =
-        sequenceKindLabels[invoiceSequenceKind(k)] ?? k.label;
-    return number.isEmpty ? '$kindLabel — مسودة' : '$kindLabel $number';
-  }
-
-  String get stateLabel => InvoiceState.fromStorage(state).label;
-
-  InvoiceKind get kindValue => InvoiceKind.fromStorage(kind);
-
-  /// الطرف أو الصندوق بالعرض — الآجل طرفاً والنقدي صندوقاً (س-03/س-06).
-  String get counterpartLabel =>
-      partyName ?? boxName ?? '—';
-
-  /// لسان حالة الاستلام للقائمة والمطبوع والCSV (الدفعة 21/F-168) —
-  /// ثلاث حالات لا اثنتان: الثنائية تخفي الجزئي فتظهر فاتورة سُلِّم
-  /// نصفها «غير مستلم» وكأن لم يُسلَّم منها شيء.
-  String get receiptLabel {
-    if (linesTotal > 0 && linesUndelivered == 0) return 'مكتمل الاستلام';
-    final delivered = linesTotal - linesUndelivered;
-    if (delivered > 0) return 'جزئي: مستلم $delivered من $linesTotal';
-    return 'غير مستلم';
-  }
-}
-
-/// صف قائمة سندات القبض والدفع للتصفح (05 §4.2/D-105).
-class VoucherListRow {
-  final int id;
-  final String kind;
-  final String number;
-  final String voucherDate;
-  final String state;
-  final int amountDocMinor;
-  final String? narration;
-  final String currencyCode;
-
-  /// طرف السند الطرفي — وحسابه المباشر لغير الطرفي (س-13/س-15).
-  final String? partyName;
-  final String? directAccountCode;
-  final String boxName;
-
-  const VoucherListRow({
-    required this.id,
-    required this.kind,
-    required this.number,
-    required this.voucherDate,
-    required this.state,
-    required this.amountDocMinor,
-    required this.narration,
-    required this.currencyCode,
-    required this.partyName,
-    required this.directAccountCode,
-    required this.boxName,
-  });
-
-  String get displayLabel {
-    final k = VoucherKind.fromStorage(kind);
-    final kindLabel =
-        sequenceKindLabels[voucherSequenceKind(k)] ?? k.label;
-    // س104: المعلّق بلسانه «معلّق — في الطريق» لا «مسودة» — إنه قيد
-    // الطريق مقيد وذمة الطرف صفت فكذبُ «مسودة» يخفي حقيقته (F-016).
-    if (number.isEmpty) {
-      return state == 'held'
-          ? '$kindLabel — معلّق في الطريق'
-          : '$kindLabel — مسودة';
-    }
-    return '$kindLabel $number';
-  }
-
-  String get stateLabel => switch (state) {
-        'held' => 'معلّق — في الطريق',
-        'posted' => 'مرحّل',
-        'rejected' => 'مرفوض',
-        _ => 'مسودة',
-      };
-
-  /// الجهة المعروضة بالسطر: طرفاً بلسان الطرفية أو حساباً بالكود
-  /// للسند بغير طرف — والفراغ لا يظهر.
-  String get counterpartLabel =>
-      partyName ??
-      (directAccountCode == null ? '—' : 'حساب $directAccountCode');
-}
-
-/// صف قائمة تحويلات الصناديق للتصفح (س-16/05 §6).
-class BoxTransferListRow {
-  final int id;
-  final String number;
-  final String transferDate;
-  final String state;
-  final int amountDocMinor;
-  final String? narration;
-  final String currencyCode;
-  final String fromBoxName;
-  final String toBoxName;
-
-  const BoxTransferListRow({
-    required this.id,
-    required this.number,
-    required this.transferDate,
-    required this.state,
-    required this.amountDocMinor,
-    required this.narration,
-    required this.currencyCode,
-    required this.fromBoxName,
-    required this.toBoxName,
-  });
-
-  String get displayLabel {
-    final kindLabel = sequenceKindLabels['box_transfer'] ?? 'تحويل بين صناديق';
-    return number.isEmpty ? '$kindLabel — مسودة' : '$kindLabel $number';
-  }
-
-  String get stateLabel =>
-      state == 'posted' ? 'مرحّل' : 'مسودة';
-}
-
-class CashAdjustmentListRow {
-  final int id;
-  final String number;
-  final String adjustmentDate;
-  final String direction;
-  final String state;
-  final String reason;
-  final int amountDocMinor;
-  final String currencyCode;
-  final String boxName;
-
-  const CashAdjustmentListRow({
-    required this.id,
-    required this.number,
-    required this.adjustmentDate,
-    required this.direction,
-    required this.state,
-    required this.reason,
-    required this.amountDocMinor,
-    required this.currencyCode,
-    required this.boxName,
-  });
-
-  String get displayLabel {
-    final kindLabel =
-        sequenceKindLabels['cash_adjustment'] ?? 'تسوية صندوق';
-    return number.isEmpty ? '$kindLabel — مسودة' : '$kindLabel $number';
-  }
-
-  String get directionLabel =>
-      CashAdjustmentDirection.fromStorage(direction).label;
-
-  String get stateLabel =>
-      state == 'posted' ? 'مرحّل' : 'مسودة';
-}
-
-/// خلطة خاصة بنفس المكتبة — القراءات (التقارير والقوائم)، منقولة
-/// حرفاً من جسد DiqqahDatabase بدفعة ب5 (وثيقة 17 §3). أعضاؤها
-/// تبقى أعضاء الصنف بالتطبيق مع الفرق أن جسدها هنا يُفكّ ملفياً —
-/// ومتطلباتها المجردة يشبعها جسد الصنف والخلطتان السابقتان.
-mixin _ReportsEngine on _$DiqqahDatabase {
-  // ── متطلبات مجردة من جسد الصنف — أجسادها القائمة تشبعها ──
-  Future<List<AccountInfo>> allLedgerAccounts();
-  Future<List<LedgerLine>> postedLedgerLines({int? accountId});
-  // ── متطلبات مجردة من الخلطات السابقة — أجسادها القائمة تشبعها ──
-  Future<int> _cashBoxBalanceTx(int boxId);
-  Future<Map<int, int>> _origQtyByItemTx(int originalInvoiceId);
-  Future<Map<int, int>> _returnedQtyByItemTx(int originalInvoiceId, String returnKindValue);
-
-  // ── الأعضاء المنقولة حرفاً بترتيبها الأصلي ──
-
 /// ميزان المراجعة من المرحّل حصراً (س-71) — البناء بدالة المجال النقية
 /// ذاتها المستعملة بالاختبارات (نمط س-50: التخزين يقرأ ولا يحسب).
-Future<TrialBalanceReport> trialBalanceReport() async {
+Future<TrialBalanceReport> r_trialBalanceReport(DiqqahDatabase db) async {
   final lines = [
-    for (final line in await postedLedgerLines())
+    for (final line in await db.postedLedgerLines())
       TrialBalanceRawLine(
         accountId: line.accountId,
         debitMinor: line.debitMinor,
         creditMinor: line.creditMinor,
       ),
   ];
-  return buildTrialBalance(lines, await allLedgerAccounts());
+  return buildTrialBalance(lines, await db.allLedgerAccounts());
 }
 
 /// قائمة الدخل بمدى تاريخ (الدفعة 33 — عاشرة م2: F-096 من أنواع
 /// الحسابات و07 §1.6) — من المرحّل حصراً بمدقق المدى حرساً أولاً
 /// (نمط تقارير المدى D-077)، والصياغة بالمجال النقي لا هنا.
-Future<IncomeStatement> incomeStatementReport({
+Future<IncomeStatement> r_incomeStatementReport(DiqqahDatabase db, {
   required String fromText,
   required String toText,
 }) async {
@@ -594,7 +91,7 @@ Future<IncomeStatement> incomeStatementReport({
   if (errors.isNotEmpty) {
     throw ReportValidationException(errors);
   }
-  final rows = await customSelect(
+  final rows = await db.customSelect(
     'SELECT l.account_id AS account_id, '
     'SUM(l.debit_minor) AS debit_minor, '
     'SUM(l.credit_minor) AS credit_minor '
@@ -615,7 +112,7 @@ Future<IncomeStatement> incomeStatementReport({
         debitMinor: r.data['debit_minor'] as int,
         creditMinor: r.data['credit_minor'] as int,
       ),
-  ], await allLedgerAccounts());
+  ], await db.allLedgerAccounts());
 }
 
 /// الميزانية العمومية إلى تاريخ (الدفعة 33 — عاشرة م2: F-096) — من
@@ -627,11 +124,11 @@ Future<IncomeStatement> incomeStatementReport({
 /// بين سنةٍ افتتاحيتها قدمت أرصدتَها وسلفها (الافتتاحية تعيد إثبات
 /// ما قبلها فالتراكم الخام يضاعف)، وقبل أي إقفال فالتراكم الخام هو
 /// الأصح أصلاً.
-Future<BalanceSheet> balanceSheetReport({required String asOfText}) async {
+Future<BalanceSheet> r_balanceSheetReport(DiqqahDatabase db, {required String asOfText}) async {
   if (!isValidIsoDate(asOfText)) {
     throw ReportValidationException([ReportRangeInvalidDate(asOfText)]);
   }
-  final openingRows = await customSelect(
+  final openingRows = await db.customSelect(
     "SELECT id, date_text FROM moves WHERE ref_doc_type = "
     "'fiscal_year_opening' "
     "AND state = 'posted' AND date_text <= ?1 "
@@ -649,7 +146,7 @@ Future<BalanceSheet> balanceSheetReport({required String asOfText}) async {
   }
 
   if (openingRows.isEmpty) {
-    final rows = await customSelect(
+    final rows = await db.customSelect(
       'SELECT l.account_id AS account_id, '
       'SUM(l.debit_minor) AS debit_minor, '
       'SUM(l.credit_minor) AS credit_minor '
@@ -665,7 +162,7 @@ Future<BalanceSheet> balanceSheetReport({required String asOfText}) async {
     final opening = openingRows.single;
     final openingId = opening.data['id'] as int;
     final openingDate = opening.data['date_text'] as String;
-    final baseRows = await customSelect(
+    final baseRows = await db.customSelect(
       'SELECT account_id, SUM(debit_minor) AS debit_minor, '
       'SUM(credit_minor) AS credit_minor '
       'FROM move_lines WHERE move_id = ?1 GROUP BY account_id',
@@ -674,7 +171,7 @@ Future<BalanceSheet> balanceSheetReport({required String asOfText}) async {
     for (final row in baseRows) {
       addRow(row);
     }
-    final deltaRows = await customSelect(
+    final deltaRows = await db.customSelect(
       'SELECT l.account_id AS account_id, '
       'SUM(l.debit_minor) AS debit_minor, '
       'SUM(l.credit_minor) AS credit_minor '
@@ -698,7 +195,7 @@ Future<BalanceSheet> balanceSheetReport({required String asOfText}) async {
         debitMinor: entry.value.$1,
         creditMinor: entry.value.$2,
       ),
-  ], await allLedgerAccounts());
+  ], await db.allLedgerAccounts());
 }
 
 // ═══ دفعة (13) الروابط التفرعية (س-143..س-147/D-135..D-137) ═══
@@ -711,8 +208,8 @@ Future<BalanceSheet> balanceSheetReport({required String asOfText}) async {
 /// الزمن (تاريخ القيد ثم معرفه)، والرصيد التراكمي باتجاه الحساب
 /// الطبيعي بدالة صيغة الميزان ذاتها كي يطابق صف الميزان حرفاً،
 /// والحساب الغائب برسالته.
-Future<AccountStatementReport> accountStatementReport(int accountId) async {
-  final accountRows = await (select(accounts)
+Future<AccountStatementReport> r_accountStatementReport(DiqqahDatabase db, int accountId) async {
+  final accountRows = await (db.select(db.accounts)
         ..where((t) => t.id.equals(accountId)))
       .get();
   if (accountRows.isEmpty) {
@@ -729,7 +226,7 @@ Future<AccountStatementReport> accountStatementReport(int accountId) async {
     isLeaf: r0.isLeaf,
     isActive: r0.isActive,
   );
-  final rows = await customSelect(
+  final rows = await db.customSelect(
     'SELECT m.id AS move_id, m.date_text AS move_date, '
     'm.number AS move_number, m.narration AS narration, '
     'l.debit_minor AS debit_minor, l.credit_minor AS credit_minor '
@@ -774,15 +271,15 @@ Future<AccountStatementReport> accountStatementReport(int accountId) async {
 /// س-147: قارئة كشف حساب الطرف من أرجل طرفه على كل الحسابات (الذمم
 /// 112/211 وغيرهما إن ظهر طرف على حساب) — بترتيب الزمن، والحساب
 /// الغائب برسالته.
-Future<PartyStatementReport> partyStatementReport(int partyId) async {
-  final partyRows = await (select(parties)
+Future<PartyStatementReport> r_partyStatementReport(DiqqahDatabase db, int partyId) async {
+  final partyRows = await (db.select(db.parties)
         ..where((t) => t.id.equals(partyId)))
       .get();
   if (partyRows.isEmpty) {
     throw StateError('لا طرف بالمعرف $partyId');
   }
   final partyName = partyRows.single.name;
-  final rows = await customSelect(
+  final rows = await db.customSelect(
     'SELECT m.id AS move_id, m.date_text AS move_date, '
     'm.number AS move_number, m.narration AS narration, '
     'a.code AS account_code, '
@@ -825,14 +322,14 @@ Future<PartyStatementReport> partyStatementReport(int partyId) async {
 
 /// س-145/D-136: قارئة حركة الصنف الواحد — من stock_moves مع فاتورتها
 /// (مرجعها) ومستودعها، بترتيب الورود، والصنف الغائب برسالته.
-Future<List<ItemStockMoveRow>> itemStockMovesReport(int itemId) async {
-  final itemRows = await (select(items)
+Future<List<ItemStockMoveRow>> r_itemStockMovesReport(DiqqahDatabase db, int itemId) async {
+  final itemRows = await (db.select(db.items)
         ..where((t) => t.id.equals(itemId)))
       .get();
   if (itemRows.isEmpty) {
     throw StateError('لا صنف بالمعرف $itemId');
   }
-  final rows = await customSelect(
+  final rows = await db.customSelect(
     'SELECT sm.id AS move_id, sm.qty_base AS qty_base, '
     'sm.from_warehouse_id AS from_warehouse_id, '
     'sm.to_warehouse_id AS to_warehouse_id, '
@@ -899,8 +396,8 @@ Future<List<ItemStockMoveRow>> itemStockMovesReport(int itemId) async {
 /// الصندوق نشاط حسابه الورقي (تعطيل الحساب تعطيل للصندوق — 03 §6-3).
 
 
-Future<List<CashBoxReportRow>> cashBoxesReport() async {
-  final rows = await customSelect(
+Future<List<CashBoxReportRow>> r_cashBoxesReport(DiqqahDatabase db) async {
+  final rows = await db.customSelect(
     'SELECT b.id AS box_id, b.name AS name, b.kind AS kind, '
     'b.bank_name AS bank_name, b.account_number AS account_number, '
     'b.currency_id AS currency_id, '
@@ -923,7 +420,7 @@ Future<List<CashBoxReportRow>> cashBoxesReport() async {
       currencyId: r.data['currency_id'] as int,
       currencyCode: r.data['currency_code'] as String,
       accountCode: r.data['account_code'] as String,
-      balanceBaseMinor: await _cashBoxBalanceTx(r.data['box_id'] as int),
+      balanceBaseMinor: await v_cashBoxBalanceTx(db, r.data['box_id'] as int),
       isActive: (r.data['account_active'] as int) == 1,
     ));
   }
@@ -932,8 +429,8 @@ Future<List<CashBoxReportRow>> cashBoxesReport() async {
 
 /// تقرير الذمم (س-73) — صافي كل طرف على حسابَي السيطرة (112/211) من
 /// المرحّل حصراً، والاتجاهان (هم يدينون/نحن مدينون) بالمجال (05 §5).
-Future<List<ReceivablesPayablesRow>> receivablesPayablesReport() async {
-  final rows = await customSelect(
+Future<List<ReceivablesPayablesRow>> r_receivablesPayablesReport(DiqqahDatabase db) async {
+  final rows = await db.customSelect(
     'SELECT ml.party_id AS party_id, p.name AS party_name, '
     'SUM(ml.debit_minor) - SUM(ml.credit_minor) AS net_debit '
     'FROM move_lines ml '
@@ -960,9 +457,9 @@ Future<List<ReceivablesPayablesRow>> receivablesPayablesReport() async {
 /// الشراء) وغير المحذوف، بأحدث تاريخٍ ثم أحدث رقم، وبحد خمسين
 /// آخرَ قراءة للورقة (الباحث في سجلٍ طويل يرقم أصله). قراءة خالصة
 /// لا قرار — وحرس المحرك بعد التعبئة هو الحارس الحقيقي.
-Future<List<InvoiceReturnCandidate>> invoiceReturnCandidatesOf(
+Future<List<InvoiceReturnCandidate>> r_invoiceReturnCandidatesOf(DiqqahDatabase db, 
     String originalKindStorageValue) async {
-  final rows = await customSelect(
+  final rows = await db.customSelect(
     'SELECT i.id AS id, i.invoice_date AS invoice_date, '
     'i.party_id AS party_id, p.name AS party_name, '
     'i.currency_id AS currency_id, i.total_doc_minor AS total_doc_minor, '
@@ -999,13 +496,13 @@ Future<List<InvoiceReturnCandidate>> invoiceReturnCandidatesOf(
 /// أول سعر سطر الصنف بترتيب أسطر الأصل — قابل للتعديل قبل الحفظ
 /// (عرف س123). والأصل الغائب أو المسودة أو المخالف لنوع المردود
 /// null — فالعلة انحرافٌ يُعاد فحصه لا حالة عرض.
-Future<InvoiceReturnSeed?> invoiceReturnSeedOf({
+Future<InvoiceReturnSeed?> r_invoiceReturnSeedOf(DiqqahDatabase db, {
   required int originalInvoiceId,
   required InvoiceKind returnKind,
 }) async {
   final expected = returnKind.expectedOriginalKind;
   if (expected == null) return null;
-  final origRows = await customSelect(
+  final origRows = await db.customSelect(
     'SELECT i.id AS id, i.kind AS kind, i.state AS state, '
     'i.party_id AS party_id, p.name AS party_name, '
     'i.warehouse_id AS warehouse_id, i.currency_id AS currency_id '
@@ -1018,12 +515,12 @@ Future<InvoiceReturnSeed?> invoiceReturnSeedOf({
   if (orig['state'] as String == 'draft') return null;
   final origKind = InvoiceKind.fromStorage(orig['kind'] as String);
   if (origKind != expected) return null;
-  final origQty = await _origQtyByItemTx(originalInvoiceId);
+  final origQty = await t_origQtyByItemTx(db, originalInvoiceId);
   final returnedQty =
-      await _returnedQtyByItemTx(originalInvoiceId, returnKind.storageValue);
+      await t_returnedQtyByItemTx(db, originalInvoiceId, returnKind.storageValue);
   // أول سعر سطر لكل صنف بترتيب أسطر الأصل — والصنف بسطرين يأخذ
   // سعر أوله (الجمع كميةً بكمية الأصل أعلاه).
-  final priceRows = await customSelect(
+  final priceRows = await db.customSelect(
     'SELECT item_id, unit_price_minor FROM invoice_lines '
     'WHERE invoice_id = ?1 ORDER BY id',
     variables: [Variable.withInt(originalInvoiceId)],
@@ -1036,7 +533,7 @@ Future<InvoiceReturnSeed?> invoiceReturnSeedOf({
     }
   }
   final itemById = {
-    for (final it in await select(items).get()) it.id: it,
+    for (final it in await db.select(db.items).get()) it.id: it,
   };
   final seedLines = <InvoiceReturnSeedLine>[];
   final itemIds = origQty.keys.toList()..sort();
@@ -1088,7 +585,7 @@ Future<InvoiceReturnSeed?> invoiceReturnSeedOf({
 /// وكل طرف بفواتيره المفتوحة فتصير الأسماء مداخِل (D-135).
 /// فواتير البيع آجلة بلا طرف لا توجد أصلاً (س-04: بلا طرف مرفوضة)
 // فصف بلا طرف يُسقط آمناً.
-Future<AgingReport> agingReport({
+Future<AgingReport> r_agingReport(DiqqahDatabase db, {
   required List<int> thresholds,
   String? kindStorageValue,
 }) async {
@@ -1104,7 +601,7 @@ Future<AgingReport> agingReport({
     kind == '' || kind == 'sale' || kind == 'purchase',
     'فلتر النوع: بيع أو شراء أو الكل',
   );
-  final rows = await customSelect(
+  final rows = await db.customSelect(
     'SELECT inv.id AS id, inv.kind AS kind, inv.number AS number, '
     'inv.invoice_date AS invoice_date, inv.due_date AS due_date, '
     'inv.total_doc_minor AS total_doc, inv.fx_rate AS fx_rate, '
@@ -1227,7 +724,7 @@ Future<AgingReport> agingReport({
 /// (D-077) وفلتر دفتر من الأنواع الخمسة (D-076)، ومجموعا الجانبين
 /// ضابط توازنهما روح F-068 — وقراءة واحدة تجمع القيود وأسطرها
 /// فيصير الترتيب بلسان SQL لا محاكاة.
-Future<JournalBookReport> journalBookReport({
+Future<JournalBookReport> r_journalBookReport(DiqqahDatabase db, {
   String? fromText,
   String? toText,
   String? journalKind,
@@ -1250,7 +747,7 @@ Future<JournalBookReport> journalBookReport({
         jk == 'general',
     'فلتر الدفتر: أحد الأنواع الخمسة أو الكل',
   );
-  final rows = await customSelect(
+  final rows = await db.customSelect(
     'SELECT m.id AS move_id, m.date_text AS move_date, '
     'm.number AS move_number, m.narration AS narration, '
     'j.name AS journal_name, '
@@ -1321,8 +818,8 @@ Future<JournalBookReport> journalBookReport({
 
 /// تقرير المخزون (س-74) — من stock_balances مباشرة (السجل مصدراً
 /// D-067) والمتوسط عرضاً حصراً بالمجال (رسة النصف بعيداً عن الصفر).
-Future<List<InventoryReportRow>> inventoryReport() async {
-  final rows = await customSelect(
+Future<List<InventoryReportRow>> r_inventoryReport(DiqqahDatabase db) async {
+  final rows = await db.customSelect(
     'SELECT sb.item_id AS item_id, i.sku AS sku, i.name AS name, '
     'w.name AS warehouse_name, sb.qty_base AS qty_base, '
     'sb.total_value_minor AS total_value '
@@ -1351,8 +848,8 @@ Future<List<InventoryReportRow>> inventoryReport() async {
 /// الأول — م-27 مؤكد)، (ب) قيمة المخزون من stock_balances مجمّعةً
 /// بالصنف — فثابت المطابقة D-067/F-178 يُعرض بالأرقام لا كلاماً.
 /// التخزين يقرأ ويجمع ولا يقرر — الاختلاف والاتجاهات بالمجال حصراً.
-Future<InventoryReconciliationReport> inventoryLedgerReconciliation() async {
-  final ledgerRows = await customSelect(
+Future<InventoryReconciliationReport> r_inventoryLedgerReconciliation(DiqqahDatabase db) async {
+  final ledgerRows = await db.customSelect(
     'SELECT sm.item_id AS item_id, i.sku AS sku, i.name AS name, '
     'SUM(ml.debit_minor) AS debit_minor, SUM(ml.credit_minor) AS credit_minor '
     'FROM move_lines ml '
@@ -1363,7 +860,7 @@ Future<InventoryReconciliationReport> inventoryLedgerReconciliation() async {
     'AND sm.is_deleted = 0 '
     'GROUP BY sm.item_id',
   ).get();
-  final stockRows = await customSelect(
+  final stockRows = await db.customSelect(
     'SELECT sb.item_id AS item_id, i.sku AS sku, i.name AS name, '
     'SUM(sb.total_value_minor) AS value_minor '
     'FROM stock_balances sb '
@@ -1395,7 +892,7 @@ Future<InventoryReconciliationReport> inventoryLedgerReconciliation() async {
 /// تاريخ، والقيم بالأساسية من سطور الفواتير المخزنة (D-089 معروض:
 /// حركة الشراء ظاهرة في المخزون والميزان، وتقرير المشتريات المستقل
 /// مع واجهات التقارير).
-Future<List<SalesMovementRow>> salesMovementReport({
+Future<List<SalesMovementRow>> r_salesMovementReport(DiqqahDatabase db, {
   required String fromText,
   required String toText,
 }) async {
@@ -1403,7 +900,7 @@ Future<List<SalesMovementRow>> salesMovementReport({
   if (errors.isNotEmpty) {
     throw ReportValidationException(errors);
   }
-  final rows = await customSelect(
+  final rows = await db.customSelect(
     // س237 (المرحلة ج — D-235): أسطر الحرة تجمع تحت «أصناف حرة»
     // كي تتطابق المجاميع (LEFT JOIN فلا يسقط سطر حر بالربط).
     'SELECT il.item_id AS item_id, '
@@ -1449,7 +946,7 @@ Future<List<SalesMovementRow>> salesMovementReport({
 /// التقارير» — بمرآة salesMovementReport ذاتها وبفلتر قيم **التخزين**
 /// `purchase`/`purchase_return` لا قيم التسلسل (درس «قيمتان لنوع واحد»
 /// س34)، ومدقق المدى حرسها الأول.
-Future<List<PurchasesMovementRow>> purchasesMovementReport({
+Future<List<PurchasesMovementRow>> r_purchasesMovementReport(DiqqahDatabase db, {
   required String fromText,
   required String toText,
 }) async {
@@ -1457,7 +954,7 @@ Future<List<PurchasesMovementRow>> purchasesMovementReport({
   if (errors.isNotEmpty) {
     throw ReportValidationException(errors);
   }
-  final rows = await customSelect(
+  final rows = await db.customSelect(
     'SELECT il.item_id AS item_id, i.sku AS sku, i.name AS name, '
     "SUM(CASE WHEN inv.kind = 'purchase' "
     'THEN il.qty_base ELSE 0 END) AS qty_purchased, '
@@ -1503,8 +1000,8 @@ Future<List<PurchasesMovementRow>> purchasesMovementReport({
 
 /// المستودعات القائمة للنماذج (05 §3.3) — المستودع الواحد في م1
 /// والبنية تعددية من م0. قراءة عرض خالصة.
-Future<List<WarehouseRow>> warehousesOf() async {
-  final rows = await customSelect(
+Future<List<WarehouseRow>> r_warehousesOf(DiqqahDatabase db) async {
+  final rows = await db.customSelect(
     'SELECT id, name, is_active FROM warehouses '
     'WHERE is_deleted = 0 ORDER BY id',
   ).get();
@@ -1528,7 +1025,7 @@ Future<List<WarehouseRow>> warehousesOf() async {
 /// ترحيلة جديدة، وعدّادا الأسطر يُرجَعان بالصف ليكون ما يُعرض
 /// في القائمة هو ذاته المطبوع والمصدَّر (نمط F-166: ما يُرى
 /// يُطبع ويُصدَّر).
-Future<List<InvoiceListRow>> invoicesListReport({
+Future<List<InvoiceListRow>> r_invoicesListReport(DiqqahDatabase db, {
   String? fromText,
   String? toText,
   String? kindStorageValue,
@@ -1572,7 +1069,7 @@ Future<List<InvoiceListRow>> invoicesListReport({
   final side = (sideFilter == 'sales' || sideFilter == 'purchases')
       ? sideFilter!
       : '';
-  final rows = await customSelect(
+  final rows = await db.customSelect(
     'SELECT inv.id AS id, inv.kind AS kind, inv.number AS number, '
     'inv.invoice_date AS invoice_date, inv.state AS state, '
     'inv.total_doc_minor AS total_doc_minor, '
@@ -1649,7 +1146,7 @@ Future<List<InvoiceListRow>> invoicesListReport({
 /// وس104: فلتر الحالة (كل الحالات / المعلقة «في الطريق» / المرحّلة)
 /// بلسان المعتمد الذي يبحث عن تحصيلات المندوبين — عرضٌ فوق القراءة
 /// بعرف س101 ذاته فلا تغييراً في الترقيم ولا بأرشيف ما قبله.
-Future<List<VoucherListRow>> vouchersListReport({
+Future<List<VoucherListRow>> r_vouchersListReport(DiqqahDatabase db, {
   String? fromText,
   String? toText,
   int? partyId,
@@ -1663,7 +1160,7 @@ Future<List<VoucherListRow>> vouchersListReport({
       throw ReportValidationException(errors);
     }
   }
-  final rows = await customSelect(
+  final rows = await db.customSelect(
     'SELECT v.id AS id, v.kind AS kind, v.number AS number, '
     'v.voucher_date AS voucher_date, v.state AS state, '
     'v.amount_doc_minor AS amount_doc_minor, '
@@ -1708,7 +1205,7 @@ Future<List<VoucherListRow>> vouchersListReport({
 
 /// صف قائمة تحويلات الصناديق للعرض (س-16/05 §6) — المستند موحد بطرفه
 /// (من/إلى) والمبلغ بعملة الصندوقين (الواحدة — D-087 معتمد).
-Future<List<BoxTransferListRow>> boxTransfersListReport({
+Future<List<BoxTransferListRow>> r_boxTransfersListReport(DiqqahDatabase db, {
   String? fromText,
   String? toText,
 }) async {
@@ -1720,7 +1217,7 @@ Future<List<BoxTransferListRow>> boxTransfersListReport({
       throw ReportValidationException(errors);
     }
   }
-  final rows = await customSelect(
+  final rows = await db.customSelect(
     'SELECT t.id AS id, t.number AS number, '
     't.transfer_date AS transfer_date, t.state AS state, '
     't.amount_doc_minor AS amount_doc_minor, t.narration AS narration, '
@@ -1757,7 +1254,7 @@ Future<List<BoxTransferListRow>> boxTransfersListReport({
 
 /// صف قائمة تسويات الصناديق للعرض (س-17) — الاتجاه والسبب النصي
 /// الإلزامي ظاهران بالصفحة فتُرى مسوغة كل فرق.
-Future<List<CashAdjustmentListRow>> cashAdjustmentsListReport({
+Future<List<CashAdjustmentListRow>> r_cashAdjustmentsListReport(DiqqahDatabase db, {
   String? fromText,
   String? toText,
 }) async {
@@ -1769,7 +1266,7 @@ Future<List<CashAdjustmentListRow>> cashAdjustmentsListReport({
       throw ReportValidationException(errors);
     }
   }
-  final rows = await customSelect(
+  final rows = await db.customSelect(
     'SELECT s.id AS id, s.number AS number, '
     's.adjustment_date AS adjustment_date, s.direction AS direction, '
     's.state AS state, s.reason AS reason, '
@@ -1801,5 +1298,4 @@ Future<List<CashAdjustmentListRow>> cashAdjustmentsListReport({
         boxName: r.data['box_name'] as String,
       ),
   ];
-}
 }
