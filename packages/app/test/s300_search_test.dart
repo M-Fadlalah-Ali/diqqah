@@ -28,13 +28,19 @@ void main() {
   group('س300/D-303: مفاتيح البحث أ و ب بأرشيف الفواتير', () {
     /// بذرة شراء واحدة مرحّلة ببيان وملاحظة سطر ومبلغ معلوم:
     /// 10 × 10,000 = 100,000 بوحدة صغرى (بطاقة الأرشيف تعرضها).
+    /// بتاريخ اليوم حصراً — «اليوم» افتراض سجل الفواتير (D-261/س245)
+    /// فبذرة خارج مداه تختفي من القائمة (درس الجولة 618 الموثق).
     Future<int> seedNoteAndAmount(DiqqahDatabase db) async {
       final year = int.parse((await db
               .customSelect('SELECT name FROM fiscal_years')
               .get())
           .single
           .data['name'] as String);
-      final date = '$year-03-15';
+      // اليوم الحرفي بسنة اليوم — السنة المالية المزروعة عند أول فتح هي
+      // سنة اليوم نفسها (بذر الدليل) فالتاريخ داخل مدى «اليوم» الافتراضي.
+      final now = DateTime.now();
+      final date = '$year-${now.month.toString().padLeft(2, '0')}-'
+          '${now.day.toString().padLeft(2, '0')}';
       final unitId = await db.insertUnit(name: 'قطعة س300');
       final itemId = await db.insertItem(
         sku: 'S-300-NOTE',

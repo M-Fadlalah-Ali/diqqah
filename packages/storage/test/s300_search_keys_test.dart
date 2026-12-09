@@ -17,7 +17,6 @@ void main() {
   late String date;
   late int unitId;
   late int oilId;
-  late int customerId;
   late int supplierId;
   late int warehouseId;
 
@@ -38,8 +37,9 @@ void main() {
         purchasePriceMinor: 25000,
         salePriceMinor: 40000,
         priceCurrencyId: 1);
-    customerId = await db.insertParty(
-        number: '0001', name: 'عميل الأمل', kind: 'customer', defaultCurrencyId: 1);
+    // المشتري وحده — فاتورة شراء واحدة تكفي هذه الاختبارات (العميل
+    // غير مستعمل فلا يُبذر — درس الجولة 618: unused_local_variable
+    // تحذيرة قاتلة بحارس التحليل).
     supplierId = await db.insertParty(
         number: '0002', name: 'مورد الشرق', kind: 'supplier', defaultCurrencyId: 1);
     warehouseId = (await db.customSelect(
