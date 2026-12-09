@@ -1957,6 +1957,47 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   /// (والغياب الكامل يخفيه — الصدق بالعرض لا واجهة ضريبة فارغة).
   bool get _taxActive => _taxRates.isNotEmpty;
 
+  // ── س305 (الموجة 6 الدفعة 3/ج — D-308): شريحة التسعير بالترويسة ──
+  /// الشرائح المفعلة — جهة البيع حصراً (الشراء ببطاقته لا شريحة له
+  /// — بطاقة الشراء ليست شريحة تسعير) — وبلا شرائح معرّفة أصلاً يخفى
+  /// منتقي الشريحة كله (عرف D-306: الصدق بالعرض).
+  List<PriceTierRow> _priceTiers = const [];
+
+  /// الشريحة المختارة بترويسة المستند — null بلا شريحة (سعر البطاقة
+  /// كما كان حرفاً) — والافتراض من الإعدادات عند الفتح (D-308:
+  /// «وتحديد الافتراضي من الإعدادات»).
+  int? _tierId;
+
+  /// تجاوزات الأصناف المطلقة — itemId ← (tierId ← السعر) — لتعبئة سعر
+  /// السطر عند تثبيت صنفه وإعادة التسعير عند تبديل الشريحة.
+  Map<int, Map<int, int>> _tierOverrides = {};
+
+  /// س305 (D-308): سعر الصنف بشريحته — تجاوزه المطلق أولى (الوضع
+  /// المختلط) ثم اشتقاق سعر الأساس بنسبتها بمحرك المجال (tierPriceMinor)
+  /// — والصفر عند غياب الأساس (عرف «بلا سعر بعد» س6: الحقل فارغ).
+  int _tierPriceOf(Item item) {
+    final tierId = _tierId;
+    if (tierId == null) return 0;
+    final own = _tierOverrides[item.id]?[tierId];
+    if (own != null && own > 0) return own;
+    for (final tr in _priceTiers) {
+      if (tr.id == tierId) {
+        if (item.salePriceMinor <= 0) return 0;
+        return tierPriceMinor(
+            basePriceMinor: item.salePriceMinor, rate100: tr.rate100);
+      }
+    }
+    return 0;
+  }
+
+  /// س305: اسم الشريحة بمعرفها — لسان وسم مصدر السعر (F-146 عرفه).
+  String _tierName(int id) {
+    for (final tr in _priceTiers) {
+      if (tr.id == id) return tr.name;
+    }
+    return '';
+  }
+
   /// س304 (D-305): النسبة الفاعلة لصنف — تخصيصه أولى وافتراض المنشأة
   /// ثانياً وصفر الغياب — لِتعبئة سطره عند تثبيته.
   int _effectiveTaxRate100(Item item) {
@@ -2325,6 +2366,14 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
         .where((t) => t.isActive)
         .toList();
     final taxDefaultId = await widget.db.taxDefaultRateId();
+    // س305 (الموجة 6 الدفعة 3/ج — D-308): الشرائح المفعلة وافتراض
+    // المنشأة وتجاوزات الأصناف كلها (جدول صغير) — الشريحة بجهة البيع
+    // حصراً فالشراء ببطاقته (null دوماً).
+    final priceTiers = (await widget.db.tiersOf())
+        .where((tr) => tr.isActive)
+        .toList();
+    final tierDefaultId = await widget.db.priceTierDefaultId();
+    final tierOverrides = await widget.db.itemTierPriceOverrides();
     var taxDefaultRate100 = 0;
     if (taxDefaultId != null) {
       // تعبئة السطر بالنسبة الفاعلة لا بمعرفها — المعرف اختيار الإعدادات
@@ -2365,6 +2414,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       // س304: الطبقة مع القراءات الأولى — كما أخواتها من الإعدادات.
       _taxRates = taxRates;
       _taxDefaultRate100 = taxDefaultRate100;
+      // س305: الشرائح مع أخواتها — والشريحة الجارية افتراض المنشأة
+      // عند جهة البيع (D-308) وبلا شريحة بالشراء حرفاً.
+      _priceTiers = priceTiers;
+      _tierId = _kind.isSalesSide ? tierDefaultId : null;
+      _tierOverrides = tierOverrides;
       // D-296 (س275): المجاميع مع أخواتها — قراءة واحدة عند الفتح.
       _purchaseTotals = purchaseTotals;
       // الافتراضي المعقول لصاحب المنشأة: أول صندوق وأول مستودع نشط —
@@ -2400,7 +2454,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   /// والعملة والنقدية والوصف والخصم وأسطر البنود (بحث الصنف عابر فلا
   /// يدخل الصورة — والسطر الحر وصفه محتوى فيدخل).
   String _serializeFormState() => [
-        '$_partyId|$_warehouseId|$_currencyId|$_isCash|$_boxId',
+        '$_partyId|$_warehouseId|$_currencyId|$_isCash|$_boxId|$_tierId',
         _date.text,
         _narration.text,
         _discount.text,
@@ -2598,6 +2652,17 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   void _fillDefaultPrice(_LineUi line) {
     final item = _itemOf(line.itemId);
     if (item == null) return;
+    // س305 (D-308): الشريحة المختارة بترويسة المستند أساس تسعير أسطر
+    // البيع — بذر السطر سعر شريحته (تجاوز الصنف المطلق أولى ثم الاشتقاق
+    // من سعر الأساس) بوسم مصدره — وتبنّي آخر سعر للطرف يسري بلا شريحة
+    // (قائمة السعر المختارة أولاً بأسعارها — D-287 كامل بوضعه).
+    if (_kind.isSalesSide && _tierId != null) {
+      final minor = _tierPriceOf(item);
+      line.price.text = minor > 0 ? groupDigits(minor) : '';
+      line.priceSource =
+          minor > 0 ? S.linePriceSourceTier(_tierName(_tierId!)) : null;
+      return;
+    }
     final reference =
         _kind.isSalesSide ? item.salePriceMinor : item.purchasePriceMinor;
     final last = _lastPrices[line.itemId]?.firstOrNull;
@@ -2623,6 +2688,22 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       _fillDefaultPrice(line);
       return;
     }
+    // س305 (D-308): الشريحة أساس التسعير كله — سعر الشريحة تُشتق منه
+    // مستويات التعبئة بعاملها (وليس أسعار المستويات المخزنة — ذاك
+    // تسعير البطاقة بلا شريحة) بلسان الشريحة وسمَ مصدره.
+    final tierId = _tierId;
+    if (_kind.isSalesSide && tierId != null) {
+      final factor = _factorOfLevel(levelId);
+      final item = _itemOf(line.itemId);
+      final tierBase = item == null ? 0 : _tierPriceOf(item);
+      final minor = derivedLevelPriceMinor(
+          basePriceMinor: tierBase, factor: factor);
+      line.price.text = minor > 0 ? groupDigits(minor) : '';
+      line.priceSource = minor > 0
+          ? S.linePriceSourceTier(_tierName(tierId))
+          : null;
+      return;
+    }
     final factor = _factorOfLevel(levelId);
     final stored = _levelPrices[line.itemId]?[levelId];
     final item = _itemOf(line.itemId);
@@ -2636,6 +2717,23 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     line.priceSource = stored != null
         ? S.storedPriceOf(_levelNameById[levelId] ?? S.levelLabel)
         : S.derivedFromBase(factor);
+  }
+
+  /// س305 (D-308): تبديل الشريحة بترويسة الفاتورة يعيد تسعير أسطر
+  /// الأصناف كلها بسعر شريحتها («مع إمكانية تغييره في الفاتورة من
+  /// الترويسة» بحرفه) — والسطر الحر لا يُمس (بلا صنف) والكميات
+  /// والخصومات وضريبة السطر لا تتغير حرفاً — والاختيار الفارغ
+  /// (بلا شريحة) يعيد سعر البطاقة كما كان قبل الدفعة.
+  void _switchTier(int? newTierId) {
+    setState(() => _tierId = newTierId);
+    for (final line in _lines) {
+      if (line.itemId == null) continue;
+      if (line.unitLevelId == null) {
+        _fillDefaultPrice(line);
+      } else {
+        _fillLevelPrice(line);
+      }
+    }
   }
 
   /// إجمالي السطر الخام — الكمية بوحدة الاختيار × سعرها − خصم السطر
@@ -2941,6 +3039,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       // س123: مرجع أمر التحويل — من البذرة حصراً ففاتورة الأزرار
       // الأربعة والأرشيف حرة كما كانت (الغائب null فلا مساس).
       orderId: widget.conversionSeed?.order.id,
+      // س305 (D-308): شريحة التسعير المختارة بالترويسة — سجلُّ المستند
+      // أيَّ شريحة سعّرته (جهة البيع حصراً — الشراء null دوماً) بلا أي
+      // أثر حسابي (الأسطر أسعارها لقطاتها كما كانت دائماً).
+      priceTierId: _kind.isSalesSide ? _tierId : null,
       narration:
           _narration.text.trim().isEmpty ? null : _narration.text.trim(),
       lines: lines,
@@ -3400,6 +3502,35 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                     ),
                   ],
                 ),
+                // س305 (الموجة 6 الدفعة 3/ج — D-308): شريحة التسعير
+                // بترويسة الفاتورة — جهة البيع حصراً (الشراء ببطاقته
+                // لا شريحة له) وبلا شرائح معرّفة أصلاً يخفى المنتقي
+                // (عرف D-306: الصدق بالعرض) — والافتراض من الإعدادات
+                // عند الفتح والتبديل يعيد تسعير أسطر الأصناف كلها.
+                if (_kind.isSalesSide && _priceTiers.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: DropdownButtonFormField<int?>(
+                      key: const ValueKey('invoice_price_tier'),
+                      initialValue: _tierId,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                          labelText: S.invoicePriceTierLabel),
+                      items: [
+                        DropdownMenuItem<int?>(
+                          value: null,
+                          child: Text(S.invoiceNoPriceTier),
+                        ),
+                        for (final tr in _priceTiers)
+                          DropdownMenuItem<int?>(
+                            value: tr.id,
+                            child: Text(
+                                '${tr.name} ${formatPercentRate(tr.rate100)}%'),
+                          ),
+                      ],
+                      onChanged: (v) => _switchTier(v),
+                    ),
+                  ),
                 // م10 (س205): لقطة الصرف وأصل المردود جنباً إلى جنب
                 // حين يحضران معاً — وواحدُهما حاضر فهو بعرضه الكامل.
                 Row(

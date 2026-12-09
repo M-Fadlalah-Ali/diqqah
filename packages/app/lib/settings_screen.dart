@@ -14,6 +14,7 @@ import 'settings/operations_section.dart' show OperationsSection;
 import 'settings/security_section.dart' show SecuritySection;
 import 'settings/language_section.dart' show LanguageSection;
 import 'settings/sales_section.dart' show SalesSection;
+import 'settings/price_tiers_section.dart' show PriceTiersSection;
 import 'settings/tax_section.dart' show TaxSection;
 
 /// مساعدات النسخ الخالصة — مكانها الأصلي بذات نصوصها، وتصديرها من
@@ -150,6 +151,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           // النسب إدارةً وافتراض المنشأة (D-028: خيارات الفواتير/الحسابات).
           _SettingsSectionHeader(S.taxSettingsSectionTitle),
           TaxSection(db: widget.db),
+          const SizedBox(height: 16),
+          // س305 (الموجة 6 الدفعة 3/ج — D-308): قسم الشرائح السعرية —
+          // الشرائح إدارةً والشريحة الافتراضية اختياراً.
+          _SettingsSectionHeader(S.priceTiersSettingsSectionTitle),
+          PriceTiersSection(db: widget.db),
           const SizedBox(height: 16),
           // س238 (D-241/3): بطاقة اللغة والاتجاه — خيار المستخدم
           // الصريح (لغة لكل مستخدم) يكتب مفتاحه الشخصي ويُطبَّق لحظياً.

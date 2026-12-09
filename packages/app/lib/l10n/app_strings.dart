@@ -1957,4 +1957,23 @@ abstract final class S {
   static String get taxKindPurchaseReturn => _code == 'en' ? SEn.taxKindPurchaseReturn : SAr.taxKindPurchaseReturn;
   static String get lineTaxSourceItem => _code == 'en' ? SEn.lineTaxSourceItem : SAr.lineTaxSourceItem;
   static String get lineTaxSourceDefault => _code == 'en' ? SEn.lineTaxSourceDefault : SAr.lineTaxSourceDefault;
+  static String get priceTiersSettingsSectionTitle => _code == 'en' ? SEn.priceTiersSettingsSectionTitle : SAr.priceTiersSettingsSectionTitle;
+  static String get priceTiersCardTitle => _code == 'en' ? SEn.priceTiersCardTitle : SAr.priceTiersCardTitle;
+  static String get priceTiersCardBody => _code == 'en' ? SEn.priceTiersCardBody : SAr.priceTiersCardBody;
+  static String get priceTiersEmpty => _code == 'en' ? SEn.priceTiersEmpty : SAr.priceTiersEmpty;
+  static String get priceTierNameLabel => _code == 'en' ? SEn.priceTierNameLabel : SAr.priceTierNameLabel;
+  static String get priceTierRateLabel => _code == 'en' ? SEn.priceTierRateLabel : SAr.priceTierRateLabel;
+  static String get priceTierAddButton => _code == 'en' ? SEn.priceTierAddButton : SAr.priceTierAddButton;
+  static String get priceTierEditTooltip => _code == 'en' ? SEn.priceTierEditTooltip : SAr.priceTierEditTooltip;
+  static String get priceTierDeactivateTooltip => _code == 'en' ? SEn.priceTierDeactivateTooltip : SAr.priceTierDeactivateTooltip;
+  static String get priceTierActivateTooltip => _code == 'en' ? SEn.priceTierActivateTooltip : SAr.priceTierActivateTooltip;
+  static String get priceTierDefaultLabel => _code == 'en' ? SEn.priceTierDefaultLabel : SAr.priceTierDefaultLabel;
+  static String get priceTierNoDefault => _code == 'en' ? SEn.priceTierNoDefault : SAr.priceTierNoDefault;
+  static String get itemTierPricesTitle => _code == 'en' ? SEn.itemTierPricesTitle : SAr.itemTierPricesTitle;
+  static String get itemTierPricesBody => _code == 'en' ? SEn.itemTierPricesBody : SAr.itemTierPricesBody;
+  static String get itemTierDerivedFromBase => _code == 'en' ? SEn.itemTierDerivedFromBase : SAr.itemTierDerivedFromBase;
+  static String get itemTierOverrideLabel => _code == 'en' ? SEn.itemTierOverrideLabel : SAr.itemTierOverrideLabel;
+  static String get invoicePriceTierLabel => _code == 'en' ? SEn.invoicePriceTierLabel : SAr.invoicePriceTierLabel;
+  static String get invoiceNoPriceTier => _code == 'en' ? SEn.invoiceNoPriceTier : SAr.invoiceNoPriceTier;
+  static String linePriceSourceTier(Object? name) => _code == 'en' ? SEn.linePriceSourceTier(name) : SAr.linePriceSourceTier(name);
 }

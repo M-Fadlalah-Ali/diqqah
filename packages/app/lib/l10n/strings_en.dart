@@ -2005,4 +2005,30 @@ abstract final class SEn {
   static const String taxKindPurchaseReturn = 'Purchase return';
   static const String lineTaxSourceItem = 'From item override';
   static const String lineTaxSourceDefault = 'From establishment default';
+
+  // ── س305 (Wave 6 batch 3/c — D-308): price tiers ──
+  static const String priceTiersSettingsSectionTitle = 'Price tiers';
+  static const String priceTiersCardTitle = 'Price tiers';
+  static const String priceTiersCardBody =
+      'Named tiers with their rates of the base price — defined here with '
+      'the default, and chosen on the invoice header';
+  static const String priceTiersEmpty = 'No tiers defined yet — add your first tier';
+  static const String priceTierNameLabel = 'Tier name';
+  static const String priceTierRateLabel = 'Rate of base price %';
+  static const String priceTierAddButton = 'Add tier';
+  static const String priceTierEditTooltip = 'Edit tier';
+  static const String priceTierDeactivateTooltip = 'Deactivate tier';
+  static const String priceTierActivateTooltip = 'Activate tier';
+  static const String priceTierDefaultLabel = 'Default tier';
+  static const String priceTierNoDefault = 'No default tier';
+  static const String itemTierPricesTitle = 'Tier prices';
+  static const String itemTierPricesBody =
+      'Each tier derives from the base price by its rate — an absolute '
+      'override for this item is written in its place, blank derives';
+  static const String itemTierDerivedFromBase = 'derived from base price';
+  static const String itemTierOverrideLabel = 'Absolute override';
+  static const String invoicePriceTierLabel = 'Pricing tier';
+  static const String invoiceNoPriceTier = 'No tier — card price';
+  static String linePriceSourceTier(Object? name) =>
+      'From tier "${name}"';
 }

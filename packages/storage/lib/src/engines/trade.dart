@@ -2339,10 +2339,11 @@ Future<int> tCreateInvoiceDraft(DiqqahDatabase db, InvoiceDraft draft) async {
       'warehouse_id, invoice_date, due_date, currency_id, fx_rate, '
       'discount_rate, discount_fixed_doc_minor, subtotal_doc_minor, '
       'discount_doc_minor, tax_doc_minor, tax_base_minor, '
+      'price_tier_id, '
       'total_doc_minor, total_base_minor, state, '
       'move_id, original_invoice_id, order_id, narration, uuid, '
       'created_at, updated_at, is_deleted) VALUES '
-      "(?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
+      "(?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
       "'draft', NULL, ?, ?, ?, ?, ?, ?, 0)",
       [
         draft.kind.storageValue,
@@ -2363,6 +2364,9 @@ Future<int> tCreateInvoiceDraft(DiqqahDatabase db, InvoiceDraft draft) async {
         // المستحق (total) يشملها فالإجمالي المخزن هو المطالب به.
         totals.taxDocMinor,
         totals.taxBaseMinor,
+        // الموجة 6 الدفعة 3/ج (D-308): شريحة التسعير المختارة بترويسة
+        // المستند — سجلّ لا حساب (الأسطر أسعارها لقطاتها كما كانت).
+        draft.priceTierId,
         totals.totalDocMinor,
         totals.totalBaseMinor,
         draft.originalInvoiceId,

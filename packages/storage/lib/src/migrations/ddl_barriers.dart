@@ -251,6 +251,10 @@ Future<void> createInvoiceTriggers(DatabaseConnectionUser db) async {
         "COALESCE(OLD.tax_doc_minor,-1) OR "
         "COALESCE(NEW.tax_base_minor,-1) IS NOT "
         "COALESCE(OLD.tax_base_minor,-1) OR "
+        // v45 (الموجة 6 الدفعة 3/ج — D-308): شريحة التسعير المختارة
+        // بترويسة المستند مجمدة بترحيله — سجلُّه أيُّ شريحة سعّرته.
+        "COALESCE(NEW.price_tier_id,-1) IS NOT "
+        "COALESCE(OLD.price_tier_id,-1) OR "
         "COALESCE(NEW.move_id,-1) IS NOT COALESCE(OLD.move_id,-1) OR "
         "COALESCE(NEW.original_invoice_id,-1) IS NOT "
         "COALESCE(OLD.original_invoice_id,-1)) "

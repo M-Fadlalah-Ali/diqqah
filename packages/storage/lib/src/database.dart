@@ -771,7 +771,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   /// والتطبيق الحي بـPRAGMA foreign_keys=ON عند beforeOpen (عرف
   /// درِفت) — والأحداث وsequences وapp_meta لم تُمس (المزامنة أحداث
   /// مرتبة لا تتغير).
-  static const int schemaVersionValue = 44;
+  static const int schemaVersionValue = 45;
 
   @override
   int get schemaVersion => schemaVersionValue;
@@ -802,6 +802,9 @@ class DiqqahDatabase extends _$DiqqahDatabase {
           // v44 (الموجة 6 الدفعة 3/ب): جدول نسب الضريبة — يولد فارغاً
           // حرفاً (D-306: بلا بذر ولا افتراضات مسبقة).
           await createTaxTables(this);
+          // v45 (الموجة 6 الدفعة 3/ج): جداول الشرائح السعرية — تولد
+          // فارغة حرفاً (عين عرف D-306: حتى يعرّفها المالك بيده).
+          await createTierTables(this);
           // س215 (الثقل الجذري): الفهارس الحارة بعد إنشاء الجداول كلها
           // — درس الجولة #426 الموثق: الاستدعاء الأول كان بعد فهرس
           // move_id وقبل دوال إنشاء جداول المستندات الخام ففشل كل
@@ -1938,6 +1941,37 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     }
   }
 
+  /// ترحيلة v45 — الموجة 6 الدفعة 3/ج: الشرائح السعرية (D-308 بجولات
+  /// المالك س279/س281 — «الشرائح السعرية ضرورية ببطاقة الصنف والافتراضي
+  /// من الإعدادات وتبديله بترويسة الفاتورة»):
+  ///
+  /// 1. جدولا الشرائح (price_tiers المرجع وitem_tier_prices تجاوز الصنف
+  ///    المطلق) خالصان بنمط v15+ — **يولدان فارغين حرفاً** (عين عرف
+  ///    D-306: بلا بذر ولا افتراضات — حتى يعرّف المالك شرائحه بالإعدادات).
+  /// 2. عمود شريحة التسعير على `invoices` (price_tier_id NULL) بـADD COLUMN
+  ///    بحرس pragma (درس v3 — آمنة التكرار أي مسار وصول) — سجلُّ المستند
+  ///    أيُّ شريحة سعّرته (D-308: التبديل «في الفاتورة من الترويسة») بلا
+  ///    أي أثر حسابي (الأسطر أسعارها لقطاتها كما كانت دائماً).
+  /// 3. حارس تجميد الفاتورة المرحّلة يُعاد DROP+CREATE بمقولته موسّعاً
+  ///    بالعمود الجديد (درس v9/v21/v44: CREATE IF NOT EXISTS لا يستبدل
+  ///    المشغل القائم).
+  Future<void> _migrateV45(Migrator m) async {
+    await createTierTables(this);
+    final invoiceCols = (await customSelect(
+            "SELECT name FROM pragma_table_info('invoices')")
+          .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!invoiceCols.contains('price_tier_id')) {
+      await customStatement(
+          'ALTER TABLE invoices ADD COLUMN price_tier_id INTEGER NULL');
+    }
+    // درس v44 ذاته: الحارس يعاد بمقولته المحدثة بالعمود الجديد.
+    await customStatement(
+        'DROP TRIGGER IF EXISTS trg_invoices_posted_frozen');
+    await createInvoiceTriggers(this);
+  }
+
   /// جدول الترحيلات — خريطة الفهرس ← الترحيلة المسماة (س228/تحويل
   /// 2026-12-07): الفهرس غائب فلا خطوة — عقد سلسلة if القائمة
   /// نفسها حرفاً، وبلا فهرس مكرر قطعاً (بنية الخريطة ترفضه بنائها).
@@ -1985,6 +2019,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         42: _migrateV42,
         43: _migrateV43,
         44: _migrateV44,
+        45: _migrateV45,
       };
 
   /// F-015: `device_id` يتولد مرة واحدة ويعود ثابتاً في كل الاستدعاءات
@@ -5313,6 +5348,267 @@ Future<TaxRateRow?> taxRateById(int taxId) async {
   );
 }
 
+// ── س305 (الموجة 6 الدفعة 3/ج — D-308): الشرائح السعرية ──
+// مرجع تسعير مسمى بالإعدادات (بلا بذر — عين عرف D-306) وتجاوز الصنف
+// المطلق (item_tier_prices) والافتراض من الإعدادات (app_meta) — وكل
+// الأسطر أسعارها لقطاتها فالشريحة مولّد البذر لا محرك القيد.
+
+/// الشرائح الحية — المفعلة أولاً ثم المعطلة (ترتيب العرض بالإعدادات)،
+/// وكل شريحة بمعرفها واسمها ونسبتها المخزنة ×100 من سعر الأساس.
+Future<List<PriceTierRow>> tiersOf() async {
+  final rows = await customSelect(
+    'SELECT id, name, rate_100, is_active FROM price_tiers '
+    'WHERE is_deleted = 0 ORDER BY is_active DESC, id',
+  ).get();
+  return [
+    for (final r in rows)
+      PriceTierRow(
+        id: r.data['id'] as int,
+        name: r.data['name'] as String,
+        rate100: r.data['rate_100'] as int,
+        isActive: (r.data['is_active'] as int) == 1,
+      ),
+  ];
+}
+
+/// إضافة شريحة (D-308) — المدقق النقي (validatePriceTierDraft) والفحص
+/// هنا على ما خُزّن: تفرّد الاسم بين الحي والمعطل معاً (لسان الشريحة
+/// لا يتكرر — عرف الدليل D-074 للمراجع)، والإدراج مفعلاً.
+Future<int> tiersAdd({required String name, required int rate100}) async {
+  final errors = validatePriceTierDraft(PriceTierDraft(
+    name: name,
+    rate100: rate100,
+  ));
+  if (errors.isNotEmpty) {
+    throw StateError('شريحة غير سليمة — ${errors.first.runtimeType}');
+  }
+  final dup = await customSelect(
+    'SELECT id FROM price_tiers WHERE name = ? AND is_deleted = 0',
+    variables: [Variable.withString(name.trim())],
+  ).get();
+  if (dup.isNotEmpty) {
+    throw StateError('اسم الشريحة محفوظ سابقاً — لسان الشريحة لا يتكرر');
+  }
+  final now = DateTime.now().millisecondsSinceEpoch;
+  await customStatement(
+    'INSERT INTO price_tiers (name, rate_100, is_active, uuid, created_at, '
+    'updated_at, is_deleted) VALUES (?, ?, 1, ?, ?, ?, 0)',
+    [name.trim(), rate100, const Uuid().v4(), now, now],
+  );
+  return (await customSelect('SELECT last_insert_rowid() AS id').getSingle())
+      .data['id'] as int;
+}
+
+/// تعديل شريحة (اسمها ونسبتها) — المرجع نفسه يُعدّل (أسطر الفواتير
+/// أسعارها لقطاتها فلا يمسها التعديل — «مرجع يُعرَّف لا يجمَّد» عين
+/// عرف الضريبة)، والاسم الجديد يتفرّد كإضافة جديدة (بلا صفه هو).
+Future<void> tiersUpdate({
+  required int tierId,
+  required String name,
+  required int rate100,
+}) async {
+  final errors = validatePriceTierDraft(PriceTierDraft(
+    name: name,
+    rate100: rate100,
+  ));
+  if (errors.isNotEmpty) {
+    throw StateError('شريحة غير سليمة — ${errors.first.runtimeType}');
+  }
+  final dup = await customSelect(
+    'SELECT id FROM price_tiers WHERE name = ? AND is_deleted = 0 '
+    'AND id <> ?',
+    variables: [Variable.withString(name.trim()), Variable.withInt(tierId)],
+  ).get();
+  if (dup.isNotEmpty) {
+    throw StateError('اسم الشريحة محفوظ سابقاً — لسان الشريحة لا يتكرر');
+  }
+  await customStatement(
+    'UPDATE price_tiers SET name = ?, rate_100 = ?, updated_at = ? '
+    'WHERE id = ? AND is_deleted = 0',
+    [name.trim(), rate100, DateTime.now().millisecondsSinceEpoch, tierId],
+  );
+}
+
+/// تعطيل/تفعيل شريحة (D-308) — التعطيل يخفيها من الاختيار الجديد
+/// (الافتراض والفاتورة) ولا يمس لقطات الأسطر — **والافتراض الجاري
+/// للمنشأة لا يُعطَّل** (يرفع أولاً أو يبدَّل) — عين حارس الضريبة.
+Future<void> tiersSetActive({
+  required int tierId,
+  required bool active,
+}) async {
+  final row = await customSelect(
+    'SELECT id FROM price_tiers WHERE id = ? AND is_deleted = 0',
+    variables: [Variable.withInt(tierId)],
+  ).get();
+  if (row.isEmpty) {
+    throw StateError('لا شريحة حية بالمعرف $tierId');
+  }
+  if (!active) {
+    final def = await priceTierDefaultId();
+    if (def == tierId) {
+      throw StateError(
+          'الشريحة افتراض المنشأة الجاري — ارفع الافتراض أو بدّله قبل تعطيلها');
+    }
+  }
+  await customStatement(
+    'UPDATE price_tiers SET is_active = ?, updated_at = ? WHERE id = ?',
+    [active ? 1 : 0, DateTime.now().millisecondsSinceEpoch, tierId],
+  );
+}
+
+/// مفتاح افتراض المنشأة (D-308 — «وتحديد الافتراضي من الإعدادات»):
+/// app_meta 'price.tier.default_id'.
+static const String priceTierDefaultMetaKey = 'price.tier.default_id';
+
+/// افتراض المنشأة الجاري — null بلا افتراض (البدء الصادق: لا شيء حتى
+/// يختار) — ويعيد شريحة حية مفعلة فقط (الافتراض المعطل يسقط كالغائب).
+Future<int?> priceTierDefaultId() async {
+  final v = await _readAppMetaValue(priceTierDefaultMetaKey);
+  final id = v == null ? null : int.tryParse(v);
+  if (id == null) return null;
+  final live = await customSelect(
+    'SELECT id FROM price_tiers WHERE id = ? AND is_deleted = 0 '
+    'AND is_active = 1',
+    variables: [Variable.withInt(id)],
+  ).get();
+  return live.isEmpty ? null : id;
+}
+
+/// ضبط/رفع افتراض المنشأة (D-308) — null يرفعه (رجوع الصدق الأول) —
+/// والوضع يرفض غير الحي المفعل (اختيار معطل أو غائب مرفوض صراحة).
+Future<void> setPriceTierDefaultId(int? tierId) async {
+  if (tierId != null) {
+    final live = await customSelect(
+      'SELECT id FROM price_tiers WHERE id = ? AND is_deleted = 0 '
+      'AND is_active = 1',
+      variables: [Variable.withInt(tierId)],
+    ).get();
+    if (live.isEmpty) {
+      throw StateError('لا شريحة حية مفعلة بالمعرف $tierId');
+    }
+    await _writeAppMetaValue(
+        priceTierDefaultMetaKey, tierId.toString());
+    return;
+  }
+  // رفع الافتراض — حذف المفتاح إن قام (المفتاح الغائب بلا افتراض).
+  await customStatement(
+    'DELETE FROM app_meta WHERE key = ?',
+    [priceTierDefaultMetaKey],
+  );
+}
+
+/// تجاوزات صنف بعينه (الوضع المختلط D-308: «والبطاقة تتجاوز بسعر
+/// مطلق لصنفٍ بعينه») — خريطة tierId ← السعر المطلق للصنف الواحد.
+Future<Map<int, int>> itemTierPriceOverridesOf({required int itemId}) async {
+  final rows = await customSelect(
+    'SELECT tier_id, price_minor FROM item_tier_prices '
+    'WHERE item_id = ? AND is_deleted = 0 AND price_minor > 0',
+    variables: [Variable.withInt(itemId)],
+  ).get();
+  return {
+    for (final r in rows) r.data['tier_id'] as int: r.data['price_minor'] as int,
+  };
+}
+
+/// التجاوزات كلها (جدول صغير) — لمحرر الفاتورة يعيد تسعير أسطره
+/// عند تبديل الشريحة بالترويسة (D-308): خريطة itemId ← (tierId ← سعر).
+Future<Map<int, Map<int, int>>> itemTierPriceOverrides() async {
+  final rows = await customSelect(
+    'SELECT item_id, tier_id, price_minor FROM item_tier_prices '
+    'WHERE is_deleted = 0 AND price_minor > 0',
+  ).get();
+  final byItem = <int, Map<int, int>>{};
+  for (final r in rows) {
+    final itemId = r.data['item_id'] as int;
+    (byItem[itemId] ??= {})[r.data['tier_id'] as int] =
+        r.data['price_minor'] as int;
+  }
+  return byItem;
+}
+
+/// كتابة تجاوز الصنف لشريحته (بطاقة الصنف — D-308): السعر المطلق
+/// يُكتب حياً (الشريحة موجودة حية والصنف حي)، والصفر أو الغائب
+/// يمحو التجاوز فيعود الاشتقاق من سعر الأساس (محرك المجال) —
+/// والمفتاح الواحد (item_id, tier_id) الحي يُستبدل لا يتكرر.
+Future<void> setItemTierPrice({
+    required int itemId,
+    required int tierId,
+    int? priceMinor,
+}) async {
+  final liveTier = await customSelect(
+    'SELECT id FROM price_tiers WHERE id = ? AND is_deleted = 0',
+    variables: [Variable.withInt(tierId)],
+  ).get();
+  if (liveTier.isEmpty) {
+    throw StateError('لا شريحة حية بالمعرف $tierId');
+  }
+  final liveItem = await customSelect(
+    'SELECT id FROM items WHERE id = ? AND is_deleted = 0',
+    variables: [Variable.withInt(itemId)],
+  ).get();
+  if (liveItem.isEmpty) {
+    throw StateError('لا صنف حي بالمعرف $itemId');
+  }
+  final now = DateTime.now().millisecondsSinceEpoch;
+  if (priceMinor == null || priceMinor <= 0) {
+    // محو التجاوز — الاشتقاق من الأساس يعود (البطاقة تُخلي سبيلها).
+    await customStatement(
+      'UPDATE item_tier_prices SET is_deleted = 1, updated_at = ? '
+      'WHERE item_id = ? AND tier_id = ? AND is_deleted = 0',
+      [now, itemId, tierId],
+    );
+    return;
+  }
+  final existing = await customSelect(
+    'SELECT id FROM item_tier_prices WHERE item_id = ? AND tier_id = ? '
+    'AND is_deleted = 0',
+    variables: [Variable.withInt(itemId), Variable.withInt(tierId)],
+  ).get();
+  if (existing.isEmpty) {
+    await customStatement(
+      'INSERT INTO item_tier_prices (item_id, tier_id, price_minor, '
+      'uuid, created_at, updated_at, is_deleted) VALUES (?, ?, ?, ?, ?, ?, 0)',
+      [itemId, tierId, priceMinor, const Uuid().v4(), now, now],
+    );
+  } else {
+    await customStatement(
+      'UPDATE item_tier_prices SET price_minor = ?, updated_at = ? '
+      'WHERE item_id = ? AND tier_id = ? AND is_deleted = 0',
+      [priceMinor, now, itemId, tierId],
+    );
+  }
+}
+
+/// السعر الفاعل للصنف بشريحته (D-308) — تجاوز الصنف المطلق أولى
+/// (الوضع المختلط)، وإلا اشتقاق سعر الأساس بالنسبة بمحرك المجال
+/// (tierPriceMinor) — null بالشريحة الغائبة أو صنف غائب (الصدق:
+/// لا تخمين — المتصل يقرر عودته لسعر البطاقة).
+Future<int?> itemTierPriceMinor({
+    required int itemId,
+    required int tierId,
+}) async {
+  final rows = await customSelect(
+    'SELECT i.sale_price_minor AS base, p.price_minor AS own '
+    'FROM items i LEFT JOIN item_tier_prices p '
+    'ON p.item_id = i.id AND p.tier_id = ? AND p.is_deleted = 0 '
+    'WHERE i.id = ? AND i.is_deleted = 0',
+    variables: [Variable.withInt(tierId), Variable.withInt(itemId)],
+  ).get();
+  if (rows.isEmpty) return null;
+  final r = rows.first;
+  final own = r.data['own'] as int?;
+  if (own != null && own > 0) return own;
+  final tier = await customSelect(
+    'SELECT rate_100 FROM price_tiers WHERE id = ? AND is_deleted = 0',
+    variables: [Variable.withInt(tierId)],
+  ).get();
+  if (tier.isEmpty) return null;
+  final base = r.data['base'] as int? ?? 0;
+  if (base <= 0) return null;
+  return tierPriceMinor(
+      basePriceMinor: base, rate100: tier.first.data['rate_100'] as int);
+}
+
 /// مراكز العملات (F-124/D-194) — لكل عملة حية: صناديقها بعددها
 /// ومجموع أرصدتها بالأساسية من الدفتر (نمط تقرير الصناديق ذاته)،
 /// وفواتيرها المفتوحة المرحّلة المتبقية بعملة الفاتورة وبأساسها
@@ -7894,6 +8190,23 @@ class TaxRateRow {
   final bool isActive;
 
   const TaxRateRow({
+    required this.id,
+    required this.name,
+    required this.rate100,
+    required this.isActive,
+  });
+}
+
+/// شريحة سعرية حية (س305 — الموجة 6 الدفعة 3/ج: D-308) — معرفها
+/// واسمها ونسبتها المخزنة ×100 من سعر الأساس وعلم فعاليتها (لسان
+/// البطاقة والمحرك والمحرر — نمط TaxRateRow ذاته).
+class PriceTierRow {
+  final int id;
+  final String name;
+  final int rate100;
+  final bool isActive;
+
+  const PriceTierRow({
     required this.id,
     required this.name,
     required this.rate100,

@@ -314,6 +314,15 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
   /// افتراض المنشأة الجاري (لسان الحقل) — null بلا افتراض.
   int? _taxDefaultId;
 
+  // ── س305 (الموجة 6 الدفعة 3/ج — D-308): أسعار الشرائح بالبطاقة ──
+  /// الشرائح المفعلة — وبلا شرائح معرّفة أصلاً تُخفى الكتلة كلها
+  /// (عرف D-306: بلا واجهة لمنشأة لم تعرّف شرائحها).
+  List<PriceTierRow> _priceTiers = const [];
+
+  /// متحكما التجاوز المطلق لكل شريحة — الفراغ اشتقاق من سعر الأساس
+  /// بنسبتها (الوضع المختلط: «والبطاقة تتجاوز بسعر مطلق لصنفٍ بعينه»).
+  final Map<int, TextEditingController> _tierOverrideCtrls = {};
+
   /// مربع «آلي» — افتراضه مفعّل (D-187): الوحدة الصغرى للكتابة
   /// والمستويات للقراءة تُشتق، وتعطيله يتاح كل الخانات.
   bool _priceAuto = true;
@@ -383,6 +392,8 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
     _loadRecipeCandidates();
     // س304 (D-305/D-306): النسب للخيار وافتراض المنشأة لسان الحقل.
     _loadTaxRates();
+    // س305 (D-308): كتلة أسعار الشرائح — الشرائح وتجاوزات الصنف القائمة.
+    _loadTierBlock();
     if (_isEdit) {
       _loadBarcodes();
       if (_kind == ItemKind.bundle) {
@@ -479,6 +490,9 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
     for (final ctrls in _levelPriceCtrls.values) {
       ctrls.$1.dispose();
       ctrls.$2.dispose();
+    }
+    for (final c in _tierOverrideCtrls.values) {
+      c.dispose();
     }
     for (final row in _recipeRows) {
       row.dispose();
@@ -604,6 +618,37 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
     final row = _taxRates.where((t) => t.id == id).toList();
     if (row.isEmpty) return S.taxNoDefault;
     return '${row.first.name} ${formatPercentRate(row.first.rate100)}%';
+  }
+
+  /// س305 (D-308): كتلة أسعار الشرائح — الشرائح المفعلة، ومتحكبو
+  /// التجاوز المطلق تُبذر من تجاوزات الصنف القائمة (وضع التعديل —
+  /// والجديد بطاقته فارغة الاشتقاق) — لكل شريحة سعرها المشتق من
+  /// سعر الأساس بنسبتها (محرك المجال tierPriceMinor) حياً بكل كتابة
+  /// بسعر الأساس (عرف المعاينة اللحظية D-102 ذاته).
+  Future<void> _loadTierBlock() async {
+    final tiers = (await widget.db.tiersOf())
+        .where((tr) => tr.isActive)
+        .toList();
+    final overrides = _isEdit
+        ? await widget.db.itemTierPriceOverridesOf(
+            itemId: widget.existing!.id)
+        : const <int, int>{};
+    if (!mounted) return;
+    setState(() {
+      _priceTiers = tiers;
+      for (final tr in tiers) {
+        final own = overrides[tr.id];
+        _tierOverrideCtrls[tr.id] = TextEditingController(
+            text: (own ?? 0) > 0 ? groupDigits(own!) : '');
+      }
+    });
+  }
+
+  /// س305 (D-308): تجاوز الصنف لشريحته — الصفر والفراغ محوٌ صادق
+  /// (يعود الاشتقاق من سعر الأساس) والموجب يُكتب مكانه.
+  int _tierOverrideSaved(int tierId) {
+    final v = _parsePrice(_tierOverrideCtrls[tierId]!);
+    return v < 0 ? 0 : v;
   }
 
   /// الاشتقاق اللحظي (D-187): الآلي يترك الوحدة الصغرى للكتابة
@@ -1073,6 +1118,15 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
           ],
         );
       }
+      // س305 (D-308): تجاوزات الشرائح تُكتب مع البطاقة — الصفر والفراغ
+      // محوٌ صادق (يعود الاشتقاق) والموجب تجاوزٌ مطلق لهذا الصنف —
+      // خارج شرطي التعبئة (صنف بلا مجموعة تحفظ تجاوزاته كذلك).
+      for (final tr in _priceTiers) {
+        await widget.db.setItemTierPrice(
+            itemId: savedItemId,
+            tierId: tr.id,
+            priceMinor: _tierOverrideSaved(tr.id));
+      }
       // وصفة التجميعي (F-034/F-212): تُكتب بعد الصنف — والتجميعي حصراً.
       if (_kind == ItemKind.bundle) {
         await widget.db.saveBundleRecipe(savedItemId, [
@@ -1425,6 +1479,76 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                   _saving ? null : (v) => setState(() => _taxId = v),
             ),
           const SizedBox(height: 16),
+          // ── س305 (الموجة 6 الدفعة 3/ج — D-308): أسعار الشرائح ──
+          // كل شريحة مفعلة سطرها: لسانها ونسبتها وسعرها المشتق حياً من
+          // سعر الأساس الحالي (المعاينة اللحظية D-102) — وحقل التجاوز
+          // المطلق لهذا الصنف (الفراغ اشتقاق) — وبلا شرائح معرّفة
+          // أصلاً تُخفى الكتلة (عرف D-306: الصدق بالعرض).
+          if (_priceTiers.isNotEmpty) ...[
+            Text(S.itemTierPricesTitle,
+                style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 4),
+            Text(S.itemTierPricesBody,
+                style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 8),
+            for (final tr in _priceTiers)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                              '${tr.name} ${formatPercentRate(tr.rate100)}%'),
+                          const SizedBox(height: 2),
+                          Builder(builder: (_) {
+                            final base = _parsePrice(_sale);
+                            final derived = base > 0
+                                ? tierPriceMinor(
+                                    basePriceMinor: base,
+                                    rate100: tr.rate100)
+                                : 0;
+                            return Text(
+                                derived > 0
+                                    ? '${S.itemTierDerivedFromBase}: '
+                                        '${formatMinorAmount(derived)}'
+                                    : S.itemTierDerivedFromBase,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .outline));
+                          }),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 3,
+                      child: TextField(
+                        key: ValueKey('item_tier_override_${tr.id}'),
+                        controller: _tierOverrideCtrls[tr.id],
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          ThousandsSeparatorInputFormatter()
+                        ],
+                        enabled: !_saving,
+                        decoration: InputDecoration(
+                          labelText: S.itemTierOverrideLabel,
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 16),
+          ],
           // ── مجموعة التعبئة وأسعارها آلي (F-032/F-208، D-026/D-187) ──
           DropdownButtonFormField<int?>(
             initialValue: _unitGroupId,

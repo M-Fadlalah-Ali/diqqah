@@ -68,8 +68,9 @@ void main() {
     test('المخطط 39: الأعمدة الثلاثة على invoice_lines', () async {
       // س246 ثم س272/D-286 ثم س275/D-298: الترقيم يقتضي الكتالوج وحارسه
       // معاً — v42 خصم الفاتورة المبلغ بعد v41 وسم العجالة بعد v40
-      // عروض الأسعار — ثم v44 بس304 (الضريبة بجداولها ولقطاتها).
-      expect(DiqqahDatabase.schemaVersionValue, 44);
+      // عروض الأسعار — ثم v44 بس304 (الضريبة بجداولها ولقطاتها) ثم
+      // v45 بس305 (الشرائح السعرية بجدوليها وعمود الفاتورة).
+      expect(DiqqahDatabase.schemaVersionValue, 45);
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
       final cols = (await db.customSelect(

@@ -371,6 +371,15 @@ class InvoiceDraft {
   /// فاتورة حرة كما كانت كلها قبل س121 فلا مساس بالقائم حرفاً.
   final int? orderId;
 
+  /// شريحة التسعير المختارة بترويسة الفاتورة (الموجة 6 الدفعة 3/ج —
+  /// D-308 بكلمته «مع إمكانية تغييره في الفاتورة من الترويسة»):
+  /// أساس بذور أسعار أسطر جهة البيع (تجاوز الصنف المطلق أولى ثم
+  /// سعر الأساس × نسبة الشريحة)، والشراء ببطاقته لا شريحة له —
+  /// سجلُ المستند أيَّ شريحة سعّرته (عمود invoices.price_tier_id)
+  /// بلا أي أثر حسابي: أسطر الفاتورة أسعارها لقطاتها كما كانت دائماً
+  /// والشريحة مولّد البذر لا محرك القيد.
+  final int? priceTierId;
+
   final List<InvoiceLineDraft> lines;
 
   const InvoiceDraft({
@@ -387,6 +396,7 @@ class InvoiceDraft {
     this.originalInvoiceId,
     this.narration,
     this.orderId,
+    this.priceTierId,
     required this.lines,
   });
 

@@ -2011,4 +2011,30 @@ abstract final class SAr {
   static const String taxKindPurchaseReturn = 'مردود شراء';
   static const String lineTaxSourceItem = 'من تخصيص الصنف';
   static const String lineTaxSourceDefault = 'من افتراض المنشأة';
+
+  // ── س305 (الموجة 6 الدفعة 3/ج — D-308): الشرائح السعرية ──
+  static const String priceTiersSettingsSectionTitle = 'الشرائح السعرية';
+  static const String priceTiersCardTitle = 'شرائح الأسعار';
+  static const String priceTiersCardBody =
+      'الشرائح المسماة بنسبها من سعر الأساس — تُعرَّف هنا ويُحدد الافتراض '
+      'وتُختار الشريحة بترويسة الفاتورة';
+  static const String priceTiersEmpty = 'لا شرائح معرّفة بعد — أضف شريحتك الأولى';
+  static const String priceTierNameLabel = 'اسم الشريحة';
+  static const String priceTierRateLabel = 'النسبة من سعر الأساس %';
+  static const String priceTierAddButton = 'إضافة شريحة';
+  static const String priceTierEditTooltip = 'تعديل الشريحة';
+  static const String priceTierDeactivateTooltip = 'تعطيل الشريحة';
+  static const String priceTierActivateTooltip = 'تفعيل الشريحة';
+  static const String priceTierDefaultLabel = 'الشريحة الافتراضية';
+  static const String priceTierNoDefault = 'بلا شريحة افتراض';
+  static const String itemTierPricesTitle = 'أسعار الشرائح';
+  static const String itemTierPricesBody =
+      'كل شريحة سعرها المشتق من سعر الأساس بنسبتها — والتجاوز المطلق '
+      'لهذا الصنف يُكتب مكانه والفراغ اشتقاق';
+  static const String itemTierDerivedFromBase = 'مشتق من سعر الأساس';
+  static const String itemTierOverrideLabel = 'تجاوز مطلق';
+  static const String invoicePriceTierLabel = 'شريحة التسعير';
+  static const String invoiceNoPriceTier = 'بلا شريحة — سعر البطاقة';
+  static String linePriceSourceTier(Object? name) =>
+      'من شريحة «${name}»';
 }

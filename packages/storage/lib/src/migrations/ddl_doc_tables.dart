@@ -69,6 +69,10 @@ Future<void> createInvoiceTables(DatabaseConnectionUser db) async {
         // الإجمالي المستحق (total) يشملها ومجموع الأسطر الصافي لا يشملها.
         '"tax_doc_minor" INTEGER NOT NULL DEFAULT 0, '
         '"tax_base_minor" INTEGER NOT NULL DEFAULT 0, '
+        // v45 (الموجة 6 الدفعة 3/ج — D-308): شريحة التسعير المختارة
+        // بترويسة الفاتورة — سجلّ أيُّ شريحة سعّرت المستند (بلا أي
+        // أثر حسابي: أسطر الفاتورة أسعارها لقطاتها).
+        '"price_tier_id" INTEGER NULL, '
         '"total_doc_minor" INTEGER NOT NULL DEFAULT 0, '
         '"total_base_minor" INTEGER NOT NULL DEFAULT 0, '
         '"state" TEXT NOT NULL DEFAULT \'draft\', '
@@ -559,6 +563,53 @@ Future<void> createTaxTables(DatabaseConnectionUser db) async {
         '"is_deleted" INTEGER NOT NULL DEFAULT 0)',
     'CREATE INDEX IF NOT EXISTS ix_taxes_active '
         'ON taxes (is_deleted, is_active, id)',
+  ];
+  for (final sql in statements) {
+    await db.customStatement(sql);
+  }
+}
+
+/// جداول الشرائح السعرية (الموجة 6 الدفعة 3/ج — D-308 بجولات المالك
+/// س279/س281): جدولان مرجعيان خالصان بنمط v15+ (آمنا التكرار بـIF NOT
+/// EXISTS) واصطلاح «كل جدول» (D-055):
+///
+/// 1. `price_tiers` — الشرائح المسماة الحرة بالنسبة المخزنة ×100 من
+///    سعر الأساس (1..100000 — فوق المئة جائز «خاص» والصفر ليس
+///    تسعيراً) — **وبلا بذر ولا افتراضات مسبقة حرفاً (عين عرف
+///    D-306 للضريبة)**: يولد فارغاً حتى يعرّف المالك شرائحه بالإعدادات
+///    ويختار افتراضه (D-308) — وبلا حاجز فترة (مرجع تسعير لا مستند
+///    قيدي — عرف v23) وبلا مفاتيح أجنبية (المسار يكتب معرفاً صالحاً
+///    أو NULL حصراً فتكفل الكتابة التكامل — عائلة default_tax_id
+///    ذاتها).
+/// 2. `item_tier_prices` — تجاوز الصنف المطلق لشريحته (الوضع المختلط
+///    المعروض على المالك: «والبطاقة تتجاوز بسعر مطلق لصنفٍ بعينه»):
+///    صف للصنف بشريحته بسعره المطلق — والغائب اشتقاق آلي من سعر
+///    الأساس بالنسبة (محرك المجال tierPriceMinor) — والمفتاح الوحيد
+///    (item_id, tier_id) الحي حارسُ تفرّده بالكود.
+Future<void> createTierTables(DatabaseConnectionUser db) async {
+  const statements = <String>[
+    'CREATE TABLE IF NOT EXISTS "price_tiers" ('
+        '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
+        '"name" TEXT NOT NULL, '
+        '"rate_100" INTEGER NOT NULL, '
+        '"is_active" INTEGER NOT NULL DEFAULT 1, '
+        '"uuid" TEXT NOT NULL, '
+        '"created_at" INTEGER NOT NULL DEFAULT 0, '
+        '"updated_at" INTEGER NOT NULL DEFAULT 0, '
+        '"is_deleted" INTEGER NOT NULL DEFAULT 0)',
+    'CREATE INDEX IF NOT EXISTS ix_price_tiers_active '
+        'ON price_tiers (is_deleted, is_active, id)',
+    'CREATE TABLE IF NOT EXISTS "item_tier_prices" ('
+        '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
+        '"item_id" INTEGER NOT NULL, '
+        '"tier_id" INTEGER NOT NULL, '
+        '"price_minor" INTEGER NOT NULL, '
+        '"uuid" TEXT NOT NULL, '
+        '"created_at" INTEGER NOT NULL DEFAULT 0, '
+        '"updated_at" INTEGER NOT NULL DEFAULT 0, '
+        '"is_deleted" INTEGER NOT NULL DEFAULT 0)',
+    'CREATE INDEX IF NOT EXISTS ix_item_tier_prices_item '
+        'ON item_tier_prices (is_deleted, item_id, tier_id)',
   ];
   for (final sql in statements) {
     await db.customStatement(sql);
