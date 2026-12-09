@@ -86,7 +86,9 @@ void main() {
         reason: 'زوج التذييل آخر الصفوف',
       );
       expect(sheet.contains('A1'), isTrue, reason: 'مواضع الخلايا مرجعية');
-      expect(sheet.contains('C1'), isTrue, reason: 'اسم العمود الثالث C');
+      expect(sheet.contains('C3'), isTrue,
+          reason: 'الترويسة ثالث الصفوف فالعمود الثالث C بخليته C3 — '
+              'درس جولة CI 623: عنوان الورقة A1 والفراغ r=2 فلا C1 قط');
     });
 
     test('تهريب XML للأحرف الخمسة — والنص العربي سليم', () {
