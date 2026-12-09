@@ -187,12 +187,13 @@ void main() {
         "WHERE uuid = 'g10-orphan-line'").getSingle();
     expect((orphan.data['n'] as num).toInt(), 1,
         reason: 'لا حذف متسلسل — اليتيم القائم يبقى (قرار المالك)');
-    // والمسح الموثق: DQ-1126 بسجل الأخطاء بسياقه
-    final rows = await db.customSelect(
-        "SELECT COUNT(*) AS n FROM error_log WHERE code = 'DQ-1126' "
-        "AND context LIKE 'invoice_lines.invoice_id=%'").getSingle();
-    expect((rows.data['n'] as num).toInt(), 1,
-        reason: 'المسح أولاً — توثيق لا رفض');
+    // والمسح الموثق: DQ-1126 بسجل الأخطاء بسياقه — والقراءة بالمفكوك
+    // (recentErrors يفك ختم p3 — البحث الخام على النص المختوم مستحيل)
+    final errors = await db.recentErrors();
+    final scan = errors.where((r) => r['code'] == 'DQ-1126').toList();
+    expect(scan, isNotEmpty, reason: 'المسح أولاً — توثيق لا رفض');
+    expect(scan.first['context'], 'invoice_lines.invoice_id=1',
+        reason: 'السياق يسمّي العلاقة اليتيمة بعينها');
     // والكتابات الجديدة بعده محكومة كذلك (الالتزام الحي قائم)
     await expectLater(
       db.customStatement(

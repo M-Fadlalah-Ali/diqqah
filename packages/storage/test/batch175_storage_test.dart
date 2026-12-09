@@ -31,6 +31,9 @@ void main() {
     tempDir = await Directory.systemTemp.createTemp('diqqah_d6_test_');
     dbPath = p.join(tempDir.path, 'diqqah.db');
     db = DiqqahDatabase(filePath: dbPath);
+    // G-10 (v43): وحدة حقيقية بمعرف 1 — أصناف الملف ومساره الخام
+    // تحيل عليها (المفتاح الأجنبي يحكم base_unit_id).
+    await db.insertUnit(name: 'وحدة الدفعة');
   });
 
   tearDown(() async {

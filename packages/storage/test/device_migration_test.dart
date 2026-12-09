@@ -340,9 +340,14 @@ void main() {
       await db.logError(
           code: 'DQ-0999', message: 'اختبار مسار الجهاز', context: 's107');
       final logged = await db.recentErrors();
-      expect(logged, hasLength(1));
-      expect(logged.first['code'], 'DQ-0999');
-      expect(logged.first['context'], 's107');
+      // G-10 (v43): مسح اليتامى وثّق يتيم بيانات الجهاز القديمة (بيانات
+      // v14 تحيل لقيم لم تكن موجودة) برمز DQ-1126 — توثيق لا رفض — فسجل
+      // الأخطاء يحمل صفنا وصف المسح معاً.
+      final own = logged.where((r) => r['code'] == 'DQ-0999').toList();
+      expect(own, hasLength(1));
+      expect(own.first['context'], 's107');
+      expect(logged.any((r) => r['code'] == 'DQ-1126'), isTrue,
+          reason: 'مسح v43 يوثق يتيم القاعدة القديمة لا يتجاهله');
       final frozenSql = await db.customSelect(
         "SELECT sql FROM sqlite_master WHERE name = "
         "'trg_moves_posted_frozen'",

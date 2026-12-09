@@ -54,6 +54,9 @@ void main() {
   Future<void> seedHeavyReference(double scale) async {
     final parties = generateHeavyParties(scale: scale);
     final items = generateHeavyItems(scale: scale);
+    // G-10 (v43): وحدة حقيقية بمعرف 1 — أصناف الدفعة تحيل عليها فتُزرع
+    // قبل الدفعة (المفتاح الأجنبي يحكم base_unit_id).
+    await db.insertUnit(name: 'وحدة العينة');
     await db.batch((batch) {
       batch.insertAll(db.parties, [
         for (final s in parties)

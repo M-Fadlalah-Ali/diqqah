@@ -390,6 +390,9 @@ void main() {
     final dbPath = p.join(tempDir.path, 'diqqah.db');
     final db = DiqqahDatabase.fileSyncClose(filePath: dbPath);
     addTearDown(db.close);
+    // G-10 (v43): وحدة حقيقية بمعرف 1 قبل الصنف — المفتاح الأجنبي
+    // يحكم base_unit_id.
+    await db.insertUnit(name: 'وحدة النسخ');
     await db.into(db.items).insert(
           ItemsCompanion.insert(
             sku: 'SKU-001',
@@ -621,6 +624,8 @@ void main() {
     final dbPath = p.join(tempDir.path, 'diqqah.db');
     final db = DiqqahDatabase.fileSyncClose(filePath: dbPath);
     addTearDown(db.close);
+    // G-10 (v43): وحدة حقيقية بمعرف 1 قبل الصنف — عين المفتاح أعلاه.
+    await db.insertUnit(name: 'وحدة الاستعادة');
     await db.into(db.items).insert(
           ItemsCompanion.insert(
             sku: 'SKU-LIVE',

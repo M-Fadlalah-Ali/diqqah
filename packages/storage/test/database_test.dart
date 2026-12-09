@@ -11,8 +11,11 @@ import 'package:drift/isolate.dart' show DriftRemoteException;
 void main() {
   late DiqqahDatabase db;
 
-  setUp(() {
+  setUp(() async {
     db = DiqqahDatabase.inMemory();
+    // G-10 (v43): وحدة قائمة بمعرف 1 — أصناف الملف تحيل عليها فتُزرع
+    // أولاً (المفتاح الأجنبي يحكم base_unit_id).
+    await db.insertUnit(name: 'وحدة القاعدة');
   });
 
   tearDown(() async {
@@ -690,6 +693,18 @@ void main() {
     // على مسودة ثم تُرحَّل بالتحديث — فلا سطر يُدرج على مرحّل
     // (حرس الإدراج) والترحيلة تُختبر على مرحّل فعلاً.
     final seeded = DiqqahDatabase(filePath: dbPath);
+    // G-10 (v43): وحدة وصنف حقيقيان قبل السطر — المفتاح الأجنبي يحكم
+    // item_id وunit_id (أول إدراجين بمعرفي 1).
+    final v14Unit = await seeded.insertUnit(name: 'وحدة الترحيلة');
+    await seeded.insertItem(
+      sku: 'V14-ITEM',
+      name: 'صنف الترحيلة',
+      kind: 'good',
+      baseUnitId: v14Unit,
+      purchasePriceMinor: 0,
+      salePriceMinor: 0,
+      priceCurrencyId: 1,
+    );
     await seeded.customStatement(
       "INSERT INTO invoices (kind, number, invoice_date, currency_id, "
       "fx_rate, discount_rate, subtotal_doc_minor, discount_doc_minor, "

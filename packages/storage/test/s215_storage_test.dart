@@ -72,7 +72,7 @@ void main() {
     final db = DiqqahDatabase.inMemory();
     addTearDown(db.close);
     expect(db.schemaVersion, DiqqahDatabase.schemaVersionValue);
-    expect(DiqqahDatabase.schemaVersionValue, 42);
+    expect(DiqqahDatabase.schemaVersionValue, 43);
     final names = await indexNamesOf(db);
     for (final ix in kHotDataIndexes) {
       expect(names, contains(ix),

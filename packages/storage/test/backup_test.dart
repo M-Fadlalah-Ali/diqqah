@@ -24,6 +24,9 @@ void main() {
     tempDir = await Directory.systemTemp.createTemp('diqqah_backup_test_');
     dbPath = p.join(tempDir.path, 'diqqah.db');
     db = DiqqahDatabase(filePath: dbPath);
+    // G-10 (v43): وحدة حقيقية قبل الصنف — المفتاح الأجنبي يحكم الكتابة
+    // (base_unit_id) فتُزرع أم (أول إدراج بمعرف 1).
+    await db.insertUnit(name: 'وحدة الجهاز');
     await db.into(db.items).insert(
           ItemsCompanion.insert(
             sku: 'SKU-001',

@@ -145,6 +145,10 @@ void main() {
     // الطعن تحت الحواجز: السطر يُدرج أولاً بلا قيد أم (حالته ليست
     // مرحّلة فيسمح الإدراج) ثم القيد المرحّل يُبنى بعده بمعرف معلوم —
     // فلا انتقال حالة يمر بحرس التوازن أصلاً.
+    // G-10 (v43): الطاعن خارجي بصلاحية قاعدة خام — والتحقق الحي
+    // بالمفاتيح قرار عميل SQLite (PRAGMA) فيطفئه الطاعن — والتقاط
+    // الخرق يبقى للفحص الدوري (عين فلسفته: الطبقة الأخيرة لا الوحيدة).
+    await db.customStatement('PRAGMA foreign_keys = OFF');
     await db.customStatement(
       "INSERT INTO move_lines (move_id, account_id, debit_minor, credit_minor, uuid) "
       "VALUES (900001, ${await accountIdByCode('1111')}, 1000, 0, 'tl-t1')",
@@ -153,6 +157,7 @@ void main() {
       "INSERT INTO moves (id, journal_id, date_text, state, number, uuid) "
       "VALUES (900001, 1, '2026-03-15', 'posted', 'قيد عام 2026/900001', 'mv-t1')",
     );
+    await db.customStatement('PRAGMA foreign_keys = ON');
     final report = await db.integrityCheckReport();
     final t1 = report.violations.where((v) => v.checkCode == 'T1').toList();
     expect(t1, hasLength(1));
@@ -168,11 +173,15 @@ void main() {
     final itemRow = await db.customSelect(
       "SELECT id FROM items WHERE sku = 'OIL-1'",
     ).get();
+    // G-10 (v43): نفس عرف T1 — الطاعن يطفئ مفاتيح العميل ليمرر مستودعاً
+    // وهمياً سالباً، والفحص الدوري يصطاده (الطبقة الأخيرة).
+    await db.customStatement('PRAGMA foreign_keys = OFF');
     await db.customStatement(
       "INSERT INTO stock_balances (item_id, warehouse_id, qty_base, "
       "total_value_minor, uuid) VALUES (${itemRow.first.data['id']}, "
       "999999, -5, -50000, 'sb-t2')",
     );
+    await db.customStatement('PRAGMA foreign_keys = ON');
     final report = await db.integrityCheckReport();
     final t2 = report.violations.where((v) => v.checkCode == 'T2').toList();
     expect(t2, hasLength(1));
@@ -230,6 +239,9 @@ void main() {
     // سطر مدين على 112 بلا طرف (party_id NULL) مع نظيره دائن على
     // الصندوق — القيد متوازن فلا يتحسس T1، والمطابقة الثالثة هي
     // التي تكشف التفكيك بين الدفتر والأطراف (D-067 عينها).
+    // G-10 (v43): عرف T1 عينه — طاعن خارجي يطفئ مفاتيح العميل ليخط
+    // القيد اليتيم، والفحص الدوري يظهر وجهي الخرق (عقد M-067 الثالثة).
+    await db.customStatement('PRAGMA foreign_keys = OFF');
     await db.customStatement(
       "INSERT INTO move_lines (move_id, account_id, debit_minor, party_id, uuid) "
       "VALUES (900002, ${await accountIdByCode('112')}, 300, NULL, 'tl-m3a')",
@@ -242,6 +254,7 @@ void main() {
       "INSERT INTO moves (id, journal_id, date_text, state, number, uuid) "
       "VALUES (900002, 1, '2026-03-15', 'posted', 'قيد عام 2026/900002', 'mv-m3')",
     );
+    await db.customStatement('PRAGMA foreign_keys = ON');
     final report = await db.integrityCheckReport();
     final m3 = report.violations.where((v) => v.checkCode == 'M3').toList();
     // خرقان لمساوِن من طعن واحد: السطر اليتيم بلا طرف، وانحراف التطابق

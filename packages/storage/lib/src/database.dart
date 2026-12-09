@@ -1852,6 +1852,10 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     await createErrorLogTable(this);
     await createHotDataIndexes(this);
     await createClosingTriggers(this);
+    // حارسا سجلي الأحداث والأخطاء (p3 — _createLogGuards) يسقطان مع
+    // المحفزات أولاً (هم محفزات أحداث الجهاز لا جسد DDL الموحد)
+    // فيُعادان هنا — آمن التكرار بعرفهم (DROP ثم CREATE).
+    await _createLogGuards();
   }
 
   /// جدول الترحيلات — خريطة الفهرس ← الترحيلة المسماة (س228/تحويل
