@@ -494,6 +494,11 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
   /// — فالعرض المطبوع والمصدّر صورة العرض ذاتها (عرف F-166).
   String _appliedQuery = '';
 
+  /// س301 (درس جولة CI 621): حالة فراغ الصفوف التي تحكم تمكين زر
+  /// مشاركة الأرشيف بالشريط العلوي — تُتَتبَّع لتُعاد بناء الشاشة إن
+  /// انقلبت فقط (مرة واحدة لا حلقة).
+  bool _rowsEmptyBeforeBuild = true;
+
   /// قيمة التخزين لنوع الفلتر — null يعني الكل.
   String? _kind;
 
@@ -1474,6 +1479,23 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                 // الدفعة 21 (F-168): بطاقة الشريط العلوي تقرأ الصفوف
                 // المعروضة ذاتها — والمطبوع والمصدّر صورة العرض.
                 _listRows = visible;
+                // س301 (درس جولة CI 621 — عيب حقيقي كشفه اختبار
+                // المشاركة الجديد): زر مشاركة الأرشيف بالشريط العلوي
+                // يقيّم تمكينه لحظة بناء الشريط — والشريط خارج بناء
+                // FutureBuilder فلا يعيد تمكينه حين يصل البيانات إلا
+                // بإعادة بناء الشاشة (كان معطلاً بإقلاع نظيف حتى أول
+                // setState) — فإذا انقلبت حالة الفراغ (التي وحدها تحكم
+                // التمكين) أعيد البناء بإطار تالٍ مرة واحدة لا حلقة.
+                final nowEmpty = visible.isEmpty;
+                if (_rowsEmptyBeforeBuild != nowEmpty) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) {
+                      setState(() => _rowsEmptyBeforeBuild = nowEmpty);
+                    }
+                  });
+                } else {
+                  _rowsEmptyBeforeBuild = nowEmpty;
+                }
                 if (visible.isEmpty) {
                   return Center(
                     // س225 (خ6): حالة الفراغ الحية — القرص البني

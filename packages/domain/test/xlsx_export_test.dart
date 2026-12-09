@@ -124,6 +124,7 @@ void main() {
       final bytes = buildXlsxSnapshot(
         title: 'عرض بلا بيانات',
         columns: ['العمود'],
+        rows: const [],
       );
       final archive = ZipDecoder().decodeBytes(bytes);
       final sheet = _partText(archive, 'xl/worksheets/sheet1.xml');
