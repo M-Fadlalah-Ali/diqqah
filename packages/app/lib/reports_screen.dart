@@ -600,6 +600,7 @@ class _ReceivablesPayablesViewState extends State<_ReceivablesPayablesView> {
         headerPairs: const [],
         columns: _docColumns,
         rows: _scopedDocRows(scope, all),
+        footerPairs: const [],
         format: resolvePageFormat(docKind: 'report'),
       ),
       buildCsv: (scope) => Future.value(buildCsvSnapshot(
@@ -1735,7 +1736,7 @@ class _IncomeStatementViewState extends State<IncomeStatementView> {
                                   '(${formatMinorAmount(r.amountMinor)})'),
                             ),
                           const Divider(),
-                          for (final (label, value) in footer)
+                          for (final (label, value) in _scopedFooter(statement))
                             ListTile(
                               title: Text(label,
                                   style: const TextStyle(
@@ -2485,6 +2486,7 @@ class _MovementViewState extends State<MovementView> {
           headerPairs: const [],
           columns: _movementColumns,
           rows: _movementDocRows(scoped),
+          footerPairs: const [],
           rowLeadingImages: rowImages,
           rowPlaceholderLetters: rowLetters,
           format: resolvePageFormat(docKind: 'report'),
