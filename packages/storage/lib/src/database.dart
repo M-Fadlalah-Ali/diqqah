@@ -4335,9 +4335,6 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     ];
   }
 
-  /// قراءة الفترات بصورتها النقية — فحص الترحيل للمجال.
-  @override
-
   /// أسطر القيود المرحّلة (واختيارياً حساب واحد) — المواد الخام للرصيد
   /// والميزان، والحساب للمجال (computeAccountBalance/trialBalanceTotals).
   Future<List<LedgerLine>> postedLedgerLines({int? accountId}) async {
@@ -7025,6 +7022,7 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   Future<int> heldReceiptCustodyCap() async => vHeldReceiptCustodyCap(this);
 
+  /// قراءة الفترات بصورتها النقية — فحص الترحيل للمجال.
   Future<List<PeriodInfo>> ledgerPeriods() async => vLedgerPeriods(this);
 
   Future<int> _counterWidth() async => v_counterWidth(this);
