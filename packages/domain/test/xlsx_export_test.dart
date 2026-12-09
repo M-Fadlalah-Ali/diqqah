@@ -1,3 +1,5 @@
+import 'dart:convert' show utf8;
+
 import 'package:test/test.dart';
 import 'package:archive/archive.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
@@ -12,7 +14,10 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 /// مُتَعْدَدٌ بملفاته فالوصول بالاسم عبر firstWhere بلا افتراض API خارجي).
 String _partText(Archive archive, String name) {
   final file = archive.firstWhere((f) => f.name == name);
-  return String.fromCharCodes(file.content as List<int>);
+  // درس جولة CI 622: المحتوى بايتات UTF-8 فالقراءة بفك الترميز حصراً —
+  // fromCharCodes على البايتات الخام يفسد العربية ويصيب اللاتينية
+  // فيختبى الفشل عن فحوص النص العربي وحدها.
+  return utf8.decode(file.content as List<int>);
 }
 
 void main() {
