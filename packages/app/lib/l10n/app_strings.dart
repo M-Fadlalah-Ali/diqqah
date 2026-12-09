@@ -135,6 +135,7 @@ abstract final class S {
   static String get invoicesLog => _code == 'en' ? SEn.invoicesLog : SAr.invoicesLog;
   static String get invoicesLogCsv => _code == 'en' ? SEn.invoicesLogCsv : SAr.invoicesLogCsv;
   static String get invoicesLogPdf => _code == 'en' ? SEn.invoicesLogPdf : SAr.invoicesLogPdf;
+  static String get invoicesLogXlsx => _code == 'en' ? SEn.invoicesLogXlsx : SAr.invoicesLogXlsx;
   static String get invoicesTitle => _code == 'en' ? SEn.invoicesTitle : SAr.invoicesTitle;
   static String get itemNameLabel => _code == 'en' ? SEn.itemNameLabel : SAr.itemNameLabel;
   static String get itemNumberLabel => _code == 'en' ? SEn.itemNumberLabel : SAr.itemNumberLabel;
@@ -220,9 +221,17 @@ abstract final class S {
   static String get shareDestinationStepTitle => _code == 'en' ? SEn.shareDestinationStepTitle : SAr.shareDestinationStepTitle;
   static String shareDownloadedDone(Object? p1) => _code == 'en' ? SEn.shareDownloadedDone(p1) : SAr.shareDownloadedDone(p1);
   static String get shareFormatCsvSubtitle => _code == 'en' ? SEn.shareFormatCsvSubtitle : SAr.shareFormatCsvSubtitle;
+  static String get shareFormatExcelSubtitle => _code == 'en' ? SEn.shareFormatExcelSubtitle : SAr.shareFormatExcelSubtitle;
   static String get shareFormatPdfSubtitle => _code == 'en' ? SEn.shareFormatPdfSubtitle : SAr.shareFormatPdfSubtitle;
   static String get shareFormatStepTitle => _code == 'en' ? SEn.shareFormatStepTitle : SAr.shareFormatStepTitle;
   static String shareFlowFailed(Object? p1, Object? p2) => _code == 'en' ? SEn.shareFlowFailed(p1, p2) : SAr.shareFlowFailed(p1, p2);
+  static String get shareScopeAllRecords => _code == 'en' ? SEn.shareScopeAllRecords : SAr.shareScopeAllRecords;
+  static String get shareScopeAllRecordsSubtitle => _code == 'en' ? SEn.shareScopeAllRecordsSubtitle : SAr.shareScopeAllRecordsSubtitle;
+  static String get shareScopeDisplayed => _code == 'en' ? SEn.shareScopeDisplayed : SAr.shareScopeDisplayed;
+  static String get shareScopeDisplayedSubtitle => _code == 'en' ? SEn.shareScopeDisplayedSubtitle : SAr.shareScopeDisplayedSubtitle;
+  static String get shareScopeFiltered => _code == 'en' ? SEn.shareScopeFiltered : SAr.shareScopeFiltered;
+  static String get shareScopeFilteredSubtitle => _code == 'en' ? SEn.shareScopeFilteredSubtitle : SAr.shareScopeFilteredSubtitle;
+  static String get shareScopeStepTitle => _code == 'en' ? SEn.shareScopeStepTitle : SAr.shareScopeStepTitle;
   static String shareSavedDone(Object? p1) => _code == 'en' ? SEn.shareSavedDone(p1) : SAr.shareSavedDone(p1);
   static String storedPriceOf(Object? p1) => _code == 'en' ? SEn.storedPriceOf(p1) : SAr.storedPriceOf(p1);
   static String suggestedLastPurchase(Object? p1) => _code == 'en' ? SEn.suggestedLastPurchase(p1) : SAr.suggestedLastPurchase(p1);
@@ -1206,6 +1215,7 @@ abstract final class S {
   static String get ordersPartyRequired => _code == 'en' ? SEn.ordersPartyRequired : SAr.ordersPartyRequired;
   static String ordersCsvName(Object? p1) => _code == 'en' ? SEn.ordersCsvName(p1) : SAr.ordersCsvName(p1);
   static String ordersPdfName(Object? p1) => _code == 'en' ? SEn.ordersPdfName(p1) : SAr.ordersPdfName(p1);
+  static String ordersXlsxName(Object? p1) => _code == 'en' ? SEn.ordersXlsxName(p1) : SAr.ordersXlsxName(p1);
   static String get ordersPricesCurrency => _code == 'en' ? SEn.ordersPricesCurrency : SAr.ordersPricesCurrency;
   static String get ordersPricesSection => _code == 'en' ? SEn.ordersPricesSection : SAr.ordersPricesSection;
   static String get ordersPricingNote => _code == 'en' ? SEn.ordersPricingNote : SAr.ordersPricingNote;
@@ -1424,6 +1434,7 @@ abstract final class S {
   static String get quotationsOriginLabel => _code == 'en' ? SEn.quotationsOriginLabel : SAr.quotationsOriginLabel;
   static String get quotationsPartyRequired => _code == 'en' ? SEn.quotationsPartyRequired : SAr.quotationsPartyRequired;
   static String quotationsPdfName(Object? p1) => _code == 'en' ? SEn.quotationsPdfName(p1) : SAr.quotationsPdfName(p1);
+  static String quotationsXlsxName(Object? p1) => _code == 'en' ? SEn.quotationsXlsxName(p1) : SAr.quotationsXlsxName(p1);
   static String get quotationsPickValidUntil => _code == 'en' ? SEn.quotationsPickValidUntil : SAr.quotationsPickValidUntil;
   static String get quotationsPricingNote => _code == 'en' ? SEn.quotationsPricingNote : SAr.quotationsPricingNote;
   static String get quotationsPrintAction => _code == 'en' ? SEn.quotationsPrintAction : SAr.quotationsPrintAction;

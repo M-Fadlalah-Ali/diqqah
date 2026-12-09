@@ -24,8 +24,9 @@ void main() {
   EditableText.debugDeterministicCursor = true;
 
   group('D-258: مسار المشاركة الثنائي', () {
-    testWidgets('الخطوة الأولى الصيغة (PDF/CSV) فالثانية الوجهة '
-        '(تنزيل/حفظ على الجهاز)', (tester) async {
+    testWidgets('الخطوة الأولى الصيغة (PDF/CSV/أكسل — D-313) فالثانية '
+        'الوجهة (تنزيل/حفظ على الجهاز) — وبلا خطوة نطاق للمستند الواحد',
+        (tester) async {
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
 
@@ -41,8 +42,12 @@ void main() {
                   db: db,
                   pdfName: 'مستند.pdf',
                   csvName: 'مستند.csv',
-                  buildPdf: () async => Uint8List.fromList(const [1, 2, 3, 4]),
-                  buildCsv: () async => '',
+                  excelName: 'مستند.xlsx',
+                  buildPdf: (scope) async =>
+                      Uint8List.fromList(const [1, 2, 3, 4]),
+                  buildCsv: (scope) async => '',
+                  buildExcel: (scope) async =>
+                      Uint8List.fromList(const [1, 2, 3, 4]),
                 ),
               ),
             ),
@@ -53,19 +58,28 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // الخطوة الأولى — صيغة الملف بخيارَيها (أيقونة أولاً D-257).
+      // الخطوة الأولى — صيغة الملف بثلاثتها (أيقونة أولاً D-257 —
+      // وD-313: الثلاثة دائماً بكل سطح — والـPDF القائم لا يُحذف).
       expect(find.text('صيغة الملف'), findsOneWidget,
           reason: 'D-258: الخطوة الأولى عنوان صيغة الملف');
       expect(find.byKey(const ValueKey('share_format_pdf')), findsOneWidget,
           reason: 'خيار PDF بالخطوة الأولى');
       expect(find.byKey(const ValueKey('share_format_csv')), findsOneWidget,
           reason: 'خيار CSV بالخطوة الأولى — التصدير صار خطوة المشاركة');
+      expect(find.byKey(const ValueKey('share_format_excel')),
+          findsOneWidget,
+          reason: 'D-313: خيار أكسل بالخطوة الأولى — الثلاثة دائماً');
+      expect(find.text('Excel'), findsOneWidget,
+          reason: 'D-313: لسان أكسل بذات اسمه العالمي');
 
       await tester.tap(find.byKey(const ValueKey('share_format_pdf')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // الخطوة الثانية — وجهة المشاركة بخيارَيها.
+      // الخطوة الثانية — وجهة المشاركة بخيارَيها (المستند الواحد لا
+      // خطوة نطاق له — نطاقه ذاته فلا خيارات كاذبة D-313).
+      expect(find.text('نطاق التصدير'), findsNothing,
+          reason: 'D-313: بلا scopes لا خطوة نطاق للمستند الواحد');
       expect(find.text('وجهة المشاركة'), findsOneWidget,
           reason: 'D-258: الخطوة الثانية عنوان وجهة المشاركة');
       expect(find.byKey(const ValueKey('share_destination_download')),

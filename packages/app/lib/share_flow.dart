@@ -6,7 +6,16 @@
 // نظيفة بلا أعمدة دائمة (عرف D-246: الأفعال خلف الأيقونات لا
 // الأعمدة الدائمة).
 //
-// D-257 (س244): الاعتماد على الأيقونات لا النصوص — الخطوتان بلاطات
+// D-313 (الموجة 6 دفعتها الثانية — بكلمتي المالك «التصدير كلاهما»
+// و«الخيارات الثلاثة pdf و csv واكسل»): مرشح الصيغ بثلاثته دائماً
+// (PDF وCSV وأكسل XLSX بكل سطح مشاركة — والـPDF القائم لا يُحذف)
+// ومرشح النطاقات بثلاثته للأرشيف (كل السجلات من البداية الأوسط
+// الافتراضي بطلبه / نتيجة الفلاتر والمدى كاملة / المعروض حالياً
+// القائم حرفاً) — والمستند الواحد (فاتورة أو أمر أو عرض) لا خطوة
+// نطاق له: نطاقه ذاته فالخطوة تسقط عنه بصدق (لا خيارات كاذبة على ما
+// لا نطاق فيه) وتُبنى صورته الثلاث بالصيغة المختارة.
+//
+// D-257 (س244): الاعتماد على الأيقونات لا النصوص — الخطوات ببلاطات
 // بأيقوناتها الكبيرة أولاً ولسانها ثانياً، وكل بلاطة تُلخَّص بأيقونتها
 // قبل نصها.
 //
@@ -28,6 +37,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:diqqah_domain/diqqah_domain.dart' show xlsxMimeType;
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -37,40 +47,79 @@ import 'dq_log.dart';
 import 'l10n/app_strings.dart';
 import 'print_service.dart';
 
-/// صيغة الملف المشترك — الخطوة الأولى (D-258).
-enum DiqqahShareFormat { pdf, csv }
+/// صيغة الملف المشترك — الخطوة الأولى (D-258 ثم D-313: الثلاثة دائماً).
+enum DiqqahShareFormat { pdf, csv, excel }
 
-/// وجهة المشاركة — الخطوة الثانية (D-258): تنزيل صامت إلى مجلد
+/// نطاق التصدير — مرشح النطاقات (D-313): الأوسع افتراضاً بطلب المالك
+/// «أريد النطاق الأوسع من البداية» فترتيب البلاطات الأوسع أولاً —
+/// والأسطح ذات المستند الواحد تسقط الخطوة كلها (لا نطاق فيما لا
+/// مجموعة فيه — الخيارات الكاذبة محظورة).
+enum DiqqahShareScope {
+  /// كل السجلات من البداية — الأوسط والافتراضي (طلب المالك الحرفي).
+  allRecords,
+
+  /// نتيجة الفلاتر والمدى الحالية كاملة.
+  filtered,
+
+  /// المعروض حالياً القائم حرفاً.
+  displayed,
+}
+
+/// وجهة المشاركة — الخطوة الأخيرة (D-258): تنزيل صامت إلى مجلد
 /// التنزيلات أو حفظ على الجهاز بمنتقي النظام.
 enum DiqqahShareDestination { downloads, saveOnDevice }
 
-/// مسار المشاركة الثنائي كاملاً (D-258): خطوة الصيغة فخطوة الوجهة
-/// فالتسليم — والبناءان مؤجلان إلى ما بعد الاختيارين فلا يُبنى ملف
-/// بلا وجهة (لا عمل ضائع بلا اختيار).
+/// مسار المشاركة كاملاً (D-258 ثم D-313): خطوة الصيغة فخطوة النطاق
+/// (للأسطح ذات المجموعة) فخطوة الوجهة فالتسليم — والبناء مؤجل إلى ما
+/// بعد الاختيارات فلا يُبنى ملف بلا وجهة (لا عمل ضائع بلا اختيار).
+///
+/// [scopes] يحدد خطوة النطاق: فارغة (المستند الواحد) تُسقط الخطوة
+/// ويُبنى بـDiqqahShareScope.displayed الذي لا تبالي به بناة المستند
+/// الواحد؛ وغير فارغة تعرض بلاطات نطاقات بترتيب الأوسع أولاً
+/// (الافتراضي بطلب المالك).
 ///
 /// [db] لتسجيل الأخطاء بالتشخيص (dqLog بعرف الشاشات) و[logContext]
 /// لسانُ مصدر الخطأ بالسجل.
 Future<void> showDiqqahShareFlow(
   BuildContext context, {
   required DiqqahDatabase db,
-  required Future<Uint8List> Function() buildPdf,
-  required Future<String> Function() buildCsv,
+  required Future<Uint8List> Function(DiqqahShareScope scope) buildPdf,
+  required Future<String> Function(DiqqahShareScope scope) buildCsv,
+  required Future<Uint8List> Function(DiqqahShareScope scope) buildExcel,
   required String pdfName,
   required String csvName,
+  required String excelName,
   String logContext = 'share_flow',
+  List<DiqqahShareScope> scopes = const [],
 }) async {
   final format = await _pickShareFormat(context);
   if (format == null || !context.mounted) return;
+  final DiqqahShareScope scope;
+  if (scopes.isNotEmpty) {
+    final picked = await _pickShareScope(context, scopes);
+    if (picked == null || !context.mounted) return;
+    scope = picked;
+  } else {
+    // المستند الواحد: لا خطوة نطاق — وصورته الثلاث ذات المستند.
+    scope = DiqqahShareScope.displayed;
+  }
   final destination = await _pickShareDestination(context);
   if (destination == null || !context.mounted) return;
 
   final messenger = ScaffoldMessenger.of(context);
   final isPdf = format == DiqqahShareFormat.pdf;
-  final fileName = isPdf ? pdfName : csvName;
+  final isExcel = format == DiqqahShareFormat.excel;
+  final fileName = switch (format) {
+    DiqqahShareFormat.pdf => pdfName,
+    DiqqahShareFormat.csv => csvName,
+    DiqqahShareFormat.excel => excelName,
+  };
   try {
     final bytes = isPdf
-        ? await buildPdf()
-        : Uint8List.fromList(utf8.encode(await buildCsv()));
+        ? await buildPdf(scope)
+        : isExcel
+            ? await buildExcel(scope)
+            : Uint8List.fromList(utf8.encode(await buildCsv(scope)));
     if (destination == DiqqahShareDestination.downloads) {
       final quiet = await downloadDocumentFile(bytes, fileName);
       if (quiet) {
@@ -97,7 +146,8 @@ Future<void> showDiqqahShareFlow(
   }
 }
 
-/// الخطوة الأولى — صيغة الملف (D-257: أيقونة أولاً ولسان ثانياً).
+/// الخطوة الأولى — صيغة الملف (D-257: أيقونة أولاً ولسان ثانياً —
+/// وD-313: الثلاثة دائماً بكل سطح — PDF القائم لا يُحذف).
 Future<DiqqahShareFormat?> _pickShareFormat(BuildContext context) =>
     showModalBottomSheet<DiqqahShareFormat>(
       context: context,
@@ -128,6 +178,59 @@ Future<DiqqahShareFormat?> _pickShareFormat(BuildContext context) =>
               onTap: () =>
                   Navigator.of(sheetContext).pop(DiqqahShareFormat.csv),
             ),
+            ListTile(
+              key: const ValueKey('share_format_excel'),
+              leading: const Icon(Icons.grid_on_outlined),
+              title: const Text('Excel'),
+              subtitle: Text(S.shareFormatExcelSubtitle),
+              onTap: () =>
+                  Navigator.of(sheetContext).pop(DiqqahShareFormat.excel),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+
+/// خطوة النطاق — مرشح النطاقات (D-313): الأوسع أولاً لأنه الافتراضي
+/// بطلب المالك — وبلاطات بترتيب القرار حرفاً (ج ثم ب ثم أ).
+Future<DiqqahShareScope?> _pickShareScope(
+    BuildContext context, List<DiqqahShareScope> scopes) =>
+    showModalBottomSheet<DiqqahShareScope>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Text(
+                S.shareScopeStepTitle,
+                style: Theme.of(sheetContext).textTheme.titleMedium,
+              ),
+            ),
+            for (final scope in scopes)
+              ListTile(
+                key: ValueKey('share_scope_${scope.name}'),
+                leading: Icon(switch (scope) {
+                  DiqqahShareScope.allRecords => Icons.all_inclusive,
+                  DiqqahShareScope.filtered => Icons.filter_alt_outlined,
+                  DiqqahShareScope.displayed => Icons.visibility_outlined,
+                }),
+                title: Text(switch (scope) {
+                  DiqqahShareScope.allRecords => S.shareScopeAllRecords,
+                  DiqqahShareScope.filtered => S.shareScopeFiltered,
+                  DiqqahShareScope.displayed => S.shareScopeDisplayed,
+                }),
+                subtitle: Text(switch (scope) {
+                  DiqqahShareScope.allRecords =>
+                    S.shareScopeAllRecordsSubtitle,
+                  DiqqahShareScope.filtered => S.shareScopeFilteredSubtitle,
+                  DiqqahShareScope.displayed =>
+                    S.shareScopeDisplayedSubtitle,
+                }),
+                onTap: () => Navigator.of(sheetContext).pop(scope),
+              ),
             const SizedBox(height: 8),
           ],
         ),
@@ -171,6 +274,15 @@ Future<DiqqahShareDestination?> _pickShareDestination(BuildContext context) =>
       ),
     );
 
+/// MIME الوجهة لاسم الملف — الثلاثة القانونية (D-313: أكسل انضم):
+/// CSV نصي وXLSX جدول بيانات والباقي PDF مستند.
+String documentMimeFor(String safeName) {
+  final lower = safeName.toLowerCase();
+  if (lower.endsWith('.csv')) return 'text/csv';
+  if (lower.endsWith('.xlsx')) return xlsxMimeType;
+  return 'application/pdf';
+}
+
 /// «تنزيل» — نزول صامت إلى مجلد التنزيلات بلا حوار: يعود true إن نزل
 /// صامتاً وfalse إن سقط إلى نافذة مشاركة النظام (فالنافذة جوابُها
 /// الأصيل فلا رسالة فوقها).
@@ -183,8 +295,7 @@ Future<DiqqahShareDestination?> _pickShareDestination(BuildContext context) =>
 ///   بمحتواه فالأحدث أصدق).
 Future<bool> downloadDocumentFile(Uint8List bytes, String fileName) async {
   final safeName = safeFileName(fileName);
-  final mime =
-      safeName.toLowerCase().endsWith('.csv') ? 'text/csv' : 'application/pdf';
+  final mime = documentMimeFor(safeName);
   if (Platform.isAndroid) {
     final uri = await _androidDownloadsInsert(safeName, mime, bytes);
     if (uri != null) return true;
@@ -210,8 +321,7 @@ Future<bool> downloadDocumentFile(Uint8List bytes, String fileName) async {
 /// وfalse إن أُلغي أو سقط إلى نافذة المشاركة.
 Future<bool> saveDocumentFileToDevice(Uint8List bytes, String fileName) async {
   final safeName = safeFileName(fileName);
-  final mime =
-      safeName.toLowerCase().endsWith('.csv') ? 'text/csv' : 'application/pdf';
+  final mime = documentMimeFor(safeName);
   try {
     final path = await FilePicker.platform.saveFile(
       dialogTitle: S.shareDestinationSave,

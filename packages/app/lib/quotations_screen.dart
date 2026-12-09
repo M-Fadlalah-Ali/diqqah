@@ -2167,6 +2167,8 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
     }
   }
 
+  /// D-313 (الموجة 6): مشاركة العرض بمسار المشاركة — الصيغة (PDF أو
+  /// CSV أو أكسل) فالوجهة — ولا خطوة نطاق للمستند الواحد (نطاقه ذاته).
   Future<void> _share() async {
     final h = _head;
     if (h == null || _busy) return;
@@ -2179,8 +2181,9 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
       db: widget.db,
       pdfName: S.quotationsPdfName(label),
       csvName: S.quotationsCsvName(label),
+      excelName: S.quotationsXlsxName(label),
       logContext: 'quotation.share',
-      buildPdf: () => buildQuotationPdf(
+      buildPdf: (scope) => buildQuotationPdf(
         db: widget.db,
         head: h,
         lines: _lines,
@@ -2188,8 +2191,39 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
         levelNames: _levelNames,
         currencyCode: _currencyCode,
       ),
-      buildCsv: () => _quotationLinesCsv(h),
+      buildCsv: (scope) => _quotationLinesCsv(h),
+      buildExcel: (scope) async => buildXlsxSnapshot(
+        title: quotationDisplayLabel(h),
+        columns: [
+          S.ordersUnitAbbr,
+          S.printItemCol,
+          S.stockDocsUnitCol,
+          S.printQtyCol,
+          S.ordersRefPriceLabel,
+          S.ordersLineValue,
+        ],
+        rows: quotationPdfRows(
+          lines: _lines,
+          unitNames: _unitNames,
+          levelNames: _levelNames,
+        ),
+        footer: _quotationLinesCsvFooter(h),
+      ),
     );
+  }
+
+  /// تذييل شبكة أسطر العرض (D-313) — الخلاصة ذاتها التي يحملها CSV —
+  /// مصدر واحد للصيغتين فلا انحراف (عرف F-166).
+  List<(String, String)> _quotationLinesCsvFooter(QuotationListRow h) {
+    return [
+      (S.ordersLinesCount, '${_lines.length}'),
+      // D-262: المجموع بعملته فلا رقم يتيم.
+      (
+        S.totalLabel,
+        '${formatMinorAmount(h.totalDocMinor)}'
+            '${_currencyCode.isEmpty ? '' : ' $_currencyCode'}'
+      ),
+    ];
   }
 
   /// CSV أسطر العرض (D-258 عرف F-166: بصورة المطبوع القائم حرفاً).
@@ -2209,15 +2243,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
         unitNames: _unitNames,
         levelNames: _levelNames,
       ),
-      footer: [
-        (S.ordersLinesCount, '${_lines.length}'),
-        // D-262: المجموع بعملته فلا رقم يتيم.
-        (
-          S.totalLabel,
-          '${formatMinorAmount(h.totalDocMinor)}'
-              '${_currencyCode.isEmpty ? '' : ' $_currencyCode'}'
-        ),
-      ],
+      footer: _quotationLinesCsvFooter(h),
     );
   }
 

@@ -126,6 +126,7 @@ abstract final class SAr {
   static const String invoicesLog = 'سجل الفواتير';
   static const String invoicesLogCsv = 'سجل الفواتير.csv';
   static const String invoicesLogPdf = 'سجل الفواتير.pdf';
+  static const String invoicesLogXlsx = 'سجل الفواتير.xlsx';
   static const String invoicesTitle = 'الفواتير';
   static const String itemNameLabel = 'اسم الصنف';
   static const String itemNumberLabel = 'رقم الصنف';
@@ -217,9 +218,17 @@ abstract final class SAr {
   static const String shareDestinationStepTitle = 'وجهة المشاركة';
   static String shareDownloadedDone(Object? p1) => 'تم التنزيل: ${p1}';
   static const String shareFormatCsvSubtitle = 'جدول للتحليل والمحاسبة';
+  static const String shareFormatExcelSubtitle = 'جدول بيانات أكسل XLSX';
   static const String shareFormatPdfSubtitle = 'مستند للطباعة والمشاركة';
   static const String shareFormatStepTitle = 'صيغة الملف';
   static String shareFlowFailed(Object? p1, Object? p2) => 'تعذرت المشاركة — ${p1}${p2}';
+  static const String shareScopeAllRecords = 'كل السجلات من البداية';
+  static const String shareScopeAllRecordsSubtitle = 'الأوسع والافتراضي — السجل كامل التاريخ بلا مدى ولا فلاتر';
+  static const String shareScopeDisplayed = 'المعروض حالياً';
+  static const String shareScopeDisplayedSubtitle = 'ما تراه عينك على الشاشة الآن حرفاً';
+  static const String shareScopeFiltered = 'نتيجة الفلاتر والمدى كاملة';
+  static const String shareScopeFilteredSubtitle = 'كل ما يطابق الفلاتر والمدى السارية الآن';
+  static const String shareScopeStepTitle = 'نطاق التصدير';
   static String shareSavedDone(Object? p1) => 'تم الحفظ: ${p1}';
   static String storedPriceOf(Object? p1) => 'سعر ${p1} المخزن';
   static String suggestedLastPurchase(Object? p1) => 'مقترح (آخر شراء): ${p1}';
@@ -1234,6 +1243,7 @@ abstract final class SAr {
   static const String ordersPartyRequired = 'طرف الأمر مطلوب — أمر بيع لزبون وأمر شراء لمورد';
   static String ordersCsvName(Object? p1) => 'أمر-${p1}.csv';
   static String ordersPdfName(Object? p1) => 'أمر-${p1}.pdf';
+  static String ordersXlsxName(Object? p1) => 'أمر-${p1}.xlsx';
   static const String ordersPricesCurrency = 'عملة الأسعار المرجعية';
   static const String ordersPricesSection = 'الأسعار';
   static const String ordersPricingNote = 'مرجعية وقت الأمر — الفاتورة هي المستند المالي';
@@ -1453,6 +1463,7 @@ abstract final class SAr {
   static const String quotationsOriginLabel = 'عرض السعر الأصل';
   static const String quotationsPartyRequired = 'طرف العرض مطلوب — عرض بيع لزبون وعرض شراء لمورد';
   static String quotationsPdfName(Object? p1) => 'عرض-${p1}.pdf';
+  static String quotationsXlsxName(Object? p1) => 'عرض-${p1}.xlsx';
   static const String quotationsPickValidUntil = 'اختيار تاريخ الانتهاء';
   static const String quotationsPricingNote = 'وعد أسعار لا مستند محاسبياً — الحساب يبدأ من الفاتورة';
   static const String quotationsPrintAction = 'طباعة العرض';

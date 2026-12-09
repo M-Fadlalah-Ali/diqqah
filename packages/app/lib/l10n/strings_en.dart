@@ -118,6 +118,7 @@ abstract final class SEn {
   static const String invoicesLog = 'Invoice log';
   static const String invoicesLogCsv = 'Invoice log.csv';
   static const String invoicesLogPdf = 'Invoice log.pdf';
+  static const String invoicesLogXlsx = 'Invoice log.xlsx';
   static const String invoicesTitle = 'Invoices';
   static const String itemNameLabel = 'Item name';
   static const String itemNumberLabel = 'Item number';
@@ -209,9 +210,17 @@ abstract final class SEn {
   static const String shareDestinationStepTitle = 'Share destination';
   static String shareDownloadedDone(Object? p1) => 'Downloaded: ${p1}';
   static const String shareFormatCsvSubtitle = 'A table for analysis and accounting';
+  static const String shareFormatExcelSubtitle = 'An Excel XLSX spreadsheet';
   static const String shareFormatPdfSubtitle = 'A document for printing and sharing';
   static const String shareFormatStepTitle = 'File format';
   static String shareFlowFailed(Object? p1, Object? p2) => 'Sharing failed — ${p1}${p2}';
+  static const String shareScopeAllRecords = 'All records from the beginning';
+  static const String shareScopeAllRecordsSubtitle = 'The widest and the default — the full history with no range or filters';
+  static const String shareScopeDisplayed = 'Currently displayed';
+  static const String shareScopeDisplayedSubtitle = 'Exactly what you see on screen right now';
+  static const String shareScopeFiltered = 'Full result of filters and range';
+  static const String shareScopeFilteredSubtitle = 'Everything matching the filters and range now in effect';
+  static const String shareScopeStepTitle = 'Export scope';
   static String shareSavedDone(Object? p1) => 'Saved: ${p1}';
   static String storedPriceOf(Object? p1) => 'Stored price of ${p1}';
   static String suggestedLastPurchase(Object? p1) => 'Suggested (last purchase): ${p1}';
@@ -1227,6 +1236,7 @@ abstract final class SEn {
   static const String ordersPartyRequired = 'Order party is required — a sales order needs a customer and a purchase order needs a supplier';
   static String ordersCsvName(Object? p1) => 'order-${p1}.csv';
   static String ordersPdfName(Object? p1) => 'order-${p1}.pdf';
+  static String ordersXlsxName(Object? p1) => 'order-${p1}.xlsx';
   static const String ordersPricesCurrency = 'Currency of reference prices';
   static const String ordersPricesSection = 'Prices';
   static const String ordersPricingNote = 'Prices are as of the order — the invoice is the financial document';
@@ -1446,6 +1456,7 @@ abstract final class SEn {
   static const String quotationsOriginLabel = 'Origin quotation';
   static const String quotationsPartyRequired = 'A quotation party is required — sales for a customer, purchase for a supplier';
   static String quotationsPdfName(Object? p1) => 'quotation-${p1}.pdf';
+  static String quotationsXlsxName(Object? p1) => 'quotation-${p1}.xlsx';
   static const String quotationsPickValidUntil = 'Pick expiry date';
   static const String quotationsPricingNote = 'A pricing promise, not an accounting document — books start at the invoice';
   static const String quotationsPrintAction = 'Print quotation';

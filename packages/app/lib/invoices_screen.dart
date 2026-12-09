@@ -1267,9 +1267,33 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       ];
 
   /// الدفعة 21 (F-168) ثم D-258 (س244): مشاركة القائمة المعروضة
-  /// بفلاترها كلها بمسار المشاركة الثنائي — الصيغة (PDF أو CSV) فالوجهة
-  /// (تنزيل أو حفظ على الجهاز) — فالزران المستقلان صارا أيقونة واحدة
-  /// (D-257: الأيقونة لا النص، والبطاقة بلا أعمدة دائمة).
+  /// بفلاترها كلها بمسار المشاركة — الصيغة (PDF أو CSV أو أكسل — D-313)
+  /// فالنطاق فالوجهة (تنزيل أو حفظ على الجهاز) — فالزران المستقلان
+  /// صارا أيقونة واحدة (D-257: الأيقونة لا النص، والبطاقة بلا أعمدة
+  /// دائمة).
+  ///
+  /// D-313 (الموجة 6 — مرشح النطاقات): الثلاثة بترتيب الأوسع أولاً —
+  /// (ج) كل السجلات من البداية بإعادة استعلام بلا مدى ولا فلاتر ولا
+  /// بحث (الأوسط الافتراضي بطلب المالك «أريد النطاق الأوسع من البداية»)
+  /// و(ب) نتيجة الفلاتر والمدى كاملة — عين التصدير القائم حرفاً —
+  /// و(أ) المعروض حالياً — صفح العرض المعروضة بتدريجها لا كاملتها.
+  Future<List<InvoiceListRow>> _shareScopeRows(
+      DiqqahShareScope scope) async {
+    switch (scope) {
+      case DiqqahShareScope.displayed:
+        final current = _listRows;
+        if (current == null) return const [];
+        // صفح العرض المعروضة الآن — تدريج القائمة القائم حرفاً.
+        return listDisplayPage(current, limit: _displayLimit);
+      case DiqqahShareScope.filtered:
+        // نتيجة الفلاتر والمدى والبحث السارية كاملة — عين القائم.
+        return _listRows ?? const [];
+      case DiqqahShareScope.allRecords:
+        // كل السجلات من البداية — استعلام جديد بلا مدى ولا فلاتر.
+        return await widget.db.invoicesListReport();
+    }
+  }
+
   Future<void> _shareList() async {
     final rows = _listRows;
     if (rows == null || rows.isEmpty) return;
@@ -1279,28 +1303,41 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       db: widget.db,
       pdfName: S.invoicesLogPdf,
       csvName: S.invoicesLogCsv,
+      excelName: S.invoicesLogXlsx,
       logContext: 'invoice.archive_share',
-      buildPdf: () async {
-        final current = _listRows;
+      scopes: DiqqahShareScope.values,
+      buildPdf: (scope) async {
+        final scoped = await _shareScopeRows(scope);
         return buildDocumentPdf(
           db: widget.db,
           title: S.invoicesLog,
           headerPairs: const [],
           columns: _archiveColumns,
-          rows: _archiveRows(current ?? const []),
+          rows: _archiveRows(scoped),
           footerPairs: [
-            (S.invoicesCount, '${current?.length ?? 0}'),
+            (S.invoicesCount, '${scoped.length}'),
           ],
           format: resolvePageFormat(docKind: 'report'),
         );
       },
-      buildCsv: () async {
-        final current = _listRows;
+      buildCsv: (scope) async {
+        final scoped = await _shareScopeRows(scope);
         return buildCsvSnapshot(
           title: S.invoicesLog,
           columns: _archiveColumns,
-          rows: _archiveRows(current ?? const []),
-          footer: [(S.invoicesCount, '${current?.length ?? 0}')],
+          rows: _archiveRows(scoped),
+          footer: [(S.invoicesCount, '${scoped.length}')],
+        );
+      },
+      buildExcel: (scope) async {
+        final scoped = await _shareScopeRows(scope);
+        // D-313: أكسل بصورة العرض ذاتها — البنية التي يحملها CSV
+        // والمطبوع حرفاً (باني المجال النقي).
+        return buildXlsxSnapshot(
+          title: S.invoicesLog,
+          columns: _archiveColumns,
+          rows: _archiveRows(scoped),
+          footer: [(S.invoicesCount, '${scoped.length}')],
         );
       },
     );
@@ -4317,10 +4354,11 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     }
   }
 
-  /// D-258 (س244): مشاركة المستند بمسار المشاركة الثنائي — الخطوة
-  /// الأولى الصيغة (PDF للمطبوع القائم أو CSV لجدول أسطره) والثانية
-  /// الوجهة (تنزيل أو حفظ على الجهاز) — القسيمة واحدة للجميع (س-133)
-  /// والمسار موحد بكل السجلات (D-257: توحيد المكان والسلوك).
+  /// D-258 (س244): مشاركة المستند بمسار المشاركة — الخطوة الأولى
+  /// الصيغة (PDF للمطبوع القائم أو CSV أو أكسل لجدول أسطره — D-313)
+  /// والوجهة (تنزيل أو حفظ على الجهاز) — القسيمة واحدة للجميع (س-133)
+  /// والمسار موحد بكل السجلات (D-257: توحيد المكان والسلوك) — ولا
+  /// خطوة نطاق للمستند الواحد (نطاقه ذاته — لا خيارات كاذبة).
   Future<void> _share() async {
     final invoice = await widget.db.invoiceById(widget.invoiceId);
     if (invoice == null) {
@@ -4335,24 +4373,33 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
       db: widget.db,
       pdfName: '${invoiceDisplayLabel(invoice)}.pdf',
       csvName: '${invoiceDisplayLabel(invoice)}.csv',
+      excelName: '${invoiceDisplayLabel(invoice)}.xlsx',
       logContext: 'invoice.share',
-      buildPdf: () => buildInvoicePrintoutBytes(widget.db, widget.invoiceId),
-      buildCsv: () => _invoiceLinesCsv(invoice),
+      buildPdf: (scope) =>
+          buildInvoicePrintoutBytes(widget.db, widget.invoiceId),
+      buildCsv: (scope) => _invoiceLinesCsv(invoice),
+      buildExcel: (scope) async => buildXlsxSnapshot(
+        title: invoiceDisplayLabel(invoice),
+        columns: [
+          S.itemLabel,
+          S.unitLabel,
+          S.quantityLabel,
+          S.unitPriceLabel,
+          S.discountLabel,
+          S.netLabel,
+        ],
+        rows: await _invoiceLineGrid(invoice),
+        footer: [(S.totalLabel, formatMinorAmount(invoice.totalDocMinor))],
+      ),
     );
   }
 
   /// CSV أسطر المستند (D-258 — س244): جدول الأسطر بباني المجال النقي
   /// ذاته (UTF-8 مع BOM) — الصنف (أو وصف السطر الحر) ووحدته وكميته
   /// وسعره وخصمه وصافيه — والوحدة اسم مستوى التعبئة عند الدخول بها.
+  /// وD-313: أكسل أسطر المستند بالبنية ذاتها (شبكة الأسطر نفسها
+  /// بباني المجال النقي XLSX) — فالثلاثة صورٌ واحدة لعرضٍ واحد (F-166).
   Future<String> _invoiceLinesCsv(InvoiceDocument invoice) async {
-    final lines = await widget.db.invoiceLines(widget.invoiceId);
-    final items = await widget.db.select(widget.db.items).get();
-    final itemById = {for (final it in items) it.id: it};
-    final units = await widget.db.select(widget.db.units).get();
-    final unitNameById = {for (final u in units) u.id: u.name};
-    final levels =
-        await widget.db.select(widget.db.unitGroupLevels).get();
-    final levelNameById = {for (final l in levels) l.id: l.name};
     return buildCsvSnapshot(
       title: invoiceDisplayLabel(invoice),
       columns: [
@@ -4363,23 +4410,39 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
         S.discountLabel,
         S.netLabel,
       ],
-      rows: [
-        for (final l in lines)
-          [
-            l.isFree
-                ? (l.description ?? '')
-                : (itemById[l.itemId]?.name ?? ''),
-            l.unitLevelId != null
-                ? (levelNameById[l.unitLevelId] ?? '')
-                : (unitNameById[l.unitId] ?? ''),
-            groupDigits(l.qty),
-            formatMinorAmount(l.unitPriceMinor),
-            l.discountMinor > 0 ? formatMinorAmount(l.discountMinor) : '',
-            formatMinorAmount(l.lineTotalDocMinor),
-          ],
-      ],
+      rows: await _invoiceLineGrid(invoice),
       footer: [(S.totalLabel, formatMinorAmount(invoice.totalDocMinor))],
     );
+  }
+
+  /// شبكة أسطر المستند (D-313) — الصفوف ذاتها التي يكتبها CSV بذاتها
+  /// حرفاً: الصنف (أو وصف السطر الحر) ووحدته وكميته وسعره وخصمه
+  /// وصافيه — مصدر واحد للصيغتين فلا انحراف بينهما (عرف F-166).
+  Future<List<List<String>>> _invoiceLineGrid(
+      InvoiceDocument invoice) async {
+    final lines = await widget.db.invoiceLines(widget.invoiceId);
+    final items = await widget.db.select(widget.db.items).get();
+    final itemById = {for (final it in items) it.id: it};
+    final units = await widget.db.select(widget.db.units).get();
+    final unitNameById = {for (final u in units) u.id: u.name};
+    final levels =
+        await widget.db.select(widget.db.unitGroupLevels).get();
+    final levelNameById = {for (final l in levels) l.id: l.name};
+    return [
+      for (final l in lines)
+        [
+          l.isFree
+              ? (l.description ?? '')
+              : (itemById[l.itemId]?.name ?? ''),
+          l.unitLevelId != null
+              ? (levelNameById[l.unitLevelId] ?? '')
+              : (unitNameById[l.unitId] ?? ''),
+          groupDigits(l.qty),
+          formatMinorAmount(l.unitPriceMinor),
+          l.discountMinor > 0 ? formatMinorAmount(l.discountMinor) : '',
+          formatMinorAmount(l.lineTotalDocMinor),
+        ],
+    ];
   }
 
   /// س164: الترحيل من التفاصيل — المحرك ذاته، والنجاح يعيد

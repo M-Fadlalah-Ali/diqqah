@@ -2187,9 +2187,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
   }
 
-  /// D-258 (س244): مشاركة الأمر بمسار المشاركة الثنائي — الصيغة (PDF
-  /// للمطبوع القائم أو CSV لجدول أسطره) فالوجهة (تنزيل أو حفظ على
-  /// الجهاز) — والمسار موحد بكل السجلات (D-257: توحيد المكان والسلوك).
+  /// D-258 (س244): مشاركة الأمر بمسار المشاركة — الصيغة (PDF للمطبوع
+  /// القائم أو CSV أو أكسل لجدول أسطره — D-313) فالوجهة (تنزيل أو
+  /// حفظ على الجهاز) — والمسار موحد بكل السجلات (D-257: توحيد المكان
+  /// والسلوك) — ولا خطوة نطاق للمستند الواحد (نطاقه ذاته).
   Future<void> _share() async {
     final h = _head;
     if (h == null || _busy) return;
@@ -2201,8 +2202,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       db: widget.db,
       pdfName: S.ordersPdfName(label),
       csvName: S.ordersCsvName(label),
+      excelName: S.ordersXlsxName(label),
       logContext: 'order.share',
-      buildPdf: () => buildOrderPdf(
+      buildPdf: (scope) => buildOrderPdf(
         db: widget.db,
         head: h,
         lines: _lines,
@@ -2210,8 +2212,46 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         levelNames: _levelNames,
         warehouseName: _warehouseName,
       ),
-      buildCsv: () => _orderLinesCsv(h),
+      buildCsv: (scope) => _orderLinesCsv(h),
+      buildExcel: (scope) async => buildXlsxSnapshot(
+        title: orderDisplayLabel(h),
+        columns: [
+          S.ordersUnitAbbr,
+          S.printItemCol,
+          S.stockDocsUnitCol,
+          S.printQtyCol,
+          S.ordersRefPriceLabel,
+          S.ordersLineValue,
+        ],
+        rows: orderPdfRows(
+          lines: _lines,
+          unitNames: _unitNames,
+          levelNames: _levelNames,
+        ),
+        footer: _orderLinesCsvFooter(),
+      ),
     );
+  }
+
+  /// تذييل شبكة الأسطر (D-313) — الخلاصة ذاتها التي يحملها CSV والمطبوع
+  /// (عدد الأسطر ومجاميع الكميات بوحداتها) — مصدر واحد فلا انحراف.
+  List<(String, String)> _orderLinesCsvFooter() {
+    return [
+      (S.ordersLinesCount, '${_lines.length}'),
+      if (_lines.isNotEmpty)
+        (
+          S.ordersQtyTotal,
+          groupedQuantitiesText(quantitiesByUnit([
+            for (final l in _lines)
+              (
+                l.qty,
+                l.unitLevelId == null
+                    ? (_unitNames[l.unitId] ?? S.stockCountBaseUnit)
+                    : (_levelNames[l.unitLevelId] ?? S.stockCountBaseUnit),
+              ),
+          ])),
+        ),
+    ];
   }
 
   /// CSV أسطر الأمر (D-258 — س244): جدول الأسطر بباني المجال النقي
@@ -2234,22 +2274,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         unitNames: _unitNames,
         levelNames: _levelNames,
       ),
-      footer: [
-        (S.ordersLinesCount, '${_lines.length}'),
-        if (_lines.isNotEmpty)
-          (
-            S.ordersQtyTotal,
-            groupedQuantitiesText(quantitiesByUnit([
-              for (final l in _lines)
-                (
-                  l.qty,
-                  l.unitLevelId == null
-                      ? (_unitNames[l.unitId] ?? S.stockCountBaseUnit)
-                      : (_levelNames[l.unitLevelId] ?? S.stockCountBaseUnit),
-                ),
-            ])),
-          ),
-      ],
+      footer: _orderLinesCsvFooter(),
     );
   }
 

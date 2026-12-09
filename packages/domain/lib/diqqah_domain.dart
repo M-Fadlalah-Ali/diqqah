@@ -6,6 +6,7 @@ export 'src/bank_reconciliation.dart';
 export 'src/bundle.dart';
 export 'src/currencies.dart';
 export 'src/csv_export.dart';
+export 'src/xlsx_export.dart';
 export 'src/import_core.dart';
 export 'src/iso4217_catalog.dart';
 export 'src/iso4217_lookup.dart';
