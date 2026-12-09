@@ -348,6 +348,13 @@ Future<Uint8List> buildInvoicePrintoutBytes(
     rowPlaceholderLetters: rowLetters,
     summaryText: summary,
     footerPairs: [
+      // س304 (الموجة 6 الدفعة 3/ب — D-314): ضريبة المستند بجملته —
+      // سطر فوق الإجمالي وبلا ضريبة يخفى فالقسيمة كالقائم حرفاً.
+      if (invoice.taxDocMinor != 0)
+        (
+          S.taxLabel,
+          '${formatMinorAmount(invoice.taxDocMinor)} $docSuffix',
+        ),
       (
         S.totalLabel,
         '${formatMinorAmount(invoice.totalDocMinor)} $docSuffix',
@@ -1767,6 +1774,21 @@ class _LineUi {
   final TextEditingController qty = TextEditingController();
   final TextEditingController price = TextEditingController();
   final TextEditingController discount = TextEditingController();
+
+  /// س304 (الموجة 6 الدفعة 3/ب — D-307): نسبة ضريبة السطر لقطةً —
+  /// تعبّأ من تخصيص الصنف وإلا افتراض المنشأة (D-305) وتقبل التعديل
+  /// (نص عشري كالخصم — 3.5 = 3.5%) — وبلا نسب معرّفة يخفى الحقل
+  /// فالسطر صفر كالقائم (D-306).
+  /// س304: وسم مصدر بذرة ضريبة السطر — «من تخصيص الصنف» أو «من
+  /// افتراض المنشأة» (نمط وسم مصدر السعر F-146) — ويصمت بعد تعديل
+  /// بشري فالرقم بعده رقمه هو.
+  String? taxSource;
+
+  final TextEditingController tax = TextEditingController();
+
+  /// س304: ترتيب الحقول — الخصم فالضريبة فالإضافة.
+  final FocusNode taxFocus = FocusNode();
+
   final FocusNode qtyFocus = FocusNode();
   final FocusNode priceFocus = FocusNode();
   final FocusNode discountFocus = FocusNode();
@@ -1775,6 +1797,9 @@ class _LineUi {
     qty.dispose();
     price.dispose();
     discount.dispose();
+    // س304: حقل ضريبة السطر مع سطره.
+    tax.dispose();
+    taxFocus.dispose();
     qtyFocus.dispose();
     priceFocus.dispose();
     discountFocus.dispose();
@@ -1918,6 +1943,47 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   /// D-296 (س275): مجاميع تاريخ الشراء لكل صنف (كل التاريخ بلا سقف —
   /// شراء يخصم مردوده) — أساس تكلفة الوحدة للربح التقديري بالمجال.
   Map<int, PurchaseHistoryTotals> _purchaseTotals = {};
+
+  // ── س304 (الموجة 6 الدفعة 3/ب — D-305/D-306/D-307): طبقة الضريبة ──
+  /// النسب المفعلة (لسان البذرة والتعبئة) — وبلا نسب معرّفة أصلاً يخفى
+  /// حقل ضريبة السطر فكل سطر صفر كالقائم (D-306: بلا افتراضات).
+  List<TaxRateRow> _taxRates = const [];
+
+  /// افتراض المنشأة الجاري — null بلا افتراض (الصدق الأول).
+  int? _taxDefaultId;
+
+  /// نسبة افتراض المنشأة المخزنة ×100 — لتعبئة السطر الجديد (0 بلا
+  /// افتراض أو لافتراض «معفى» صفر).
+  int _taxDefaultRate100 = 0;
+
+  /// س304: الطبقة حية — حقل ضريبة السطر يظهر متى عُرّفت نسبة واحدة
+  /// (والغياب الكامل يخفيه — الصدق بالعرض لا واجهة ضريبة فارغة).
+  bool get _taxActive => _taxRates.isNotEmpty;
+
+  /// س304 (D-305): النسبة الفاعلة لصنف — تخصيصه أولى وافتراض المنشأة
+  /// ثانياً وصفر الغياب — لِتعبئة سطره عند تثبيته.
+  int _effectiveTaxRate100(Item item) {
+    final own = item.defaultTaxId;
+    if (own != null) {
+      for (final t in _taxRates) {
+        if (t.id == own) return t.rate100;
+      }
+    }
+    return _taxDefaultRate100;
+  }
+
+  /// س304 (D-307): تعبئة ضريبة السطر بتثبيت صنفه — لقطة قابلة للتعديل
+  /// بعدها (معدل السطر بيد صاحبه) والصفر يبقى فارغاً (عرف الحقول) —
+  /// مع وسم مصدرها كعرف وسم مصدر السعر (F-146).
+  void _fillDefaultTax(_LineUi line, Item item) {
+    final own = item.defaultTaxId;
+    final hasOwn = own != null && _taxRates.any((t) => t.id == own);
+    final rate = _effectiveTaxRate100(item);
+    line.tax.text = rate > 0 ? formatPercentRate(rate) : '';
+    line.taxSource = rate > 0
+        ? (hasOwn ? S.lineTaxSourceItem : S.lineTaxSourceDefault)
+        : null;
+  }
 
   final List<_LineUi> _lines = [_LineUi()];
 
@@ -2167,6 +2233,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
           line.price.text = groupDigits(sl.unitPriceMinor);
           line.priceSource = S.originReferencePrice;
         }
+        // س304 (D-307): المردود يرد ضريبته — بذرة سطره لقطة ضريبة
+        // الأصل كعرف سعره ذاته (قابلة للتعديل قبل الحفظ).
+        if (sl.taxRate > 0) {
+          line.tax.text = formatPercentRate(sl.taxRate);
+        }
         _lines.add(line);
         _listenLine(line);
       }
@@ -2192,6 +2263,8 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     l.qty.addListener(_touch);
     l.price.addListener(_touch);
     l.discount.addListener(_touch);
+    // س304: ضريبة السطر تجدد المجاميع لحظة كتابتها كأخواتها.
+    l.tax.addListener(_touch);
   }
 
   Future<void> _load() async {
@@ -2249,6 +2322,18 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     // D-312 (س281 — الموجة 6 الدفعة 3): آلية الكلفة المشتقة المعتمدة —
     // الوسطي الافتراضي المعتمد (D-310) والغريب كالغائب بيد المجال.
     final costKey = await widget.db.costMechanismKey();
+    // س304 (الموجة 6 الدفعة 3/ب — D-305/D-306): طبقة الضريبة — النسب
+    // المفعلة وافتراض المنشأة (للتعبئة عند تثبيت الصنف).
+    final taxRates = (await widget.db.taxesOf())
+        .where((t) => t.isActive)
+        .toList();
+    final taxDefaultId = await widget.db.taxDefaultRateId();
+    var taxDefaultRate100 = 0;
+    if (taxDefaultId != null) {
+      for (final t in taxRates) {
+        if (t.id == taxDefaultId) taxDefaultRate100 = t.rate100;
+      }
+    }
     // D-296 (س275): مجاميع تاريخ الشراء لكل صنف — أساس تكلفة الربح
     // التقديري (كل التاريخ بلا سقف — شراء يخصم مردوده).
     final purchaseTotals = await widget.db.purchaseHistoryTotalsByItem();
@@ -2278,6 +2363,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       // D-312: الآلية السارية مع أخواتها عند الفتح (كل كشف تالٍ
       // يعرض أساسها أساسَه الساري — جواب س280 النافذ).
       _costMechanism = CostMechanism.fromStorage(costKey);
+      // س304: الطبقة مع القراءات الأولى — كما أخواتها من الإعدادات.
+      _taxRates = taxRates;
+      _taxDefaultId = taxDefaultId;
+      _taxDefaultRate100 = taxDefaultRate100;
       // D-296 (س275): المجاميع مع أخواتها — قراءة واحدة عند الفتح.
       _purchaseTotals = purchaseTotals;
       // الافتراضي المعقول لصاحب المنشأة: أول صندوق وأول مستودع نشط —
@@ -2672,6 +2761,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
         target.itemId = id;
         target.unitLevelId = null; // تغيير الصنف يعيد الوحدة للأساسية
         _fillDefaultPrice(target);
+        // س304 (D-307): ضريبة السطر تُبذر مع سعره بتثبيت صنفه.
+        final item = _items.where((it) => it.id == id).toList();
+        if (item.isNotEmpty) _fillDefaultTax(target, item.first);
         target.qty.text = '';
         firstAdded ??= target;
       }
@@ -2819,6 +2911,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                     : _factorOfLevel(l.unitLevelId!)),
             unitPriceMinor: _parsed(l.price),
             discountMinor: _parsed(l.discount),
+            // س304 (D-307): لقطة ضريبة السطر — وبلا طبقة معرّفة
+            // صفر دوماً (خارج يُدقق بالمجال برسالته).
+            taxRate:
+                _taxActive ? parsePercentRate100(l.tax) : 0,
             isFree: l.isFree,
             description: l.isFree ? l.description.text : null,
             note: l.note.text.trim().isEmpty ? null : l.note.text.trim(),
@@ -3556,6 +3652,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       line.unitLevelId = null;
       line.itemQuery.clear();
       _fillDefaultPrice(line);
+      // س304 (D-307): ضريبة السطر تُبذر بتثبيت صنفه — تخصيصه (D-305)
+      // وإلا افتراض المنشأة، لقطةً قابلة للتعديل بعدها.
+      _fillDefaultTax(line, it);
     });
     if (prepareNext && index == _lines.length - 1) _addLineFocused();
     FocusScope.of(context).requestFocus(line.qtyFocus);
@@ -3830,10 +3929,48 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                       ],
                       decoration:  InputDecoration(
                           labelText: S.lineDiscountOptional),
-                      onSubmitted: (_) => _addLineFocused(),
+                      onSubmitted: (_) {
+                        if (!_taxActive) {
+                          _addLineFocused();
+                          return;
+                        }
+                        FocusScope.of(context)
+                            .requestFocus(line.taxFocus);
+                      },
                     ),
                   ),
                 ),
+                // س304 (الموجة 6 الدفعة 3/ب — D-307): معدل السطر
+                // ضريبته — يظهر متى عُرّفت نسبة واحدة (وبلا نسب
+                // معرّفة يخفى فالسطر صفر كالقائم — D-306) — نص عشري
+                // كالخصم (3.5 = 3.5%) تعبّأ من الصنف عند تثبيته.
+                if (_taxActive)
+                  Expanded(
+                    child: KeyboardAddLine(
+                      onAdd: _addLineFocused,
+                      child: TextField(
+                        controller: line.tax,
+                        focusNode: line.taxFocus,
+                        keyboardType: TextInputType.numberWithOptions(
+                            decimal: true),
+                        inputFormatters: [
+                          const PercentDecimalInputFormatter(),
+                        ],
+                        decoration: InputDecoration(
+                          labelText: S.lineTaxRateOptional,
+                          helperText: line.taxSource,
+                        ),
+                        // س304: وسم مصدر البذرة يصمت بأول تعديل بشري
+                        // فالرقم بعده رقمه هو (عرف مصدر السعر F-146).
+                        onChanged: (_) {
+                          if (line.taxSource != null) {
+                            setState(() => line.taxSource = null);
+                          }
+                        },
+                        onSubmitted: (_) => _addLineFocused(),
+                      ),
+                    ),
+                  ),
                 // س237 (D-235): ملاحظة السطر — حقل صغير قابل
                 // للتوسيع (خيار سياسات البيع).
                 if (_lineNotesEnabled)
@@ -4140,6 +4277,18 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 ],
               ),
               const SizedBox(height: 8),
+              // س304 (الموجة 6 الدفعة 3/ب — D-314): ضريبة المستند
+              // بجملته سطر ثالث في المجاميع — والإجمالي المستحق بعدها
+              // (الصافي + الضريبة) — وبلا ضريبة يخفى السطر فالمعروض
+              // كالقائم حرفاً.
+              if (totals.taxDocMinor != 0) ...[
+                Text(S.taxLabel, style: labelStyle),
+                Text(
+                  '${formatMinorAmount(totals.taxDocMinor)} $docSymbol',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 8),
+              ],
               Text(S.totalLabel, style: labelStyle),
               // D-299 (س275) وD-300 (س276): إجمالي الفاتورة مقرّ
               // السحبة — سحب واحد من اليمين إلى اليسار عليه يكشف ربح
@@ -4445,7 +4594,13 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
           S.netLabel,
         ],
         rows: await _invoiceLineGrid(invoice),
-        footer: [(S.totalLabel, formatMinorAmount(invoice.totalDocMinor))],
+        footer: [
+          // س304 (D-314): ضريبة المستند بجملته فوق الإجمالي — وبلا
+          // ضريبة يخفى فالتصدير كالقائم حرفاً.
+          if (invoice.taxDocMinor != 0)
+            (S.taxLabel, formatMinorAmount(invoice.taxDocMinor)),
+          (S.totalLabel, formatMinorAmount(invoice.totalDocMinor)),
+        ],
       ),
     );
   }
@@ -4467,7 +4622,13 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
         S.netLabel,
       ],
       rows: await _invoiceLineGrid(invoice),
-      footer: [(S.totalLabel, formatMinorAmount(invoice.totalDocMinor))],
+      footer: [
+        // س304 (D-314): ضريبة المستند بجملته فوق الإجمالي — وبلا
+        // ضريبة يخفى فالتصدير كالقائم حرفاً.
+        if (invoice.taxDocMinor != 0)
+          (S.taxLabel, formatMinorAmount(invoice.taxDocMinor)),
+        (S.totalLabel, formatMinorAmount(invoice.totalDocMinor)),
+      ],
     );
   }
 
@@ -4656,6 +4817,15 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             subtitle: Text(
                 S.paidAndRemaining(invoice.currencyId != 1 ? S.equivalentTrailing(_baseSymbol, formatMinorAmount(invoice.totalBaseMinor)) : '', formatMinorAmount(_covered), formatMinorAmount(invoice.totalDocMinor - _covered))),
           ),
+          // س304 (الموجة 6 الدفعة 3/ب — D-314): ضريبة المستند بجملته
+          // لسان ثانٍ فوق الإجمالي — وبلا ضريبة يخفى فالتفصيل كالقائم.
+          if (invoice.taxDocMinor != 0)
+            ListTile(
+              title: Text(S.taxLabel),
+              subtitle: Text(
+                  '${formatMinorAmount(invoice.taxDocMinor)} $_docSuffix'),
+              dense: true,
+            ),
           // س-148/D-138 (دفعة 14): عدّاد التسليم «مستلم X من Y»
           // بأساسه الافتراضي (الكميات بالواحدة) وقائمة التبديل
           // بخيارَيها في نفس السطر — بقرار المالك الحرفي.

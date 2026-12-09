@@ -65,6 +65,10 @@ Future<void> createInvoiceTables(DatabaseConnectionUser db) async {
         '"discount_fixed_doc_minor" INTEGER NULL, '
         '"subtotal_doc_minor" INTEGER NOT NULL DEFAULT 0, '
         '"discount_doc_minor" INTEGER NOT NULL DEFAULT 0, '
+        // v44 (الموجة 6 الدفعة 3/ب — D-314): ضريبة المستند بجملته —
+        // الإجمالي المستحق (total) يشملها ومجموع الأسطر الصافي لا يشملها.
+        '"tax_doc_minor" INTEGER NOT NULL DEFAULT 0, '
+        '"tax_base_minor" INTEGER NOT NULL DEFAULT 0, '
         '"total_doc_minor" INTEGER NOT NULL DEFAULT 0, '
         '"total_base_minor" INTEGER NOT NULL DEFAULT 0, '
         '"state" TEXT NOT NULL DEFAULT \'draft\', '
@@ -98,6 +102,10 @@ Future<void> createInvoiceTables(DatabaseConnectionUser db) async {
         '"note" TEXT NULL, '
         '"line_total_doc_minor" INTEGER NOT NULL DEFAULT 0, '
         '"line_total_base_minor" INTEGER NOT NULL DEFAULT 0, '
+        // v44 (الموجة 6 الدفعة 3/ب — D-307): مبلغا ضريبة السطر لقطةً
+        // — الأساس الخاضع صافي السطر والنسبة ×100 محرك المجال.
+        '"tax_doc_minor" INTEGER NOT NULL DEFAULT 0, '
+        '"tax_base_minor" INTEGER NOT NULL DEFAULT 0, '
         // v13 (دفعة 12/D-131/D-132): علم التسليم والمورد المسؤول —
         // علم عمل لا محاسبة، والافتراضي غير مستلم بلفظ المالك.
         '"delivered" INTEGER NOT NULL DEFAULT 0, '
@@ -525,3 +533,34 @@ Future<void> createVoucherTables(DatabaseConnectionUser db) async {
       '"is_deleted" INTEGER NOT NULL DEFAULT 0)',
     );
   }
+
+/// جدول نسب الضريبة (الموجة 6 الدفعة 3/ب — D-304..D-307/D-314 بجولات
+/// المالك س279/س281): الطبقة المبنية بتفاصيلها بعد أن كانت بنية معطلة
+/// بقيم صفرية (09 §6/D-028) — جدول مرجعي خالص بنمط v15+ (آمن التكرار
+/// بـIF NOT EXISTS) واصطلاح «كل جدول» (D-055)، النسبة مخزنة ×100
+/// (0..10000 — س-117/D-112 عين اصطلاح الخصم) — **وبلا بذر ولا
+/// افتراضات مسبقة حرفاً (D-306 بكلمته)**: الجدول يولد فارغاً فالضريبة
+/// الغائبة صفر كما كان القائم الأوسع، حتى يعرّف المالك نسبه بالإعدادات
+/// ويختار افتراض المنشأة (D-305) — وبلا حاجز فترة (مرجع ضريبة لا
+/// مستند قيدي — عين عرف v23 لأسعار الصرف) وبلا مفتاح أجنبي على
+/// items.default_tax_id (العمود قائم من م1 قيمة حارسة خارج مفاتيح
+/// v43 بإرادة موثقة — المسار يكتب معرفاً صالحاً أو NULL حصراً فتكفل
+/// الكتابة التكامل، والحاجز القوي لم يُطلب بجولته).
+Future<void> createTaxTables(DatabaseConnectionUser db) async {
+  const statements = <String>[
+    'CREATE TABLE IF NOT EXISTS "taxes" ('
+        '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
+        '"name" TEXT NOT NULL, '
+        '"rate_100" INTEGER NOT NULL, '
+        '"is_active" INTEGER NOT NULL DEFAULT 1, '
+        '"uuid" TEXT NOT NULL, '
+        '"created_at" INTEGER NOT NULL DEFAULT 0, '
+        '"updated_at" INTEGER NOT NULL DEFAULT 0, '
+        '"is_deleted" INTEGER NOT NULL DEFAULT 0)',
+    'CREATE INDEX IF NOT EXISTS ix_taxes_active '
+        'ON taxes (is_deleted, is_active, id)',
+  ];
+  for (final sql in statements) {
+    await db.customStatement(sql);
+  }
+}

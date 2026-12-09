@@ -27,6 +27,7 @@ export 'src/suggest.dart';
 export 'src/search_order.dart';
 export 'src/orders.dart';
 export 'src/quotations.dart';
+export 'src/tax.dart';
 export 'src/stock_count.dart';
 export 'src/stock_doc.dart';
 export 'src/stock_transfer.dart';

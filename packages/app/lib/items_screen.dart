@@ -303,6 +303,17 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
   List<UnitGroup> _groups = const [];
   int? _unitGroupId;
 
+  // ── س304 (الموجة 6 الدفعة 3/ب — D-305): تخصيص ضريبة الصنف ──
+  /// النسب المفعلة للخيار — وبلا نسب معرّفة أصلاً يخفى الحقل كله
+  /// (صدق العرض: لا واجهة ضريبة لمنشأة لم تعرّف نسباً — D-306).
+  List<TaxRateRow> _taxRates = const [];
+
+  /// تخصيص الصنف الجاري — null افتراض المنشأة (يتبع الإعدادات).
+  int? _taxId;
+
+  /// افتراض المنشأة الجاري (لسان الحقل) — null بلا افتراض.
+  int? _taxDefaultId;
+
   /// مربع «آلي» — افتراضه مفعّل (D-187): الوحدة الصغرى للكتابة
   /// والمستويات للقراءة تُشتق، وتعطيله يتاح كل الخانات.
   bool _priceAuto = true;
@@ -357,6 +368,8 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
       _unitId = item.baseUnitId;
       _unitGroupId = item.unitGroupId;
       _priceAuto = item.priceAuto;
+      // س304 (D-305): تخصيص الصنف القائم — null افتراض المنشأة.
+      _taxId = item.defaultTaxId;
     } else {
       _kind = ItemKind.good;
       // D-286: تعبئة الاسم من بحث المستند — والباقي حقول مفتوحة
@@ -368,6 +381,8 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
     _loadUnits();
     _loadUnitGroups();
     _loadRecipeCandidates();
+    // س304 (D-305/D-306): النسب للخيار وافتراض المنشأة لسان الحقل.
+    _loadTaxRates();
     if (_isEdit) {
       _loadBarcodes();
       if (_kind == ItemKind.bundle) {
@@ -557,6 +572,38 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
   void _switchGroup(int? groupId) {
     setState(() => _unitGroupId = groupId);
     _reloadLevels();
+  }
+
+  /// س304 (D-305): النسب المفعلة لاختيار البطاقة وافتراض المنشأة
+  /// لسان الحقل — وإن كان تخصيص الصنف القائم على نسبة معطلة تُضم
+  /// للخيار وحدها كي يُرى قيمه لا يُبدَّل صمتاً (الصدق بالعرض).
+  Future<void> _loadTaxRates() async {
+    final all = await widget.db.taxesOf();
+    final active = all.where((t) => t.isActive).toList();
+    final def = await widget.db.taxDefaultRateId();
+    var choices = active;
+    final ownId = _taxId;
+    if (ownId != null && !active.any((t) => t.id == ownId)) {
+      final own = all.where((t) => t.id == ownId).toList();
+      if (own.isNotEmpty) {
+        choices = [...active, own.first];
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _taxRates = choices;
+      _taxDefaultId = def;
+    });
+  }
+
+  /// س304: لسان افتراض المنشأة الجاري بالحقل — اسمه ونسبته، وبلا
+  /// افتراض لسان «بلا افتراض» الصادق.
+  String _taxDefaultLabel() {
+    final id = _taxDefaultId;
+    if (id == null) return S.taxNoDefault;
+    final row = _taxRates.where((t) => t.id == id).toList();
+    if (row.isEmpty) return S.taxNoDefault;
+    return '${row.first.name} ${formatPercentRate(row.first.rate100)}%';
   }
 
   /// الاشتقاق اللحظي (D-187): الآلي يترك الوحدة الصغرى للكتابة
@@ -967,6 +1014,9 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
           purchasePriceMinor: draft.purchasePriceMinor,
           salePriceMinor: draft.salePriceMinor,
           priceCurrencyId: _baseCurrencyId,
+          // س304 (D-305): تخصيص ضريبة الصنف — يُكتب صريحاً دوماً
+          // (null = افتراض المنشأة رجوعاً صريحاً لا إبقاءً للقائم).
+          defaultTaxId: _taxId,
           // المجموعة والمربع الآلي يُكتبان صريحين — الإلغاء يمسح
           // الربط بقيمة null الصريحة لا بالمرور (نمط _keepCurrent).
           unitGroupId: _unitGroupId,
@@ -983,6 +1033,8 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
           purchasePriceMinor: draft.purchasePriceMinor,
           salePriceMinor: draft.salePriceMinor,
           priceCurrencyId: _baseCurrencyId,
+          // س304 (D-305): تخصيص ضريبة الصنف مع إدراجه.
+          defaultTaxId: _taxId,
           unitGroupId: _unitGroupId,
           priceAuto: _priceAuto,
           minQty: minQty,
@@ -1343,6 +1395,35 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
               helperText: S.itemsMinLevelNote,
             ),
           ),
+          const SizedBox(height: 16),
+          // ── س304 (الموجة 6 الدفعة 3/ب — D-305): تخصيص ضريبة الصنف ──
+          // افتراض المنشأة (يلحق بالإعدادات) أو نسبة معرّفة تتجاوزه —
+          // وبلا نسب معرّفة أصلاً يخفى الحقل (D-306: بلا افتراضات فلا
+          // واجهة ضريبة لمن لم يعرّفها).
+          if (_taxRates.isNotEmpty)
+            DropdownButtonFormField<int?>(
+              key: const ValueKey('item_tax_rate'),
+              initialValue: _taxId,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: S.itemTaxRateLabel,
+                helperText: S.itemTaxRateHint(_taxDefaultLabel()),
+              ),
+              items: [
+                DropdownMenuItem<int?>(
+                  value: null,
+                  child: Text(S.itemTaxFollowDefault),
+                ),
+                for (final t in _taxRates)
+                  DropdownMenuItem<int?>(
+                    value: t.id,
+                    child: Text(
+                        '${t.name} ${formatPercentRate(t.rate100)}%'),
+                  ),
+              ],
+              onChanged:
+                  _saving ? null : (v) => setState(() => _taxId = v),
+            ),
           const SizedBox(height: 16),
           // ── مجموعة التعبئة وأسعارها آلي (F-032/F-208، D-026/D-187) ──
           DropdownButtonFormField<int?>(

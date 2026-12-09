@@ -380,6 +380,9 @@ Future<List<ItemStockMoveRow>> r_itemStockMovesReport(DiqqahDatabase db, int ite
                 discountFixedDocMinor: null,
                 subtotalDocMinor: 0,
                 discountDocMinor: 0,
+                // الموجة 6 الدفعة 3/ب: صفر التسمية — بيان عرض لا مبالغه.
+                taxDocMinor: 0,
+                taxBaseMinor: 0,
                 totalDocMinor: 0,
                 totalBaseMinor: 0,
                 state: 'posted',
@@ -521,15 +524,19 @@ Future<InvoiceReturnSeed?> r_invoiceReturnSeedOf(DiqqahDatabase db, {
   // أول سعر سطر لكل صنف بترتيب أسطر الأصل — والصنف بسطرين يأخذ
   // سعر أوله (الجمع كميةً بكمية الأصل أعلاه).
   final priceRows = await db.customSelect(
-    'SELECT item_id, unit_price_minor FROM invoice_lines '
+    'SELECT item_id, unit_price_minor, tax_rate FROM invoice_lines '
     'WHERE invoice_id = ?1 ORDER BY id',
     variables: [Variable.withInt(originalInvoiceId)],
   ).get();
   final priceByItem = <int, int>{};
+  // الموجة 6 الدفعة 3/ب (D-307): لقطة نسبة سطر الأصل الأولى كذلك
+  // — المردود يرد ضريبته فبذرته لقطة الأصل (عرف السعر ذاته).
+  final taxByItem = <int, int>{};
   for (final r in priceRows) {
     final itemId = r.data['item_id'] as int;
     if (!priceByItem.containsKey(itemId)) {
       priceByItem[itemId] = r.data['unit_price_minor'] as int;
+      taxByItem[itemId] = r.data['tax_rate'] as int;
     }
   }
   final itemById = {
@@ -550,6 +557,8 @@ Future<InvoiceReturnSeed?> r_invoiceReturnSeedOf(DiqqahDatabase db, {
       returnedQtyBase: returned,
       remainingQtyBase: remaining,
       unitPriceMinor: priceByItem[itemId] ?? 0,
+      // الموجة 6 الدفعة 3/ب (D-307): لقطة ضريبة الأصل مع سعره.
+      taxRate: taxByItem[itemId] ?? 0,
     ));
   }
   return InvoiceReturnSeed(
@@ -1309,4 +1318,38 @@ Future<List<CashAdjustmentListRow>> r_cashAdjustmentsListReport(DiqqahDatabase d
         boxName: r.data['box_name'] as String,
       ),
   ];
+}
+
+/// كشف الضريبة (الموجة 6 الدفعة 3/ب — D-314 بكلمة المالك «وحساب
+/// الضريبة رئيسي واحد... وتفصيلها بالكشوف»): أسطر الفواتير المرحّلة
+/// مجمّعةً (النوع، النسبة) بأساسها الخاضع وضريبته باللقطات المخزنة
+/// — والرصيد الدفتري للحساب الرئيسي الواحد 215 بجانبه الدائن يعرض
+/// فيطابقه المركز الصافي بنيوياً (كاتباه واحد: الفواتير وحدها تكتبه
+/// فالتطابق ضمان البنية لا حساب جديد).
+Future<TaxStatementReport> r_taxStatementReport(DiqqahDatabase db) async {
+  final rows = await db.customSelect(
+    "SELECT i.kind AS kind, il.tax_rate AS rate100, "
+    'COUNT(DISTINCT i.id) AS invoice_count, '
+    'SUM(il.line_total_base_minor) AS base_minor, '
+    'SUM(COALESCE(il.tax_base_minor, 0)) AS tax_minor '
+    'FROM invoice_lines il JOIN invoices i ON i.id = il.invoice_id '
+    "WHERE i.is_deleted = 0 AND i.state IN ('posted', 'paid', 'partially_paid') "
+    'AND il.is_deleted = 0 '
+    'GROUP BY i.kind, il.tax_rate ORDER BY i.kind, il.tax_rate',
+  ).get();
+  final acc215 = await v_accountIdByCodeTx(db, taxPayableAccountCode);
+  final ledger = acc215 == null ? 0 : await db.accountBalanceOf(acc215);
+  return TaxStatementReport(
+    rows: [
+      for (final r in rows)
+        TaxStatementRow(
+          kindStorage: r.data['kind'] as String,
+          rate100: r.data['rate100'] as int,
+          baseMinor: r.data['base_minor'] as int,
+          taxMinor: r.data['tax_minor'] as int,
+          invoiceCount: r.data['invoice_count'] as int,
+        ),
+    ],
+    ledgerBalanceMinor: ledger,
+  );
 }

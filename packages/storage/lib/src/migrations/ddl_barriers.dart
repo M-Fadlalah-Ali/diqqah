@@ -245,6 +245,12 @@ Future<void> createInvoiceTriggers(DatabaseConnectionUser db) async {
         "NEW.discount_doc_minor IS NOT OLD.discount_doc_minor OR "
         "NEW.total_doc_minor IS NOT OLD.total_doc_minor OR "
         "NEW.total_base_minor IS NOT OLD.total_base_minor OR "
+        // v44 (الموجة 6 الدفعة 3/ب — D-314): ضريبة المستند بجملته
+        // مجمدة كإجماليه — الحساب الرئيسي الواحد يقرأ لقطتها.
+        "COALESCE(NEW.tax_doc_minor,-1) IS NOT "
+        "COALESCE(OLD.tax_doc_minor,-1) OR "
+        "COALESCE(NEW.tax_base_minor,-1) IS NOT "
+        "COALESCE(OLD.tax_base_minor,-1) OR "
         "COALESCE(NEW.move_id,-1) IS NOT COALESCE(OLD.move_id,-1) OR "
         "COALESCE(NEW.original_invoice_id,-1) IS NOT "
         "COALESCE(OLD.original_invoice_id,-1)) "
@@ -281,7 +287,13 @@ Future<void> createInvoiceTriggers(DatabaseConnectionUser db) async {
         "OLD.discount_minor IS NOT NEW.discount_minor OR "
         "OLD.tax_rate IS NOT NEW.tax_rate OR "
         "OLD.line_total_doc_minor IS NOT NEW.line_total_doc_minor OR "
-        "OLD.line_total_base_minor IS NOT NEW.line_total_base_minor) "
+        "OLD.line_total_base_minor IS NOT NEW.line_total_base_minor OR "
+        // v44 (الموجة 6 الدفعة 3/ب — D-307/D-314): ضريبة السطر بمبلغها
+        // مجمدة كنسبتها — لقطة السطر الخاضعة بالكشوف.
+        "COALESCE(OLD.tax_doc_minor,-1) IS NOT "
+        "COALESCE(NEW.tax_doc_minor,-1) OR "
+        "COALESCE(OLD.tax_base_minor,-1) IS NOT "
+        "COALESCE(NEW.tax_base_minor,-1)) "
         "BEGIN SELECT RAISE(ABORT, 'أسطر الفاتورة المرحّلة لا تعدل (DQ-0206)'); END",
     "CREATE TRIGGER trg_invoice_lines_frozen_delete "
         "BEFORE DELETE ON invoice_lines FOR EACH ROW "

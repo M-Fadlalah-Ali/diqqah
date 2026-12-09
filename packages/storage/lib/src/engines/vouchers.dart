@@ -2258,6 +2258,8 @@ final rows = await db.customSelect(
   'SELECT id, kind, number, party_id, cash_box_id, warehouse_id, '
   'invoice_date, due_date, currency_id, fx_rate, discount_rate, '
   'discount_fixed_doc_minor, subtotal_doc_minor, discount_doc_minor, '
+  'COALESCE(tax_doc_minor, 0) AS tax_doc_minor, '
+  'COALESCE(tax_base_minor, 0) AS tax_base_minor, '
   'total_doc_minor, total_base_minor, state, move_id, '
   'original_invoice_id, narration '
   'FROM invoices WHERE id = ? AND is_deleted = 0',
@@ -2281,6 +2283,10 @@ return InvoiceDocument(
   discountFixedDocMinor: d['discount_fixed_doc_minor'] as int?,
   subtotalDocMinor: d['subtotal_doc_minor'] as int,
   discountDocMinor: d['discount_doc_minor'] as int,
+  // الموجة 6 الدفعة 3/ب (D-314): ضريبة المستند بجملته — COALESCE
+  // لأن الترحيلة تضيف العمودين على القائم فالصفر الصادق قبل أول ضريبة.
+  taxDocMinor: d['tax_doc_minor'] as int,
+  taxBaseMinor: d['tax_base_minor'] as int,
   totalDocMinor: d['total_doc_minor'] as int,
   totalBaseMinor: d['total_base_minor'] as int,
   state: d['state'] as String,

@@ -14,6 +14,7 @@ import 'settings/operations_section.dart' show OperationsSection;
 import 'settings/security_section.dart' show SecuritySection;
 import 'settings/language_section.dart' show LanguageSection;
 import 'settings/sales_section.dart' show SalesSection;
+import 'settings/tax_section.dart' show TaxSection;
 
 /// مساعدات النسخ الخالصة — مكانها الأصلي بذات نصوصها، وتصديرها من
 /// هنا باقٍ لمستهلكيها (الاختبارات النقية س229/س-129).
@@ -144,6 +145,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 16),
           _SettingsSectionHeader(S.salesPoliciesTitle),
           SalesSection(db: widget.db),
+          const SizedBox(height: 16),
+          // س304 (الموجة 6 الدفعة 3/ب — D-304..D-314): قسم الضريبة —
+          // النسب إدارةً وافتراض المنشأة (D-028: خيارات الفواتير/الحسابات).
+          _SettingsSectionHeader(S.taxSettingsSectionTitle),
+          TaxSection(db: widget.db),
           const SizedBox(height: 16),
           // س238 (D-241/3): بطاقة اللغة والاتجاه — خيار المستخدم
           // الصريح (لغة لكل مستخدم) يكتب مفتاحه الشخصي ويُطبَّق لحظياً.

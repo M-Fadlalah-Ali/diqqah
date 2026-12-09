@@ -1971,4 +1971,46 @@ abstract final class SAr {
       'بآلية ${mechanism}';
   static String profitActiveMechanismNote(Object? mechanism) =>
       'الآلية السارية من الإعدادات: ${mechanism}';
+  // ===== س304 — الموجة 6 الدفعة 3/ب: الضريبة بحسابها الرئيسي الواحد (D-304..D-307/D-314) =====
+  static const String taxSettingsSectionTitle = 'الضريبة';
+  static const String taxRatesCardTitle = 'نسب الضريبة';
+  static const String taxRatesCardBody =
+      'تُعرَّف النسب هنا بلا افتراضات مسبقة — وتخصيص الصنف يتجاوز افتراض المنشأة، وكل سطر فاتورة يحمل لقطته. الضريبة كلها تجتمع في الحساب الرئيسي الواحد «الضريبة المستحقة» وتفصيلها بكشف الضريبة.';
+  static const String taxRatesEmpty = 'لا نسب معرّفة بعد — أضف نسبتك الأولى';
+  static const String taxRateNameLabel = 'اسم النسبة';
+  static const String taxRateValueLabel = 'النسبة %';
+  static const String taxAddRateButton = 'إضافة نسبة';
+  static const String taxEditRateTooltip = 'تعديل النسبة';
+  static const String taxDeactivateRateTooltip = 'تعطيل النسبة';
+  static const String taxActivateRateTooltip = 'تفعيل النسبة';
+  static const String taxRateInvalid = 'الاسم إلزام والنسبة بين 0 و100';
+  static const String taxRateDuplicateName = 'اسم النسبة محفوظ سابقاً';
+  static const String taxDefaultRateLabel = 'افتراض المنشأة';
+  static const String taxNoDefault = 'بلا افتراض';
+  static const String itemTaxRateLabel = 'نسبة الضريبة';
+  static const String itemTaxFollowDefault = 'افتراض المنشأة';
+  static String itemTaxRateHint(Object? current) =>
+      'افتراض المنشأة الجاري: ${current}';
+  static const String lineTaxRateOptional = 'ضريبة السطر %';
+  static const String taxLabel = 'الضريبة';
+  static const String taxStatementTitle = 'كشف الضريبة';
+  static const String taxStatementDesc =
+      'تفصيل النسب بأنواع المستندات ومركز الحساب الرئيسي الواحد';
+  static const String taxStatementEmpty = 'لا ضريبة مرحّلة بعد';
+  static const String taxStatementKindLabel = 'النوع';
+  static const String taxStatementRateLabel = 'النسبة';
+  static const String taxStatementBaseLabel = 'الأساس الخاضع';
+  static const String taxStatementTaxLabel = 'الضريبة';
+  static const String taxStatementCountLabel = 'فواتير';
+  static const String taxStatementNetLabel = 'المركز الصافي';
+  static const String taxStatementLedgerLabel =
+      'رصيد «الضريبة المستحقة» بالدفتر';
+  static const String taxKindSale = 'بيع';
+  static const String taxKindPurchase = 'شراء';
+  static const String taxKindSaleReturn = 'مردود بيع';
+  static const String taxKindPurchaseReturn = 'مردود شراء';
+}
+  static const String lineTaxSourceItem = 'من تخصيص الصنف';
+  static const String lineTaxSourceDefault = 'من افتراض المنشأة';
+
 }

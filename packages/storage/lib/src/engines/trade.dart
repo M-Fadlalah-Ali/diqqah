@@ -256,7 +256,10 @@ Future<List<InvoiceLineDocument>> t_invoiceLinesTx(DiqqahDatabase db, int invoic
     'SELECT id, invoice_id, item_id, unit_id, factor_at_entry, '
     'unit_level_id, qty, '
     'qty_base, unit_price_minor, discount_minor, tax_rate, '
-    'line_total_doc_minor, line_total_base_minor, uuid, delivered, '
+    'line_total_doc_minor, line_total_base_minor, '
+    'COALESCE(tax_doc_minor, 0) AS tax_doc_minor, '
+    'COALESCE(tax_base_minor, 0) AS tax_base_minor, '
+    'uuid, delivered, '
     'supplier_party_id, delivery_note, '
     'is_free, description, note '
     'FROM invoice_lines WHERE invoice_id = ? ORDER BY id',
@@ -279,6 +282,9 @@ Future<List<InvoiceLineDocument>> t_invoiceLinesTx(DiqqahDatabase db, int invoic
         taxRate: r.data['tax_rate'] as int,
         lineTotalDocMinor: r.data['line_total_doc_minor'] as int,
         lineTotalBaseMinor: r.data['line_total_base_minor'] as int,
+        // الموجة 6 الدفعة 3/ب (D-307): مبلغا ضريبة السطر لقطةً.
+        taxDocMinor: r.data['tax_doc_minor'] as int,
+        taxBaseMinor: r.data['tax_base_minor'] as int,
         uuid: r.data['uuid'] as String,
         delivered: (r.data['delivered'] as int? ?? 0) == 1,
         supplierPartyId: r.data['supplier_party_id'] as int?,
@@ -2332,10 +2338,11 @@ Future<int> tCreateInvoiceDraft(DiqqahDatabase db, InvoiceDraft draft) async {
       'INSERT INTO invoices (kind, number, party_id, cash_box_id, '
       'warehouse_id, invoice_date, due_date, currency_id, fx_rate, '
       'discount_rate, discount_fixed_doc_minor, subtotal_doc_minor, '
-      'discount_doc_minor, total_doc_minor, total_base_minor, state, '
+      'discount_doc_minor, tax_doc_minor, tax_base_minor, '
+      'total_doc_minor, total_base_minor, state, '
       'move_id, original_invoice_id, order_id, narration, uuid, '
       'created_at, updated_at, is_deleted) VALUES '
-      "(?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
+      "(?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
       "'draft', NULL, ?, ?, ?, ?, ?, ?, 0)",
       [
         draft.kind.storageValue,
@@ -2352,6 +2359,10 @@ Future<int> tCreateInvoiceDraft(DiqqahDatabase db, InvoiceDraft draft) async {
         draft.discountFixedDocMinor,
         totals.subtotalDocMinor,
         totals.discountDocMinor,
+        // الموجة 6 الدفعة 3/ب (D-314): ضريبة المستند بجملته — والإجمالي
+        // المستحق (total) يشملها فالإجمالي المخزن هو المطالب به.
+        totals.taxDocMinor,
+        totals.taxBaseMinor,
         totals.totalDocMinor,
         totals.totalBaseMinor,
         draft.originalInvoiceId,
@@ -2376,10 +2387,11 @@ Future<int> tCreateInvoiceDraft(DiqqahDatabase db, InvoiceDraft draft) async {
         'INSERT INTO invoice_lines (invoice_id, item_id, unit_id, '
         'factor_at_entry, unit_level_id, qty, qty_base, '
         'unit_price_minor, discount_minor, '
-        'tax_rate, is_free, description, note, '
+        'tax_rate, tax_doc_minor, tax_base_minor, '
+        'is_free, description, note, '
         'line_total_doc_minor, line_total_base_minor, uuid, '
         'created_at, updated_at, is_deleted) '
-        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)',
+        'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)',
         [
           invoiceId,
           // س237 (المرحلة ج): السطر الحر بلا صنف — صفر توكيدياً
@@ -2393,6 +2405,9 @@ Future<int> tCreateInvoiceDraft(DiqqahDatabase db, InvoiceDraft draft) async {
           r.line.unitPriceMinor,
           r.line.discountMinor,
           r.line.taxRate,
+          // الموجة 6 الدفعة 3/ب (D-307): مبلغا ضريبة السطر لقطةً.
+          r.taxDocMinor,
+          r.taxBaseMinor,
           r.line.isFree ? 1 : 0,
           r.line.isFree ? (r.line.description ?? '') : null,
           r.line.note,
@@ -2487,8 +2502,12 @@ Future<int> tPostInvoice(DiqqahDatabase db, int invoiceId) async {
     // أرجل القيد المعتمدة بأكوادها (03 §4) — جولة واحدة معلنة الكود
     // بترتيب ثابت (نقل وتنظيم 2026-12-07: قراءات الدليل الثمانية
     // ذاتها بلا دمج — سلوك الرفض بالكود الناقص في موضعه).
+    // الموجة 6 الدفعة 3/ب (D-314): الحساب الرئيسي الواحد «الضريبة
+    // المستحقة» 215 تاسع الأرجل — يشترك بالأنواع الأربعة فيستدعى
+    // دوماً وإن خلت الفاتورة من ضريبة (للسطر صفر — لا رجل له).
     final acc = await t_accountIdsByCodesTx(db, 
-        ['113', '112', '211', '411', '412', '42', '51', '58']);
+        ['113', '112', '211', '411', '412', '42', '51', '58',
+         taxPayableAccountCode]);
     final acc113 = acc['113']!,
         acc112 = acc['112']!,
         acc211 = acc['211']!,
@@ -2496,7 +2515,8 @@ Future<int> tPostInvoice(DiqqahDatabase db, int invoiceId) async {
         acc412 = acc['412']!,
         acc42 = acc['42']!,
         acc51 = acc['51']!,
-        acc58 = acc['58']!;
+        acc58 = acc['58']!,
+        acc215 = acc[taxPayableAccountCode]!;
     final box =
         draft.isCash ? (await v_cashBoxByIdTx(db, draft.cashBoxId!))! : null;
 
@@ -2585,6 +2605,19 @@ Future<int> tPostInvoice(DiqqahDatabase db, int invoiceId) async {
         amountMinor: totals.totalDocMinor,
         fxRate: fx,
       ));
+      // الموجة 6 الدفعة 3/ب (D-314): ضريبة الشراء مدينةً على الحساب
+      // الرئيسي الواحد 215 (ضريبة المدخلات تقابل المستحقة) — والمورد
+      // يُسدد الصافي+الضريبة فالرجل المقابلة (الصندوق/211) بالكامل
+      // المستحق — و113 بلا ضريبة (التكلفة صافية — عرف الصناعة).
+      if (totals.taxBaseMinor > 0) {
+        moveLines.add(MoveLineDraft(
+          accountId: acc215,
+          debitMinor: totals.taxBaseMinor,
+          currencyId: docCur,
+          amountMinor: totals.taxDocMinor,
+          fxRate: fx,
+        ));
+      }
     } else if (draft.kind == InvoiceKind.sale) {
       moveLines.add(MoveLineDraft(
         accountId: box != null ? box.accountId : acc112,
@@ -2620,6 +2653,19 @@ Future<int> tPostInvoice(DiqqahDatabase db, int invoiceId) async {
           creditMinor: servBase,
           currencyId: docCur,
           amountMinor: servDoc,
+          fxRate: fx,
+        ));
+      }
+      // الموجة 6 الدفعة 3/ب (D-314): ضريبة البيع دائنةً على الحساب
+      // الرئيسي الواحد 215 («الضريبة المستحقة» التزاماً — تُقيد بحسابها
+      // الخاص لا تختلط بالإيراد) — والإيراد صافي الضريبة والطرف يدين
+      // بالإجمالي المستحق (الصافي + الضريبة).
+      if (totals.taxBaseMinor > 0) {
+        moveLines.add(MoveLineDraft(
+          accountId: acc215,
+          creditMinor: totals.taxBaseMinor,
+          currencyId: docCur,
+          amountMinor: totals.taxDocMinor,
           fxRate: fx,
         ));
       }
@@ -2676,13 +2722,26 @@ Future<int> tPostInvoice(DiqqahDatabase db, int invoiceId) async {
         }
       }
     } else if (draft.kind == InvoiceKind.saleReturn) {
+      // الموجة 6 الدفعة 3/ب (D-307/D-314): مردود البيع يرد الإيراد
+      // الصافي بلا ضريبة (42 بالصافي — المردود ليس وعاء ضريبة إنشاء)
+      // وضريبته المردودة مدينةً على 215 (إنقاص المستحقة) — فالطرف
+      // يسترد الإجمالي المستحق (الصافي + الضريبة) متوازناً حرفاً.
       moveLines.add(MoveLineDraft(
         accountId: acc42,
-        debitMinor: totals.totalBaseMinor,
+        debitMinor: totals.totalBaseMinor - totals.taxBaseMinor,
         currencyId: docCur,
-        amountMinor: totals.totalDocMinor,
+        amountMinor: totals.totalDocMinor - totals.taxDocMinor,
         fxRate: fx,
       ));
+      if (totals.taxBaseMinor > 0) {
+        moveLines.add(MoveLineDraft(
+          accountId: acc215,
+          debitMinor: totals.taxBaseMinor,
+          currencyId: docCur,
+          amountMinor: totals.taxDocMinor,
+          fxRate: fx,
+        ));
+      }
       moveLines.add(MoveLineDraft(
         accountId: box != null ? box.accountId : acc112,
         creditMinor: totals.totalBaseMinor,
@@ -2755,6 +2814,18 @@ Future<int> tPostInvoice(DiqqahDatabase db, int invoiceId) async {
         amountMinor: totals.totalDocMinor,
         fxRate: fx,
       ));
+      // الموجة 6 الدفعة 3/ب (D-314): ضريبة المردود دائنةً على 215
+      // (عكس المدخلات التي دُفعت) — والمورد يرد الإجمالي المستحق
+      // (الصافي + الضريبة) و113 يخرج بلا ضريبة.
+      if (totals.taxBaseMinor > 0) {
+        moveLines.add(MoveLineDraft(
+          accountId: acc215,
+          creditMinor: totals.taxBaseMinor,
+          currencyId: docCur,
+          amountMinor: totals.taxDocMinor,
+          fxRate: fx,
+        ));
+      }
       for (var k = 0; k < plan.length; k++) {
         final p = plan[k];
         if (p.stockValueMinor > 0) {
@@ -2834,10 +2905,14 @@ Future<int> tPostInvoice(DiqqahDatabase db, int invoiceId) async {
     for (var i = 0; i < totals.lines.length; i++) {
       await db.customStatement(
         'UPDATE invoice_lines SET line_total_doc_minor = ?, '
-        'line_total_base_minor = ?, updated_at = ? WHERE id = ?',
+        'line_total_base_minor = ?, tax_doc_minor = ?, '
+        'tax_base_minor = ?, updated_at = ? WHERE id = ?',
         [
           totals.lines[i].netDocMinor,
           totals.lines[i].baseMinor,
+          // الموجة 6 الدفعة 3/ب (D-307): لقطة ضريبة السطر النهائية.
+          totals.lines[i].taxDocMinor,
+          totals.lines[i].taxBaseMinor,
           now,
           lineRows[i].id,
         ],
@@ -2849,7 +2924,9 @@ Future<int> tPostInvoice(DiqqahDatabase db, int invoiceId) async {
     final newState = draft.isCash && !draft.kind.isReturn ? 'paid' : 'posted';
     await db.customStatement(
       'UPDATE invoices SET state = ?, number = ?, move_id = ?, '
-      'subtotal_doc_minor = ?, discount_doc_minor = ?, total_doc_minor = ?, '
+      'subtotal_doc_minor = ?, discount_doc_minor = ?, '
+      'tax_doc_minor = ?, tax_base_minor = ?, '
+      'total_doc_minor = ?, '
       'total_base_minor = ?, updated_at = ? WHERE id = ?',
       [
         newState,
@@ -2857,6 +2934,10 @@ Future<int> tPostInvoice(DiqqahDatabase db, int invoiceId) async {
         moveId,
         totals.subtotalDocMinor,
         totals.discountDocMinor,
+        // الموجة 6 الدفعة 3/ب (D-314): لقطة ضريبة المستند بجملته مع
+        // الإجمالي المستحق (الصافي + الضريبة).
+        totals.taxDocMinor,
+        totals.taxBaseMinor,
         totals.totalDocMinor,
         totals.totalBaseMinor,
         now,

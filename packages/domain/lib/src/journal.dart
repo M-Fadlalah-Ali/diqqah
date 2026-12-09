@@ -99,9 +99,18 @@ class AccountSpec {
 /// بالكود ذاته لم يُمس (عرف الأدوار القائمة).
 const String transitAccountCode = '116';
 
-/// الدليل الافتراضي الكامل — 58 حساباً حرفاً من 03 §3 (م-10 الأكواد
+/// كود حساب الضريبة الرئيسي الواحد (الموجة 6 الدفعة 3/ب — D-314
+/// بكلمة المالك «وحساب الضريبة رئيسي واحد»): الكود هو العقد (عرف
+/// _accountIdByCodeTx لـ112/211) — الحساب الرئيسي الواحد تجتمع فيه
+/// النسب كلها مبيعات ومشتريات ومردودات وتفصيلها بالكشوف، وبذرُه آمن
+/// التكرار فاحصَ الفراغ بالكود (نمط 116).
+const String taxPayableAccountCode = '215';
+
+/// الدليل الافتراضي الكامل — 60 حساباً حرفاً من 03 §3 (م-10 الأكواد
 /// والأسماء كما هي، م-11 تكفي 54x، م-13 زيادة الجرد على 43، م-15/D-040
-/// التوسيع من اليوم الأول؛ والجاهز معطّل: 121/213/214/44/52/55).
+/// التوسيع من اليوم الأول؛ والجاهز معطّل: 121/213/214/44/52/55؛
+/// والستون حساب الضريبة الرئيسي الواحد 215 — D-314/الموجة 6
+/// الدفعة 3/ب).
 const List<AccountSpec> defaultChartOfAccounts = [
   AccountSpec(code: '1', name: 'الأصول', type: AccountType.asset, parentCode: null, isLeaf: false),
   AccountSpec(code: '11', name: 'الأصول المتداولة', type: AccountType.asset, parentCode: '1', isLeaf: false),
@@ -151,6 +160,16 @@ const List<AccountSpec> defaultChartOfAccounts = [
       parentCode: '21',
       isLeaf: true,
       isActive: false),
+  // الموجة 6 الدفعة 3/ب (D-314): الحساب الرئيسي الواحد «الضريبة
+  // المستحقة» — مفعّل من يومه (الطبقة مبنية بتفاصيلها D-304)، تجتمع
+  // فيه النسب كلها وتفصيلها بالكشوف — وبلا نسب معرّفة (D-306) لا
+  // حركة له فسكوته الصفر القائم.
+  AccountSpec(
+      code: taxPayableAccountCode,
+      name: 'الضريبة المستحقة',
+      type: AccountType.liability,
+      parentCode: '21',
+      isLeaf: true),
   AccountSpec(code: '3', name: 'حقوق الملكية', type: AccountType.equity, parentCode: null, isLeaf: false),
   AccountSpec(code: '31', name: 'رأس المال', type: AccountType.equity, parentCode: '3', isLeaf: false),
   AccountSpec(code: '311', name: 'رأس المال', type: AccountType.equity, parentCode: '31', isLeaf: true),

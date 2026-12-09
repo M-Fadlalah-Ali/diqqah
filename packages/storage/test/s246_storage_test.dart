@@ -74,7 +74,7 @@ void main() {
     // خصم الفاتورة المبلغ — وما قبله س272/D-286 بعمودَي وسم العجالة).
     final fresh = DiqqahDatabase.inMemorySyncClose();
     addTearDown(fresh.close);
-    expect(fresh.schemaVersion, 43);
+    expect(fresh.schemaVersion, 44);
     expect(
         await fresh.customSelect(
             "SELECT name FROM sqlite_master WHERE type = 'table' "

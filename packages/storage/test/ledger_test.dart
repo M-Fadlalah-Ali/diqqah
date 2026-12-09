@@ -73,11 +73,11 @@ void main() {
   });
 
   group('البذر الأولي (س-42) — الدليل إعداد لا كود (07 §1.6)', () {
-    test('الدليل الافتراضي 59 حساباً بأكواد 03 المعتمدة والاتجاهات الصحيحة (والتاسع والخمسون 116 الطريق — س104)',
+    test('الدليل الافتراضي 60 حساباً بأكواد 03 المعتمدة والاتجاهات الصحيحة (والتاسع والخمسون 116 الطريق س104 — والستون الضريبة المستحقة D-314/الموجة 6 الدفعة 3/ب)',
         () async {
       // أول قراءة تثير onCreate: createAll + المُشغِّلات + البذر
       final accounts = await db.allLedgerAccounts();
-      expect(accounts, hasLength(59));
+      expect(accounts, hasLength(60));
       final byCode = {for (final a in accounts) a.code: a};
       final cash = byCode['1111']!;
       expect(cash.name, 'الصندوق الرئيسي');
@@ -121,7 +121,7 @@ void main() {
       // هي المسار الذي يجري البذر بعد خطوات سابقة، فالحارس هنا نفسه
       final accounts = await db.allLedgerAccounts();
       final before = accounts.length;
-      expect(before, 59);
+      expect(before, 60);
       final dupes = await db
           .customSelect(
               'SELECT code, COUNT(*) AS c FROM accounts GROUP BY code HAVING c > 1')
@@ -653,7 +653,7 @@ void main() {
       expect(items.first.sku, 'SKU-OLD');
 
       // وقلب الدفتر زُرع فوقها كاملاً
-      expect(await migrated.allLedgerAccounts(), hasLength(59)); // س104: + 116 الطريق
+      expect(await migrated.allLedgerAccounts(), hasLength(60)); // س104: +116 الطريق — والموجة 6 الدفعة 3/ب: +215 الضريبة المستحقة (D-314)
       final journals = await migrated.select(migrated.journals).get();
       expect(journals, hasLength(5));
       final periods = await migrated.ledgerPeriods();

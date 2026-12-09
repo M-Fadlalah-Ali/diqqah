@@ -524,3 +524,44 @@ class CashAdjustmentListRow {
   String get stateLabel =>
       state == 'posted' ? 'مرحّل' : 'مسودة';
 }
+
+/// سطر كشف الضريبة (الموجة 6 الدفعة 3/ب — D-314 «تفصيلها بالكشوف»):
+/// نوع المستند ونسبته (×100) بمجموع الأساس الخاضع وضريبته بالوحدة
+/// الصغرى الأساسية من أسطر الفواتير المرحّلة لقطاتها — قراءة خالصة.
+class TaxStatementRow {
+  final String kindStorage;
+  final int rate100;
+
+  /// الأساس الخاضع بالأساسية — مجموع صافي أسطر النوع والنسبة.
+  final int baseMinor;
+
+  /// الضريبة بالأساسية — مجموع لقطات ضريبة أسطرها.
+  final int taxMinor;
+
+  /// عدد الفواتير المرحّلة بالنوع والنسبة.
+  final int invoiceCount;
+
+  const TaxStatementRow({
+    required this.kindStorage,
+    required this.rate100,
+    required this.baseMinor,
+    required this.taxMinor,
+    required this.invoiceCount,
+  });
+}
+
+/// كشف الضريبة الكامل (D-314): صفوف النسب بأنواعها — والمركز الصافي
+/// المستحق (ما تجتمع به النسب كلها على الحساب الرئيسي الواحد 215)
+/// — ورصيد 215 بالدفتر يطابقه حرفاً (كاتباه واحد فالتطابق بنيوي).
+class TaxStatementReport {
+  final List<TaxStatementRow> rows;
+
+  /// رصيد 215 «الضريبة المستحقة» بالدفتر — بجهة طبيعته الدائنة
+  /// (دائن − مدين) فالموجب ضريبة مستحقة صافية.
+  final int ledgerBalanceMinor;
+
+  const TaxStatementReport({
+    required this.rows,
+    required this.ledgerBalanceMinor,
+  });
+}

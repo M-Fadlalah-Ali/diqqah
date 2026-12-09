@@ -1965,4 +1965,46 @@ abstract final class SEn {
       'By ${mechanism}';
   static String profitActiveMechanismNote(Object? mechanism) =>
       'Active mechanism from settings: ${mechanism}';
+  // ===== س304 — Wave 6 batch 3/b: Tax with its single main account (D-304..D-307/D-314) =====
+  static const String taxSettingsSectionTitle = 'Tax';
+  static const String taxRatesCardTitle = 'Tax rates';
+  static const String taxRatesCardBody =
+      'Rates are defined here with no presets — an item override beats the establishment default, and every invoice line carries its own snapshot. All tax aggregates in the single main account "Tax Payable", detailed in the tax statement.';
+  static const String taxRatesEmpty = 'No rates defined yet — add your first one';
+  static const String taxRateNameLabel = 'Rate name';
+  static const String taxRateValueLabel = 'Rate %';
+  static const String taxAddRateButton = 'Add rate';
+  static const String taxEditRateTooltip = 'Edit rate';
+  static const String taxDeactivateRateTooltip = 'Deactivate rate';
+  static const String taxActivateRateTooltip = 'Activate rate';
+  static const String taxRateInvalid = 'Name is required; rate between 0 and 100';
+  static const String taxRateDuplicateName = 'Rate name already saved';
+  static const String taxDefaultRateLabel = 'Establishment default';
+  static const String taxNoDefault = 'No default';
+  static const String itemTaxRateLabel = 'Tax rate';
+  static const String itemTaxFollowDefault = 'Establishment default';
+  static String itemTaxRateHint(Object? current) =>
+      'Current establishment default: ${current}';
+  static const String lineTaxRateOptional = 'Line tax %';
+  static const String taxLabel = 'Tax';
+  static const String taxStatementTitle = 'Tax statement';
+  static const String taxStatementDesc =
+      'Rate breakdown by document kind and the single main account position';
+  static const String taxStatementEmpty = 'No posted tax yet';
+  static const String taxStatementKindLabel = 'Kind';
+  static const String taxStatementRateLabel = 'Rate';
+  static const String taxStatementBaseLabel = 'Taxable base';
+  static const String taxStatementTaxLabel = 'Tax';
+  static const String taxStatementCountLabel = 'Invoices';
+  static const String taxStatementNetLabel = 'Net position';
+  static const String taxStatementLedgerLabel =
+      'Ledger balance of "Tax Payable"';
+  static const String taxKindSale = 'Sale';
+  static const String taxKindPurchase = 'Purchase';
+  static const String taxKindSaleReturn = 'Sales return';
+  static const String taxKindPurchaseReturn = 'Purchase return';
+}
+  static const String lineTaxSourceItem = 'From item override';
+  static const String lineTaxSourceDefault = 'From establishment default';
+
 }

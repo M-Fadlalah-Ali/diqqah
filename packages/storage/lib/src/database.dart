@@ -771,7 +771,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   /// والتطبيق الحي بـPRAGMA foreign_keys=ON عند beforeOpen (عرف
   /// درِفت) — والأحداث وsequences وapp_meta لم تُمس (المزامنة أحداث
   /// مرتبة لا تتغير).
-  static const int schemaVersionValue = 43;
+  static const int schemaVersionValue = 44;
 
   @override
   int get schemaVersion => schemaVersionValue;
@@ -799,6 +799,9 @@ class DiqqahDatabase extends _$DiqqahDatabase {
           await createAssemblyTables(this);
           await createExchangeRateTables(this);
           await createErrorLogTable(this);
+          // v44 (الموجة 6 الدفعة 3/ب): جدول نسب الضريبة — يولد فارغاً
+          // حرفاً (D-306: بلا بذر ولا افتراضات مسبقة).
+          await createTaxTables(this);
           // س215 (الثقل الجذري): الفهارس الحارة بعد إنشاء الجداول كلها
           // — درس الجولة #426 الموثق: الاستدعاء الأول كان بعد فهرس
           // move_id وقبل دوال إنشاء جداول المستندات الخام ففشل كل
@@ -1860,6 +1863,81 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     await _createLogGuards();
   }
 
+  /// ترحيلة v44 — الموجة 6 الدفعة 3/ب: الضريبة بحسابها الرئيسي
+  /// الواحد (D-304..D-307/D-314 بجولات المالك س279/س281):
+  ///
+  /// 1. جدول نسب الضريبة `taxes` خالص بنمط v15+ (مرجع ضريبة لا
+  ///    مستند قيدي: بلا حاجز فترة — عرف v23) — **يولد فارغاً حرفاً**
+  ///    (D-306: بلا بذر ولا افتراضات مسبقة).
+  /// 2. عمودا ضريبة المستند بجملته على `invoices` (tax_doc_minor/
+  ///    tax_base_minor) بـADD COLUMN بحرس pragma (درس v3 — آمنة
+  ///    التكرار أي مسار وصول): الإجمالي المستحق (total) صار يشملها
+  ///    ومجموع الأسطر الصافي كما كان — فالقائم كله صفراً باقٍ صادقاً.
+  /// 3. عمودا ضريبة السطر على `invoice_lines` كذلك — لقطة مبلغ السطر
+  ///    الخاضع (D-307) يقرؤها كشف الضريبة فتطابق الدفتر حرفاً.
+  /// 4. حارسا تجميد الفاتورة وأسطرها يُعادان DROP+CREATE بمقولة
+  ///    العمودين الجديدين (درس v9/v21: CREATE IF NOT EXISTS لا
+  ///    يستبدل المشغل القائم).
+  /// 5. حساب الضريبة الرئيسي الواحد 215 «الضريبة المستحقة» (D-314)
+  ///    يُبذر بالكود فحصَ الفراغ — نمط 116 الوسيط ذاته (البذر آمن
+  ///    التكرار وإن وجد المالك صفّاً بالكود ذاته لم يُمس).
+  Future<void> _migrateV44(Migrator m) async {
+    await createTaxTables(this);
+    final invoiceCols = (await customSelect(
+            "SELECT name FROM pragma_table_info('invoices')")
+          .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!invoiceCols.contains('tax_doc_minor')) {
+      await customStatement(
+          'ALTER TABLE invoices ADD COLUMN '
+          'tax_doc_minor INTEGER NOT NULL DEFAULT 0');
+    }
+    if (!invoiceCols.contains('tax_base_minor')) {
+      await customStatement(
+          'ALTER TABLE invoices ADD COLUMN '
+          'tax_base_minor INTEGER NOT NULL DEFAULT 0');
+    }
+    final lineCols = (await customSelect(
+            "SELECT name FROM pragma_table_info('invoice_lines')")
+          .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!lineCols.contains('tax_doc_minor')) {
+      await customStatement(
+          'ALTER TABLE invoice_lines ADD COLUMN '
+          'tax_doc_minor INTEGER NOT NULL DEFAULT 0');
+    }
+    if (!lineCols.contains('tax_base_minor')) {
+      await customStatement(
+          'ALTER TABLE invoice_lines ADD COLUMN '
+          'tax_base_minor INTEGER NOT NULL DEFAULT 0');
+    }
+    // درس v42: حارسا التجميد يعادان كليهما بمقولتهما المحدثة
+    // بالعمودين الجديدين (الفاتورة وأسطرها).
+    await customStatement(
+        'DROP TRIGGER IF EXISTS trg_invoices_posted_frozen');
+    await createInvoiceTriggers(this);
+    // س60 (D-314): الحساب الرئيسي الواحد — بذر فاحص الفراغ بالكود.
+    final acc215 = await customSelect(
+        "SELECT id FROM accounts WHERE code = '215' AND is_deleted = 0",
+    ).get();
+    if (acc215.isEmpty) {
+      final parent21 = await customSelect(
+          "SELECT id FROM accounts WHERE code = '21' AND is_deleted = 0",
+      ).get();
+      final now = DateTime.now().millisecondsSinceEpoch;
+      await customStatement(
+        'INSERT INTO accounts (code, name, type, normal_side, parent_id, '
+        'is_leaf, is_active, uuid, created_at, updated_at, is_deleted) '
+        "VALUES ('215', 'الضريبة المستحقة', 'liability', 'credit', "
+        '${parent21.isEmpty ? 'NULL' : parent21.first.data['id']}, '
+        '1, 1, ?, ?, ?, 0)',
+        [const Uuid().v4(), now, now],
+      );
+    }
+  }
+
   /// جدول الترحيلات — خريطة الفهرس ← الترحيلة المسماة (س228/تحويل
   /// 2026-12-07): الفهرس غائب فلا خطوة — عقد سلسلة if القائمة
   /// نفسها حرفاً، وبلا فهرس مكرر قطعاً (بنية الخريطة ترفضه بنائها).
@@ -1906,6 +1984,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         41: _migrateV41,
         42: _migrateV42,
         43: _migrateV43,
+        44: _migrateV44,
       };
 
   /// F-015: `device_id` يتولد مرة واحدة ويعود ثابتاً في كل الاستدعاءات
@@ -3417,6 +3496,10 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     required int purchasePriceMinor,
     required int salePriceMinor,
     required int priceCurrencyId,
+
+    /// الموجة 6 الدفعة 3/ب (D-305): تخصيص الضريبة للصنف — يتجاوز
+    /// افتراض المنشأة (null = افتراضها) — مرجع نسبة معرّفة.
+    int? defaultTaxId,
     int? unitGroupId,
     bool priceAuto = true,
     int? minQty,
@@ -3440,6 +3523,8 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         purchasePriceMinor: purchasePriceMinor,
         salePriceMinor: salePriceMinor,
         priceCurrencyId: priceCurrencyId,
+        // الموجة 6 الدفعة 3/ب (D-305): تخصيص الصنف مع إدراجه.
+        defaultTaxId: Value(defaultTaxId),
         unitGroupId: Value(unitGroupId),
         priceAuto: Value(priceAuto),
         minQty: Value(_positiveOrNull(minQty)),
@@ -3466,6 +3551,10 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     required int purchasePriceMinor,
     required int salePriceMinor,
     required int priceCurrencyId,
+
+    /// الموجة 6 الدفعة 3/ب (D-305): تخصيص الضريبة — ب sentinel
+    /// _keepCurrent عرف هذه الدالة (الغائب يبقي القائم وnull يرفعه).
+    Object? defaultTaxId = _keepCurrent,
     Object? unitGroupId = _keepCurrent,
     bool? priceAuto,
     int? minQty,
@@ -3484,6 +3573,11 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         purchasePriceMinor: Value(purchasePriceMinor),
         salePriceMinor: Value(salePriceMinor),
         priceCurrencyId: Value(priceCurrencyId),
+        // الموجة 6 الدفعة 3/ب (D-305): تخصيص الصنف — الحارس نفسه
+        // عرف unitGroupId (الغياب يبقي القائم وnull يرفعه).
+        defaultTaxId: defaultTaxId == _keepCurrent
+            ? const Value.absent()
+            : Value(defaultTaxId as int?),
         unitGroupId: unitGroupId == _keepCurrent
             ? const Value.absent()
             : Value(unitGroupId as int?),
@@ -5037,6 +5131,186 @@ Future<List<ExchangeRateEntry>> exchangeRatesOf(int currencyId) async {
 Future<ExchangeRateEntry?> latestExchangeRate(int currencyId) async {
   final rows = await exchangeRatesOf(currencyId);
   return rows.isEmpty ? null : rows.first;
+}
+
+// ═══ الموجة 6 الدفعة 3/ب — الضريبة بحسابها الرئيسي الواحد
+// (D-304..D-307/D-314 بجولات المالك س279/س281) ═══
+// نسب معرّفة بالإعدادات بلا بذر ولا افتراضات (D-306)، وافتراض
+// المنشأة نسبةً تختار (D-305 — والصنف يتجاوزها بمعرفه على
+// items.default_tax_id القائم من م1)، والسطر لقطته (D-307) —
+// والحساب الرئيسي الواحد 215 (D-314) يتكفل به المحرك.
+
+/// النسب الحية — المفعلة أولاً ثم المعطلة (ترتيب العرض بالإعدادات)،
+/// وكل نسبة بمعرفها واسمها ونسبتها المخزنة ×100.
+Future<List<TaxRateRow>> taxesOf() async {
+  final rows = await customSelect(
+    'SELECT id, name, rate_100, is_active FROM taxes '
+    'WHERE is_deleted = 0 ORDER BY is_active DESC, id',
+  ).get();
+  return [
+    for (final r in rows)
+      TaxRateRow(
+        id: r.data['id'] as int,
+        name: r.data['name'] as String,
+        rate100: r.data['rate_100'] as int,
+        isActive: (r.data['is_active'] as int) == 1,
+      ),
+  ];
+}
+
+/// إضافة نسبة (D-306) — المدقق النقي (validateTaxRateDraft) والفحص
+/// هنا على ما خُزّن: تفرّد الاسم بين الحي والمعطل معاً (لسان النسبة
+/// لا يتكرر — عرف الدليل D-074 للمراجع)، والإدراج مفعلاً.
+Future<int> taxesAdd({required String name, required int rate100}) async {
+  final errors = validateTaxRateDraft(TaxRateDraft(
+    name: name,
+    rate100: rate100,
+  ));
+  if (errors.isNotEmpty) {
+    throw StateError('نسبة غير سليمة — ${errors.first.runtimeType}');
+  }
+  final dup = await customSelect(
+    'SELECT id FROM taxes WHERE name = ? AND is_deleted = 0',
+    variables: [Variable.withString(name.trim())],
+  ).get();
+  if (dup.isNotEmpty) {
+    throw StateError('اسم النسبة محفوظ سابقاً — لسان النسبة لا يتكرر');
+  }
+  final now = DateTime.now().millisecondsSinceEpoch;
+  await customStatement(
+    'INSERT INTO taxes (name, rate_100, is_active, uuid, created_at, '
+    'updated_at, is_deleted) VALUES (?, ?, 1, ?, ?, ?, 0)',
+    [name.trim(), rate100, const Uuid().v4(), now, now],
+  );
+  return (await customSelect('SELECT last_insert_rowid() AS id').getSingle())
+      .data['id'] as int;
+}
+
+/// تعديل نسبة (اسمها ونسبتها) — المرجع نفسه يُعدّل (الأسطر المرحّلة
+/// لقطتها على أسطرها فلا يمسها التعديل — عكس أسعار الصرف المجمدة)،
+/// والاسم الجديد يتفرّد كإضافة جديدة (بلا صفه هو).
+Future<void> taxesUpdate({
+  required int taxId,
+  required String name,
+  required int rate100,
+}) async {
+  final errors = validateTaxRateDraft(TaxRateDraft(
+    name: name,
+    rate100: rate100,
+  ));
+  if (errors.isNotEmpty) {
+    throw StateError('نسبة غير سليمة — ${errors.first.runtimeType}');
+  }
+  final dup = await customSelect(
+    'SELECT id FROM taxes WHERE name = ? AND is_deleted = 0 AND id <> ?',
+    variables: [Variable.withString(name.trim()), Variable.withInt(taxId)],
+  ).get();
+  if (dup.isNotEmpty) {
+    throw StateError('اسم النسبة محفوظ سابقاً — لسان النسبة لا يتكرر');
+  }
+  await customStatement(
+    'UPDATE taxes SET name = ?, rate_100 = ?, updated_at = ? '
+    'WHERE id = ? AND is_deleted = 0',
+    [name.trim(), rate100, DateTime.now().millisecondsSinceEpoch, taxId],
+  );
+}
+
+/// تعطيل/تفعيل نسبة (D-306) — التعطيل يخفيها من الاختيار الجديد
+/// (بطاقة الصنف وافتراض المنشأة) ولا يمس لقطات الأسطر المرحّلة —
+/// **والافتراض الجاري للمنشأة لا يُعطَّل** (يرفع أولاً أو يبدَّل) فلا
+/// يبقى افتراضٌ معطل يُبنى عليه السطر الجديد صمتاً.
+Future<void> taxesSetActive({
+  required int taxId,
+  required bool active,
+}) async {
+  final row = await customSelect(
+    'SELECT id FROM taxes WHERE id = ? AND is_deleted = 0',
+    variables: [Variable.withInt(taxId)],
+  ).get();
+  if (row.isEmpty) {
+    throw StateError('لا نسبة حية بالمعرف $taxId');
+  }
+  if (!active) {
+    final def = await taxDefaultRateId();
+    if (def == taxId) {
+      throw StateError(
+          'النسبة افتراض المنشأة الجاري — ارفع الافتراض أو بدّله قبل تعطيلها');
+    }
+  }
+  await customStatement(
+    'UPDATE taxes SET is_active = ?, updated_at = ? WHERE id = ?',
+    [active ? 1 : 0, DateTime.now().millisecondsSinceEpoch, taxId],
+  );
+}
+
+/// مفتاح افتراض المنشأة (D-305) — app_meta: 'tax.default_rate_id'.
+static const String taxDefaultRateMetaKey = 'tax.default_rate_id';
+
+/// افتراض المنشأة الجاري — null بلا افتراض (البدء الصادق D-306:
+/// لا شيء حتى يختار) — ويعيد نسبة حية مفعلة فقط (الافتراض المعطل
+/// يسقط كالغائب إن عُطّل خارقه).
+Future<int?> taxDefaultRateId() async {
+  final v = await _readAppMetaValue(taxDefaultRateMetaKey);
+  final id = v == null ? null : int.tryParse(v);
+  if (id == null) return null;
+  final live = await customSelect(
+    'SELECT id FROM taxes WHERE id = ? AND is_deleted = 0 AND is_active = 1',
+    variables: [Variable.withInt(id)],
+  ).get();
+  return live.isEmpty ? null : id;
+}
+
+/// ضبط/رفع افتراض المنشأة (D-305) — null يرفعه (رجوع الصدق الأول) —
+/// والوضع يرفض غير الحي المفعل (اختيار معطل أو غائب مرفوض صراحة).
+Future<void> setTaxDefaultRateId(int? taxId) async {
+  if (taxId != null) {
+    final live = await customSelect(
+      'SELECT id FROM taxes WHERE id = ? AND is_deleted = 0 AND is_active = 1',
+      variables: [Variable.withInt(taxId)],
+    ).get();
+    if (live.isEmpty) {
+      throw StateError('لا نسبة حية مفعلة بالمعرف $taxId');
+    }
+    await _writeAppMetaValue(
+        taxDefaultRateMetaKey, taxId.toString());
+    return;
+  }
+  // رفع الافتراض — حذف المفتاح إن قام (المفتاح الغائب بلا افتراض).
+  await customStatement(
+    'DELETE FROM app_meta WHERE key = ?',
+    [taxDefaultRateMetaKey],
+  );
+}
+
+/// نسبة الصنف الفاعلة (D-305) — تخصيص الصنف يتجاوز افتراض المنشأة:
+/// يعيد نسبة الصنف الحية المفعلة، وإلا الافتراض، وإلا null (الغائب
+/// الصادق — السطر يولد بنسبة صفر كما كان القائم D-306).
+Future<int?> itemEffectiveTaxId({required int itemId}) async {
+  final own = await customSelect(
+    "SELECT t.id AS id FROM items i JOIN taxes t ON t.id = i.default_tax_id "
+    'WHERE i.id = ? AND i.is_deleted = 0 '
+    'AND t.is_deleted = 0 AND t.is_active = 1',
+    variables: [Variable.withInt(itemId)],
+  ).get();
+  if (own.isNotEmpty) return own.first.data['id'] as int;
+  return taxDefaultRateId();
+}
+
+/// معلومات النسبة بمعرفها — لسان البطاقة والسطر (null للغائب).
+Future<TaxRateRow?> taxRateById(int taxId) async {
+  final rows = await customSelect(
+    'SELECT id, name, rate_100, is_active FROM taxes '
+    'WHERE id = ? AND is_deleted = 0',
+    variables: [Variable.withInt(taxId)],
+  ).get();
+  if (rows.isEmpty) return null;
+  final r = rows.first;
+  return TaxRateRow(
+    id: r.data['id'] as int,
+    name: r.data['name'] as String,
+    rate100: r.data['rate_100'] as int,
+    isActive: (r.data['is_active'] as int) == 1,
+  );
 }
 
 /// مراكز العملات (F-124/D-194) — لكل عملة حية: صناديقها بعددها
@@ -7368,6 +7642,7 @@ Future<void> saveCloudArchiveStateText(String text) =>
   Future<List<ItemStockMoveRow>> itemStockMovesReport(int itemId) async => r_itemStockMovesReport(this, itemId);
   Future<List<CashBoxReportRow>> cashBoxesReport() async => r_cashBoxesReport(this);
   Future<List<ReceivablesPayablesRow>> receivablesPayablesReport() async => r_receivablesPayablesReport(this);
+  Future<TaxStatementReport> taxStatementReport() async => r_taxStatementReport(this);
   Future<List<InvoiceReturnCandidate>> invoiceReturnCandidatesOf( String originalKindStorageValue) async => r_invoiceReturnCandidatesOf(this, originalKindStorageValue);
   Future<InvoiceReturnSeed?> invoiceReturnSeedOf({ required int originalInvoiceId, required InvoiceKind returnKind, }) async => r_invoiceReturnSeedOf(this, originalInvoiceId: originalInvoiceId, returnKind: returnKind);
   Future<AgingReport> agingReport({ required List<int> thresholds, String? kindStorageValue, }) async => r_agingReport(this, thresholds: thresholds, kindStorageValue: kindStorageValue);
@@ -7607,6 +7882,22 @@ class CurrencyRow {
     required this.name,
     required this.minorUnits,
     required this.isBase,
+  });
+}
+
+/// صورة نسبة ضريبية معرّفة (الموجة 6 الدفعة 3/ب — D-305/D-306):
+/// النسبة المخزنة ×100 (0..10000 — عين اصطلاح الخصم س-117/D-112).
+class TaxRateRow {
+  final int id;
+  final String name;
+  final int rate100;
+  final bool isActive;
+
+  const TaxRateRow({
+    required this.id,
+    required this.name,
+    required this.rate100,
+    required this.isActive,
   });
 }
 
@@ -7926,6 +8217,11 @@ class InvoiceDocument {
   final int? discountFixedDocMinor;
   final int subtotalDocMinor;
   final int discountDocMinor;
+
+  /// الموجة 6 الدفعة 3/ب (D-314): ضريبة المستند بجملته — doc وbase —
+  /// والإجمالي (total) المستحق يشملها ومجموع الأسطر الصافي لا يشملها.
+  final int taxDocMinor;
+  final int taxBaseMinor;
   final int totalDocMinor;
   final int totalBaseMinor;
   final String state;
@@ -7948,6 +8244,8 @@ class InvoiceDocument {
     required this.discountFixedDocMinor,
     required this.subtotalDocMinor,
     required this.discountDocMinor,
+    required this.taxDocMinor,
+    required this.taxBaseMinor,
     required this.totalDocMinor,
     required this.totalBaseMinor,
     required this.state,
@@ -7983,6 +8281,12 @@ class InvoiceLineDocument {
   final int taxRate;
   final int lineTotalDocMinor;
   final int lineTotalBaseMinor;
+
+  /// الموجة 6 الدفعة 3/ب (D-307): مبلغا ضريبة السطر لقطةً — الأساس
+  /// الخاضع صافي السطر والنسبة ×100 — يقرؤهما كشف الضريبة فالتفصيل
+  /// مطابق الدفتر حرفاً.
+  final int taxDocMinor;
+  final int taxBaseMinor;
   final String uuid;
 
   /// س237 (المرحلة ج — D-235): السطر الحر — بلا صنف فوصفه بيانه،
@@ -8018,6 +8322,8 @@ class InvoiceLineDocument {
     required this.taxRate,
     required this.lineTotalDocMinor,
     required this.lineTotalBaseMinor,
+    required this.taxDocMinor,
+    required this.taxBaseMinor,
     required this.uuid,
     this.delivered = false,
     this.supplierPartyId,

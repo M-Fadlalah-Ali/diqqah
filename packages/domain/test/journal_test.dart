@@ -50,16 +50,16 @@ MoveLineDraft line(int accountId,
 
 void main() {
   group('الدليل الافتراضي (03 §3) — بيانات الإعداد المعتمدة', () {
-    test('59 حساباً بأكواد وأسماء موثقة — لا أكثر ولا أقل (والتاسع والخمسون 116 الطريق — س104)', () {
-      expect(defaultChartOfAccounts, hasLength(59));
+    test('60 حساباً بأكواد وأسماء موثقة — لا أكثر ولا أقل (والتاسع والخمسون 116 الطريق س104 — والستون الضريبة المستحقة D-314/الموجة 6 الدفعة 3/ب)', () {
+      expect(defaultChartOfAccounts, hasLength(60));
       final codes = defaultChartOfAccounts.map((a) => a.code).toSet();
-      expect(codes, hasLength(59), reason: 'لا تكرار بالأكواد');
+      expect(codes, hasLength(60), reason: 'لا تكرار بالأكواد');
       expect(
         codes,
         containsAll([
           '1', '1111', '112', '113', '121', '211', '311', '321', '331',
           '332', '411', '412', '42', '43', '44', '51', '53', '549', '55',
-          '56', '57', '58', '598', '116',
+          '56', '57', '58', '598', '116', '215',
         ]),
       );
     });

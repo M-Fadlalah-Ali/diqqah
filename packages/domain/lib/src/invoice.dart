@@ -115,6 +115,10 @@ class InvoiceReturnSeedLine {
   /// سعر وحدة الأصل المرجعي — قابل للتعديل قبل الحفظ (عرف س123).
   final int unitPriceMinor;
 
+  /// الموجة 6 الدفعة 3/ب (D-307): لقطة نسبة ضريبة سطر الأصل —
+  /// المردود يرد ضريبته فبذرته لقطة الأصل (قابلة للتعديل كالسعر).
+  final int taxRate;
+
   const InvoiceReturnSeedLine({
     required this.itemId,
     required this.itemSku,
@@ -123,6 +127,7 @@ class InvoiceReturnSeedLine {
     required this.returnedQtyBase,
     required this.remainingQtyBase,
     required this.unitPriceMinor,
+    this.taxRate = 0,
   });
 }
 
@@ -210,6 +215,17 @@ int convertToBaseMinor(int docMinor, int fxRate) {
   return roundHalfAwayFromZeroRatio(docMinor * fxRate, fxRateScale);
 }
 
+/// ضريبة السطر (الموجة 6 الدفعة 3/ب — D-307/D-314): صافي السطر بعد
+/// خصمه ونصيبه من خصم الفاتورة هو الأساس الخاضع، والضريبة عليه
+/// بنسبته المخزنة ×100 بالمقام 10,000 بالتقريب نصف بعيداً عن الصفر
+/// (س7) — عين محرك الخصم القائم فلا محرك ثانٍ ولا تقريب آخر.
+int lineTaxMinor({required int netDocMinor, required int rate100}) {
+  assert(netDocMinor >= 0, 'الأساس الخاضع غير سالب (س6)');
+  assert(rate100 >= 0, 'النسبة غير سالبة (D-306)');
+  if (rate100 == 0 || netDocMinor == 0) return 0;
+  return roundHalfAwayFromZeroRatio(netDocMinor * rate100, 10000);
+}
+
 /// تكلفة الخروج بالقيمة الإجمالية (F-047/D-067): `round(total_value ×
 /// qty_out / qty_on_hand)` بالنصف بعيداً عن الصفر؛ والخروج بكل الكمية
 /// يمتص القيمة كلها؛ وعلى مخزون فارغ (كمية صفر) لا قيمة تُخرج — صفر
@@ -261,7 +277,10 @@ class InvoiceLineDraft {
   final int unitPriceMinor;
   final int discountMinor;
 
-  /// بنية معطلة في م1 — صفر دائماً (05: tax_rate افتراضياً 0).
+  /// D-304..D-307 (الموجة 6 الدفعة 3/ب): نسبة ضريبة السطر لقطةً —
+  /// مخزنة ×100 (0..10000)، ومصدرها الأعم تخصيص الصنف وإلا افتراض
+  /// المنشأة (D-305) — والصفر القائم حال الضريبة الغائبة (D-306:
+  /// بلا افتراضات مسبقة فالصفر باقٍ حتى تُعرَّف النسب).
   final int taxRate;
 
   /// س237 (D-235 — المرحلة ج/السطر الحر): سطر بلا صنف — وصفه إلزامي
@@ -382,21 +401,38 @@ class InvoiceDraft {
 /// - [subtotalDocMinor]: مجموع قيم الأسطر قبل خصم الفاتورة.
 /// - [discountDocMinor]: ترجمة نسبة الخصم مبلغاً — بالنصف بعيداً عن
 ///   الصفر (س7).
-/// - [totalDocMinor]: الصافي بوحدة صغرى من عملة المستند.
-/// - [totalBaseMinor]: الصافي بوحدة الصغرى الأساسية (F-122).
+/// - [taxDocMinor]/[taxBaseMinor]: ضريبة المستند بجملته (الموجة 6
+///   الدفعة 3/ب — D-307/D-314): مجموع ضريبة الأسطر — لكل سطر
+///   ضريبته على صافيه بنسبته (lineTaxMinor) فلا توزيع ولا امتصاص
+///   (الضريبة تجمع لا توزع — مجموع الأسطر هو مجموعها حرفاً).
+/// - [totalDocMinor]/[totalBaseMinor]: **الإجمالي المستحق** — الصافي
+///   بعد الخصم **مضافاً إليه الضريبة** (ما يُطلب من الطرف وما تجري
+///   به حركة الصندوق وأرصدة الذمم والسداد)؛ فبغياب الضريبة (القائم
+///   الأوسع) هو الصافي القائم حرفاً.
 /// - [lines]: لكل سطر صافيه بعد نصيبه من خصم الفاتورة (doc) ومكافؤه
 ///   الأساسي (base) — **التوزيع نسبي والسطر الأخير يمتص فارق التقريب**
 ///   (درس D-067: لا غبار تقريب — مجموع الأسطر يساوي الإجمالي حرفاً
-///   فيتوازن القيد من البنية).
+///   فيتوازن القيد من البنية) — وضريبته (doc وbase) لقطةً لكل سطر.
 class InvoiceLineResult {
   final InvoiceLineDraft line;
   final int netDocMinor;
   final int baseMinor;
 
+  /// ضريبة السطر بوحدة صغرى من عملة المستند — على صافيه بنسبته
+  /// (D-307: الأساس الخاضع صافي السطر بعد خصمه ونصيبه من خصم
+  /// الفاتورة) — والصفر لنسبة صفر أو صافي صفر.
+  final int taxDocMinor;
+
+  /// مكافؤ ضريبة السطر بالوحدة الصغرى الأساسية (F-122) — تحويل
+  /// ضريبته الدقيقة باللقطة نفسها فالضريبة المجمعة مطابقة القيد حرفاً.
+  final int taxBaseMinor;
+
   const InvoiceLineResult({
     required this.line,
     required this.netDocMinor,
     required this.baseMinor,
+    required this.taxDocMinor,
+    required this.taxBaseMinor,
   });
 }
 
@@ -404,13 +440,25 @@ class InvoiceTotals {
   final List<InvoiceLineResult> lines;
   final int subtotalDocMinor;
   final int discountDocMinor;
+
+  /// ضريبة المستند بجملته (D-307/D-314) — مجموع ضريبة الأسطر (doc).
+  final int taxDocMinor;
+
+  /// ضريبة المستند بالأساسية — مجموع مكافئات أسطرها (F-122).
+  final int taxBaseMinor;
+
+  /// الإجمالي المستحق بوحدة صغرى من عملة المستند — الصافي + الضريبة.
   final int totalDocMinor;
+
+  /// الإجمالي المستحق بوحدة الصغرى الأساسية (F-122).
   final int totalBaseMinor;
 
   const InvoiceTotals({
     required this.lines,
     required this.subtotalDocMinor,
     required this.discountDocMinor,
+    required this.taxDocMinor,
+    required this.taxBaseMinor,
     required this.totalDocMinor,
     required this.totalBaseMinor,
   });
@@ -443,6 +491,17 @@ InvoiceTotals computeInvoiceTotals(InvoiceDraft draft) {
   final results = <InvoiceLineResult>[];
   var discountGiven = 0;
   var baseGiven = 0;
+
+  // الموجة 6 الدفعة 3/ب (D-307/D-314): ضريبة الأسطر تجمع بعد
+  // توزيع الخصم — لكل سطر ضريبته على صافيه بنسبته (الأساس
+  // الخاضع صافي السطر بعد خصم السطر ونصيبه من خصم الفاتورة)،
+  // ومجموعها ضريبة المستند بجملته على الإجمالي المستحق — فالضريبة
+  // لا تدخل توزيع الخصم ولا قيم الأسطر المخزنية (تكلفة المخزون
+  // صافية بلا ضريبة — عرف الصناعة: ضريبة المدخلات ليست تكلفة) —
+  // وبغيابها (نسب صفر كما القائم الأوسع) صافي الضريبة صفر والإجمالي
+  // المستحق هو الصافي القائم حرفاً.
+  var taxDocGiven = 0;
+  var taxBaseGiven = 0;
   for (var i = 0; i < draft.lines.length; i++) {
     final last = i == draft.lines.length - 1;
     final int shareDoc;
@@ -465,18 +524,31 @@ InvoiceTotals computeInvoiceTotals(InvoiceDraft draft) {
     }
     discountGiven += shareDoc;
     baseGiven += shareBase;
+    // D-307: ضريبة السطر على صافيه — صافي السطر بعد نصيبه من خصم
+    // الفاتورة — بمحرك المجال النقي (lineTaxMinor) فالمعروض مطابق
+    // المؤزر حرفاً.
+    final lineTaxDoc =
+        lineTaxMinor(netDocMinor: gross[i] - shareDoc, rate100: draft.lines[i].taxRate);
+    final lineTaxBase = convertToBaseMinor(lineTaxDoc, draft.fxRate);
+    taxDocGiven += lineTaxDoc;
+    taxBaseGiven += lineTaxBase;
     results.add(InvoiceLineResult(
       line: draft.lines[i],
       netDocMinor: gross[i] - shareDoc,
       baseMinor: shareBase,
+      taxDocMinor: lineTaxDoc,
+      taxBaseMinor: lineTaxBase,
     ));
   }
   return InvoiceTotals(
     lines: results,
     subtotalDocMinor: subtotal,
     discountDocMinor: discount,
-    totalDocMinor: totalDoc,
-    totalBaseMinor: totalBase,
+    // D-314: ضريبة المستند بجملته — الإجمالي المستحق = الصافي + الضريبة.
+    taxDocMinor: taxDocGiven,
+    taxBaseMinor: taxBaseGiven,
+    totalDocMinor: totalDoc + taxDocGiven,
+    totalBaseMinor: totalBase + taxBaseGiven,
   );
 }
 
@@ -778,6 +850,16 @@ class InvoiceLineDiscountInvalid extends InvoiceValidationError {
   const InvoiceLineDiscountInvalid(this.lineIndex);
 }
 
+/// نسبة ضريبة السطر خارج 0..100 (الموجة 6 الدفعة 3/ب — D-306:
+/// النسبة المخزنة ×100 في مجال 0..10000) — لقطة السطر تُدقق قبل
+/// أي كتابة كنظرتها خصم السطر.
+class InvoiceLineTaxRateInvalid extends InvoiceValidationError {
+  final int lineIndex;
+  final int rate100;
+
+  const InvoiceLineTaxRateInvalid(this.lineIndex, this.rate100);
+}
+
 /// نسبة خصم الفاتورة خارج 0..100 (س-06: «يتجاوز إجماليها أو يجعله
 /// سالباً» — النسبة المقيَّدة تحقق المنع حسابياً).
 class InvoiceDiscountRateInvalid extends InvoiceValidationError {
@@ -1068,6 +1150,11 @@ List<InvoiceValidationError> validateInvoiceDraftStructure(
         line.discountMinor > line.grossDocMinor) {
       errors.add(InvoiceLineDiscountInvalid(i));
     }
+    // الموجة 6 الدفعة 3/ب (D-306/D-307): لقطة نسبة الضريبة تُدقق
+    // كنظيرتها خصم السطر — مجال 0..10000 (×100) قبل أي كتابة.
+    if (line.taxRate < 0 || line.taxRate > 10000) {
+      errors.add(InvoiceLineTaxRateInvalid(i, line.taxRate));
+    }
   }
   if (draft.discountRate < 0 || draft.discountRate > 10000) {
     errors.add(InvoiceDiscountRateInvalid(draft.discountRate));
@@ -1120,6 +1207,10 @@ String describeInvoiceValidationError(InvoiceValidationError error) {
       return 'السطر ${lineIndex + 1}: السعر سالب — والصفر مشروع';
     case InvoiceLineDiscountInvalid(:final lineIndex):
       return 'السطر ${lineIndex + 1}: الخصم سالب أو يتجاوز قيمة السطر';
+    case InvoiceLineTaxRateInvalid(:final lineIndex, :final rate100):
+      // الموجة 6 الدفعة 3/ب — النسبة المخزنة ×100 كنظيرتها خصم الفاتورة.
+      return 'السطر ${lineIndex + 1}: نسبة الضريبة $rate100 خارج 0..10000 '
+          '(المخزنة ×100)';
     case InvoiceDiscountRateInvalid(:final rate):
       // النسبة مخزنة ×100 (س-117/D-112) فتُعرض مقسومة لقيمتها الإنسانية.
       return 'نسبة خصم الفاتورة «${formatPercentRate(rate)}» خارج 0..100';
