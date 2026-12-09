@@ -2695,9 +2695,8 @@ class _TaxStatementView extends StatelessWidget {
                     color: Theme.of(context).colorScheme.primary,
                   ),
                   title: Text(S.taxStatementNetLabel),
-                  subtitle: Text(S.taxStatementLedgerLabel +
-                      ': ' +
-                      formatMinorAmount(report.ledgerBalanceMinor)),
+                  subtitle: Text(
+                      '${S.taxStatementLedgerLabel}: ${formatMinorAmount(report.ledgerBalanceMinor)}'),
                   trailing: Text(
                     formatMinorAmount(netPosition),
                     style: Theme.of(context).textTheme.titleMedium,
