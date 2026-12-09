@@ -7,8 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_app/backup_center.dart' show kAppVersion;
+import 'package:diqqah_app/adaptive.dart';
 import 'package:diqqah_app/boxes_screen.dart';
 import 'package:diqqah_app/context_menu.dart';
+import 'package:diqqah_app/desktop_shell.dart';
 import 'package:diqqah_app/orders_screen.dart';
 import 'package:diqqah_app/roles_screen.dart';
 import 'package:diqqah_app/vouchers_screen.dart';
@@ -157,8 +159,9 @@ void main() {
     expect(active.data['is_active'], 1);
   });
 
-  testWidgets('س208-4: م06 التكيفي على قائمة السندات والطلبات — العريض '
-      'يتوسّط بهامش نصف الفائض (1600 - 800) / 2 = 400', (tester) async {
+  testWidgets('س208-4 (بُدّل حكمه بس299/D-255): م06 على قائمة السندات '
+      'يتوسّط بهامش نصف الفائض 400 — والطلبات المهاجرة سقط توسيطها '
+      'فسكنت عمود الشل بهامشها الأساسي', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
     await seedKnownCycle(db);
@@ -172,9 +175,15 @@ void main() {
 
     expect(tester.getRect(find.byType(RecordContextMenu).first).left, 400);
 
-    // (ب) الطلبات — ثغرة م06 الموثقة تنقضي: المسودة تُبذر بالقاعدة
-    // مباشرةً بنمط _seedSaleDraft الموثق س123-1 — فالقياس للتكيف
-    // البصري لا لإنشاء النموذج، والبذر الحتمي أصوب عرف الجلسات.
+    // (ب) الطلبات — D-255 (الموجة 5 س299): هجرة سجل الطلبات إلى شل
+    // سطح المكتب المزدوج أسقطت التوسيط عنه بنص القرار («الغلاف
+    // والتوسيط يزولان عن الشاشات المهاجرة» — العرض الواسع يُستثمر
+    // عمودين لا يُحصر عموداً) — فالقائمة تسكن عمودها الأول بهامشها
+    // الأساسي لا بهامش نصف الفائض — والسندات غير المهاجرة (الجزء
+    // أ أعلاه) تبقى على م06 حرفاً حتى هجرتها (التدرج لا الانقلاب).
+    // المسودة تُبذر بالقاعدة مباشرةً بنمط _seedSaleDraft الموثق س123-1
+    // — فالقياس للتكيف البصري لا لإنشاء النموذج، والبذر الحتمي أصوب
+    // عرف الجلسات.
     tester.view.reset();
     final yearRows =
         await db.customSelect('SELECT name FROM fiscal_years').get();
@@ -218,8 +227,14 @@ void main() {
 
     expect(find.byType(RecordContextMenu), findsWidgets,
         reason: 'القائمة تعرض المسودة المبذرة قبل القياس');
+    expect(find.byType(DiqqahDesktopShell), findsOneWidget,
+        reason: 'D-255: سجل الطلبات مهاجر إلى شل العمودين (س299)');
     expect(
-        tester.getRect(find.byType(RecordContextMenu).first).left, 400);
+        tester
+            .getRect(find.byType(RecordContextMenu).first)
+            .left,
+        kDiqqahAdaptiveBaseMargin,
+        reason: 'D-255: التوسيط سقط — هامش أساسي لا نصف فائض 400');
   });
 
   test('الإصدار الموحد: pubspec يطابق كتالوج الإصدار (س208 — البنية '
