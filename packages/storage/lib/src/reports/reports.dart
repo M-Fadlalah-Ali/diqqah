@@ -1337,8 +1337,10 @@ Future<TaxStatementReport> r_taxStatementReport(DiqqahDatabase db) async {
     'AND il.is_deleted = 0 '
     'GROUP BY i.kind, il.tax_rate ORDER BY i.kind, il.tax_rate',
   ).get();
+  // 215 «الضريبة المستحقة» من بذر الدليل — الكود هو العقد فيُقرأ
+  // حياً (والبذر فاحص الفراغ آمن التكرار على كل مسار ترقية/إنشاء).
   final acc215 = await v_accountIdByCodeTx(db, taxPayableAccountCode);
-  final ledger = acc215 == null ? 0 : await db.accountBalanceOf(acc215);
+  final ledger = await db.accountBalanceOf(acc215);
   return TaxStatementReport(
     rows: [
       for (final r in rows)

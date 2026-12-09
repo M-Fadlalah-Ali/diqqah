@@ -339,7 +339,8 @@ void main() {
     expect(find.text('5%'), findsOneWidget);
     expect(find.text('4,000'), findsOneWidget,
         reason: 'الأساس الخاضع: 2 × 20,000');
-    expect(find.text('200'), findsOneWidget, reason: 'الضريبة 5% على 4,000');
+    expect(find.textContaining('200'), findsWidgets,
+        reason: 'الضريبة 5% على 4,000 = 200 بالصف والمركز والرصيد');
     expect(find.text(S.taxStatementLedgerLabel), findsOneWidget);
     // زر المشاركة بمساره الموحد (س302) — الصيغ الثلاث.
     expect(find.byTooltip(S.shareAction), findsOneWidget);

@@ -2009,8 +2009,6 @@ abstract final class SAr {
   static const String taxKindPurchase = 'شراء';
   static const String taxKindSaleReturn = 'مردود بيع';
   static const String taxKindPurchaseReturn = 'مردود شراء';
-}
   static const String lineTaxSourceItem = 'من تخصيص الصنف';
   static const String lineTaxSourceDefault = 'من افتراض المنشأة';
-
 }

@@ -1949,9 +1949,6 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   /// حقل ضريبة السطر فكل سطر صفر كالقائم (D-306: بلا افتراضات).
   List<TaxRateRow> _taxRates = const [];
 
-  /// افتراض المنشأة الجاري — null بلا افتراض (الصدق الأول).
-  int? _taxDefaultId;
-
   /// نسبة افتراض المنشأة المخزنة ×100 — لتعبئة السطر الجديد (0 بلا
   /// افتراض أو لافتراض «معفى» صفر).
   int _taxDefaultRate100 = 0;
@@ -2330,6 +2327,8 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     final taxDefaultId = await widget.db.taxDefaultRateId();
     var taxDefaultRate100 = 0;
     if (taxDefaultId != null) {
+      // تعبئة السطر بالنسبة الفاعلة لا بمعرفها — المعرف اختيار الإعدادات
+      // وحقل السطر لسانه نسبته.
       for (final t in taxRates) {
         if (t.id == taxDefaultId) taxDefaultRate100 = t.rate100;
       }
@@ -2365,7 +2364,6 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       _costMechanism = CostMechanism.fromStorage(costKey);
       // س304: الطبقة مع القراءات الأولى — كما أخواتها من الإعدادات.
       _taxRates = taxRates;
-      _taxDefaultId = taxDefaultId;
       _taxDefaultRate100 = taxDefaultRate100;
       // D-296 (س275): المجاميع مع أخواتها — قراءة واحدة عند الفتح.
       _purchaseTotals = purchaseTotals;
@@ -2914,7 +2912,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
             // س304 (D-307): لقطة ضريبة السطر — وبلا طبقة معرّفة
             // صفر دوماً (خارج يُدقق بالمجال برسالته).
             taxRate:
-                _taxActive ? parsePercentRate100(l.tax) : 0,
+                _taxActive ? parsePercentRate100(l.tax.text) : 0,
             isFree: l.isFree,
             description: l.isFree ? l.description.text : null,
             note: l.note.text.trim().isEmpty ? null : l.note.text.trim(),

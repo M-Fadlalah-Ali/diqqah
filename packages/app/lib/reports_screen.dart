@@ -2661,11 +2661,11 @@ class _TaxStatementView extends StatelessWidget {
           final netPosition = report.rows
                   .where((r) =>
                       r.kindStorage == 'sale' || r.kindStorage == 'purchase_return')
-                  .fold(0, (s, r) => s + r.taxMinor) -
+                  .fold<int>(0, (s, r) => s + r.taxMinor) -
               report.rows
                   .where((r) =>
                       r.kindStorage == 'purchase' || r.kindStorage == 'sale_return')
-                  .fold(0, (s, r) => s + r.taxMinor);
+                  .fold<int>(0, (s, r) => s + r.taxMinor);
           final footer = <(String, String)>[
             (S.taxStatementNetLabel, formatMinorAmount(netPosition)),
             (S.taxStatementLedgerLabel,

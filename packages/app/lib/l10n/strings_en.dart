@@ -2003,8 +2003,6 @@ abstract final class SEn {
   static const String taxKindPurchase = 'Purchase';
   static const String taxKindSaleReturn = 'Sales return';
   static const String taxKindPurchaseReturn = 'Purchase return';
-}
   static const String lineTaxSourceItem = 'From item override';
   static const String lineTaxSourceDefault = 'From establishment default';
-
 }
