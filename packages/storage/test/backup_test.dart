@@ -150,6 +150,9 @@ void main() {
     // «جهاز» حي ببيانات مختلفة — هو الذي سيُستبدل لو مرّ الملف التالف
     final otherPath = p.join(tempDir.path, 'device2.db');
     final other = DiqqahDatabase(filePath: otherPath);
+    // G-10 (v43): وحدة حقيقية بمعرف 1 قبل صنف الجهاز الآخر — المفتاح
+    // الأجنبي يحكم base_unit_id (أول إدراج بالقاعدة الفارغة).
+    await other.insertUnit(name: 'وحدة الجهاز الآخر');
     await other.into(other.items).insert(newItem('SKU-999', 'بضاعة الجهاز الآخر'));
 
     await expectLater(
@@ -182,6 +185,9 @@ void main() {
     final other = DiqqahDatabase(filePath: otherPath);
     await other.createManager(
         name: 'قديم', login: 'old', passwordHash: 'a:b');
+    // G-10 (v43): وحدة حقيقية بمعرف 1 قبل صنف الجهاز الآخر — عين
+    // المفتاح أعلاه (قاعدة فارغة فأول وحدة بمعرف 1).
+    await other.insertUnit(name: 'وحدة الجهاز القديم');
     await other.into(other.items).insert(newItem('SKU-999', 'بضاعة قديمة'));
     final oldDeviceId = await other.deviceId();
     expect(oldDeviceId, isNot(sourceDeviceId));

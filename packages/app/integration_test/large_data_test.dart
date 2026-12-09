@@ -72,10 +72,10 @@ void main() {
     expect(ix, hasLength(1),
         reason: 'فهرس move_id (v29) شرط قياس العينة الكاملة');
 
+    // G-10 (v43): وحدة حقيقية بمعرف 1 — أصناف الدفعة تحيل عليها فتُزرع
+    // قبل الدفعة (المفتاح الأجنبي يحكم base_unit_id).
+    await db.insertUnit(name: 'وحدة العينة الكبيرة');
     await db.batch((batch) {
-// G-10 (v43): وحدة حقيقية بمعرف 1 — أصناف الدفعة تحيل عليها فتُزرع
-        // قبل الدفعة (المفتاح الأجنبي يحكم base_unit_id).
-        await db.insertUnit(name: 'وحدة العينة الكبيرة');
               batch.insertAll(db.parties, [
         for (final s in parties)
           PartiesCompanion.insert(
