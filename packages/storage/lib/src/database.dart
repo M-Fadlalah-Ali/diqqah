@@ -2885,6 +2885,14 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   /// D-287 (س272): خيار «تبنّي آخر سعر للطرف» في إدراج سطور الفواتير.
   static const String adoptLastPriceMetaKey = 'invoices.adopt_last_price';
 
+  /// D-312 (س281 — الموجة 6 الدفعة 3): آلية الكلفة المشتقة — مفتاح
+  /// إعداد المنشأة الواحد (يُفتح من الإعدادات حصراً — لا زر إعادة
+  /// احتساب): القيمة مفتاح CostMechanism النصي ('avg'/'last'/'high'/
+  /// 'low') والغريب كالغائب يعيد الافتراضي الوسطي (D-310 —
+  /// التفسير بCostMechanism.fromStorage في المجال بنمط ترتيب البحث
+  /// ذاته: التخزين يحفظ ولا يفسّر).
+  static const String costMechanismMetaKey = 'cost.mechanism';
+
   /// القراءة المعلنة — هل مسودات البيع تحجز كمية أسطرها (س164)؟
   /// القيمة الفاسدة كالغائب (D-169): لا '1' تعني مطفأً بلا سحر.
   Future<bool> heldInvoicesReserveQty() async {
@@ -2945,6 +2953,19 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   /// D-287: ضبط «تبنّي آخر سعر» — '1'/'0' حرفاً كأخوته.
   Future<void> setAdoptLastPartyPrice(bool enabled) async {
     await _setAppMetaFlag(adoptLastPriceMetaKey, enabled);
+  }
+
+  /// D-312 (س281): آلية الكلفة المشتقة المعتمدة — قراءة خامّة نصية
+  /// (التفسير بCostMechanism.fromStorage بالمجال) والغياب الوسطي
+  /// الافتراضي المعتمد (D-310).
+  Future<String?> costMechanismKey() async {
+    return _readAppMetaValue(costMechanismMetaKey);
+  }
+
+  /// D-312: ضبط آلية الكلفة — القيمة النصية حرفاً كما كُتبت (يحفظها
+  /// المنتقي بالإعدادات حصراً — لا مسار ضبط آخر بوجهٍ من الواجهات).
+  Future<void> setCostMechanismKey(String key) async {
+    await _writeAppMetaValue(costMechanismMetaKey, key);
   }
 
   /// D-286 (س272): عدد بطاقات الأصناف الموسومة «عجلة من مستند» ولم
@@ -4033,7 +4054,14 @@ class DiqqahDatabase extends _$DiqqahDatabase {
 /// (س6 «بلا سعر بعد» لا يُحتسب سعر شراء — عرف D-287 بالقائمة ذاته)
 /// والمسودة خارج حصتها. قراءة لا كتابة — والحساب بمحرك المجال
 /// (purchaseCostBasesMinor) لا هنا: التخزين يجمع ولا يقرر.
-  Future<Map<int, PurchaseHistoryTotals>> purchaseHistoryTotalsByItem() async {
+  Future<Map<int, PurchaseHistoryTotals>> purchaseHistoryTotalsByItem(
+      {int? itemId}) async {
+    // D-310/D-312 (الموجة 6 الدفعة 3): الصنف الواحد اختيارٌ اختياري —
+    // بطاقة الصنف تقرأ كلفيتها المشتقة الحية لنفسها بلا مسح التاريخ
+    // كله (والغيابُ كلُّ الأصناف كما كان لمحرر الفاتورة حرفاً).
+    final itemFilter = itemId == null ? '' : 'AND il.item_id = ? ';
+    final itemVar =
+        itemId == null ? const <Variable<int>>[] : [Variable.withInt(itemId)];
     final rows = await customSelect(
       'SELECT il.item_id AS item_id, '
       "SUM(CASE WHEN inv.kind = 'purchase' THEN il.line_total_base_minor "
@@ -4044,7 +4072,9 @@ class DiqqahDatabase extends _$DiqqahDatabase {
       "WHERE inv.state <> 'draft' AND inv.kind IN ('purchase','purchase_return') "
       'AND il.unit_price_minor > 0 AND il.is_free = 0 '
       'AND inv.is_deleted = 0 AND il.is_deleted = 0 '
+      '$itemFilter'
       'GROUP BY il.item_id',
+      variables: itemVar,
     ).get();
     final out = {
       for (final r in rows)
@@ -4072,13 +4102,15 @@ class DiqqahDatabase extends _$DiqqahDatabase {
       "WHERE inv.state <> 'draft' AND inv.kind = 'purchase' "
       'AND il.unit_price_minor > 0 AND il.is_free = 0 '
       'AND inv.is_deleted = 0 AND il.is_deleted = 0 '
-      'AND il.qty_base > 0 AND il.line_total_base_minor > 0'
+      'AND il.qty_base > 0 AND il.line_total_base_minor > 0 '
+      '$itemFilter'
       ') GROUP BY item_id',
+      variables: itemVar,
     ).get();
     for (final r in basisRows) {
-      final itemId = r.data['item_id'] as int;
+      final basisItemId = r.data['item_id'] as int;
       out.update(
-        itemId,
+        basisItemId,
         (t) => t.copyWithBases(
           lastLineTotalBaseMinor: r.data['last_total'] as int?,
           lastLineQtyBase: (r.data['last_qty'] as int?) ?? 0,

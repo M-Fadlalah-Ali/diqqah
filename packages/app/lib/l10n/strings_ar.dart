@@ -1957,4 +1957,18 @@ abstract final class SAr {
       'اختر فاتورة من القائمة لتُعرض تفاصيلها في لوحة الشل';
   static const String desktopShellPickOrder =
       'اختر أمراً من القائمة ليُعرض تفاصيله في لوحة الشل';
+
+  // ===== س303 — الموجة 6 الدفعة 3: آلية الكلفة المشتقة (D-310/D-312) =====
+  static const String costMechanismCardTitle = 'الكلفة المشتقة وآليتها';
+  static const String costMechanismCardBody =
+      'تُشتق الكلفة حياً من فواتير الشراء وقت العرض — لا رقم مخزن ولا زر إعادة احتساب. آليتها تُعدّ من هنا وحدها وتسري على كل عرض تالٍ.';
+  static const String costMechanismSettingLabel = 'آلية الكلفة';
+  static const String derivedCostFieldLabel = 'الكلفة المشتقة';
+  static const String derivedCostFieldHint =
+      'مشتقة حياً من فواتير الشراء بآلية الإعدادات — لا تُدخل يدوياً';
+  static const String derivedCostUnknown = 'بلا تاريخ شراء';
+  static String derivedCostByMechanism(Object? mechanism) =>
+      'بآلية ${mechanism}';
+  static String profitActiveMechanismNote(Object? mechanism) =>
+      'الآلية السارية من الإعدادات: ${mechanism}';
 }

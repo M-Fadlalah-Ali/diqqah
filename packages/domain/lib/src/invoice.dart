@@ -603,6 +603,64 @@ int? _roundedBasisOrNull(double? lineUnitCost, int? cardPurchasePriceMinor) {
   return lineUnitCost >= 0 ? (lineUnitCost + 0.5).floor() : null;
 }
 
+/// D-310/D-312 (س280/س281 — الموجة 6 الدفعة 3): آلية الكلفة المشتقة —
+/// أي أسس الشراء الأربعة (D-300) هو «الكلفة» المعتمدة للعرض: بطاقة
+/// الصنف وكشف الربح التقديري يقرآنها، **والكلفة مشتقة حية لا محسوبة
+/// قيداً** (جواب س280 النافذ: فاتورة الشهر الرابع تُفتح بالشهر الثامن
+/// فترى ربحها التقديري بآلية الكلفة السارية وقت العرض والمعطيات
+/// القائمة حينه — حتى بلا تغيير آلية فالوسطي يتجدد بكل شراء تالٍ
+/// و«آخر شراء» يتحرك مع أحدثه) — **وتعديل آليتها إعدادٌ يُفتح من
+/// الإعدادات وحده** (D-312 بكلمة المالك «لا حاجة لزر إعادة احتساب
+/// الكلفة، نضع خيار تعديل الكلفة فقط في الإعدادات») فلا زر إعادة
+/// احتساب بوجهٍ من الواجهات لأن لا شيء يُعاد احتسابه أصلاً (لا عمود
+/// ولا ترحيلة ولا رقم دفتري — D-294/D-310).
+enum CostMechanism {
+  /// التكلفة الوسطي — متوسط أسعار الشراء الفعلية بمرجحية الكمية من
+  /// التاريخ كله (D-296/D-310 بحرفه: **الافتراضي المعتمد**).
+  average,
+
+  /// آخر شراء — كلفة الوحدة لسطر الشراء الأحدث (D-300).
+  lastPurchase,
+
+  /// أعلى شراء (D-300).
+  highestPurchase,
+
+  /// أدنى شراء (D-300).
+  lowestPurchase;
+
+  /// مفتاح التخزين (نمط SearchResultOrder.fromStorage ذاته): القيمة
+  /// النصية حرفاً كما تُخزن، والغريب يعيد الافتراضي (الوسطي) بلا كسر.
+  String get storageKey => switch (this) {
+        average => 'avg',
+        lastPurchase => 'last',
+        highestPurchase => 'high',
+        lowestPurchase => 'low',
+      };
+
+  /// قراءة آلية الكلفة من قيمة التخزين — الغياب والغريب يعيدان
+  /// الافتراضي المعتمد: الوسطي (D-310 «الوسطي المشتق حياً من الشراء»).
+  static CostMechanism fromStorage(String? key) => switch (key?.trim()) {
+        'last' => lastPurchase,
+        'high' => highestPurchase,
+        'low' => lowestPurchase,
+        _ => average,
+      };
+}
+
+/// D-310/D-312: أساس الكلفة بالآلية السارية من الأسس الأربعة —
+/// قيمة محمولة بيانات خالصة (لا سلوك): البطاقة والكشف يقرآن أساس
+/// آليتهما من هنا، والغائب أساسُها null فلا تخمين (عرف D-294).
+int? costBasisByMechanismMinor({
+  required PurchaseCostBases bases,
+  required CostMechanism mechanism,
+}) =>
+    switch (mechanism) {
+      CostMechanism.average => bases.averageUnitCostMinor,
+      CostMechanism.lastPurchase => bases.lastPurchaseUnitCostMinor,
+      CostMechanism.highestPurchase => bases.highestPurchaseUnitCostMinor,
+      CostMechanism.lowestPurchase => bases.lowestPurchaseUnitCostMinor,
+    };
+
 /// D-300 (س276 — بصيغة المالك «الربح = صافي سعر البيع (سعر البيع −
 /// الخصم) − الكلفة»): هامش الربح على صافي البيع — نسبة مخزنة ×100
 /// (عرف س-117/D-112: 6000 → «60» و6409 → «64.09») موجبة أو سالبة

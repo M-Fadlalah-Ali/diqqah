@@ -1950,4 +1950,19 @@ abstract final class SEn {
       'Select an invoice from the list to show its details in the shell panel';
   static const String desktopShellPickOrder =
       'Select an order from the list to show its details in the shell panel';
+
+  // ===== س303 — الموجة 6 الدفعة 3: آلية الكلفة المشتقة (D-310/D-312) =====
+  static const String costMechanismCardTitle =
+      'Derived cost & its mechanism';
+  static const String costMechanismCardBody =
+      'Cost is derived live from purchase invoices at display time — no stored figure, no recalculation button. Its mechanism is set from here only and applies to every subsequent display.';
+  static const String costMechanismSettingLabel = 'Cost mechanism';
+  static const String derivedCostFieldLabel = 'Derived cost';
+  static const String derivedCostFieldHint =
+      'Derived live from purchase invoices by the settings mechanism — not entered manually';
+  static const String derivedCostUnknown = 'No purchase history';
+  static String derivedCostByMechanism(Object? mechanism) =>
+      'By ${mechanism}';
+  static String profitActiveMechanismNote(Object? mechanism) =>
+      'Active mechanism from settings: ${mechanism}';
 }

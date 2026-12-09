@@ -26,6 +26,7 @@ import 'delivery_summary.dart';
 import 'currency_display.dart';
 import 'date_picker.dart';
 import 'context_menu.dart';
+import 'cost_mechanism_display.dart';
 import 'hijri_display.dart';
 import 'list_display.dart';
 import 'empty_state.dart';
@@ -1966,6 +1967,13 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   /// بكلمة المالك سعر البطاقة دائماً («الافتراضي دائماً سعر البطاقة»).
   bool _adoptLastPrice = false;
 
+  /// D-310/D-312 (س280/س281 — الموجة 6 الدفعة 3): آلية الكلفة المشتقة
+  /// المعتمدة — تُعدّ من الإعدادات حصراً (لا زر إعادة احتساب بوجهٍ
+  /// من الواجهات) فكل كشف ربح تالٍ يعرض أساسها أساسَه الساري (جواب
+  /// س280 النافذ: فاتورة الشهر الرابع تُفتح بالشهر الثامن فترى ربحها
+  /// التقديري بآلية الكلفة السارية وقت العرض والمعطيات القائمة حينه).
+  CostMechanism _costMechanism = CostMechanism.average;
+
   // ── D-288 (س272): وسم حقول الرأس الناقصة + مفاتيح الكشف التلقائي.
   final GlobalKey<State<StatefulWidget>> _dateKey = GlobalKey();
   final GlobalKey<State<StatefulWidget>> _partyKey = GlobalKey();
@@ -2238,6 +2246,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     // D-283/D-287 (س272): خيارا الترتيب الموحد وتبنّي آخر سعر.
     final searchOrderKey = await widget.db.searchResultOrderKey();
     final adoptLast = await widget.db.adoptLastPartyPrice();
+    // D-312 (س281 — الموجة 6 الدفعة 3): آلية الكلفة المشتقة المعتمدة —
+    // الوسطي الافتراضي المعتمد (D-310) والغريب كالغائب بيد المجال.
+    final costKey = await widget.db.costMechanismKey();
     // D-296 (س275): مجاميع تاريخ الشراء لكل صنف — أساس تكلفة الربح
     // التقديري (كل التاريخ بلا سقف — شراء يخصم مردوده).
     final purchaseTotals = await widget.db.purchaseHistoryTotalsByItem();
@@ -2264,6 +2275,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       // D-283/D-287 (س272): الخياران الموحدان مع أخويهما.
       _searchOrder = SearchResultOrder.fromStorage(searchOrderKey);
       _adoptLastPrice = adoptLast;
+      // D-312: الآلية السارية مع أخواتها عند الفتح (كل كشف تالٍ
+      // يعرض أساسها أساسَه الساري — جواب س280 النافذ).
+      _costMechanism = CostMechanism.fromStorage(costKey);
       // D-296 (س275): المجاميع مع أخواتها — قراءة واحدة عند الفتح.
       _purchaseTotals = purchaseTotals;
       // الافتراضي المعقول لصاحب المنشأة: أول صندوق وأول مستودع نشط —
@@ -3890,7 +3904,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
               e.$1,
               estimatedLineProfitMinor(
                   lineGrossMinor: net, qty: qty, unitCostMinor: e.$2!),
-              net)
+              net,
+              // س303 (D-312): أساس الآلية السارية — عريض تمييزاً.
+              active: e.$1 == _costMechanism.storageKey)
     ];
     if (rows.isEmpty) return total;
     return SwipeReveal(
@@ -3913,8 +3929,12 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   /// الخصم) − الكلفة»): صف أساس واحد «حسب كذا: X ل.س - P٪» — مقدار
   /// الربح وهامشه على صافي البيع المحسوب بالمجال النقي
   /// (estimatedProfitMarginRate100) — وبلا صافي بيع موجب فالمقدار وحده
-  /// (لا قسمة على صفر ولا صفر أعمى)، والسالب خسارة برقمها الصادق.
-  Text _profitBasisRowText(String key, int profit, int netSaleMinor) {
+  /// (لا قسمة على صفر ولا صفر أعمى)، والسالب خسارة برقمها الصادق —
+  /// وس303 (D-312): أساس الآلية السارية **عريضٌ تمييزاً** (أساسُ
+  /// الكلفة المعتمدة وقت العرض — جواب س280 النافذ) والأسس الأربعة
+  /// كلها معروضة بحرف D-300.
+  Text _profitBasisRowText(String key, int profit, int netSaleMinor,
+      {bool active = false}) {
     final margin = estimatedProfitMarginRate100(
         profitMinor: profit, netSaleMinor: netSaleMinor);
     return Text(
@@ -3925,13 +3945,18 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
           : S.profitByBasisRow(_basisLabel(key),
               formatMinorAmount(profit), _percentText(margin)),
       style: TextStyle(
-          color: Theme.of(context).colorScheme.onSurface, fontSize: 13),
+          color: Theme.of(context).colorScheme.onSurface,
+          fontSize: 13,
+          fontWeight: active ? FontWeight.w700 : null),
     );
   }
 
   /// س276 (D-300): عمود الكشف — ترويسة المقرّ تسمّي المعروض (ربح
   /// السطر/ربح الفاتورة التقديري) وتحتها صفوف الأسس الأربعة بترتيب
-  /// جواب المالك — والكاشف دائماً بعتامة صفر خارج شجرة الدلالة
+  /// جواب المالك — وس303 (D-310/D-312): سطر الآلية السارية من
+  /// الإعدادات تحت الترويسة (الكلفة مشتقة حية فأساس آليتها السارية
+  /// وقت العرض هو المعتمد — الجديد بعد التغيير بلا إعادة حساب)،
+  /// والكاشف دائماً بعتامة صفر خارج شجرة الدلالة
   /// (SwipeReveal/ExcludeSemantics) فلا يعلنه قارئ الشاشة.
   Widget _profitRevealColumn(String caption, List<Widget> rows) => Column(
         mainAxisSize: MainAxisSize.min,
@@ -3943,6 +3968,13 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 color: Theme.of(context).colorScheme.onSurface,
                 fontSize: 13,
                 fontWeight: FontWeight.w600),
+          ),
+          Text(
+            key: const ValueKey('profit_mechanism_note'),
+            S.profitActiveMechanismNote(costMechanismLabel(_costMechanism)),
+            style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontSize: 12),
           ),
           ...rows,
         ],
@@ -4048,7 +4080,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     final rows = [
       for (final key in const ['avg', 'last', 'high', 'low'])
         if (profitByKey.containsKey(key))
-          _profitBasisRowText(key, profitByKey[key]!, netByKey[key]!)
+          _profitBasisRowText(key, profitByKey[key]!, netByKey[key]!,
+              // س303 (D-312): أساس الآلية السارية — عريض تمييزاً.
+              active: key == _costMechanism.storageKey)
     ];
     return SwipeReveal(
       key: const ValueKey('invoice_total'),

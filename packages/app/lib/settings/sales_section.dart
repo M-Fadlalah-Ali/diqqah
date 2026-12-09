@@ -7,9 +7,11 @@ library;
 
 import 'package:flutter/material.dart';
 
+import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 import '../input_formatters.dart';
+import '../cost_mechanism_display.dart';
 import '../l10n/app_strings.dart';
 
 /// قسم سياسات البيع — خيارا المنشأة ببطاقة المسودات وسقف العهدة.
@@ -48,6 +50,12 @@ class _SalesSectionState extends State<SalesSection> {
   bool _adoptLastPrice = false;
   String? _custodyCapResult;
 
+  /// D-312 (س281 — الموجة 6 الدفعة 3): آلية الكلفة المشتقة المعتمدة —
+  /// تُعدّ من هنا حصراً (لا زر إعادة احتساب بوجهٍ من الواجهات — لا
+  /// شيء يُعاد احتسابه أصلاً فالكلفة مشتقة حية وقت العرض D-310) —
+  /// والغائب الافتراضي المعتمد: الوسطي (D-310 بحرفه).
+  CostMechanism _costMechanism = CostMechanism.average;
+
   @override
   void initState() {
     super.initState();
@@ -71,6 +79,9 @@ class _SalesSectionState extends State<SalesSection> {
     final notes = await widget.db.invoiceLineNotesEnabled();
     // D-287: خيار تبنّي آخر سعر مع القراءات الأولى.
     final adoptLast = await widget.db.adoptLastPartyPrice();
+    // D-312: آلية الكلفة المشتقة مع القراءات الأولى (الغريب كالغائب
+    // يعيد الافتراضي الوسطي بيد المجال — D-310).
+    final costKey = await widget.db.costMechanismKey();
     if (!mounted) return;
     setState(() {
       _heldReserve = on;
@@ -78,6 +89,7 @@ class _SalesSectionState extends State<SalesSection> {
       _freeLine = free;
       _lineNotes = notes;
       _adoptLastPrice = adoptLast;
+      _costMechanism = CostMechanism.fromStorage(costKey);
     });
   }
 
@@ -91,6 +103,11 @@ class _SalesSectionState extends State<SalesSection> {
       _custodyCapResult = null;
     });
   }
+
+  /// س303 (D-310/D-312): لسان آلية الكلفة — المشترك بلسان الأسس
+  /// القائم (costMechanismLabel) فالخيارات بلسان واحد مع البطاقة
+  /// والكشوف.
+  String _mechanismLabel(CostMechanism m) => costMechanismLabel(m);
 
   /// حفظ السقف بعد تدقيقه — الفراغ صفر (بلا سقف) والمشوّه رفضٌ بلسان
   /// عربي بلا كتابة (وحرز التخزين ثانٍ بالسالب — نمط العدّاد D-169).
@@ -122,6 +139,53 @@ class _SalesSectionState extends State<SalesSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // ── س303 (الموجة 6 الدفعة 3 — D-310/D-312): بطاقة الكلفة
+        // المشتقة وآليتها — الآلية تُعدّ من هنا حصراً فلا زر إعادة
+        // احتساب بوجهٍ من الواجهات (لا شيء يُعاد احتسابه أصلاً —
+        // الكلفة مشتقة حية وقت العرض بجواب س280 النافذ). ──
+        Card(
+          margin: const EdgeInsets.only(bottom: 12),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(S.costMechanismCardTitle,
+                    style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 4),
+                Text(S.costMechanismCardBody,
+                    style: Theme.of(context).textTheme.bodySmall),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<CostMechanism>(
+                  key: const ValueKey('cost_mechanism_setting'),
+                  initialValue: _costMechanism,
+                  decoration: InputDecoration(
+                    labelText: S.costMechanismSettingLabel,
+                    border: const OutlineInputBorder(),
+                  ),
+                  items: [
+                    for (final m in CostMechanism.values)
+                      DropdownMenuItem<CostMechanism>(
+                        value: m,
+                        child: Text(_mechanismLabel(m)),
+                      ),
+                  ],
+                  onChanged: _busy
+                      ? null
+                      : (m) async {
+                          if (m == null) return;
+                          // D-312: الضبط من الإعدادات حصراً — القيمة
+                          // النصية حرفاً والتفسير بيد المجال عند القراءة.
+                          await widget.db.setCostMechanismKey(m.storageKey);
+                          if (!mounted) return;
+                          setState(() => _costMechanism = m);
+                        },
+                ),
+              ],
+            ),
+          ),
+        ),
+
         // ── س237 (المرحلة ج — D-235): بطاقة سطور الفاتورة — خانتا
         // سياسات البيع: السطر الحر وملاحظات السطور. ──
         Card(

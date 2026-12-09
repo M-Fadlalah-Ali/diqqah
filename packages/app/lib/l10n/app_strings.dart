@@ -1914,4 +1914,12 @@ abstract final class S {
   static String profitByBasisAmountOnly(Object? basis, Object? amount) => _code == 'en' ? SEn.profitByBasisAmountOnly(basis, amount) : SAr.profitByBasisAmountOnly(basis, amount);
   static String get desktopShellPickInvoice => _code == 'en' ? SEn.desktopShellPickInvoice : SAr.desktopShellPickInvoice;
   static String get desktopShellPickOrder => _code == 'en' ? SEn.desktopShellPickOrder : SAr.desktopShellPickOrder;
+  static String get costMechanismCardTitle => _code == 'en' ? SEn.costMechanismCardTitle : SAr.costMechanismCardTitle;
+  static String get costMechanismCardBody => _code == 'en' ? SEn.costMechanismCardBody : SAr.costMechanismCardBody;
+  static String get costMechanismSettingLabel => _code == 'en' ? SEn.costMechanismSettingLabel : SAr.costMechanismSettingLabel;
+  static String get derivedCostFieldLabel => _code == 'en' ? SEn.derivedCostFieldLabel : SAr.derivedCostFieldLabel;
+  static String get derivedCostFieldHint => _code == 'en' ? SEn.derivedCostFieldHint : SAr.derivedCostFieldHint;
+  static String get derivedCostUnknown => _code == 'en' ? SEn.derivedCostUnknown : SAr.derivedCostUnknown;
+  static String derivedCostByMechanism(Object? mechanism) => _code == 'en' ? SEn.derivedCostByMechanism(mechanism) : SAr.derivedCostByMechanism(mechanism);
+  static String profitActiveMechanismNote(Object? mechanism) => _code == 'en' ? SEn.profitActiveMechanismNote(mechanism) : SAr.profitActiveMechanismNote(mechanism);
 }

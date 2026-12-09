@@ -12,6 +12,7 @@ import 'price_update_screen.dart';
 import 'unit_groups_screen.dart';
 import 'item_media.dart';
 import 'item_crop_screen.dart';
+import 'cost_mechanism_display.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'dq_log.dart';
 import 'context_menu.dart';
@@ -280,6 +281,12 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
   /// الحد الأدنى المحدد — د6 (س175) المتابعات اليومية (س74/D-184):
   /// الفراغ بلا حد فلا متابعة، والموجب حصراً (الحرس بالتخزين).
   final _minQty = TextEditingController();
+
+  /// س303 (D-310/D-312 — الموجة 6 الدفعة 3): آلية الكلفة السارية
+  /// وكلفة الصنف المشتقة بها — قراءة عرض حصراً بلا إدخال يدوي
+  /// (الوسطي الافتراضي المعتمد — D-310 بحرفه).
+  CostMechanism _costMechanism = CostMechanism.average;
+  int? _derivedCostMinor;
   late ItemKind _kind;
   int? _unitId;
   List<Unit> _units = const [];
@@ -367,6 +374,42 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
         _loadExistingRecipe();
       }
     }
+    // س303 (D-310/D-312 — الموجة 6 الدفعة 3): الكلفة المشتقة حقلاً
+    // بالبطاقة — تُقرأ للصنف القائم (قراءة واحدة عند الفتح كأخواتها —
+    // والجديد بطاقته بلا تاريخ شراء فلسانها الصادق «بلا تاريخ شراء»).
+    _loadDerivedCost();
+  }
+
+  /// س303 (D-310): الكلفة المشتقة الحية للصنف — بآلية الإعدادات
+  /// السارية (D-312 — الوسطي الافتراضي المعتمد بحرف س280) ومشتقة
+  /// من مجاميع تاريخ الشراء القائمة لحظة الفتح نفسها (جواب س280
+  /// النافذ: كلفة حية تتجدد بكل شراء تالٍ — لا رقم مخزن ولا إدخال
+  /// يدوي وبطاقة الشراء احتياطاً بلا تاريخ D-296/D-300) — قراءة
+  /// خالصة للعرض حصراً تُبنى بمحرك المجال النقي ذاته.
+  Future<void> _loadDerivedCost() async {
+    final existing = widget.existing;
+    if (existing == null) return;
+    final costKey = await widget.db.costMechanismKey();
+    final totals =
+        (await widget.db.purchaseHistoryTotalsByItem(itemId: existing.id))
+            [existing.id];
+    if (!mounted) return;
+    setState(() {
+      _costMechanism = CostMechanism.fromStorage(costKey);
+      _derivedCostMinor = totals == null
+          ? null
+          : costBasisByMechanismMinor(
+              bases: purchaseCostBasesMinor(
+                purchaseSpendMinor: totals.spendBaseMinor,
+                purchaseQtyBase: totals.qtyBase,
+                lastPurchaseLineTotalMinor: totals.lastLineTotalBaseMinor,
+                lastPurchaseLineQtyBase: totals.lastLineQtyBase,
+                highestPurchaseLineUnitCost: totals.highestLineUnitCostBase,
+                lowestPurchaseLineUnitCost: totals.lowestLineUnitCostBase,
+                cardPurchasePriceMinor: existing.purchasePriceMinor,
+              ),
+              mechanism: _costMechanism);
+    });
   }
 
   /// مرشّحو المكونات — الأصناف النشطة بلا تجميعي وبلا الصنف ذاته
@@ -1215,6 +1258,49 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
               suffixText: parseGroupedInt(_purchase.text) > 0
                   ? S.itemsEqualsInBase(formatMinorAmount(parseGroupedInt(_purchase.text)))
                   : null,
+            ),
+          ),
+          const SizedBox(height: 12),
+          // س303 (D-310 — الموجة 6 الدفعة 3): الكلفة المشتقة حقلاً
+          // بالبطاقة — قراءة عرض حصراً لا حقل إدخال (مشتقة حية من
+          // فواتير الشراء بآلية الإعدادات السارية D-312 — والوسطي
+          // الافتراضي المعتمد بحرف س280، وبطاقة الشراء احتياطاً بلا
+          // تاريخ D-296/D-300، والبادئة المجهولة لسانها الصادق).
+          Padding(
+            key: const ValueKey('item_derived_cost'),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(S.derivedCostFieldLabel,
+                          style: Theme.of(context).textTheme.bodySmall),
+                      Text(
+                        key: const ValueKey('item_derived_cost_value'),
+                        _derivedCostMinor == null
+                            ? S.derivedCostUnknown
+                            : formatMinorAmount(_derivedCostMinor!),
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      Text(
+                        S.derivedCostFieldHint,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  key: const ValueKey('item_derived_cost_mechanism'),
+                  S.derivedCostByMechanism(
+                      costMechanismLabel(_costMechanism)),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 12),
