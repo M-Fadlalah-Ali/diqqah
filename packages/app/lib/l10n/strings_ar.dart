@@ -1939,4 +1939,9 @@ abstract final class SAr {
   static String profitByBasisAmountOnly(Object? basis, Object? amount) =>
       'حسب ${basis}: ${amount} ل.س';
 
+  // ===== س299 — الموجة 5: شل سطح المكتب المزدوج (D-255 — docs/20 §5) =====
+  static const String desktopShellPickInvoice =
+      'اختر فاتورة من القائمة لتُعرض تفاصيلها في لوحة الشل';
+  static const String desktopShellPickOrder =
+      'اختر أمراً من القائمة ليُعرض تفاصيله في لوحة الشل';
 }

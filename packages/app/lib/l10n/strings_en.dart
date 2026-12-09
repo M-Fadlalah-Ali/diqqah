@@ -1932,4 +1932,9 @@ abstract final class SEn {
   static String profitByBasisAmountOnly(Object? basis, Object? amount) =>
       'By ${basis}: ${amount} SYP';
 
+  // ===== س299 — الموجة 5: شل سطح المكتب المزدوج (D-255 — docs/20 §5) =====
+  static const String desktopShellPickInvoice =
+      'Select an invoice from the list to show its details in the shell panel';
+  static const String desktopShellPickOrder =
+      'Select an order from the list to show its details in the shell panel';
 }

@@ -10,6 +10,8 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'item_images.dart';
 import 'app_theme.dart';
 import 'adaptive.dart';
+// D-255 (الموجة 5 س299): شل سطح المكتب المزدوج — Master-Detail.
+import 'desktop_shell.dart';
 import 'dq_log.dart';
 import 'print_copies.dart';
 import 'print_image_prefs.dart';
@@ -519,6 +521,12 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
   /// تُطبَّق بتأخير قصير (نصف ثانية بلا ضغط آخر حرف).
   Timer? _applyDebounce;
 
+  /// D-255 (الموجة 5 س299 — شل سطح المكتب المزدوج): معرف الفاتورة
+  /// المختارة بلوحة التفاصيل على العريض — null قبل أول اختيار (بديل
+  /// الفراغ بلسانه) والاختيار يستبدل اللوحة فوراً بلا شاشة منبثقة —
+  /// وعند الحد وأدنه لا قيمة له (المسار القائم شاشةً كاملة كما كان).
+  int? _desktopDetailId;
+
   /// س101: خيارات فلتر الحالة — الثلاثية المألوفة.
   static final List<(String?, String)> _stateChoices = [
     (null, S.allStatuses),
@@ -974,6 +982,15 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
   }
 
   void _openDetail(int invoiceId) {
+    // D-255 (الموجة 5 س299 — شل سطح المكتب المزدوج): فوق حد م06 تفتح
+    // البطاقةُ تفاصيلَها بلوحة الشل لا بشاشة منبثقة — نص القرار: «الاختيار
+    // من القائمة يفتح التفاصيل في اللوحة لا بشاشة منبثقة» — وعنده وأدنه
+    // الدفع بشاشة كاملة كما كان حرفاً فلا موضع مختبر يتحرك.
+    if (diqqahDesktopShellActive(context)) {
+      if (_desktopDetailId == invoiceId) return;
+      setState(() => _desktopDetailId = invoiceId);
+      return;
+    }
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => InvoiceDetailScreen(db: widget.db, invoiceId: invoiceId),
@@ -1267,6 +1284,13 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // D-255 (الموجة 5 س299 — شل سطح المكتب المزدوج): فوق حد م06
+    // (800) يسكن سجل الفواتير شلَّ سطح المكتب — قائمة البطاقات
+    // المزدوجة عموداً أول ولوحة تفاصيل السجل المختار ثانياً — وعنده
+    // وأدنه البنية القائمة كما هي حرفاً فلا موضع مختبر يتحرك (docs/20
+    // §5 بند 5: اختبارات الشاشات القائمة تجري تحت الحد).
+    final desktopShell = diqqahDesktopShellActive(context);
+    final listBody = _archiveListBody(desktopShell);
     return Scaffold(
       appBar: AppBar(
         // س202: عنوان الجهة بلسان بلاطتها — المبيعات/المشتريات من البلاطتين
@@ -1330,15 +1354,36 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
         icon: const Icon(Icons.receipt_long_outlined),
         label:  Text(S.newInvoice),
       ),
+      // D-255 (الموجة 5 س299): على العريض زر الإنشاء يقيم جهة البداية
+      // فوق عمود القائمة (اليمين بالعربية) لا فوق لوحة التفاصيل — وعلى
+      // الضيّق موضعه القائم حرفاً (endFloat الافتراضي بلا مساس).
+      floatingActionButtonLocation: desktopShell
+          ? FloatingActionButtonLocation.startFloat
+          : null,
       // D-273 (س250 — بكلمة المالك «إذن انقل الأيقونات إلى الشريط العلوي»
       // وهدفه «الهدف من ذلك ضغط ما يعرض قدر الإمكان»): الجسم للقائمة
       // وحده لا سطر قبله — البحث خلف العدسة بالشريط العلوي والمدى
       // والفلاتر الثلاثة خلف القُمع بورقة سفلية واحدة فورية الاختيار
       // — وسطر الجسم القديم (البحث والمدى والمنسدلات الثلاث) انتقل
       // كله فلا يعود له موضع هنا (عقد D-257: مكان واحد للسجلات الثلاثة).
-      body: FutureBuilder<List<InvoiceListRow>>(
-              future: _rows,
-              builder: (context, snapshot) {
+      // D-255 (الموجة 5 س299): وعلى العريض جسم الشاشة شلُّ العمودين —
+      // القائمة عموداً أول ولوحة التفاصيل عموداً ثانياً (docs/20 §5).
+      body: desktopShell
+          ? DiqqahDesktopShell(
+              master: listBody,
+              detail: _desktopDetailBody(),
+            )
+          : listBody,
+    );
+  }
+
+  /// D-255 (الموجة 5 س299): جسم القائمة — الـFutureBuilder القائم بعينه
+  /// (بادئه وأخطاؤه وفراغه وقائمته) — يُستعمل جسماً مفرداً على الضيّق
+  /// وعمودَ القائمة الرئيسية على العريض.
+  Widget _archiveListBody(bool desktopShell) {
+    return FutureBuilder<List<InvoiceListRow>>(
+      future: _rows,
+      builder: (context, snapshot) {
                 if (snapshot.hasError) {
                   return Center(
                     child: Padding(
@@ -1383,8 +1428,14 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                   );
                 }
                 return ListView(
+                  // D-255 (الموجة 5 س299): فوق الحد تسكن القائمة عمودها
+                  // بهامشها الأساسي — التوسيط سقط عن الشاشة المهاجرة
+                  // لأن العرض الواسع يُستثمر عمودين (docs/20 §5) — وعنده
+                  // وأدنه هامش م06 التكيفي القائم حرفاً.
                   padding: EdgeInsets.symmetric(
-                      horizontal: diqqahAdaptiveHorizontalMargin(context)),
+                      horizontal: desktopShell
+                          ? kDiqqahAdaptiveBaseMargin
+                          : diqqahAdaptiveHorizontalMargin(context)),
                   children: [
                     // س210 (بحث م11): القائمة تصيّر المُرشَّح حصراً —
                     // فالعرض المطبوع والمصدّر صورة العرض ذاتها (F-166).
@@ -1404,8 +1455,21 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                   ],
                 );
               },
-      ),
     );
+  }
+
+  /// D-255 (الموجة 5 س299): جسم لوحة التفاصيل — الفراغ بلسانه قبل أول
+  /// اختيار، وشاشة التفاصيل القائمة بعينها بعده (تضمين لا تعديل —
+  /// «لا هدم للبنية قبل بديلها»: أزرارها وأفعالها القائمة حرفاً).
+  Widget _desktopDetailBody() {
+    final id = _desktopDetailId;
+    if (id == null) {
+      return DiqqahEmptyState(
+        icon: Icons.receipt_long_outlined,
+        message: S.desktopShellPickInvoice,
+      );
+    }
+    return InvoiceDetailScreen(db: widget.db, invoiceId: id);
   }
 }
 

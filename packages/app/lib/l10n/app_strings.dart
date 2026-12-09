@@ -1901,4 +1901,6 @@ abstract final class S {
   static String get profitBasisLowestPurchaseLabel => _code == 'en' ? SEn.profitBasisLowestPurchaseLabel : SAr.profitBasisLowestPurchaseLabel;
   static String profitByBasisRow(Object? basis, Object? amount, Object? pct) => _code == 'en' ? SEn.profitByBasisRow(basis, amount, pct) : SAr.profitByBasisRow(basis, amount, pct);
   static String profitByBasisAmountOnly(Object? basis, Object? amount) => _code == 'en' ? SEn.profitByBasisAmountOnly(basis, amount) : SAr.profitByBasisAmountOnly(basis, amount);
+  static String get desktopShellPickInvoice => _code == 'en' ? SEn.desktopShellPickInvoice : SAr.desktopShellPickInvoice;
+  static String get desktopShellPickOrder => _code == 'en' ? SEn.desktopShellPickOrder : SAr.desktopShellPickOrder;
 }

@@ -9,6 +9,8 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'dq_log.dart';
 import 'app_theme.dart';
 import 'adaptive.dart';
+// D-255 (الموجة 5 س299): شل سطح المكتب المزدوج — Master-Detail.
+import 'desktop_shell.dart';
 import 'delivery_summary.dart';
 import 'input_formatters.dart';
 import 'invoices_screen.dart';
@@ -302,6 +304,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
   /// القائمة.
   int _displayLimit = kListDisplayPageSize;
 
+  /// D-255 (الموجة 5 س299 — شل سطح المكتب المزدوج): معرف الأمر
+  /// المختار بلوحة التفاصيل على العريض — null قبل أول اختيار (بديل
+  /// الفراغ بلسانه) والاختيار يستبدل اللوحة فوراً بلا شاشة منبثقة —
+  /// وعند الحد وأدنه لا قيمة له (المسار القائم شاشةً كاملة كما كان).
+  int? _desktopDetailId;
+
   /// س245 (D-261): حقلا المدى — يملآن «اليوم» عند الافتتاح ويمسحهما
   /// «مخصص» المستخدم بتحريرهما.
   final TextEditingController _from = TextEditingController();
@@ -554,6 +562,15 @@ class _OrdersScreenState extends State<OrdersScreen> {
   }
 
   Future<void> _openDetail(int orderId) async {
+    // D-255 (الموجة 5 س299 — شل سطح المكتب المزدوج): فوق حد م06 تفتح
+    // البطاقةُ تفاصيلَها بلوحة الشل لا بشاشة منبثقة — نص القرار: «الاختيار
+    // من القائمة يفتح التفاصيل في اللوحة لا بشاشة منبثقة» — وعنده وأدنه
+    // الدفع بشاشة كاملة ثم إنعاش القائمة كما كان حرفاً.
+    if (diqqahDesktopShellActive(context)) {
+      if (_desktopDetailId == orderId) return;
+      setState(() => _desktopDetailId = orderId);
+      return;
+    }
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
           builder: (_) => OrderDetailScreen(db: widget.db, orderId: orderId)),
@@ -565,6 +582,13 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // D-255 (الموجة 5 س299 — شل سطح المكتب المزدوج): فوق حد م06
+    // (800) يسكن سجل الطلبات شلَّ سطح المكتب — قائمة البطاقات
+    // المزدوجة عموداً أول ولوحة تفاصيل السجل المختار ثانياً — وعنده
+    // وأدنه البنية القائمة كما هي حرفاً فلا موضع مختبر يتحرك (docs/20
+    // §5 بند 5: اختبارات الشاشات القائمة تجري تحت الحد).
+    final desktopShell = diqqahDesktopShellActive(context);
+    final listBody = _ordersListBody(desktopShell);
     return Scaffold(
       // D-273 (س250 — السجل توأم سجلّي الفواتير وعروض الأسعار بعقد
       // الشريط العلوي ذاته: توحيد D-257): العدسة تقيم حقل البحث مكان
@@ -611,9 +635,28 @@ class _OrdersScreenState extends State<OrdersScreen> {
         icon: const Icon(Icons.add),
         label:       Text(S.ordersNewAction),
       ),
-      body: FutureBuilder<List<OrderListRow>>(
-              future: _rows,
-              builder: (context, snap) {
+      // D-255 (الموجة 5 س299): على العريض زر الإنشاء يقيم جهة البداية
+      // فوق عمود القائمة (اليمين بالعربية) لا فوق لوحة التفاصيل — وعلى
+      // الضيّق موضعه القائم حرفاً (endFloat الافتراضي بلا مساس).
+      floatingActionButtonLocation: desktopShell
+          ? FloatingActionButtonLocation.startFloat
+          : null,
+      body: desktopShell
+          ? DiqqahDesktopShell(
+              master: listBody,
+              detail: _desktopDetailBody(),
+            )
+          : listBody,
+    );
+  }
+
+  /// D-255 (الموجة 5 س299): جسم القائمة — الـFutureBuilder القائم بعينه
+  /// (بادئه وأخطاؤه وفراغه وقائمته) — يُستعمل جسماً مفرداً على الضيّق
+  /// وعمودَ القائمة الرئيسية على العريض.
+  Widget _ordersListBody(bool desktopShell) {
+    return FutureBuilder<List<OrderListRow>>(
+      future: _rows,
+      builder: (context, snap) {
                 if (snap.connectionState != ConnectionState.done) {
                   return const Center(child: CircularProgressIndicator());
                 }
@@ -662,9 +705,17 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   // س223 (المتبقي من د5): الحد المتدرج الموحد بنمط
                   // list_display.dart — القراءة كاملة كما هي والحد بناء
                   // واجهة حصراً (عقد س221) وزر التوسيع بعدّاد الباقي.
+                  // D-255 (الموجة 5 س299): فوق الحد تسكن القائمة عمودها
+                  // بهامشها الأساسي — التوسيط سقط عن الشاشة المهاجرة
+                  // لأن العرض الواسع يُستثمر عمودين (docs/20 §5) — وعنده
+                  // وأدنه هامش م06 التكيفي القائم حرفاً.
                   padding: EdgeInsets.fromLTRB(
-                      diqqahAdaptiveHorizontalMargin(context), 4,
-                      diqqahAdaptiveHorizontalMargin(context), 88),
+                      desktopShell
+                          ? kDiqqahAdaptiveBaseMargin
+                          : diqqahAdaptiveHorizontalMargin(context), 4,
+                      desktopShell
+                          ? kDiqqahAdaptiveBaseMargin
+                          : diqqahAdaptiveHorizontalMargin(context), 88),
                   itemCount:
                       shown.length + (remaining > 0 ? 1 : 0),
                   itemBuilder: (context, i) {
@@ -681,8 +732,21 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   },
                 );
               },
-      ),
     );
+  }
+
+  /// D-255 (الموجة 5 س299): جسم لوحة التفاصيل — الفراغ بلسانه قبل أول
+  /// اختيار، وشاشة تفاصيل الأمر القائمة بعينها بعده (تضمين لا تعديل
+  /// — «لا هدم للبنية قبل بديلها»: أفعالها القائمة حرفاً).
+  Widget _desktopDetailBody() {
+    final id = _desktopDetailId;
+    if (id == null) {
+      return DiqqahEmptyState(
+        icon: Icons.assignment_outlined,
+        message: S.desktopShellPickOrder,
+      );
+    }
+    return OrderDetailScreen(db: widget.db, orderId: id);
   }
 
   /// بطاقة سجل الأمر (D-251 + D-252): شريط العائلة الرفيع (4px) بلون
