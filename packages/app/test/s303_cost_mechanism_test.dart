@@ -183,9 +183,14 @@ void main() {
 
     // D-310/D-312: الآلية تُعدّ بالإعدادات فتسري على الفتح التالي —
     // فاتورة القديم تُفتح بآلية الكلفة السارية وقت العرض لا بتاريخها.
+    // (المفتاح الجديد يُجبر حالةً جديدة — إعادة ضخّ الشجرة بلا مفتاح
+    // يعيد استخدام الحالة القائمة فلا إعادة قراءة البذرة).
     await db.setCostMechanismKey('last');
-    await tester.pumpWidget(
-        MaterialApp(home: ItemEditScreen(db: db, existing: item)));
+    await tester.pumpWidget(MaterialApp(
+        home: ItemEditScreen(
+            key: const ValueKey('item_edit_reopened'),
+            db: db,
+            existing: item)));
     await settle(tester);
     expect(
         find.descendant(
