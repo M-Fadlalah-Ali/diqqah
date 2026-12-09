@@ -39,14 +39,20 @@ class Items extends Table {
   /// good / service / bundle (05 §3.2)
   TextColumn get kind => text()();
 
-  IntColumn get baseUnitId => integer().named('base_unit_id')();
+  IntColumn get baseUnitId =>
+      integer().named('base_unit_id').references(Units, #id)();
 
   IntColumn get purchasePriceMinor =>
       integer().named('purchase_price_minor')();
 
   IntColumn get salePriceMinor => integer().named('sale_price_minor')();
 
-  IntColumn get priceCurrencyId => integer().named('price_currency_id')();
+  // G-10 (v43): العملة مرجع صريح لجدول العملات (دائماً معرف حقيقي —
+  // الاصطلاح D-066: المعرّف 1 هو الأساسية) — مكتبة العملات من جداول
+  // DDL الخام فيُعبر عنه بcustomConstraint (عرف ج1: لا مرجع عبر
+  // references لغير جداول المخطط).
+  IntColumn get priceCurrencyId => integer().named('price_currency_id')
+      .customConstraint('INTEGER NOT NULL REFERENCES currencies(id)')();
 
   /// قيمة صفرية — ضريبة افتراضية غير معرفة (05)
   IntColumn get defaultTaxId => integer().nullable().named('default_tax_id')();
@@ -63,7 +69,8 @@ class Items extends Table {
   /// مجموعة تعبئة الصنف — F-032/D-026 (الدفعة 27): null يعني صنفاً
   /// بلا مجموعة تعبئة فلا مستويات ولا اشتقاق.
   IntColumn get unitGroupId =>
-      integer().nullable().named('unit_group_id')();
+      integer().nullable().named('unit_group_id')
+          .references(UnitGroups, #id)();
 
   /// مربع «آلي» — F-208 (اللفظ النهائي س84/D-187): افتراضه مفعل،
   /// مفعّلاً الوحدة الصغرى للكتابة والمستويات للقراءة تُشتق، وتعطيله
@@ -169,7 +176,8 @@ class UnitGroupLevels extends Table {
 
   IntColumn get id => integer().autoIncrement()();
 
-  IntColumn get groupId => integer().named('group_id')();
+  IntColumn get groupId =>
+      integer().named('group_id').references(UnitGroups, #id)();
 
   TextColumn get name => text()();
 
@@ -201,9 +209,12 @@ class ItemLevelPrices extends Table {
 
   IntColumn get id => integer().autoIncrement()();
 
-  IntColumn get itemId => integer().named('item_id')();
+  IntColumn get itemId =>
+      integer().named('item_id').references(Items, #id)();
 
-  IntColumn get levelId => integer().named('level_id')();
+  IntColumn get levelId =>
+      integer().named('level_id')
+          .references(UnitGroupLevels, #id)();
 
   IntColumn get salePriceMinor => integer().named('sale_price_minor')();
 
@@ -239,9 +250,12 @@ class BundleComponents extends Table {
 
   IntColumn get id => integer().autoIncrement()();
 
-  IntColumn get bundleItemId => integer().named('bundle_item_id')();
+  IntColumn get bundleItemId =>
+      integer().named('bundle_item_id').references(Items, #id)();
 
-  IntColumn get componentItemId => integer().named('component_item_id')();
+  IntColumn get componentItemId =>
+      integer().named('component_item_id')
+          .references(Items, #id)();
 
   IntColumn get qtyBase => integer().named('qty_base')();
 
@@ -268,7 +282,8 @@ class BundleComponents extends Table {
 class ItemBarcodes extends Table {
   IntColumn get id => integer().autoIncrement()();
 
-  IntColumn get itemId => integer().named('item_id')();
+  IntColumn get itemId =>
+      integer().named('item_id').references(Items, #id)();
 
   TextColumn get barcode => text().unique()();
 

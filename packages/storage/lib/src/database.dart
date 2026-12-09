@@ -755,7 +755,21 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   /// discount_fixed_doc_minor على invoices (NULL للنسبة القائمة كلها)
   /// بحرس pragma ذاته، وحرس تجميد الفاتورة المرحّلة يعاد بناؤه ليكلأ
   /// العمود الجديد (نمط v9/v21).
-  static const int schemaVersionValue = 42;
+  ///
+  /// وأحدثتها الموجة الرابعة (G-10 — المفاتيح الأجنبية بدفعة مخطط
+  /// مستقلة بقرار المالك الموثق س279/س280 — وثيقة 17 §5): v43 —
+  /// **مسح اليتامى أولاً ثم ترحيلة واحدة بلا حذف متسلسل والمزامنة
+  /// أحداث مرتبة لا تتغير**: مفاتيح FOREIGN KEY على علاقات الآباء/
+  /// الأبناء الصريحة (97 علاقة: 20 بمكتبة المخطط و77 بجداول DDL
+  /// الخام) بلا ON DELETE CASCADE (حماية لا تدميراً)، والمراجع
+  /// متعددة الأشكال وقيم الصفر الحارسة خارجها بإرادة موثقة —
+  /// 37 جدولاً تُعاد بناءها بنسخ أعمدتها الكامل (نمط v5) والمحفزات
+  /// والفهارس تُسقط أولاً وتُعاد كاملة بالدوال الموحدة — واليتامى
+  /// القائمة (إن وجدت) تُوثق بسجل الأخطاء DQ-1126 ولا تُحذف —
+  /// والتطبيق الحي بـPRAGMA foreign_keys=ON عند beforeOpen (عرف
+  /// درِفت) — والأحداث وsequences وapp_meta لم تُمس (المزامنة أحداث
+  /// مرتبة لا تتغير).
+  static const int schemaVersionValue = 43;
 
   @override
   int get schemaVersion => schemaVersionValue;
@@ -823,6 +837,12 @@ class DiqqahDatabase extends _$DiqqahDatabase {
           if ((details.versionBefore ?? 0) > schemaVersion) {
             throw const DiqqahNewerSchemaException();
           }
+          // G-10 (v43 — الموجة الرابعة): تفعيل التحقق الحي بالمفاتيح
+          // الأجنبية عند كل افتتاح (عرف درِفت الموثق — القرار الأول قبل
+          // أي كتابة): الكتابات الجديدة محكومة بالمراجع، واليتامى
+          // القائمة الموثقة (DQ-1126) لا يفحصها التطبيق إلا عند مس
+          // عمود المرجع نفسه — حماية صريحة لا حذف متسلسل.
+          await customStatement('PRAGMA foreign_keys = ON');
           await ensureDefaultRoles();
           // س104: الحساب الوسيط «تحصيلات في الطريق» (116) — بذرُ بيانٍ لا
           // مخطط بعرف الأدوار س101: فاحص الفراغ بالكود آمن التكرار، وأي
@@ -1781,6 +1801,59 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     await createInvoiceTriggers(this);
   }
 
+  /// ترحيلة v43 — G-10 المفاتيح الأجنبية بدفعة مخطط مستقلة (الموجة
+  /// الرابعة — قرار المالك الموثق س279/س280 بوثيقة 17 §5: تنفذ بعد
+  /// اكتمال دفعات التقسيم الخمس): **مسح اليتامى أولاً ثم ترحيلة واحدة
+  /// بلا حذف متسلسل والمزامنة أحداث مرتبة لا تتغير** —
+  ///
+  /// 1. المسح أولاً (g10ScanOrphans — LEFT JOIN لكل علاقة من خريطة
+  ///    المفاتيح الـ97): ما وجد يُوثق بسجل الأخطاء DQ-1126 (تشخيص لا
+  ///    رفض — لا حذف في الدفعة إطلاقاً واليتيم القائم يبقى كما هو).
+  /// 2. المحفزات تُسقط كافة أولاً (دليل المحاكاة الموثق: ALTER TABLE
+  ///    RENAME يعيد تحقق محفز آخر ويسقط على جدول مُسقط للتو) — وتُعاد
+  ///    كاملة بنهاية الترحيلة بدعوة دوال DDL الموحدة ذاتها (آمنة
+  ///    التكرار بعرفها).
+  /// 3. إعادة بناء 37 جدولاً بالفهرات (g10RebuildTable — نمط v5: جسد
+  ///    جديد + نسخ أعمدة كامل + إسقاط + تسمية) بتسلسل AUTOINCREMENT
+  ///    محفوظ حرفياً (لا يُستهلك معرف صف حُذف فيزيائياً قطعاً).
+  /// 4. الالتزام الحي: PRAGMA foreign_keys=ON عند beforeOpen أدناه —
+  ///    والترحيلة ذاتها تجري والأ enforcement مطفأ (افتراض SQLite في
+  ///    الدرِفت حتى تفعيله) فنسخ اليتامى القائمة لا يعطلها.
+  /// 5. الأحداث وsequences وapp_meta لم تُمس: لا يحيلون ولا يُحال
+  ///    إليهم — فالمزامنة أحداث مرتبة لا تتغير (قرار المالك حرفاً).
+  Future<void> _migrateV43(Migrator m) async {
+    final orphans = await g10ScanOrphans(this);
+    for (final (table, column, count) in orphans) {
+      await logError(
+          code: 'DQ-1126',
+          message: 'صفوف يتيمة بمرجع مكسور — مسح مفاتيح v43 '
+              '(لا حذف بالترحيلة والقائم يبقى)',
+          context: '$table.$column=$count');
+    }
+    await g10DropAllTriggers(this);
+    for (final table in g10RebuildOrder) {
+      await g10RebuildTable(this, table);
+    }
+    await createMoveLinesIndex(this);
+    await createLedgerTriggers(this);
+    await createInvoiceTables(this);
+    await createInvoiceTriggers(this);
+    await createVoucherTables(this);
+    await createVoucherTriggers(this);
+    await createTransferTables(this);
+    await createCountTables(this);
+    await createMovementDocTables(this);
+    await createOrderTables(this);
+    await createOrderTriggers(this);
+    await createQuotationTables(this);
+    await createQuotationTriggers(this);
+    await createAssemblyTables(this);
+    await createExchangeRateTables(this);
+    await createErrorLogTable(this);
+    await createHotDataIndexes(this);
+    await createClosingTriggers(this);
+  }
+
   /// جدول الترحيلات — خريطة الفهرس ← الترحيلة المسماة (س228/تحويل
   /// 2026-12-07): الفهرس غائب فلا خطوة — عقد سلسلة if القائمة
   /// نفسها حرفاً، وبلا فهرس مكرر قطعاً (بنية الخريطة ترفضه بنائها).
@@ -1826,6 +1899,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         40: _migrateV40,
         41: _migrateV41,
         42: _migrateV42,
+        43: _migrateV43,
       };
 
   /// F-015: `device_id` يتولد مرة واحدة ويعود ثابتاً في كل الاستدعاءات

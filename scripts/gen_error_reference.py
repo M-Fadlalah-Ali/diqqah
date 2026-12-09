@@ -3,8 +3,8 @@
 (استعادة الأداة الموثقة س107 — ضاعت بتدوير الصندوق، وأعيد بناءها بجلسة التنظيف المفقودة وأعيد تشغيلها س181)."""
 import re
 
-SRC = '/home/z/my-project/diqqah/packages/domain/lib/src/error_codes.dart'
-OUT = '/home/z/my-project/diqqah/docs/manuals/08-مرجع-الأخطاء.md'
+SRC = '/home/z/my-project/repo-diqqah/packages/domain/lib/src/error_codes.dart'
+OUT = '/home/z/my-project/repo-diqqah/docs/manuals/08-مرجع-الأخطاء.md'
 
 src = open(SRC, encoding='utf-8').read()
 

@@ -33,7 +33,8 @@ class Accounts extends Table {
   /// debit / credit — اتجاه يزيد الرصيد الطبيعي
   TextColumn get normalSide => text().named('normal_side')();
 
-  IntColumn get parentId => integer().nullable().named('parent_id')();
+  IntColumn get parentId => integer().nullable().named('parent_id')
+      .references(Accounts, #id)();
 
   BoolColumn get isLeaf => boolean().named('is_leaf')();
 
@@ -109,7 +110,9 @@ class FiscalYears extends Table {
 class Periods extends Table {
   IntColumn get id => integer().autoIncrement()();
 
-  IntColumn get fiscalYearId => integer().named('fiscal_year_id')();
+  IntColumn get fiscalYearId =>
+      integer().named('fiscal_year_id')
+          .references(FiscalYears, #id)();
 
   TextColumn get startDateText => text().named('start_date_text')();
 
@@ -151,9 +154,11 @@ class Periods extends Table {
 class Moves extends Table {
   IntColumn get id => integer().autoIncrement()();
 
-  IntColumn get journalId => integer().named('journal_id')();
+  IntColumn get journalId =>
+      integer().named('journal_id').references(Journals, #id)();
 
-  IntColumn get periodId => integer().nullable().named('period_id')();
+  IntColumn get periodId => integer().nullable().named('period_id')
+      .references(Periods, #id)();
 
   TextColumn get dateText => text().named('date_text')();
 
@@ -197,9 +202,11 @@ class Moves extends Table {
 class MoveLines extends Table {
   IntColumn get id => integer().autoIncrement()();
 
-  IntColumn get moveId => integer().named('move_id')();
+  IntColumn get moveId =>
+      integer().named('move_id').references(Moves, #id)();
 
-  IntColumn get accountId => integer().named('account_id')();
+  IntColumn get accountId =>
+      integer().named('account_id').references(Accounts, #id)();
 
   IntColumn get debitMinor =>
       integer().withDefault(const Constant(0)).named('debit_minor')();
@@ -207,10 +214,16 @@ class MoveLines extends Table {
   IntColumn get creditMinor =>
       integer().withDefault(const Constant(0)).named('credit_minor')();
 
-  IntColumn get partyId => integer().nullable().named('party_id')();
+  IntColumn get partyId => integer().nullable().named('party_id')
+      .references(Parties, #id)();
 
+  // G-10 (v43): عملة السطر — دائماً معرف حقيقي (الاصطلاح نفسه:
+  ///  المعرّف 1 الأساسية) — بcustomConstraint لجدول عملات من DDL
+  ///  الخام (عرف ج1)، والافتراضي داخل نص القيد حرفاً.
   IntColumn get currencyId =>
-      integer().withDefault(const Constant(1)).named('currency_id')();
+      integer().named('currency_id')
+          .customConstraint(
+              'INTEGER NOT NULL DEFAULT 1 REFERENCES currencies(id)')();
 
   IntColumn get amountMinor =>
       integer().nullable().named('amount_minor')();
@@ -218,7 +231,9 @@ class MoveLines extends Table {
   IntColumn get fxRate => integer().nullable().named('fx_rate')();
 
   IntColumn get refStockMoveId =>
-      integer().nullable().named('ref_stock_move_id')();
+      integer().nullable().named('ref_stock_move_id')
+          .customConstraint(
+              'INTEGER NULL REFERENCES stock_moves(id)')();
 
   TextColumn get uuid => text()();
 

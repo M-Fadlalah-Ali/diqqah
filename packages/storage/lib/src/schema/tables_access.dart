@@ -46,7 +46,8 @@ class AppUsers extends Table {
   /// بصيغة «salt:hash» — PBKDF2-HMAC-SHA256 في حزمة المجال (setup.dart).
   TextColumn get passwordHash => text().named('password_hash')();
 
-  IntColumn get roleId => integer().named('role_id')();
+  IntColumn get roleId =>
+      integer().named('role_id').references(Roles, #id)();
 
   BoolColumn get isActive => boolean().named('is_active')();
 
@@ -117,7 +118,11 @@ class Parties extends Table {
 
   TextColumn get address => text().nullable()();
 
-  IntColumn get defaultCurrencyId => integer().named('default_currency_id')();
+  // G-10 (v43): عملة الطرف الافتراضية — دائماً معرف حقيقي (D-066:
+  ///  لا تخزن فارغة والمعرّف 1 هو الأساسية) — بcustomConstraint لأن
+  ///  جدول العملات من جداول DDL الخام (عرف ج1).
+  IntColumn get defaultCurrencyId => integer().named('default_currency_id')
+      .customConstraint('INTEGER NOT NULL REFERENCES currencies(id)')();
 
   IntColumn get creditLimitBaseMinor =>
       integer().nullable().named('credit_limit_base_minor')();

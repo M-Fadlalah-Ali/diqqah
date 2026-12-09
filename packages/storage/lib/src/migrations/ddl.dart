@@ -19,3 +19,6 @@ import 'package:drift/drift.dart';
 
 part 'ddl_doc_tables.dart';
 part 'ddl_barriers.dart';
+// G-10 (v43): جسدات إعادة البناء بالفهرات ومسح اليتامى ودلالة
+// إسقاط المحفزات — جزء ثالث بمكتبة DDL ذاتها (الموجة الرابعة).
+part 'g10.dart';
