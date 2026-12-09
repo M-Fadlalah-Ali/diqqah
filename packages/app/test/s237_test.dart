@@ -69,7 +69,7 @@ void main() {
       // س246 ثم س272/D-286 ثم س275/D-298: الترقيم يقتضي الكتالوج وحارسه
       // معاً — v42 خصم الفاتورة المبلغ بعد v41 وسم العجالة بعد v40
       // عروض الأسعار.
-      expect(DiqqahDatabase.schemaVersionValue, 42);
+      expect(DiqqahDatabase.schemaVersionValue, 43);
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
       final cols = (await db.customSelect(

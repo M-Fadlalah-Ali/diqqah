@@ -82,8 +82,8 @@ Future<void> createInvoiceTables(DatabaseConnectionUser db) async {
     'CREATE TABLE IF NOT EXISTS "invoice_lines" ('
         '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
         '"invoice_id" INTEGER NOT NULL REFERENCES invoices(id), '
-        '"item_id" INTEGER NOT NULL REFERENCES items(id), '
-        '"unit_id" INTEGER NOT NULL REFERENCES units(id), '
+        '"item_id" INTEGER NOT NULL, '
+        '"unit_id" INTEGER NOT NULL, '
         '"factor_at_entry" INTEGER NOT NULL DEFAULT 1, '
         // v21 (الدفعة 30/س-10/D-031): لقطة الوحدة — معرف مستوى التعبئة،
         // NULL للإدخال بالوحدة الأساسية (كل القائم قبل الدفعة).

@@ -17,7 +17,8 @@
 //    المفاتيح بإرادة موثقة: لا يُكتب قيد SQL على مرجع متعدد الأشكال —
 //    حرسها المجال والمحركات.
 // 3. قيم الصفر الحارسة خارج المفاتيح بإرادة موثقة (default_tax_id و
-//    item_barcodes.unit_id «صفرية حتى م2» — صفر معطلة لا مرجع).
+//    item_barcodes.unit_id «صفرية حتى م2» — وسطر الفاتورة الحر س237/v39
+//    يكتب item_id/unit_id صفراً معلناً — كلها صفر معطلة لا مرجع).
 // 4. الأحداث وsequences وapp_meta بلا مفاتيح: لا يحيلون ولا يُحال
 //    إليهم — سجل الأحداث إلحاقي مرتب والمزامنة أحداث مرتبة لا تتغير
 //    (قرار المالك حرفاً — لم يُمس منها شيء بهذه الدفعة).
@@ -38,7 +39,7 @@
 part of 'ddl.dart';
 
 /// علاقات المفاتيح الأجنبية كاملة — (الجدول الابن، العمود، جدول الأب):
-/// 97 علاقة (20 بمكتبة المخطط و77 بجداول DDL الخام) —
+/// 95 علاقة (20 بمكتبة المخطط و75 بجداول DDL الخام) —
 /// مطابقة حرفية لخريطة القرار أعلاه، وهي ذاتها علاقات مسح اليتامى.
 const List<(String, String, String)> g10ForeignKeyMap =
     <(String, String, String)>[
@@ -72,8 +73,6 @@ const List<(String, String, String)> g10ForeignKeyMap =
   ('invoices', 'original_invoice_id', 'invoices'),
   ('invoices', 'order_id', 'orders'),
   ('invoice_lines', 'invoice_id', 'invoices'),
-  ('invoice_lines', 'item_id', 'items'),
-  ('invoice_lines', 'unit_id', 'units'),
   ('invoice_lines', 'unit_level_id', 'unit_group_levels'),
   ('invoice_lines', 'supplier_party_id', 'parties'),
   ('stock_moves', 'item_id', 'items'),
@@ -685,8 +684,8 @@ const Map<String, (String, String, bool)> _g10RebuildSpecs = {
     'CREATE TABLE "invoice_lines_v43" ('
         '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
         '"invoice_id" INTEGER NOT NULL REFERENCES invoices(id), '
-        '"item_id" INTEGER NOT NULL REFERENCES items(id), '
-        '"unit_id" INTEGER NOT NULL REFERENCES units(id), '
+        '"item_id" INTEGER NOT NULL, '
+        '"unit_id" INTEGER NOT NULL, '
         '"factor_at_entry" INTEGER NOT NULL DEFAULT 1, '
         '"unit_level_id" INTEGER NULL REFERENCES unit_group_levels(id), '
         '"qty" INTEGER NOT NULL, '
