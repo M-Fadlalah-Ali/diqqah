@@ -320,11 +320,14 @@ void main() {
     bigView(tester);
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
-    // شراء بلا ضريبة وبيع بضريبة 5% (200 على صافي 4,000).
+    // شراء بلا ضريبة وبيع بضريبة 5% (2,000 على صافي 40,000) —
+    // والشراء الصفري خارج الكشف (عرف D-306: الصفر ليس نسبةً).
     await seedItem(db, withTaxedSale: true);
     final stmt = await db.taxStatementReport();
-    expect(stmt.rows, hasLength(1));
-    expect(stmt.ledgerBalanceMinor, 200);
+    expect(stmt.rows, hasLength(1),
+        reason: 'الشراء بلا ضريبة لا يظهر — الكشف تفصيل النسب');
+    expect(stmt.ledgerBalanceMinor, 2000,
+        reason: 'بيع 2 × 20,000 × 5% = 2,000 دائن على 215');
 
     await tester.pumpWidget(MaterialApp(home: ReportsScreen(db: db)));
     await settle(tester);
@@ -337,11 +340,12 @@ void main() {
     // الدفتر المطابق.
     expect(find.text(S.taxKindSale), findsOneWidget);
     expect(find.text('5%'), findsOneWidget);
-    expect(find.text('4,000'), findsOneWidget,
+    expect(find.text('40,000'), findsOneWidget,
         reason: 'الأساس الخاضع: 2 × 20,000');
-    expect(find.textContaining('200'), findsWidgets,
-        reason: 'الضريبة 5% على 4,000 = 200 بالصف والمركز والرصيد');
-    expect(find.text(S.taxStatementLedgerLabel), findsOneWidget);
+    expect(find.textContaining('2,000'), findsWidgets,
+        reason: 'الضريبة 5% على 40,000 = 2,000 بالصف والمركز والرصيد');
+    expect(find.textContaining(S.taxStatementLedgerLabel), findsOneWidget,
+        reason: 'وسم رصيد الدفتر ببطاقة المركز — نص مركّب فجزئيّ المطابقة');
     // زر المشاركة بمساره الموحد (س302) — الصيغ الثلاث.
     expect(find.byTooltip(S.shareAction), findsOneWidget);
   });

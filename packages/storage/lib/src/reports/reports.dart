@@ -1322,8 +1322,9 @@ Future<List<CashAdjustmentListRow>> r_cashAdjustmentsListReport(DiqqahDatabase d
 
 /// كشف الضريبة (الموجة 6 الدفعة 3/ب — D-314 بكلمة المالك «وحساب
 /// الضريبة رئيسي واحد... وتفصيلها بالكشوف»): أسطر الفواتير المرحّلة
-/// مجمّعةً (النوع، النسبة) بأساسها الخاضع وضريبته باللقطات المخزنة
-/// — والرصيد الدفتري للحساب الرئيسي الواحد 215 بجانبه الدائن يعرض
+/// المجسِّدة ضريبةً (النسبة فوق الصفر — عرف D-306: بلا ضريبة لا
+/// طبقة فالصفر ليس نسبةً والكشف تفصيل النسب) مجمّعةً (النوع،
+/// النسبة) بأساسها الخاضع وضريبته باللقطات المخزنة — والرصيد الدفتري للحساب الرئيسي الواحد 215 بجانبه الدائن يعرض
 /// فيطابقه المركز الصافي بنيوياً (كاتباه واحد: الفواتير وحدها تكتبه
 /// فالتطابق ضمان البنية لا حساب جديد).
 Future<TaxStatementReport> r_taxStatementReport(DiqqahDatabase db) async {
@@ -1334,7 +1335,7 @@ Future<TaxStatementReport> r_taxStatementReport(DiqqahDatabase db) async {
     'SUM(COALESCE(il.tax_base_minor, 0)) AS tax_minor '
     'FROM invoice_lines il JOIN invoices i ON i.id = il.invoice_id '
     "WHERE i.is_deleted = 0 AND i.state IN ('posted', 'paid', 'partially_paid') "
-    'AND il.is_deleted = 0 '
+    'AND il.is_deleted = 0 AND il.tax_rate > 0 '
     'GROUP BY i.kind, il.tax_rate ORDER BY i.kind, il.tax_rate',
   ).get();
   // 215 «الضريبة المستحقة» من بذر الدليل — الكود هو العقد فيُقرأ
