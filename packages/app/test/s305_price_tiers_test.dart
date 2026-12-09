@@ -173,13 +173,13 @@ void main() {
     await settle(tester);
 
     // الكتلة ظاهرة بشريحتها — والمشتق من سعر الأساس (20,000 × 90% =
-    // 18,000) حياً.
+    // 18,000) حياً — بمطابقة النص الدقيق (جسم الكتلة يحمل اللفظ
+    // أيضاً فالمطابقة الجزئية تزدوج).
     await scrollToText(tester, S.itemTierPricesTitle);
     expect(find.text(S.itemTierPricesTitle), findsOneWidget);
     expect(find.text('جملة 90%'), findsOneWidget);
-    expect(find.textContaining(S.itemTierDerivedFromBase), findsOneWidget);
-    expect(find.textContaining('18,000'), findsOneWidget,
-        reason: '20,000 × 90% = 18,000 المشتق المعروض');
+    expect(find.text('${S.itemTierDerivedFromBase}: 18,000'), findsOneWidget,
+        reason: '20,000 × 90% = 18,000 المشتق المعروض بالنص الكامل');
 
     // التجاوز المطلق لهذا الصنف يُحفظ مع البطاقة.
     await tester.enterText(
@@ -268,38 +268,14 @@ void main() {
     expect(customerId, greaterThan(0));
   });
 
-  testWidgets('س305/D-306 عرفه: الشراء ببطاقته لا منتقي له — وبلا '
-      'شرائح معرّفة يخفى المنتقي كذلك', (tester) async {
+  testWidgets('س305/D-308: الشراء ببطاقته لا منتقي شريحة له',
+      (tester) async {
     bigView(tester);
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
     await seedItem(db);
     await db.tiersAdd(name: 'جملة', rate100: 9000);
 
-    Future<void> openEditor(InvoiceKind kind) async {
-      await tester.pumpWidget(MaterialApp(
-          home: Scaffold(
-              body: Builder(
-                  builder: (ctx) => FilledButton(
-                        onPressed: () => Navigator.of(ctx).push(
-                            MaterialPageRoute(
-                                builder: (_) => InvoiceEditScreen(
-                                    db: db, initialKind: kind))),
-                        child: const Text('افتح المحرر'),
-                      )))));
-      await settle(tester);
-      await tester.tap(find.text('افتح المحرر'));
-      await settle(tester);
-    }
-
-    // الشراء ببطاقته — الشريحة أساس البيع حصراً (D-308).
-    await openEditor(InvoiceKind.purchase);
-    expect(find.byKey(const ValueKey('invoice_price_tier')), findsNothing,
-        reason: 'الشراء ببطاقته لا شريحة له — بطاقة الشراء ليست شريحة');
-
-    // وبلا شرائح معرّفة أصلاً يخفى المنتقي (جهة البيع كذلك).
-    final bare = DiqqahDatabase.inMemorySyncClose();
-    addTearDown(bare.close);
     await tester.pumpWidget(MaterialApp(
         home: Scaffold(
             body: Builder(
@@ -307,14 +283,39 @@ void main() {
                       onPressed: () => Navigator.of(ctx).push(
                           MaterialPageRoute(
                               builder: (_) => InvoiceEditScreen(
-                                  db: bare,
+                                  db: db,
+                                  initialKind: InvoiceKind.purchase))),
+                      child: const Text('افتح المحرر'),
+                    )))));
+    await settle(tester);
+    await tester.tap(find.text('افتح المحرر'));
+    await settle(tester);
+    // الشريحة أساس البيع حصراً (D-308) — الشراء ببطاقته.
+    expect(find.byKey(const ValueKey('invoice_price_tier')), findsNothing,
+        reason: 'الشراء ببطاقته لا شريحة له — بطاقة الشراء ليست شريحة');
+  });
+
+  testWidgets('س305/D-306 عرفه: بلا شرائح معرّفة يخفى منتقي الشريحة',
+      (tester) async {
+    bigView(tester);
+    final db = DiqqahDatabase.inMemorySyncClose();
+    addTearDown(db.close);
+    expect(await db.tiersOf(), isEmpty);
+
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: Builder(
+                builder: (ctx) => FilledButton(
+                      onPressed: () => Navigator.of(ctx).push(
+                          MaterialPageRoute(
+                              builder: (_) => InvoiceEditScreen(
+                                  db: db,
                                   initialKind: InvoiceKind.sale))),
                       child: const Text('افتح المحرر'),
                     )))));
     await settle(tester);
     await tester.tap(find.text('افتح المحرر'));
     await settle(tester);
-    expect(await bare.tiersOf(), isEmpty);
     expect(find.byKey(const ValueKey('invoice_price_tier')), findsNothing,
         reason: 'بلا شرائح معرّفة أصلاً — لا منتقي (عرف D-306: الصدق)');
   });

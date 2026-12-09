@@ -73,8 +73,8 @@ void main() {
   }
 
   test('المخطط v42 — والعمود نافذ', () async {
-    expect(DiqqahDatabase.schemaVersionValue, 44);
-    expect(db.schemaVersion, 44);
+    expect(DiqqahDatabase.schemaVersionValue, 45);
+    expect(db.schemaVersion, 45);
     final cols = await db.customSelect('PRAGMA table_info(invoices)').get();
     final names = [for (final c in cols) c.data['name'] as String];
     expect(names, contains('discount_fixed_doc_minor'),

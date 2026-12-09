@@ -69,6 +69,11 @@ void main() {
           purchasePriceMinor: 1000,
           salePriceMinor: 20000,
           priceCurrencyId: 1);
+      final supplierId = await db.insertParty(
+          number: 'س305-م',
+          name: 'مورد الشرائح',
+          kind: 'supplier',
+          defaultCurrencyId: 1);
       final customerId = await db.insertParty(
           number: 'س305-ع',
           name: 'عميل الشرائح',
@@ -77,6 +82,22 @@ void main() {
       final warehouseId = (await db.customSelect(
         'SELECT id FROM warehouses ORDER BY id LIMIT 1',
       ).getSingle()).data['id'] as int;
+      // مخزون البذرة — شراء مرحّل قبل البيع (اكتفاء حارس المحرك:
+      // البيع لا يتجاوز رصيد المستودع).
+      final purchaseId = await db.createInvoiceDraft(InvoiceDraft(
+        kind: InvoiceKind.purchase,
+        dateText: '$year-01-05',
+        partyId: supplierId,
+        warehouseId: warehouseId,
+        lines: [
+          InvoiceLineDraft(
+              itemId: itemId,
+              unitId: unitId,
+              qtyBase: 4,
+              unitPriceMinor: 1000),
+        ],
+      ));
+      await db.postInvoice(purchaseId);
       final tierId = await db.tiersAdd(name: 'جملة', rate100: 9000);
       final id = await db.createInvoiceDraft(InvoiceDraft(
         kind: InvoiceKind.sale,
