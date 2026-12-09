@@ -4,8 +4,9 @@
 // النص ولا يفسّره) — والقراءة للصنف الواحد بمجاميع تاريخ الشراء
 // (بطاقة الصنف تقرأ كلفيتها المشتقة لنفسها بلا مسح التاريخ كله —
 // والغياب كل الأصناف كما كان لمحرر الفاتورة حرفاً).
-import 'package:flutter_test/flutter_test.dart';
+import 'package:test/test.dart';
 
+import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 void main() {

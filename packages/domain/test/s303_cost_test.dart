@@ -6,7 +6,7 @@
 // والأساس بالآلية السارية من الأسس الأربعة (D-300) — محمولة بيانات
 // خالصة بلا سلوك: الكلفة مشتقة حية وقت العرض فلا شيء يُعاد احتسابه
 // أصلاً (D-312: لا زر إعادة احتساب — إعدادٌ من الإعدادات وحدها).
-import 'package:flutter_test/flutter_test.dart';
+import 'package:test/test.dart';
 
 import 'package:diqqah_domain/diqqah_domain.dart';
 
