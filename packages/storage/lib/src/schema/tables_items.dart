@@ -28,6 +28,17 @@ part of 'schema.dart';
 /// - `kind` يقبل good/service/bundle ببنية 05، والواجهة في م1 تعرض
 ///   البضاعة والخدمة حصراً (التجميعي م2 — F-034).
 class Items extends Table {
+  // G-10 (v43 — الموجة الرابعة): مفتاح العملة الخارجي على مستوى الجدول
+  // (عرف مكتبة درِفت الموثق بمشكلتها رقم 14 — الدالة customConstraint
+  // العمودية لا تفهم REFERENCES فالحدود تعبر بقيود الجدول) — العملة
+  // دائماً معرف حقيقي (الاصطلاح D-066: المعرّف 1 هو الأساسية) وجدولها
+  // من جداول DDL الخام فلا يُعبر بreferences() (عرف ج1: لا مرجع عبر
+  // references لغير جداول المخطط).
+  @override
+  List<String> get customConstraints => [
+    'FOREIGN KEY (price_currency_id) REFERENCES currencies (id)',
+  ];
+
   IntColumn get id => integer().autoIncrement()();
 
   TextColumn get sku => text().unique()();
@@ -47,12 +58,7 @@ class Items extends Table {
 
   IntColumn get salePriceMinor => integer().named('sale_price_minor')();
 
-  // G-10 (v43): العملة مرجع صريح لجدول العملات (دائماً معرف حقيقي —
-  // الاصطلاح D-066: المعرّف 1 هو الأساسية) — مكتبة العملات من جداول
-  // DDL الخام فيُعبر عنه بcustomConstraint (عرف ج1: لا مرجع عبر
-  // references لغير جداول المخطط).
-  IntColumn get priceCurrencyId => integer().named('price_currency_id')
-      .customConstraint('INTEGER NOT NULL REFERENCES currencies(id)')();
+  IntColumn get priceCurrencyId => integer().named('price_currency_id')();
 
   /// قيمة صفرية — ضريبة افتراضية غير معرفة (05)
   IntColumn get defaultTaxId => integer().nullable().named('default_tax_id')();

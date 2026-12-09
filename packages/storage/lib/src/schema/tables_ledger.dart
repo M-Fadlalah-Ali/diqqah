@@ -200,6 +200,18 @@ class Moves extends Table {
 /// - لا تعديل ولا حذف ولا إدراج على أسطر قيد مرحّل — ثلاثة مُشغِّلات
 ///   (07 §2.2/F-055): الحاجز الثاني مختبَر لا نية موثقة.
 class MoveLines extends Table {
+  // G-10 (v43 — الموجة الرابعة): مفتاحا العملة وحركة المخزون على مستوى
+  // الجدول (عرف مكتبة درِفت بمشكلتها رقم 14 — القيود العمودية لا تفهم
+  // REFERENCES فالحدود العابرة لجداول DDL الخام تعبر هنا) — العملة
+  // دائماً معرف حقيقي (الاصطلاح D-066: المعرّف 1 الأساسية وافتراضه
+  // العمودي محفوظ حرفاً) وحركة المخزون الالتزام التنفيذي (07 §3.1)
+  // فارغة للمسودة ومرجعاً حياً بعدها.
+  @override
+  List<String> get customConstraints => [
+    'FOREIGN KEY (currency_id) REFERENCES currencies (id)',
+    'FOREIGN KEY (ref_stock_move_id) REFERENCES stock_moves (id)',
+  ];
+
   IntColumn get id => integer().autoIncrement()();
 
   IntColumn get moveId =>
@@ -217,13 +229,8 @@ class MoveLines extends Table {
   IntColumn get partyId => integer().nullable().named('party_id')
       .references(Parties, #id)();
 
-  // G-10 (v43): عملة السطر — دائماً معرف حقيقي (الاصطلاح نفسه:
-  ///  المعرّف 1 الأساسية) — بcustomConstraint لجدول عملات من DDL
-  ///  الخام (عرف ج1)، والافتراضي داخل نص القيد حرفاً.
   IntColumn get currencyId =>
-      integer().named('currency_id')
-          .customConstraint(
-              'INTEGER NOT NULL DEFAULT 1 REFERENCES currencies(id)')();
+      integer().withDefault(const Constant(1)).named('currency_id')();
 
   IntColumn get amountMinor =>
       integer().nullable().named('amount_minor')();
@@ -231,9 +238,7 @@ class MoveLines extends Table {
   IntColumn get fxRate => integer().nullable().named('fx_rate')();
 
   IntColumn get refStockMoveId =>
-      integer().nullable().named('ref_stock_move_id')
-          .customConstraint(
-              'INTEGER NULL REFERENCES stock_moves(id)')();
+      integer().nullable().named('ref_stock_move_id')();
 
   TextColumn get uuid => text()();
 

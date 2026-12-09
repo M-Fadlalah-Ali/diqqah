@@ -43,9 +43,7 @@ part of 'ddl.dart';
 const List<(String, String, String)> g10ForeignKeyMap =
     <(String, String, String)>[
   ('items', 'base_unit_id', 'units'),
-  ('items', 'price_currency_id', 'currencies'),
   ('items', 'unit_group_id', 'unit_groups'),
-  ('parties', 'default_currency_id', 'currencies'),
   ('accounts', 'parent_id', 'accounts'),
   ('app_users', 'role_id', 'roles'),
   ('periods', 'fiscal_year_id', 'fiscal_years'),
@@ -54,14 +52,16 @@ const List<(String, String, String)> g10ForeignKeyMap =
   ('move_lines', 'move_id', 'moves'),
   ('move_lines', 'account_id', 'accounts'),
   ('move_lines', 'party_id', 'parties'),
-  ('move_lines', 'currency_id', 'currencies'),
-  ('move_lines', 'ref_stock_move_id', 'stock_moves'),
   ('unit_group_levels', 'group_id', 'unit_groups'),
   ('item_level_prices', 'item_id', 'items'),
   ('item_level_prices', 'level_id', 'unit_group_levels'),
   ('bundle_components', 'bundle_item_id', 'items'),
   ('bundle_components', 'component_item_id', 'items'),
   ('item_barcodes', 'item_id', 'items'),
+  ('items', 'price_currency_id', 'currencies'),
+  ('parties', 'default_currency_id', 'currencies'),
+  ('move_lines', 'currency_id', 'currencies'),
+  ('move_lines', 'ref_stock_move_id', 'stock_moves'),
   ('cash_boxes', 'currency_id', 'currencies'),
   ('cash_boxes', 'account_id', 'accounts'),
   ('invoices', 'party_id', 'parties'),
@@ -268,7 +268,7 @@ const Map<String, (String, String, bool)> _g10RebuildSpecs = {
         '"base_unit_id" INTEGER NOT NULL REFERENCES units(id), '
         '"purchase_price_minor" INTEGER NOT NULL, '
         '"sale_price_minor" INTEGER NOT NULL, '
-        '"price_currency_id" INTEGER NOT NULL REFERENCES currencies(id), '
+        '"price_currency_id" INTEGER NOT NULL, '
         '"default_tax_id" INTEGER NULL, '
         '"image_file" TEXT NULL, '
         '"image_thumb" TEXT NULL, '
@@ -280,7 +280,8 @@ const Map<String, (String, String, bool)> _g10RebuildSpecs = {
         '"uuid" TEXT NOT NULL, '
         '"created_at" INTEGER NOT NULL DEFAULT 0, '
         '"updated_at" INTEGER NOT NULL DEFAULT 0, '
-        '"is_deleted" INTEGER NOT NULL DEFAULT 0'
+        '"is_deleted" INTEGER NOT NULL DEFAULT 0, '
+        'FOREIGN KEY ("price_currency_id") REFERENCES currencies (id)'
         ')',
     'INSERT INTO "items_v43" ("id", "sku", "name", "category", "kind", "base_unit_id", "purchase_price_minor", "sale_price_minor", "price_currency_id", "default_tax_id", "image_file", "image_thumb", "unit_group_id", "price_auto", "min_qty", "quick_created", "is_active", "uuid", "created_at", "updated_at", "is_deleted") '
         'SELECT "id", "sku", "name", "category", "kind", "base_unit_id", "purchase_price_minor", "sale_price_minor", "price_currency_id", "default_tax_id", "image_file", "image_thumb", "unit_group_id", "price_auto", "min_qty", "quick_created", "is_active", "uuid", "created_at", "updated_at", "is_deleted" FROM "items"',
@@ -359,7 +360,7 @@ const Map<String, (String, String, bool)> _g10RebuildSpecs = {
         '"kind" TEXT NOT NULL, '
         '"phone" TEXT NULL, '
         '"address" TEXT NULL, '
-        '"default_currency_id" INTEGER NOT NULL REFERENCES currencies(id), '
+        '"default_currency_id" INTEGER NOT NULL, '
         '"credit_limit_base_minor" INTEGER NULL, '
         '"payment_term_days" INTEGER NULL, '
         '"quick_created" INTEGER NOT NULL DEFAULT 0, '
@@ -367,7 +368,8 @@ const Map<String, (String, String, bool)> _g10RebuildSpecs = {
         '"uuid" TEXT NOT NULL, '
         '"created_at" INTEGER NOT NULL DEFAULT 0, '
         '"updated_at" INTEGER NOT NULL DEFAULT 0, '
-        '"is_deleted" INTEGER NOT NULL DEFAULT 0'
+        '"is_deleted" INTEGER NOT NULL DEFAULT 0, '
+        'FOREIGN KEY ("default_currency_id") REFERENCES currencies (id)'
         ')',
     'INSERT INTO "parties_v43" ("id", "number", "name", "kind", "phone", "address", "default_currency_id", "credit_limit_base_minor", "payment_term_days", "quick_created", "is_active", "uuid", "created_at", "updated_at", "is_deleted") '
         'SELECT "id", "number", "name", "kind", "phone", "address", "default_currency_id", "credit_limit_base_minor", "payment_term_days", "quick_created", "is_active", "uuid", "created_at", "updated_at", "is_deleted" FROM "parties"',
@@ -494,14 +496,16 @@ const Map<String, (String, String, bool)> _g10RebuildSpecs = {
         '"debit_minor" INTEGER NOT NULL DEFAULT 0, '
         '"credit_minor" INTEGER NOT NULL DEFAULT 0, '
         '"party_id" INTEGER NULL REFERENCES parties(id), '
-        '"currency_id" INTEGER NOT NULL DEFAULT 1 REFERENCES currencies(id), '
+        '"currency_id" INTEGER NOT NULL DEFAULT 1, '
         '"amount_minor" INTEGER NULL, '
         '"fx_rate" INTEGER NULL, '
-        '"ref_stock_move_id" INTEGER NULL REFERENCES stock_moves(id), '
+        '"ref_stock_move_id" INTEGER NULL, '
         '"uuid" TEXT NOT NULL, '
         '"created_at" INTEGER NOT NULL DEFAULT 0, '
         '"updated_at" INTEGER NOT NULL DEFAULT 0, '
-        '"is_deleted" INTEGER NOT NULL DEFAULT 0'
+        '"is_deleted" INTEGER NOT NULL DEFAULT 0, '
+        'FOREIGN KEY ("currency_id") REFERENCES currencies (id), '
+        'FOREIGN KEY ("ref_stock_move_id") REFERENCES stock_moves (id)'
         ')',
     'INSERT INTO "move_lines_v43" ("id", "move_id", "account_id", "debit_minor", "credit_minor", "party_id", "currency_id", "amount_minor", "fx_rate", "ref_stock_move_id", "uuid", "created_at", "updated_at", "is_deleted") '
         'SELECT "id", "move_id", "account_id", "debit_minor", "credit_minor", "party_id", "currency_id", "amount_minor", "fx_rate", "ref_stock_move_id", "uuid", "created_at", "updated_at", "is_deleted" FROM "move_lines"',

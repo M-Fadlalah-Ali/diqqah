@@ -105,6 +105,15 @@ class AppUsers extends Table {
 /// - زر الحذف غير موجود أصلاً والتعطيل بطي is_active (س-33)؛ is_deleted
 ///   من اصطلاح «كل جدول» (D-055) يبقى للبنية لا لمسار مستخدم.
 class Parties extends Table {
+  // G-10 (v43 — الموجة الرابعة): مفتاح العملة الافتراضية على مستوى
+  // الجدول (عرف المشكلة 14 — القيود العمودية لا تفهم REFERENCES) —
+  // دائماً معرف حقيقي (D-066: لا تخزن فارغة والمعرّف 1 الأساسية)
+  // وجدولها من DDL الخام فلا يُعبر بreferences() (عرف ج1).
+  @override
+  List<String> get customConstraints => [
+    'FOREIGN KEY (default_currency_id) REFERENCES currencies (id)',
+  ];
+
   IntColumn get id => integer().autoIncrement()();
 
   TextColumn get number => text().unique()();
@@ -118,11 +127,7 @@ class Parties extends Table {
 
   TextColumn get address => text().nullable()();
 
-  // G-10 (v43): عملة الطرف الافتراضية — دائماً معرف حقيقي (D-066:
-  ///  لا تخزن فارغة والمعرّف 1 هو الأساسية) — بcustomConstraint لأن
-  ///  جدول العملات من جداول DDL الخام (عرف ج1).
-  IntColumn get defaultCurrencyId => integer().named('default_currency_id')
-      .customConstraint('INTEGER NOT NULL REFERENCES currencies(id)')();
+  IntColumn get defaultCurrencyId => integer().named('default_currency_id')();
 
   IntColumn get creditLimitBaseMinor =>
       integer().nullable().named('credit_limit_base_minor')();
