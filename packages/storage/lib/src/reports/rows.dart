@@ -341,6 +341,15 @@ class InvoiceListRow {
   final int linesTotal;
   final int linesUndelivered;
 
+  /// D-303 (الموجة 6 — مفاتيح البحث أ): بيان الفاتورة (ملاحظتها)
+  /// — للبحث بألسنة العرض حصراً لا عمود عرض جديد: المطبوع والمصدّر
+  /// والمطبوع صورة العرض القائمة (F-166).
+  final String? narration;
+
+  /// D-303: ملاحظات أسطر الفاتورة مجموعة نصاً واحداً (فارغ إن لا
+  /// ملاحظات) — للبحث حصراً بذات حكم البيان أعلاه.
+  final String lineNotes;
+
   const InvoiceListRow({
     required this.id,
     required this.kind,
@@ -354,6 +363,8 @@ class InvoiceListRow {
     required this.boxName,
     required this.linesTotal,
     required this.linesUndelivered,
+    required this.narration,
+    required this.lineNotes,
   });
 
   /// «فاتورة بيع » + الرقم المخزن كما هو (قديم أو جديد — D-169) —

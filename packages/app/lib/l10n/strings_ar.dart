@@ -201,7 +201,9 @@ abstract final class SAr {
   static const String saveAndPost = 'حفظ وترحيل';
   static const String saveAnyway = 'حفظ على أي حال';
   static const String saveAsDraft = 'حفظ كمسودة';
-  static const String searchPartyOrNumber = 'بحث بالطرف أو الرقم';
+  // D-303 (الموجة 6 — مفاتيح البحث أ و ب): اللسان يشمل المفتاحين
+  // الجديدين — الملاحظة والمبلغ — إلى جانب الطرف والرقم القائمين.
+  static const String searchPartyOrNumber = 'بحث بالطرف أو الرقم أو الملاحظة أو المبلغ';
   static const String searchReturnOriginHint = 'بحث بالرقم أو الطرف أو المادة';
   static const String selectAllResults = 'تحديد كل النتائج';
   static const String serviceSuffix = ' (خدمة)';

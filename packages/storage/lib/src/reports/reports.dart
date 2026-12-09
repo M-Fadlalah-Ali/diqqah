@@ -1076,7 +1076,16 @@ Future<List<InvoiceListRow>> r_invoicesListReport(DiqqahDatabase db, {
     'inv.total_base_minor AS total_base_minor, '
     'c.code AS currency_code, p.name AS party_name, b.name AS box_name, '
     'COALESCE(ls.line_total, 0) AS lines_total, '
-    'COALESCE(ls.line_undelivered, 0) AS lines_undelivered '
+    'COALESCE(ls.line_undelivered, 0) AS lines_undelivered, '
+    // D-303 (الموجة 6 — مفتاح البحث أ): بيان الفاتورة وملاحظات أسطرها
+    // مجموعة نصاً واحداً — قراءة لحاجة البحث بالأرشيف حصراً، والمطبوع
+    // والمصدَّر صورة العرض القائمة فلا عمود جديد فيهما (F-166). خطّة
+    // التجميع ذات نمط عدّادات الأسطر القائمة: استعلام مرتبط على الفهرس
+    // ذاته (invoice_id) فلا كلفة جديدة فوق القائمة.
+    'inv.narration AS narration, '
+    "COALESCE((SELECT GROUP_CONCAT(iln.note, ' ') FROM invoice_lines iln "
+    'WHERE iln.invoice_id = inv.id AND iln.is_deleted = 0), \'\') '
+    'AS line_notes '
     'FROM invoices inv '
     'JOIN currencies c ON c.id = inv.currency_id '
     'LEFT JOIN parties p ON p.id = inv.party_id '
@@ -1134,6 +1143,8 @@ Future<List<InvoiceListRow>> r_invoicesListReport(DiqqahDatabase db, {
         boxName: r.data['box_name'] as String?,
         linesTotal: r.data['lines_total'] as int,
         linesUndelivered: r.data['lines_undelivered'] as int,
+        narration: r.data['narration'] as String?,
+        lineNotes: r.data['line_notes'] as String,
       ),
   ];
 }

@@ -193,7 +193,9 @@ abstract final class SEn {
   static const String saveAndPost = 'Save and post';
   static const String saveAnyway = 'Save anyway';
   static const String saveAsDraft = 'Save as draft';
-  static const String searchPartyOrNumber = 'Search by party or number';
+  // D-303 (الموجة 6 — مفاتيح البحث أ و ب): اللسان يشمل المفتاحين
+  // الجديدين — الملاحظة والمبلغ — إلى جانب الطرف والرقم القائمين.
+  static const String searchPartyOrNumber = 'Search by party, number, note, or amount';
   static const String searchReturnOriginHint = 'Search by number, party, or item';
   static const String selectAllResults = 'Select all results';
   static const String serviceSuffix = ' (service)';

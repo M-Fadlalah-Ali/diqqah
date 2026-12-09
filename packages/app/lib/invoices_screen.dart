@@ -1208,11 +1208,35 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
   /// س210 (بحث م11): مطابقة صف الأرشيف بالاستعلام على ألسنة العرض
   /// الثلاثة (الطرف والرقم والنوع) بتطبيع المجال الموثق D-064 —
   /// عرضٌ حصر فلا مساس بالمجال والتخزين حرفاً.
+  ///
+  /// D-303 (الموجة 6 — مفاتيح البحث أ و ب بإذن المالك «أوافق على
+  /// تنفيذ ال3: أ و ب و ج...»): مفتاح أ (الملاحظة) — بيان الفاتورة
+  /// وملاحظات أسطرها يُبحثان بذات التطبيع (الهمزات والتشكيل والأرقام
+  /// الهندية) — ومفتاح ب (المبلغ) — أرقام مجموع الفاتورة المعروضة
+  /// بلا فواصل الآلاف تطابق ما كُتب (بالفاصلة أو بالأرقام الهندية
+  /// كلتاهما تُوحَّدان قبل المطابقة). ج (البحث بالصنف داخل الأسطر)
+  /// بانتظار كلمة المالك فليس هنا.
   static bool _matchesArchiveQuery(InvoiceListRow row, String query) {
     final q = normalizeArabicForSearch(query);
     return normalizeArabicForSearch(row.counterpartLabel).contains(q) ||
         normalizeArabicForSearch(row.number).contains(q) ||
-        normalizeArabicForSearch(row.displayLabel).contains(q);
+        normalizeArabicForSearch(row.displayLabel).contains(q) ||
+        normalizeArabicForSearch(row.narration ?? '').contains(q) ||
+        normalizeArabicForSearch(row.lineNotes).contains(q) ||
+        _matchesArchiveAmount(row, q);
+  }
+
+  /// D-303 (مفتاح ب): مطابقة المبلغ — الرقم المعروض بالبطاقة بفواصله
+  /// يُقارن بالكتابة بلا فواصل، ف«115,000» يصيبها من كتب «115000» أو
+  /// «١١٥٠٠٠» أو «115,000». الفارغ بعد التنظيف لا يطابق شيئاً حصراً
+  /// (لا سطرًا بلا كلمة يظفر بالكل).
+  static bool _matchesArchiveAmount(InvoiceListRow row, String normalizedQuery) {
+    final q = normalizedQuery.replaceAll(',', '');
+    if (q.isEmpty) return false;
+    final digits =
+        normalizeArabicForSearch(formatMinorAmount(row.totalDocMinor))
+            .replaceAll(',', '');
+    return digits.contains(q);
   }
 
   /// الدفعة 21 (F-168): أعمدة أرشيف الفواتير وصفوفه تجميعاً واحداً —
