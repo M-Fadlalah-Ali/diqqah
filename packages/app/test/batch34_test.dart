@@ -211,11 +211,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
 
-    // صفوف العملتين المزروعتين بأرقامها الصفرية المخزنة وأزرار
-    // التصدير والطباعة (لا تقرير بلا زر CSV).
+    // صفوف العملتين المزروعتين بأرقامها الصفرية المخزنة وزر المشاركة
+    // الواحد (الموجة 6 الدفعة 2/ب س302: مراكز العملات بلا مدى فلا
+    // خطوة نطاق — والصيغ الثلاث خلف الأيقونة الواحدة).
     expect(find.textContaining('SYP — ليرة سورية'), findsOneWidget);
     expect(find.textContaining('USD — دولار أمريكي'), findsOneWidget);
-    expect(find.text('تصدير CSV'), findsOneWidget);
-    expect(find.text('طباعة / PDF'), findsOneWidget);
+    expect(find.byTooltip('مشاركة'), findsOneWidget,
+        reason: 'زر مشاركة واحد لمراكز العملات');
+    expect(find.text('تصدير CSV'), findsNothing,
+        reason: 'CSV خيار صيغة المسار لا زراً مستقلاً (س302)');
+    expect(find.text('طباعة / PDF'), findsNothing,
+        reason: 'PDF خيار صيغة المسار لا زراً مستقلاً (س302)');
   });
 }

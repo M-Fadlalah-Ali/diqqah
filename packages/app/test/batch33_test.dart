@@ -53,9 +53,14 @@ void main() {
     expect(find.textContaining('411'), findsOneWidget);
     expect(find.textContaining('صافي النتيجة'), findsOneWidget);
     expect(find.textContaining('ربح 25,000'), findsOneWidget);
-    // التصدير والطباعة بصفوف العرض ذاتها (F-166).
-    expect(find.text('تصدير CSV'), findsOneWidget);
-    expect(find.text('طباعة / PDF'), findsOneWidget);
+    // الموجة 6 الدفعة 2/ب (س302): زر المشاركة الواحد — الصيغ الثلاث
+    // خلف مساره والمدى بخطوة نطاقه (لا زرين مستقلين).
+    expect(find.byTooltip('مشاركة'), findsOneWidget,
+        reason: 'زر مشاركة واحد لقائمة الدخل');
+    expect(find.text('تصدير CSV'), findsNothing,
+        reason: 'CSV خيار صيغة المسار لا زراً مستقلاً (س302)');
+    expect(find.text('طباعة / PDF'), findsNothing,
+        reason: 'PDF خيار صيغة المسار لا زراً مستقلاً (س302)');
   });
 
   testWidgets('F-096: الميزانية العمومية إلى نهاية سنة البذور متوازنة '

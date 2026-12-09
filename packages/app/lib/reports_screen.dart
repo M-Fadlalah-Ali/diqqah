@@ -19,6 +19,7 @@ import 'drilldown.dart'
     show AccountStatementScreen, showItemSheet, showPartySheet;
 import 'adaptive.dart';
 import 'report_table.dart';
+import 'share_flow.dart';
 import 'l10n/app_strings.dart';
 
 /// م09 تنظيم التقارير (س205 — الدفعة الثالثة من فحص الواجهات وفق M3
@@ -262,101 +263,98 @@ Future<Uint8List?> loadReportImageBytes(String? relativePath) async {
   }
 }
 
-/// زر الطباعة الموحد للتقارير (D-016، دفعة إغلاق النواة س37) — توليد
-/// PDF بالقياس الافتراضي للتقارير (A4 عرضي، D-101 معروض) ومشاركته
-/// بنافذة النظام، والفشل رسالة لا صمت.
+/// مشاركة التقرير بمسار المشاركة الموحد (الموجة 6 الدفعة 2/ب —
+/// D-311/D-313 بكلمتي المالك «التصدير كلاهما» و«الخيارات الثلاثة
+/// pdf و csv واكسل»): طباعة التقارير (D-016) وتصدير CSV (F-166)
+/// دخلا مسار المشاركة — الصيغ الثلاث دائماً (PDF القائم لا يُحذف
+/// بنص القرار حرفاً وCSV وأكسل XLSX) فوجهة التنزيل/الحفظ (D-258)
+/// — والثلاث صورٌ واحدة لعرضٍ واحد بعرف F-166: العنوان ففراغ فترويسة
+/// فصفوف فتذييل، والفشل رسالة عربية لا صمت بمسار المشاركة ذاته.
 ///
-/// س-128 (دفعة 10): صور الصفوف تمرر غير null حصراً حين مفتاح التقرير
-/// مفعّل من الإعدادات (D-123) — والافتراضي معطل فلا قراءة ملفات أبداً.
-Future<void> _printReportDoc(
+/// **ونطاق التقارير بصدقها — القرار الهندسي الفرعي المعروض مع
+/// الدفعة (عرف وثيقة 17 §6-4)**: هذا المساعد للتقرير بلا مدى ولا
+/// فلتر — مستندٌ واحد نطاقُه ذاته فلا خطوة نطاق (لا خيارات كاذبة
+/// على ما لا نطاق فيه — عرف المستند الواحد بس301)؛ وللتقارير ذات
+/// المدى/الفلتر (اليومية والدخل والميزانية والحركة والذمم والأعمار)
+/// خطوة نطاقها باثنتيهما الصادقتين في مواضعها — (ج) كل السجلات من
+/// البداية ف(ب) نتيجة الفلاتر والمدى الحالية — وأما (أ) «المعروض
+/// حالياً» فجداول التقارير (م07) تعرض نتيجتها كاملة بلا تدريج عرض
+/// (كقائمة الأرشيف بس301) فهي عين (ب) بلا فرق قاطعاً — فسقطت عن
+/// التقارير بصدق لا صمتاً (الخيارات الكاذبة محظورة).
+Future<void> _shareReportDoc(
   BuildContext context, {
   required DiqqahDatabase db,
   required String title,
   required List<String> columns,
   required List<List<String>> rows,
   List<(String, String)> footer = const [],
-  List<Uint8List?>? rowImages,
-  List<String>? rowLetters,
-}) async {
-  final messenger = ScaffoldMessenger.of(context);
-  try {
-    final bytes = await buildDocumentPdf(
-      db: db,
-      title: title,
-      headerPairs: const [],
-      columns: columns,
-      rows: rows,
-      footerPairs: footer,
-      rowLeadingImages: rowImages,
-      rowPlaceholderLetters: rowLetters,
-      format: resolvePageFormat(docKind: 'report'),
-    );
-    if (!context.mounted) return;
-    await sharePdfBytes(bytes, '$title.pdf');
-  } catch (e) {
-    messenger.showSnackBar(
-      SnackBar(content: Text(S.printFailed(e, dqTag(e)))),
-    );
-  }
-}
+  List<(String, String)> headerPairs = const [],
 
-/// زر التصدير الموحد للتقارير (F-166 — الدفعة 20) — CSV بترميز UTF-8
-/// مع BOM وعربي سليم في Excel، وصورة للعرض الحالي بصفوفه ذاتها التي
-/// تُطبع لا إعادة حساب (الفند الموثق: أرقام الملف تطابق الشاشة حرفاً).
-/// والفشل رسالة لا صمت — نمط الطباعة ذاته.
-Future<void> _exportReportCsv(
-  BuildContext context, {
-  required String title,
-  required List<String> columns,
-  required List<List<String>> rows,
-  List<(String, String)> footer = const [],
-}) async {
-  final messenger = ScaffoldMessenger.of(context);
-  try {
-    final csv = buildCsvSnapshot(
+  /// وسائط PDF المتأخرة (س-128/D-123): تُقرأ حصراً حين يُختار PDF
+  /// — لا قبله بلا سبب — وتُقرأ حصراً بمفتاح مفعّل (الافتراضي معطل
+  /// فلا قراءة ملفات أبداً) — عين كسل الطباعة القائم حرفاً.
+  Future<(List<Uint8List?>?, List<String>?)> Function()? pdfRowMedia,
+}) {
+  return showDiqqahShareFlow(
+    context,
+    db: db,
+    pdfName: '$title.pdf',
+    csvName: '$title.csv',
+    excelName: '$title.xlsx',
+    logContext: 'report.share',
+    buildPdf: (_) async {
+      List<Uint8List?>? rowImages;
+      List<String>? rowLetters;
+      if (pdfRowMedia != null) {
+        (rowImages, rowLetters) = await pdfRowMedia();
+      }
+      return buildDocumentPdf(
+        db: db,
+        title: title,
+        headerPairs: headerPairs,
+        columns: columns,
+        rows: rows,
+        footerPairs: footer,
+        rowLeadingImages: rowImages,
+        rowPlaceholderLetters: rowLetters,
+        format: resolvePageFormat(docKind: 'report'),
+      );
+    },
+    buildCsv: (_) => Future.value(buildCsvSnapshot(
       title: title,
       columns: columns,
       rows: rows,
       footer: footer,
-    );
-    if (!context.mounted) return;
-    await shareCsvBytes(csv, '$title.csv');
-  } catch (e) {
-    messenger.showSnackBar(
-      SnackBar(content: Text(S.exportFailed(e, dqTag(e)))),
-    );
-  }
+    )),
+    buildExcel: (_) => Future.value(buildXlsxSnapshot(
+      title: title,
+      columns: columns,
+      rows: rows,
+      footer: footer,
+    )),
+  );
 }
 
-/// شريط زر الطباعة والتصدير فوق قائمة التقرير — ظاهر دائماً لا يختفي
-/// بالتمرير.
-///
-/// F-166 (الدفعة 20): زر التصدير مطلوب `onCsv` في كل تقرير — required
-/// هنا يجعل المصرّف يرفض أي شريط بلا تصدير فلا تقرير يبقى بلا زر CSV.
-class _ReportActionsBar extends StatelessWidget {
-  final VoidCallback onPrint;
-  final VoidCallback onCsv;
+/// زر مشاركة التقرير الواحد (الموجة 6 الدفعة 2/ب — D-257/D-258/D-313):
+/// الصيغ الثلاث خلف أيقونة واحدة بالطرف البصري للتقرير — فالزران
+/// المستقلان (طباعة/PDF وتصدير CSV) دخلا مسار المشاركة كما دخلا
+/// بأرشيف الفواتير بس244/س301 (أيقونة لا نص — والبطاقة بلا أعمدة
+/// دائمة) — وظهر دائماً لا يختفي بالتمرير (بقاء عرف الدفعة 20).
+class _ReportShareButton extends StatelessWidget {
+  final VoidCallback onShare;
 
-  const _ReportActionsBar({required this.onPrint, required this.onCsv});
+  const _ReportShareButton({required this.onShare});
 
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            OutlinedButton.icon(
-              onPressed: onCsv,
-              icon: const Icon(Icons.table_view_outlined),
-              label:  Text(S.exportCsv),
-            ),
-            const SizedBox(width: 8),
-            OutlinedButton.icon(
-              onPressed: onPrint,
-              icon: const Icon(Icons.picture_as_pdf_outlined),
-              label:  Text(S.printOrPdf),
-            ),
-          ],
+        child: Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: IconButton(
+            tooltip: S.shareAction,
+            icon: const Icon(Icons.ios_share),
+            onPressed: onShare,
+          ),
         ),
       );
 }
@@ -434,17 +432,10 @@ class _TrialBalanceView extends StatelessWidget {
               Expanded(
                 child: Column(
                   children: [
-                    _ReportActionsBar(
-                      onPrint: () => _printReportDoc(
+                    _ReportShareButton(
+                      onShare: () => _shareReportDoc(
+                        context,
                         db: db,
-                        context,
-                        title: S.trialBalanceTitle,
-                        columns: docColumns,
-                        rows: docRows,
-                        footer: docFooter,
-                      ),
-                      onCsv: () => _exportReportCsv(
-                        context,
                         title: S.trialBalanceTitle,
                         columns: docColumns,
                         rows: docRows,
@@ -523,16 +514,10 @@ class _CashBoxesView extends StatelessWidget {
           ];
           return Column(
             children: [
-              _ReportActionsBar(
-                onPrint: () => _printReportDoc(
+              _ReportShareButton(
+                onShare: () => _shareReportDoc(
+                  context,
                   db: db,
-                  context,
-                  title: S.boxesReportTitle,
-                  columns: docColumns,
-                  rows: docRows,
-                ),
-                onCsv: () => _exportReportCsv(
-                  context,
                   title: S.boxesReportTitle,
                   columns: docColumns,
                   rows: docRows,
@@ -589,6 +574,93 @@ class _ReceivablesPayablesViewState extends State<_ReceivablesPayablesView> {
   /// false = دائنة (نحن مدينون لهم).
   bool? _kind;
 
+  /// مشاركة الذمم بمسار المشاركة الموحد (الموجة 6 الدفعة 2/ب —
+  /// D-311/D-313): الصيغ الثلاث دائماً — وخطوة النطاق باثنتيهما
+  /// الصادقتين لهذا السطح ذي الفلتر: (ج) كل السجلات من البداية —
+  /// الكل بلا فلتر النوع بترتيب المدينة ثم الدائنة (عين ترتيب «الكل»
+  /// القائم) — ف(ب) نتيجة الفلاتر الحالية — عين الصفوف المعروضة
+  /// (فلتر النوع الجاري) — والاسم على قاعدة السطح والفعنوان داخل
+  /// المستند بلسان نطاقه (الملف يُسمّى قبل اختيار النطاق بطبيعة
+  /// المسار فاسم السطح أصدق ثابت).
+  Future<void> _share(List<ReceivablesPayablesRow> all) {
+    return showDiqqahShareFlow(
+      context,
+      db: widget.db,
+      pdfName: '${S.receivablesPayablesTitle}.pdf',
+      csvName: '${S.receivablesPayablesTitle}.csv',
+      excelName: '${S.receivablesPayablesTitle}.xlsx',
+      logContext: 'report.receivables_share',
+      scopes: const [
+        DiqqahShareScope.allRecords,
+        DiqqahShareScope.filtered,
+      ],
+      buildPdf: (scope) => buildDocumentPdf(
+        db: widget.db,
+        title: _scopedTitle(scope),
+        headerPairs: const [],
+        columns: _docColumns,
+        rows: _scopedDocRows(scope, all),
+        format: resolvePageFormat(docKind: 'report'),
+      ),
+      buildCsv: (scope) => Future.value(buildCsvSnapshot(
+        title: _scopedTitle(scope),
+        columns: _docColumns,
+        rows: _scopedDocRows(scope, all),
+      )),
+      buildExcel: (scope) => Future.value(buildXlsxSnapshot(
+        title: _scopedTitle(scope),
+        columns: _docColumns,
+        rows: _scopedDocRows(scope, all),
+      )),
+    );
+  }
+
+  /// أعمدة المستند الموحدة للنطاقين — عين أعمدة العرض القائمة.
+  static final List<String> _docColumns = [
+    S.partyLabel,
+    S.directionLabel,
+    S.amountLabel,
+  ];
+
+  /// عنوان المستند بلسان نطاقه — (ج) عنوان التقرير الكامل ف(ب) لسان
+  /// الفلتر الجاري (عين لسان الطباعة القائم حرفاً).
+  String _scopedTitle(DiqqahShareScope scope) =>
+      scope == DiqqahShareScope.allRecords
+          ? S.receivablesPayablesTitle
+          : (_kind == null
+              ? S.receivablesPayablesTitle
+              : (_kind! ? S.receivablesSide : S.payablesSide));
+
+  /// صفوف المستند بالنطاق — (ج) الكل بترتيب المدينة ثم الدائنة ف(ب)
+  /// الصفوف المعروضة القائمة حرفاً (عرف F-166: صورة العرض ذاتها —
+  /// والفلتر الغائب («الكل») يعرض الكل المرتّب عين الترتيب القائم).
+  List<List<String>> _scopedDocRows(
+      DiqqahShareScope scope, List<ReceivablesPayablesRow> all) {
+    final scoped = scope == DiqqahShareScope.allRecords || _kind == null
+        ? [
+            ...all.where((r) =>
+                r.direction == PartyBalanceDirection.theyOweUs),
+            ...all.where((r) =>
+                r.direction != PartyBalanceDirection.theyOweUs),
+          ]
+        : [
+            for (final r in all)
+              if ((r.direction == PartyBalanceDirection.theyOweUs) ==
+                  _kind)
+                r,
+          ];
+    return [
+      for (final row in scoped)
+        [
+          row.partyName,
+          row.direction == PartyBalanceDirection.theyOweUs
+              ? S.theyOweUs
+              : S.weOweThem,
+          formatMinorAmount(row.amountMinor),
+        ],
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -622,11 +694,9 @@ class _ReceivablesPayablesViewState extends State<_ReceivablesPayablesView> {
                   r,
             ];
           }
-          final kindLabel = _kind == null
-              ? S.receivablesPayablesTitle
-              : (_kind! ? S.receivablesSide : S.payablesSide);
-          // أجزاء المستند مشتركة بين الطباعة والتصدير (F-166 — الدفعة
-          // 20): صفوف الفلتر المعروضة ذاتها لا إعادة قراءة ولا حساب.
+          // أجزاء المستند مشتركة بين العرض والمشاركة (F-166 — الدفعة
+          // 20): صفوف الفلتر المعروضة ذاتها لا إعادة قراءة ولا حساب —
+          // ولسان الفلتر بنطاقه لمستند المشاركة من _scopedTitle.
           final  docColumns = [S.partyLabel, S.directionLabel, S.amountLabel];
           final docRows = [
             for (final row in rows)
@@ -666,23 +736,11 @@ class _ReceivablesPayablesViewState extends State<_ReceivablesPayablesView> {
                   ],
                 ),
               ),
-              // F-166 (الدفعة 20): شريط الأزرار سطرٌ مستقل أسفل الفلاتر —
-              // عرض الزرين لا يضيق القائمة المنسدلة تحت حدّها الأدنى
-              // (درس جولة 182: تجاوز 89px بحشرتها في الصف نفسه).
-              _ReportActionsBar(
-                onPrint: () => _printReportDoc(
-                  db: widget.db,
-                  context,
-                  title: kindLabel,
-                  columns: docColumns,
-                  rows: docRows,
-                ),
-                onCsv: () => _exportReportCsv(
-                  context,
-                  title: kindLabel,
-                  columns: docColumns,
-                  rows: docRows,
-                ),
+              // الموجة 6 الدفعة 2/ب: شريط الزر الواحد سطرٌ مستقل
+              // أسفل الفلاتر — أيقونة المشاركة لا تضيق القائمة المنسدلة
+              // تحت حدّها الأدنى (بقاء درس جولة 182 بقانونه).
+              _ReportShareButton(
+                onShare: () => _share(all),
               ),
               Expanded(
                 child: rows.isEmpty
@@ -811,44 +869,87 @@ class _AgingViewState extends State<_AgingView> {
         (S.totalLabel, formatMinorAmount(report.totalMinor)),
       ];
 
-  Future<void> _print(AgingReport report) async {
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      final bytes = await buildDocumentPdf(
-        db: widget.db,
-        title: _kindLabel,
-        headerPairs: [
-          (S.agingPeriods, agingPresetLabel(report.thresholds)),
-        ],
-        columns: _agingColumns(report),
-        rows: _agingRows(report),
-        footerPairs: _agingFooter(report),
-        format: resolvePageFormat(docKind: 'report'),
-      );
-      if (!context.mounted) return;
-      await sharePdfBytes(bytes, S.agingPdf);
-    } catch (e) {
-      await dqLog(widget.db, e, context: 'report.aging_print');
-      messenger.showSnackBar(
-        SnackBar(content: Text(S.printFailed(e, dqTag(e)))),
-      );
+  /// مشاركة الأعمار بمسار المشاركة الموحد (الموجة 6 الدفعة 2/ب —
+  /// D-311/D-313): الصيغ الثلاث دائماً — وخطوة النطاق باثنتيهما
+  /// الصادقتين: (ج) كل السجلات من البداية — قراءة جديدة بلا فلتر
+  /// النوع (أعمار البيع والشراء معاً) — ف(ب) نتيجة الفلتر الحالي —
+  /// عين التقرير المعروض حرفاً — وفوهج الأعمار إعداداتٌ بنيوية التقرير
+  /// لا فلترٌ فتبقى بالنطاقين (قرار الدراسة الموثق: الفوهج إعدادات
+  /// لا كود) — وفترات الأعمار تُلحق تذييل CSV وأكسل كي لا يضيع سياق
+  /// القياس عن المستورد (بقاء عرف F-166 القائم).
+  Future<void> _share(AgingReport report) {
+    return showDiqqahShareFlow(
+      context,
+      db: widget.db,
+      pdfName: '${S.agingTitle}.pdf',
+      csvName: '${S.agingTitle}.csv',
+      excelName: '${S.agingTitle}.xlsx',
+      logContext: 'report.aging_share',
+      scopes: const [
+        DiqqahShareScope.allRecords,
+        DiqqahShareScope.filtered,
+      ],
+      buildPdf: (scope) async {
+        final scoped = await _scopedReport(scope, report);
+        return buildDocumentPdf(
+          db: widget.db,
+          title: _scopedTitle(scope),
+          headerPairs: [
+            (S.agingPeriods, agingPresetLabel(scoped.thresholds)),
+          ],
+          columns: _agingColumns(scoped),
+          rows: _agingRows(scoped),
+          footerPairs: _agingFooter(scoped),
+          format: resolvePageFormat(docKind: 'report'),
+        );
+      },
+      buildCsv: (scope) async {
+        final scoped = await _scopedReport(scope, report);
+        return buildCsvSnapshot(
+          title: _scopedTitle(scope),
+          columns: _agingColumns(scoped),
+          rows: _agingRows(scoped),
+          footer: [
+            (S.agingPeriods, agingPresetLabel(scoped.thresholds)),
+            ..._agingFooter(scoped),
+          ],
+        );
+      },
+      buildExcel: (scope) async {
+        final scoped = await _scopedReport(scope, report);
+        return buildXlsxSnapshot(
+          title: _scopedTitle(scope),
+          columns: _agingColumns(scoped),
+          rows: _agingRows(scoped),
+          footer: [
+            (S.agingPeriods, agingPresetLabel(scoped.thresholds)),
+            ..._agingFooter(scoped),
+          ],
+        );
+      },
+    );
+  }
+
+  /// تقرير الأعمار بالنطاق — (ج) قراءة جديدة بلا فلتر النوع ف(ب) عين
+  /// التقرير المعروض القائم حرفاً (عرف F-166: صورة العرض ذاتها).
+  Future<AgingReport> _scopedReport(
+      DiqqahShareScope scope, AgingReport current) async {
+    switch (scope) {
+      case DiqqahShareScope.allRecords:
+        return widget.db.agingReport(
+          thresholds: agingThresholds,
+          kindStorageValue: null,
+        );
+      case DiqqahShareScope.filtered:
+      case DiqqahShareScope.displayed:
+        return current;
     }
   }
 
-  /// F-166 (الدفعة 20): تصدير صورة العرض — وفترات الأعمار تُلحق
-  /// التذييل كي لا يضيع سياق القياس عن المستورد.
-  Future<void> _csv(AgingReport report) {
-    return _exportReportCsv(
-      context,
-      title: _kindLabel,
-      columns: _agingColumns(report),
-      rows: _agingRows(report),
-      footer: [
-        (S.agingPeriods, agingPresetLabel(report.thresholds)),
-        ..._agingFooter(report),
-      ],
-    );
-  }
+  /// عنوان المستند بلسان نطاقه — (ج) عنوان التقرير الكامل ف(ب) لسان
+  /// الفلتر الجاري (عين لسان الطباعة القائم حرفاً).
+  String _scopedTitle(DiqqahShareScope scope) =>
+      scope == DiqqahShareScope.allRecords ? S.agingTitle : _kindLabel;
 
   /// س-135/D-135: اسم الطرف مدخل — الورقة تعرض فواتيره المفتوحة
   /// بأيام تأخرها فتُعرف الذمة تفصيلاً لا إجمالاً فقط.
@@ -951,12 +1052,11 @@ class _AgingViewState extends State<_AgingView> {
                   ],
                 ),
               ),
-              // F-166 (الدفعة 20): شريط الأزرار سطرٌ مستقل أسفل الفلاتر —
-              // عرض الزرين لا يضيق قائمتي الفلتر تحت حدّهما الأدنى
-              // (درس جولة 182: تجاوز 64px بحشرته في الصف نفسه).
-              _ReportActionsBar(
-                onPrint: () => _print(report),
-                onCsv: () => _csv(report),
+              // F-166 (الدفعة 20) ثم الموجة 6 الدفعة 2/ب: زر المشاركة
+              // الواحد سطرٌ مستقل أسفل الفلاتر — لا يضيق قائمتي الفلتر
+              // تحت حدّهما الأدنى (بقاء درس جولة 182 بقانونه).
+              _ReportShareButton(
+                onShare: () => _share(report),
               ),
               Card(
                 margin: const EdgeInsets.all(12),
@@ -1106,37 +1206,69 @@ class _JournalBookViewState extends State<_JournalBookView> {
         ),
       ];
 
-  Future<void> _print(JournalBookReport report) async {
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      final bytes = await buildDocumentPdf(
-        db: widget.db,
-        title: S.journalBookTitle,
-        headerPairs: const [],
-        columns: _journalColumns,
-        rows: _journalRows(report),
-        footerPairs: _journalFooter(report),
-        format: resolvePageFormat(docKind: 'report'),
-      );
-      if (!context.mounted) return;
-      await sharePdfBytes(bytes, S.journalPdf);
-    } catch (e) {
-      await dqLog(widget.db, e, context: 'report.journal_print');
-      messenger.showSnackBar(
-        SnackBar(content: Text(S.printFailed(e, dqTag(e)))),
-      );
-    }
+  /// مشاركة دفتر اليومية بمسار المشاركة الموحد (الموجة 6 الدفعة 2/ب
+  /// — D-311/D-313): الصيغ الثلاث دائماً — وخطوة النطاق باثنتيهما
+  /// الصادقتين: (ج) كل السجلات من البداية — قراءة جديدة بلا مدى ولا
+  /// فلتر دفتر (القراءة الخالصة تقبل الوسيطين فارغين فالقيد كله من
+  /// أول الزمن) — ف(ب) نتيجة المدى والفلتر الحالية — عين التقرير
+  /// المعروض حرفاً — والاسم على قاعدة السطح والفعنوان للمستند
+  /// واحدٌ للنطاقين (عنوان الدفتر واحد).
+  Future<void> _share(JournalBookReport report) {
+    return showDiqqahShareFlow(
+      context,
+      db: widget.db,
+      pdfName: '${S.journalBookTitle}.pdf',
+      csvName: '${S.journalBookTitle}.csv',
+      excelName: '${S.journalBookTitle}.xlsx',
+      logContext: 'report.journal_share',
+      scopes: const [
+        DiqqahShareScope.allRecords,
+        DiqqahShareScope.filtered,
+      ],
+      buildPdf: (scope) async {
+        final scoped = await _scopedReport(scope, report);
+        return buildDocumentPdf(
+          db: widget.db,
+          title: S.journalBookTitle,
+          headerPairs: const [],
+          columns: _journalColumns,
+          rows: _journalRows(scoped),
+          footerPairs: _journalFooter(scoped),
+          format: resolvePageFormat(docKind: 'report'),
+        );
+      },
+      buildCsv: (scope) async {
+        final scoped = await _scopedReport(scope, report);
+        return buildCsvSnapshot(
+          title: S.journalBookTitle,
+          columns: _journalColumns,
+          rows: _journalRows(scoped),
+          footer: _journalFooter(scoped),
+        );
+      },
+      buildExcel: (scope) async {
+        final scoped = await _scopedReport(scope, report);
+        return buildXlsxSnapshot(
+          title: S.journalBookTitle,
+          columns: _journalColumns,
+          rows: _journalRows(scoped),
+          footer: _journalFooter(scoped),
+        );
+      },
+    );
   }
 
-  /// F-166 (الدفعة 20): تصدير صورة العرض الحالي بصفوف الطباعة ذاتها.
-  Future<void> _csv(JournalBookReport report) {
-    return _exportReportCsv(
-      context,
-      title: S.journalBookTitle,
-      columns: _journalColumns,
-      rows: _journalRows(report),
-      footer: _journalFooter(report),
-    );
+  /// تقرير الدفتر بالنطاق — (ج) قراءة جديدة بلا مدى ولا فلتر دفتر ف(ب)
+  /// عين التقرير المعروض القائم حرفاً (عرف F-166: صورة العرض ذاتها).
+  Future<JournalBookReport> _scopedReport(
+      DiqqahShareScope scope, JournalBookReport current) async {
+    switch (scope) {
+      case DiqqahShareScope.allRecords:
+        return widget.db.journalBookReport();
+      case DiqqahShareScope.filtered:
+      case DiqqahShareScope.displayed:
+        return current;
+    }
   }
 
   @override
@@ -1204,21 +1336,16 @@ class _JournalBookViewState extends State<_JournalBookView> {
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 4),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          OutlinedButton.icon(
-                            onPressed: () => _csv(report),
-                            icon: const Icon(Icons.table_view_outlined),
-                            label:  Text(S.exportCsv),
-                          ),
-                          const SizedBox(width: 8),
-                          OutlinedButton.icon(
-                            onPressed: () => _print(report),
-                            icon: const Icon(Icons.picture_as_pdf_outlined),
-                            label:  Text(S.printOrPdf),
-                          ),
-                        ],
+                      // الموجة 6 الدفعة 2/ب (D-257/D-258/D-313): الزران
+                      // المستقلان داخل بطاقة المجاميع دخلا مسار المشاركة
+                      // — أيقونة واحدة بطرف البطاقة (لا أعمدة دائمة).
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: IconButton(
+                          tooltip: S.shareAction,
+                          icon: const Icon(Icons.ios_share),
+                          onPressed: () => _share(report),
+                        ),
                       ),
                     ],
                   ),
@@ -1329,18 +1456,15 @@ class LedgerReconView extends StatelessWidget {
           ];
           return Column(
             children: [
-              _ReportActionsBar(
-                onPrint: () => _printReportDoc(context,
+              _ReportShareButton(
+                onShare: () => _shareReportDoc(
+                  context,
                   db: db,
-                    title: S.stockLedgerMatchTitle,
-                    columns: docColumns,
-                    rows: docRows,
-                    footer: footer),
-                onCsv: () => _exportReportCsv(context,
-                    title: S.stockLedgerMatchTitle,
-                    columns: docColumns,
-                    rows: docRows,
-                    footer: footer),
+                  title: S.stockLedgerMatchTitle,
+                  columns: docColumns,
+                  rows: docRows,
+                  footer: footer,
+                ),
               ),
               Card(
                 margin: const EdgeInsets.symmetric(
@@ -1457,6 +1581,103 @@ class _IncomeStatementViewState extends State<IncomeStatementView> {
     });
   }
 
+  /// مشاركة قائمة الدخل بمسار المشاركة الموحد (الموجة 6 الدفعة 2/ب
+  /// — D-311/D-313): الصيغ الثلاث دائماً — وخطوة النطاق باثنتيهما
+  /// الصادقتين: (ج) كل السجلات من البداية — بحدّين حارسين صيغةً صالحين
+  /// لا قيمتين معروضتين (0000-01-01 و9999-12-31 يمرّان مدقق المدى
+  /// فيصيران عدم حدٍّ حقيقياً — التاريخ كله من أول الزمن) — ف(ب)
+  /// نتيجة المدى الحالي — عين التقرير المعروض حرفاً — والاسم على قاعدة
+  /// السطح للنطاقين (عنوان القائمة واحد).
+  Future<void> _share(IncomeStatement statement) {
+    return showDiqqahShareFlow(
+      context,
+      db: widget.db,
+      pdfName: '${S.incomeStatementTitle}.pdf',
+      csvName: '${S.incomeStatementTitle}.csv',
+      excelName: '${S.incomeStatementTitle}.xlsx',
+      logContext: 'report.income_share',
+      scopes: const [
+        DiqqahShareScope.allRecords,
+        DiqqahShareScope.filtered,
+      ],
+      buildPdf: (scope) async {
+        final scoped = await _scopedReport(scope, statement);
+        return buildDocumentPdf(
+          db: widget.db,
+          title: S.incomeStatementTitle,
+          headerPairs: const [],
+          columns: _docColumns,
+          rows: _scopedDocRows(scoped),
+          footerPairs: _scopedFooter(scoped),
+          format: resolvePageFormat(docKind: 'report'),
+        );
+      },
+      buildCsv: (scope) async {
+        final scoped = await _scopedReport(scope, statement);
+        return buildCsvSnapshot(
+          title: S.incomeStatementTitle,
+          columns: _docColumns,
+          rows: _scopedDocRows(scoped),
+          footer: _scopedFooter(scoped),
+        );
+      },
+      buildExcel: (scope) async {
+        final scoped = await _scopedReport(scope, statement);
+        return buildXlsxSnapshot(
+          title: S.incomeStatementTitle,
+          columns: _docColumns,
+          rows: _scopedDocRows(scoped),
+          footer: _scopedFooter(scoped),
+        );
+      },
+    );
+  }
+
+  /// قائمة الدخل بالنطاق — (ج) قراءة بلا حدود الزمن ف(ب) عين التقرير
+  /// المعروض القائم حرفاً (عرف F-166: صورة العرض ذاتها).
+  Future<IncomeStatement> _scopedReport(
+      DiqqahShareScope scope, IncomeStatement current) async {
+    switch (scope) {
+      case DiqqahShareScope.allRecords:
+        return widget.db.incomeStatementReport(
+            fromText: '0000-01-01', toText: '9999-12-31');
+      case DiqqahShareScope.filtered:
+      case DiqqahShareScope.displayed:
+        return current;
+    }
+  }
+
+  /// أعمدة المستند — عين أعمدة العرض القائمة.
+  static final List<String> _docColumns = [
+    S.accountLabel,
+    S.descriptionLabel,
+    S.amountLabel,
+  ];
+
+  /// صفوف المستند للتقرير بالنطاق — عين صياغة العرض القائمة حرفاً.
+  List<List<String>> _scopedDocRows(IncomeStatement statement) => [
+        for (final r in statement.revenueRows)
+          [r.code, r.name, formatMinorAmount(r.amountMinor)],
+        for (final r in statement.expenseRows)
+          [
+            r.code,
+            r.name,
+            formatMinorAmount(-r.amountMinor),
+          ],
+      ];
+
+  /// تذييل المستند للتقرير بالنطاق — عين صياغة العرض القائمة حرفاً.
+  List<(String, String)> _scopedFooter(IncomeStatement statement) => [
+        (S.totalRevenues, formatMinorAmount(statement.totalRevenueMinor)),
+        (S.totalExpenses, formatMinorAmount(statement.totalExpenseMinor)),
+        (
+          S.netResult,
+          statement.netResultMinor >= 0
+              ? S.profitOf(formatMinorAmount(statement.netResultMinor))
+              : S.lossOf(formatMinorAmount(-statement.netResultMinor))
+        ),
+      ];
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -1487,43 +1708,12 @@ class _IncomeStatementViewState extends State<IncomeStatementView> {
               builder: (context, snapshot) {
                 if (!snapshot.hasData) return _reportWait();
                 final statement = snapshot.data!;
-                final  docColumns = [S.accountLabel, S.descriptionLabel, S.amountLabel];
-                final docRows = [
-                  for (final r in statement.revenueRows)
-                    [r.code, r.name, formatMinorAmount(r.amountMinor)],
-                  for (final r in statement.expenseRows)
-                    [
-                      r.code,
-                      r.name,
-                      formatMinorAmount(-r.amountMinor),
-                    ],
-                ];
-                final footer = <(String, String)>[
-                  (S.totalRevenues,
-                      formatMinorAmount(statement.totalRevenueMinor)),
-                  (S.totalExpenses,
-                      formatMinorAmount(statement.totalExpenseMinor)),
-                  (
-                    S.netResult,
-                    statement.netResultMinor >= 0
-                        ? S.profitOf(formatMinorAmount(statement.netResultMinor))
-                        : S.lossOf(formatMinorAmount(-statement.netResultMinor))
-                  ),
-                ];
+                // أجزاء المستند بمسار المشاركة من بناتيه (النطاق بج/ب)
+                // — والعرض بقائمته القائمة كما كان (لا مساس بالعرض).
                 return Column(
                   children: [
-                    _ReportActionsBar(
-                      onPrint: () => _printReportDoc(context,
-                        db: widget.db,
-                          title: S.incomeStatementTitle,
-                          columns: docColumns,
-                          rows: docRows,
-                          footer: footer),
-                      onCsv: () => _exportReportCsv(context,
-                          title: S.incomeStatementTitle,
-                          columns: docColumns,
-                          rows: docRows,
-                          footer: footer),
+                    _ReportShareButton(
+                      onShare: () => _share(statement),
                     ),
                     Expanded(
                       child: ListView(
@@ -1617,16 +1807,14 @@ class _CurrencyPositionsView extends StatelessWidget {
           ];
           return Column(
             children: [
-              _ReportActionsBar(
-                onPrint: () => _printReportDoc(context,
+              _ReportShareButton(
+                onShare: () => _shareReportDoc(
+                  context,
                   db: db,
-                    title: S.currencyCentersTitle,
-                    columns: docColumns,
-                    rows: docRows),
-                onCsv: () => _exportReportCsv(context,
-                    title: S.currencyCentersTitle,
-                    columns: docColumns,
-                    rows: docRows),
+                  title: S.currencyCentersTitle,
+                  columns: docColumns,
+                  rows: docRows,
+                ),
               ),
               // م07 (س205): مراكز العملات أعمدةً بتسعة أعمدتها كما
               // تُطبع وتُصدَّر (عرف F-166) — والعملة بلسانها الكامل
@@ -1730,6 +1918,114 @@ class _BalanceSheetViewState extends State<BalanceSheetView> {
     });
   }
 
+  /// مشاركة الميزانية بمسار المشاركة الموحد (الموجة 6 الدفعة 2/ب —
+  /// D-311/D-313): الصيغ الثلاث دائماً — وخطوة النطاق باثنتيهما
+  /// الصادقتين: (ج) كل السجلات من البداية — الميزانية إلى اليوم (أوسع
+  /// نقطة زمنية تُحتوي السجلات كلها: لا ما قبلها من زمن ولا ما بعدها
+  /// من قيدٍ بعد اليوم) — ف(ب) إلى التاريخ الجاري — عين التقرير
+  /// المعروض حرفاً — والاسم على قاعدة السطح للنطاقين (عنوان
+  /// الميزانية واحد).
+  Future<void> _share(BalanceSheet sheet) {
+    return showDiqqahShareFlow(
+      context,
+      db: widget.db,
+      pdfName: '${S.balanceSheetTitle}.pdf',
+      csvName: '${S.balanceSheetTitle}.csv',
+      excelName: '${S.balanceSheetTitle}.xlsx',
+      logContext: 'report.balance_share',
+      scopes: const [
+        DiqqahShareScope.allRecords,
+        DiqqahShareScope.filtered,
+      ],
+      buildPdf: (scope) async {
+        final scoped = await _scopedReport(scope, sheet);
+        return buildDocumentPdf(
+          db: widget.db,
+          title: S.balanceSheetTitle,
+          headerPairs: const [],
+          columns: _docColumns,
+          rows: _scopedDocRows(scoped),
+          footerPairs: _scopedFooter(scoped),
+          format: resolvePageFormat(docKind: 'report'),
+        );
+      },
+      buildCsv: (scope) async {
+        final scoped = await _scopedReport(scope, sheet);
+        return buildCsvSnapshot(
+          title: S.balanceSheetTitle,
+          columns: _docColumns,
+          rows: _scopedDocRows(scoped),
+          footer: _scopedFooter(scoped),
+        );
+      },
+      buildExcel: (scope) async {
+        final scoped = await _scopedReport(scope, sheet);
+        return buildXlsxSnapshot(
+          title: S.balanceSheetTitle,
+          columns: _docColumns,
+          rows: _scopedDocRows(scoped),
+          footer: _scopedFooter(scoped),
+        );
+      },
+    );
+  }
+
+  /// الميزانية بالنطاق — (ج) إلى اليوم ف(ب) عين التقرير المعروض
+  /// القائم حرفاً (عرف F-166: صورة العرض ذاتها).
+  Future<BalanceSheet> _scopedReport(
+      DiqqahShareScope scope, BalanceSheet current) async {
+    switch (scope) {
+      case DiqqahShareScope.allRecords:
+        return widget.db.balanceSheetReport(asOfText: todayIsoDate());
+      case DiqqahShareScope.filtered:
+      case DiqqahShareScope.displayed:
+        return current;
+    }
+  }
+
+  /// أعمدة المستند — عين أعمدة العرض القائمة.
+  static final List<String> _docColumns = [
+    S.accountLabel,
+    S.descriptionLabel,
+    S.sideLabel,
+    S.amountLabel,
+  ];
+
+  /// صفوف المستند للتقرير بالنطاق — عين صياغة العرض القائمة حرفاً.
+  List<List<String>> _scopedDocRows(BalanceSheet sheet) => [
+        for (final r in sheet.assetRows)
+          [
+            r.code,
+            r.name,
+            r.isDebitSide ? S.debitLabel : S.creditLabel,
+            formatMinorAmount(r.magnitudeMinor),
+          ],
+        for (final r in sheet.liabilityRows)
+          [
+            r.code,
+            r.name,
+            r.isDebitSide ? S.debitLabel : S.creditLabel,
+            formatMinorAmount(r.magnitudeMinor),
+          ],
+        for (final r in sheet.equityRows)
+          [
+            r.code,
+            r.name,
+            r.isDebitSide ? S.debitLabel : S.creditLabel,
+            formatMinorAmount(r.magnitudeMinor),
+          ],
+      ];
+
+  /// تذييل المستند للتقرير بالنطاق — عين صياغة العرض القائمة حرفاً.
+  List<(String, String)> _scopedFooter(BalanceSheet sheet) => [
+        (S.totalAssets, formatMinorAmount(sheet.totalAssetsMinor)),
+        (S.totalLiabilities, formatMinorAmount(sheet.totalLiabilitiesMinor)),
+        (
+          S.totalEquity,
+          formatMinorAmount(sheet.totalEquityMinor),
+        ),
+      ];
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -1765,53 +2061,12 @@ class _BalanceSheetViewState extends State<BalanceSheetView> {
               builder: (context, snapshot) {
                 if (!snapshot.hasData) return _reportWait();
                 final sheet = snapshot.data!;
-                final  docColumns = [S.accountLabel, S.descriptionLabel, S.sideLabel, S.amountLabel];
-                final docRows = [
-                  for (final r in sheet.assetRows)
-                    [
-                      r.code,
-                      r.name,
-                      r.isDebitSide ? S.debitLabel : S.creditLabel,
-                      formatMinorAmount(r.magnitudeMinor),
-                    ],
-                  for (final r in sheet.liabilityRows)
-                    [
-                      r.code,
-                      r.name,
-                      r.isDebitSide ? S.debitLabel : S.creditLabel,
-                      formatMinorAmount(r.magnitudeMinor),
-                    ],
-                  for (final r in sheet.equityRows)
-                    [
-                      r.code,
-                      r.name,
-                      r.isDebitSide ? S.debitLabel : S.creditLabel,
-                      formatMinorAmount(r.magnitudeMinor),
-                    ],
-                ];
-                final footer = <(String, String)>[
-                  (S.totalAssets, formatMinorAmount(sheet.totalAssetsMinor)),
-                  (S.totalLiabilities,
-                      formatMinorAmount(sheet.totalLiabilitiesMinor)),
-                  (
-                    S.totalEquity,
-                    formatMinorAmount(sheet.totalEquityMinor),
-                  ),
-                ];
+                // أجزاء المستند بمسار المشاركة من بناتيه (النطاق بج/ب)
+                // — والعرض بقائمته القائمة كما كان (لا مساس بالعرض).
                 return Column(
                   children: [
-                    _ReportActionsBar(
-                      onPrint: () => _printReportDoc(context,
-                        db: widget.db,
-                          title: S.balanceSheetTitle,
-                          columns: docColumns,
-                          rows: docRows,
-                          footer: footer),
-                      onCsv: () => _exportReportCsv(context,
-                          title: S.balanceSheetTitle,
-                          columns: docColumns,
-                          rows: docRows,
-                          footer: footer),
+                    _ReportShareButton(
+                      onShare: () => _share(sheet),
                     ),
                     Card(
                       margin: const EdgeInsets.symmetric(
@@ -1960,43 +2215,32 @@ class _InventoryViewState extends State<InventoryView> {
           ];
           return Column(
             children: [
-              _ReportActionsBar(
-                onPrint: () async {
-                  // الصور تُقرأ حصراً بمفتاح مفعّل (D-123) — والافتراضي
-                  // معطل في كل التقريرات فلا قراءة ملفات بلا سبب.
-                  List<Uint8List?>? rowImages;
-                  List<String>? rowLetters;
-                  if (withImages) {
-                    rowImages = [
-                      for (final row in visibleRows)
-                        await loadReportImageBytes(
-                            itemById[row.itemId]?.imageFile),
-                    ];
-                    rowLetters = [
-                      for (final row in visibleRows)
-                        itemById[row.itemId]?.name ?? S.itemSingular,
-                    ];
-                  }
-                  if (!context.mounted) return;
-                  await _printReportDoc(
-                    db: widget.db,
-                    context,
-                    title: isolated == null
-                        ? S.stockReportTitle
-                        : S.balanceInStock(widget.isolatedItemName ?? ''),
-                    columns: docColumns,
-                    rows: docRows,
-                    rowImages: rowImages,
-                    rowLetters: rowLetters,
-                  );
-                },
-                onCsv: () => _exportReportCsv(
+              _ReportShareButton(
+                onShare: () => _shareReportDoc(
                   context,
+                  db: widget.db,
                   title: isolated == null
                       ? S.stockReportTitle
                       : S.balanceInStock(widget.isolatedItemName ?? ''),
                   columns: docColumns,
                   rows: docRows,
+                  // س-128/D-123: الصور تُقرأ حصراً حين يُختار PDF
+                  // وبمفتاح مفعّل — والافتراضي معطل فلا قراءة ملفات
+                  // بلا سبب (عين كسل الطباعة القائم حرفاً).
+                  pdfRowMedia: withImages
+                      ? () async {
+                          final rowImages = [
+                            for (final row in visibleRows)
+                              await loadReportImageBytes(
+                                  itemById[row.itemId]?.imageFile),
+                          ];
+                          final rowLetters = [
+                            for (final row in visibleRows)
+                              itemById[row.itemId]?.name ?? S.itemSingular,
+                          ];
+                          return (rowImages, rowLetters);
+                        }
+                      : null,
                 ),
               ),
               Expanded(
@@ -2091,9 +2335,9 @@ class _MovementViewState extends State<MovementView> {
   /// أجزاء المستند مشتركة بين الطباعة والتصدير (F-166 — الدفعة 20).
   static final  _movementColumns = [S.itemLabel, S.detailLabel, S.netLabel];
 
-  /// صفوف العرض ذاتها للطباعة والتصدير — تجميع واحد فلا انحراف.
-  List<List<String>> _movementRows() => [
-        for (final row in _rows!) [row.title, row.subtitle, row.trailing],
+  /// صفوف العرض ذاتها للمشاركة — تجميع واحد فلا انحراف (عرف F-166).
+  List<List<String>> _movementDocRows(List<_MovementDisplay> rows) => [
+        for (final row in rows) [row.title, row.subtitle, row.trailing],
       ];
 
   /// خريطة الأصناف لمسارات صورها (س-128) — تُحمّل مع كل عرض.
@@ -2139,58 +2383,141 @@ class _MovementViewState extends State<MovementView> {
       _rows = null;
     });
     try {
-      final items = await widget.db.select(widget.db.items).get();
-      final itemById = {for (final it in items) it.id: it};
-      _itemById = itemById;
-      final List<_MovementDisplay> out;
-      if (widget.sales) {
-        final rows = await widget.db.salesMovementReport(
-          fromText: _from.text.trim(),
-          toText: _to.text.trim(),
-        );
-        out = [
-          for (final r in rows)
-            _MovementDisplay(
-              '${r.sku} ${r.name}',
-              S.salesReturnsDetail(r.qtySoldBase, formatMinorAmount(r.salesValueBaseMinor), r.qtyReturnedBase, formatMinorAmount(r.returnsValueBaseMinor)),
-              S.netOf(r.netQtyBase, formatMinorAmount(r.netValueBaseMinor)),
-              itemId: r.itemId,
-              name: itemById[r.itemId]?.name ?? r.name,
-            ),
-        ];
-      } else {
-        final rows = await widget.db.purchasesMovementReport(
-          fromText: _from.text.trim(),
-          toText: _to.text.trim(),
-        );
-        out = [
-          for (final r in rows)
-            _MovementDisplay(
-              '${r.sku} ${r.name}',
-              S.purchasesReturnsDetail(r.qtyPurchasedBase, formatMinorAmount(r.purchasesValueBaseMinor), r.qtyReturnedBase, formatMinorAmount(r.returnsValueBaseMinor)),
-              S.netOf(r.netQtyBase, formatMinorAmount(r.netValueBaseMinor)),
-              itemId: r.itemId,
-              name: itemById[r.itemId]?.name ?? r.name,
-            ),
-        ];
-      }
+      final out = await _readMovement(_from.text.trim(), _to.text.trim());
       if (!mounted) return;
-      // س-145/D-136: العزل على الصنف الواحد — عرضٌ مفلتر فوق القراءة
-      // ذاتها فلا تتغير أرقام القراءة بحال.
-      final isolated = widget.isolatedItemId;
-      final visible = isolated == null
-          ? out
-          : [
-              for (final row in out)
-                if (row.itemId == isolated) row,
-            ];
-      setState(() => _rows = visible);
+      // س-145/D-136: العزل داخل القراءة ذاتها (لا حساب جديد).
+      setState(() => _rows = out);
     } on ReportValidationException catch (e) {
       await dqLog(widget.db, e, context: 'report.run');
       if (!mounted) return;
       setState(() => _error =
           '${e.errors.map(describeReportValidationError).join(S.semicolonSpace)}'
           '${dqTag(e)}');
+    }
+  }
+
+  /// قراءة الحركة بمدى وبناء صورة عرضها الموحدة — عين مسار _run
+  /// القائم حرفاً (بذر خريطة الأصناف لصورها وعرضها المشترك) يخدم
+  /// الجاري والنطاق الأوسع ج معاً — والعزل على الصنف هوية الشاشة
+  /// (عنوانها للمستند المعزول) فيطبق في القراءتين جميعاً (س-145/D-136:
+  /// عرضٌ مفلتر لا حساب جديد).
+  Future<List<_MovementDisplay>> _readMovement(
+      String fromText, String toText) async {
+    final items = await widget.db.select(widget.db.items).get();
+    final itemById = {for (final it in items) it.id: it};
+    _itemById = itemById;
+    final List<_MovementDisplay> out;
+    if (widget.sales) {
+      final rows = await widget.db.salesMovementReport(
+        fromText: fromText,
+        toText: toText,
+      );
+      out = [
+        for (final r in rows)
+          _MovementDisplay(
+            '${r.sku} ${r.name}',
+            S.salesReturnsDetail(r.qtySoldBase, formatMinorAmount(r.salesValueBaseMinor), r.qtyReturnedBase, formatMinorAmount(r.returnsValueBaseMinor)),
+            S.netOf(r.netQtyBase, formatMinorAmount(r.netValueBaseMinor)),
+            itemId: r.itemId,
+            name: itemById[r.itemId]?.name ?? r.name,
+          ),
+      ];
+    } else {
+      final rows = await widget.db.purchasesMovementReport(
+        fromText: fromText,
+        toText: toText,
+      );
+      out = [
+        for (final r in rows)
+          _MovementDisplay(
+            '${r.sku} ${r.name}',
+            S.purchasesReturnsDetail(r.qtyPurchasedBase, formatMinorAmount(r.purchasesValueBaseMinor), r.qtyReturnedBase, formatMinorAmount(r.returnsValueBaseMinor)),
+            S.netOf(r.netQtyBase, formatMinorAmount(r.netValueBaseMinor)),
+            itemId: r.itemId,
+            name: itemById[r.itemId]?.name ?? r.name,
+          ),
+      ];
+    }
+    final isolated = widget.isolatedItemId;
+    return isolated == null
+        ? out
+        : [
+            for (final row in out)
+              if (row.itemId == isolated) row,
+          ];
+  }
+
+  /// مشاركة الحركة بمسار المشاركة الموحد (الموجة 6 الدفعة 2/ب —
+  /// D-311/D-313): الصيغ الثلاث دائماً — وخطوة النطاق باثنتيهما
+  /// الصادقتين: (ج) كل السجلات من البداية — بحدّين حارسين صيغةً صالحين
+  /// لا قيمتين معروضتين (0000-01-01 و9999-12-31) فالحركة كلها من
+  /// أول الزمن — ف(ب) نتيجة المدى الحالي — عين الصفوف المعروضة
+  /// حرفاً — والعزل هوية الشاشة لا فلترها فيبقى بالنطاقين — وصور
+  /// الحركة بمفتاحها المستقل تُقرأ حصراً حين يُختار PDF (س-128/D-123).
+  Future<void> _share(String title) {
+    return showDiqqahShareFlow(
+      context,
+      db: widget.db,
+      pdfName: '$title.pdf',
+      csvName: '$title.csv',
+      excelName: '$title.xlsx',
+      logContext: 'report.movement_share',
+      scopes: const [
+        DiqqahShareScope.allRecords,
+        DiqqahShareScope.filtered,
+      ],
+      buildPdf: (scope) async {
+        final scoped = await _scopedRows(scope);
+        List<Uint8List?>? rowImages;
+        List<String>? rowLetters;
+        if (printImageMovement.value) {
+          rowImages = [
+            for (final row in scoped)
+              await loadReportImageBytes(_filePathOf(row.itemId)),
+          ];
+          rowLetters = [
+            for (final row in scoped) row.name,
+          ];
+        }
+        return buildDocumentPdf(
+          db: widget.db,
+          title: title,
+          headerPairs: const [],
+          columns: _movementColumns,
+          rows: _movementDocRows(scoped),
+          rowLeadingImages: rowImages,
+          rowPlaceholderLetters: rowLetters,
+          format: resolvePageFormat(docKind: 'report'),
+        );
+      },
+      buildCsv: (scope) async {
+        final scoped = await _scopedRows(scope);
+        return buildCsvSnapshot(
+          title: title,
+          columns: _movementColumns,
+          rows: _movementDocRows(scoped),
+        );
+      },
+      buildExcel: (scope) async {
+        final scoped = await _scopedRows(scope);
+        return buildXlsxSnapshot(
+          title: title,
+          columns: _movementColumns,
+          rows: _movementDocRows(scoped),
+        );
+      },
+    );
+  }
+
+  /// صفوف الحركة بالنطاق — (ج) قراءة بلا حدود الزمن ف(ب) عين الصفوف
+  /// المعروضة القائمة حرفاً (عرف F-166: صورة العرض ذاتها).
+  Future<List<_MovementDisplay>> _scopedRows(DiqqahShareScope scope) async {
+    switch (scope) {
+      case DiqqahShareScope.allRecords:
+        return _readMovement('0000-01-01', '9999-12-31');
+      case DiqqahShareScope.filtered:
+      case DiqqahShareScope.displayed:
+        return _rows ?? const [];
     }
   }
 
@@ -2214,39 +2541,8 @@ class _MovementViewState extends State<MovementView> {
                 DiqqahInstantRangeBar(
                     from: _from, to: _to, onReload: _run),
                 if (_rows != null)
-                  _ReportActionsBar(
-                    onPrint: () async {
-                      // س-128: صور الحركة بمفتاحها المستقل (D-123) —
-                      // الافتراضي معطل فلا قراءة ملفات بلا مفتاح.
-                      List<Uint8List?>? rowImages;
-                      List<String>? rowLetters;
-                      if (printImageMovement.value) {
-                        rowImages = [
-                          for (final row in _rows!)
-                            await loadReportImageBytes(
-                                _filePathOf(row.itemId)),
-                        ];
-                        rowLetters = [
-                          for (final row in _rows!) row.name,
-                        ];
-                      }
-                      if (!context.mounted) return;
-                      await _printReportDoc(
-                        db: widget.db,
-                        context,
-                        title: title,
-                        columns: _movementColumns,
-                        rows: _movementRows(),
-                        rowImages: rowImages,
-                        rowLetters: rowLetters,
-                      );
-                    },
-                    onCsv: () => _exportReportCsv(
-                      context,
-                      title: title,
-                      columns: _movementColumns,
-                      rows: _movementRows(),
-                    ),
+                  _ReportShareButton(
+                    onShare: () => _share(title),
                   ),
                 if (_error != null)
                   Padding(

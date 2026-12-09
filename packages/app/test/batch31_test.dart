@@ -64,10 +64,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
 
-    // بطاقة الثابت والصفان: أزرار التصدير والطباعة ظاهرة (لا تقرير
-    // بلا زر CSV) والإجماليان ببطاقة الشارة لا صفٍّ ثانٍ.
-    expect(find.text('تصدير CSV'), findsOneWidget);
-    expect(find.text('طباعة / PDF'), findsOneWidget);
+    // بطاقة الثابت والصفان: زر المشاركة الواحد ظاهر (لا تقرير بلا
+    // مشاركة — والمطابقة بلا مدى فلا خطوة نطاق) والإجماليان ببطاقة
+    // الشارة لا صفٍّ ثانٍ (الموجة 6 الدفعة 2/ب س302: الزران القديمان
+    // دخلا مسار المشاركة بالصيغ الثلاث).
+    expect(find.byTooltip('مشاركة'), findsOneWidget,
+        reason: 'زر مشاركة واحد لتقرير المطابقة');
+    expect(find.text('تصدير CSV'), findsNothing,
+        reason: 'CSV خيار صيغة المسار لا زراً مستقلاً (س302)');
+    expect(find.text('طباعة / PDF'), findsNothing,
+        reason: 'PDF خيار صيغة المسار لا زراً مستقلاً (س302)');
     expect(find.textContaining('إجمالي بالقيود'), findsNothing,
         reason: 'الإجماليان بالشارة نصاً مقحماً لا footer مستقل بالقائمة');
     expect(find.textContaining('المطابقة صحيحة'), findsOneWidget);

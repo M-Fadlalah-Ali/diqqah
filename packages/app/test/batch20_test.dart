@@ -136,8 +136,8 @@ void main() {
     expect(find.text('عميل تجريبي (X-Y)'), findsOneWidget);
   });
 
-  testWidgets('F-166: زر «تصدير CSV» ظاهر على تقرير ميزان المراجعة '
-      'بجوار «طباعة / PDF» — والوصل مضمون بالمصرّف (onCsv required)',
+  testWidgets('F-166 ثم الموجة 6 الدفعة 2/ب (س302): زر مشاركة واحد '
+      'لتقرير ميزان المراجعة — والصيغ الثلاث خلف مساره (لا زرين)',
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
@@ -152,7 +152,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text('تصدير CSV'), findsOneWidget);
-    expect(find.text('طباعة / PDF'), findsOneWidget);
+    // D-257/D-258/D-313: الزران القديمان (طباعة/PDF وتصدير CSV) دخلا
+    // مسار المشاركة بأيقونة واحدة — والتقرير بلا مدى ولا فلتر فلا
+    // خطوة نطاق له (نطاقه ذاته — لا خيارات كاذبة).
+    expect(find.byTooltip('مشاركة'), findsOneWidget,
+        reason: 'زر مشاركة واحد للتقرير بلا مدى');
+    expect(find.text('تصدير CSV'), findsNothing,
+        reason: 'CSV صار خيار صيغة المسار لا زراً مستقلاً');
+    expect(find.text('طباعة / PDF'), findsNothing,
+        reason: 'PDF القائم خيار صيغة المسار لا زراً مستقلاً');
   });
 }
