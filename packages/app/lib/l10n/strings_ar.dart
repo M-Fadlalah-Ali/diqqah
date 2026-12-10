@@ -250,11 +250,8 @@ abstract final class SAr {
 
   // ===== الإعدادات — الشاشة الكبرى الثانية (2,524 سطراً قبل الدفعة) =====
   static const String addressLabel = 'العنوان';
-  static const String agentCollectionsBody = 'تحصيل المندوب يُحفظ معلّقاً في «تحصيلات في الطريق» حتى اعتماده وتسليمه للصندوق. السقف هنا: أقصى ما يحمله المندوب الواحد من معلّق بوحدة صغرى من العملة الأساسية — تجاوزه يمنع تحصيلاً جديداً حتى التسليم. الفراغ أو الصفر: بلا سقف (السلوك القائم).';
   static const String agentCollectionsTitle = 'تحصيلات المندوب';
   static const String allowDraftOverStock = 'السماح بحفظ مسودة أكبر من المتاح';
-  static const String allowDraftOverStockBody = 'مفعّل: تُحفظ مسودة البيع ولو فاقت كمياتها الرصيد (وعند تفعيل الحجز تحجز كامل كميتها) والحاكم لحظة الترحيل — من رحّل أولاً غلب. مطفأ: فحص الاكتفاء عند الحفظ باقٍ (السلوك القائم).';
-  static const String appFontBody = 'خيار واحد يغيّر خط الشاشات والفواتير المطبوعة معاً بعد لحظة. الخطوط الستة مدمجة مع التطبيق حصراً — فمطبوعاتك تظهر واحدة على كل الأجهزة، ولا يحتاج البرنامج أي اتصال.';
   static const String appFontTitle = 'خط التطبيق والطباعة';
   static String appTitleWith(Object? p1) => 'دِقَّة ${p1}';
   static String appTitleWithMinor(Object? p1, Object? p2) => 'دِقَّة ${p1}.${p2}';
@@ -295,7 +292,6 @@ abstract final class SAr {
   static const String checkingNow = 'جارٍ الفحص…';
   static const String chooseBackupFile = 'اختيار ملف النسخة';
   static const String chooseBackupPathFirst = 'حدد مسار ملف النسخة أولاً';
-  static const String companyDataBody = 'الاسم والهاتف والعنوان والرقم الضريبي — تظهر أول المطبوعات';
   static const String companyDataSaved = 'حُفظت بيانات المنشأة — تظهر أول المطبوعات';
   static const String companyDataTitle = 'بيانات المنشأة';
   static const String companyNameMandatory = 'اسم المنشأة إلزامي';
@@ -311,7 +307,6 @@ abstract final class SAr {
   static String counterDigitsRange(Object? p1, Object? p2) => 'عدد الخانات يجب أن يكون بين ${p1} و ${p2}';
   static const String counterDigitsSaved = 'تم حفظ عدد خانات العدّاد — يسري على الأرقام الجديدة';
   static const String createBackupAction = 'إنشاء نسخة احتياطية';
-  static const String currenciesBody = 'إضافة عملات وتعطيل غير المستخدمة — وأسعار يومية محفوظة لا تُعدل أبداً';
   static const String currenciesTitle = 'العملات وأسعار الصرف';
   static const String currentPasswordField = 'كلمة المرور الحالية';
   static const String currentPasswordRequired = 'الكلمة الحالية إلزامية — لا جلسة بلا تحقق';
@@ -320,16 +315,12 @@ abstract final class SAr {
   static const String custodyCapInvalid = 'قيمة غير صالحة — أدخل عدداً صحيحاً بوحدة صغرى من العملة الأساسية أو اتركه فارغاً لإلغاء السقف';
   static const String custodyCapLabel = 'سقف العهدة بوحدة صغرى (فارغ: بلا سقف)';
   static String custodyCapSaved(Object? p1) => 'حُفظ السقف: ${p1} بوحدة صغرى — تجاوزه يمنع تحصيلاً جديداً حتى تسليم المعلَّق';
-  static const String dataImportBody = 'الأطراف والأصناف بقوالب CSV المعتمدة ومعاينة قبل الاعتماد، والتفصيل خلف التوسعة.';
-  static const String dataImportMigrationBody = 'بيانات الانتقال على القوالب المعتمدة: الأطراف والأصناف — CSV بترميز UTF-8 بقالب معرّف، ومعاينة وعدادات قبل الاعتماد، ونسخة حدثية تلقائية قبله، ومعاملة واحدة كل-أو-لا شيء.';
   static const String dataImportTitle = 'استيراد البيانات';
   static const String dataSecurityTitle = 'البيانات والأمان';
-  static const String diagnosticsBody = 'هوية النافذة وآخر أخطاء القاعدة المرقّمة DQ-xxxx وشرحها — لمشاركتها مع من يفحص المشكلة.';
   static const String diagnosticsTitle = 'التشخيص ومرجع الأخطاء';
   static const String displayOptionsTitle = 'خيارات العرض';
   static const String displaySectionTitle = 'العرض والمظهر';
   static const String draftsHoldStock = 'مسودات البيع تحجز الكمية';
-  static const String draftsHoldStockBody = 'مفعّل: كميات كل مسودة بيع تحجز فلا يبيعها سواها والمتاح يُخصم بها حتى الترحيل أو الحذف. مطفأ: مسودة فقط لا مساس بالكمية (السلوك القائم).';
   static const String eightCharsHint = '8 محارف فأكثر';
   static const String exportBackupAction = 'إخراج النسخة';
   static const String fifteenMinutes = '15 دقيقة';
@@ -337,18 +328,11 @@ abstract final class SAr {
   static String filesCountSuffix(Object? p1) => ' (${p1} ملفاً)';
   static const String finalConfirmTitle = 'التأكيد الأخير';
   static const String finalRestore = 'استعادة نهائية';
-  static const String fullBackupBody = 'ملف واحد للقاعدة كاملة بلاحقة البرنامج الخاصة، يُستعاد كاملاً أو لا شيء — والتفصيل خلف التوسعة.';
-  static const String fullBackupBodyLong = 'ملف واحد للقاعدة كاملة بلاحقة البرنامج الخاصة (.diqqah) — يُستعاد كاملاً أو لا شيء. يُحفظ في مجلد القاعدة نفسه. التشفير الافتراضي بمفتاح البرنامج، وإلغاؤه قرار واعٍ بتحذير.';
   static const String fullBackupTitle = 'النسخ الاحتياطي الكامل';
   static const String fullRestoreAction = 'الاستعادة الكاملة';
-  static const String fullRestoreBody = 'تحقق من سلامة الملف (وتشفيره إن وجد) قبل استبدال القاعدة، بتأكيد مزدوج وإلغاء آمن. نسخة رجوع آلية تُلتقط قبل كل استعادة.';
   static const String generateRecoveryCode = 'توليد رمز الاسترداد';
-  static const String hideExplanation = 'إخفاء الشرح';
   static const String hijriBesideGregorian = 'التاريخ الهجري بجانب الميلادي';
-  static const String hijriBesideGregorianBody = 'التاريخ الهجري بجانب الميلادي في القوائم والتقارير والمطبوعات — بالتقويم الحسابي المعياري وقد يخالف رؤية المحلّة بيوم أو يومين فهو عرض لا مرجع حكم. الميلادي أساس التخزين والإدخال دائماً — لا إدخال هجري.';
-  static const String howItWorks = 'كيف يعمل؟';
   static const String identitySectionTitle = 'الهوية والصلاحيات';
-  static const String idleLockBody = 'إذا بقي التطبيق بلا لمس ومفاتيح مدة الخمول المختارة تقفل الجلسة وتعود بوابة الجهاز — والفتح السريع لبلاطة المستأنف بالكلمة أو البصمة. مغادرة التطبيق (إخفاء النافذة أو خلفيتها) تقفل الجلسة فوراً — قاعدة لا خيار. الإعداد لجهاز المنشأة بيد المدير حصراً فلا يعطّله الكاشير.';
   static const String idleLockTitle = 'الخمول وقفل الجهاز';
   static const String imagesBackupCreated = 'أُنشئت نسخة الصور';
   static String imagesBackupFailed(Object? p1, Object? p2) => 'تعذر إنشاء نسخة الصور — ${p1}${p2}';
@@ -358,10 +342,8 @@ abstract final class SAr {
   static String imagesRestored(Object? p1) => 'استُعيدت صور الأصناف (${p1} ملفاً) — بلا مساس بالبيانات';
   static const String includeItemImages = 'تضمين صور الأصناف';
   static String integrityCheckFailed(Object? p1, Object? p2) => 'تعذر تنفيذ الفحص — ${p1}${p2}';
-  static const String integrityChecksBody = 'الفحوص الأربعة ومطابقات الدفتر الثلاثة: توازن القيود، وسلامة المخزون، ولا حركة يتيمة، وارتباط الفواتير بقيودها، ومطابقة الصناديق والمخزون والذمم بالدفتر.';
   static const String integrityChecksTitle = 'فحص الثوابت';
   static const String itemImagesInPrints = 'صور الأصناف في المطبوعات';
-  static const String itemImagesInPrintsBody = 'معطلة افتراضياً في كل المستندات — فعّلها أين تشاء. عمود صورة مربع بالاحتواء، وبلا صورة دائرة بأول حرف.';
   static String itemImagesSummary(Object? p1, Object? p2) => 'صور الأصناف: ${p1}${p2} — في ملف ثانٍ مجاور بنفس المفتاح';
   static String kilobytesCount(Object? p1) => '${p1} كيلوبايت';
   static const String lockAfterIdle = 'قفل الجلسة بعد خمول';
@@ -379,7 +361,6 @@ abstract final class SAr {
   static const String noImagesYet = 'بلا صور بعد';
   static const String noSessionUser = 'لا صاحب جلسة لتغيير كلمته';
   static const String notCreatedYet = 'لم تُنشأ بعد';
-  static const String numberingBody = 'الصيغة: سنة برقمين فالعدّاد مبطناً بلا فاصل — «26000001». عدد خانات العدّاد بعد السنة من 3 إلى 8، والأرقام الصادرة لا تتغير — فالتغيير للوثائق الجديدة حصراً.';
   static String numberingPreview(Object? p1) => 'معاينة: «فاتورة بيع ${p1}»';
   static const String numberingTitle = 'ترقيم المستندات';
   static const String okAction = 'حسناً';
@@ -420,7 +401,6 @@ abstract final class SAr {
   static const String restoreRollbackImagesAt = 'ولقطة صورها المرافقة:';
   static const String revertAction = 'تراجع';
   static const String safeCancel = 'إلغاء آمن';
-  static const String salesDraftsBody = 'مسودة البيع التزام غير معلن: لا تمس المخزون والدفتر والذمة حتى تُرحَّل، وترحيلها بيده أو بيد من مُنح بوابة ترحيل مسودات الآخرين. الخياران هنا قرار منشأة يسري على كل مستخدمي القاعدة.';
   static const String salesDraftsTitle = 'مسودات البيع';
   static const String salesPoliciesTitle = 'سياسات البيع';
   static const String saveAction = 'حفظ';
@@ -428,18 +408,14 @@ abstract final class SAr {
   static const String saveCustodyCap = 'حفظ سقف العهدة';
   static String saveFailed(Object? p1) => 'تعذر الحفظ — ${p1}';
   static const String saveNewPassword = 'حفظ الكلمة الجديدة';
-  static const String scheduledBackupBody = 'النسخ تلقائية بكل دورية تختارها، والتفصيل بالدوريات وشروطها خلف التوسعة.';
-  static const String scheduledBackupPeriods = 'ساعية كل ساعة عمل، ويومية عند أول تشغيل يلي اليوم، وأسبوعية أول تشغيل يلي السبت، وشهرية أول تشغيل يلي أول الشهر — نسخة واحدة عند اللحاق بلا تعويض الفائت. الدورية بيانات فقط؛ المرفقات باليدوية والسنوية والحدثية.';
   static const String scheduledBackupTitle = 'النسخ الاحتياطي المجدول (ساعي/يومي/أسبوعي/شهري)';
   static const String securitySessionTitle = 'الأمان والجلسة';
   static const String settingsTitle = 'الإعدادات';
   static const String showCodeAction = 'عرض الرمز';
   static const String showRecoveryCode = 'عرض رمز الاسترداد';
   static const String standaloneImagesBackup = 'نسخة الصور المستقلة';
-  static const String standaloneImagesBody = 'مجلد الصور وحده في ملف `.diqqah.images` بنفس التغليف — تُستعاد منفردة فتستبدل الصور بلا مساس بالبيانات.';
   static const String storageManagerTitle = 'إدارة التخزين (العرض والتنظيف الذكي)';
   static const String taxNumberOptional = 'الرقم الضريبي (اختياري)';
-  static const String themeBody = 'نهاري بخلفية بيضاء وليلي بخلفية داكنة، والنظام يتبع إعداد جهازك — التغيير فوري بلا إعادة تشغيل.';
   static const String themeTitle = 'المظهر';
   static const String trialModeDeferred = 'المجرد غير مبدأ هذه الجلسة (وضع اختبار) — النسخ اليدوي أعلاه يعمل كاملاً.';
   static const String unencryptedBackup = 'نسخة بدون تشفير';
@@ -624,7 +600,6 @@ abstract final class SAr {
   static const String changeItemTooltip = 'تغيير الصنف';
   static const String freeLineBadge = 'سطر حر — بلا صنف ولا حركة مخزون';
   static const String freeLineDescriptionLabel = 'وصف السطر الحر';
-  static const String freeLineSettingBody = 'سطر بوصف وسعر يدوي بلا صنف ولا حركة مخزون — يدخل من نافذة الصنف غير الموجود عند البحث الصريح';
   static const String freeLineSettingTitle = 'السطر الحر بالفواتير';
   static const String insertFreeLine = 'إدراج صنف حر';
   static const String invoiceLinesCardTitle = 'سطور الفاتورة';
@@ -633,7 +608,6 @@ abstract final class SAr {
   static const String itemSearchLabel = 'الصنف — اكتب الاسم أو الرمز';
   static const String itemSkuRequired = 'رمز الصنف';
   static const String lineNoteLabel = 'ملاحظة السطر';
-  static const String lineNotesSettingBody = 'ملاحظة قصيرة لكل سطر بحقل صغير قابل للتوسيع — بيان سطر خالص لا أثر له بالقيد';
   static const String lineNotesSettingTitle = 'ملاحظات السطور بالفواتير';
   static const String quickItemPriceLabel = 'سعر البيع (بوحدة صغرى)';
   static const String salePriceInvalid = 'سعر البيع موجب إلزاماً';
@@ -642,7 +616,6 @@ abstract final class SAr {
   // ===== البنوك (س236 — د10) =====
   static const String bankAccountNumberLabel = 'رقم الحساب (اختياري)';
   static const String bankKindLabel = 'جارٍ بنكي';
-  static const String bankNameFieldHelper = 'بيان الصندوق البنكي بقوائمه';
   static const String bankNameFieldLabel = 'اسم البنك';
   static const String bankWord = 'بنك';
   static const String boxKindLabel = 'النوع — نقدي أو جارٍ بنكي (حساب بنك)';
@@ -653,7 +626,6 @@ abstract final class SAr {
   static const String reconHistoryTitle = 'تسويات سابقة';
   static const String reconNoDifference = 'لا فرق — الصندوقان متطابقان';
   static const String reconReasonLabel = 'سبب الفرق (إلزامي)';
-  static const String statementBalanceHelper = 'كما في كشف البنك — يقارن بالدفتري فالفرق يقيد على 57';
   static const String statementBalanceLabel = 'رصيد كشف البنك (بوحدة صغرى)';
 
   // ===== بوابة الجهاز (س238 — استخراج شاشة الدخول إلى الصفر) =====
@@ -688,13 +660,8 @@ abstract final class SAr {
   static const String languageEnglishName = 'English';
   static const String languageSectionTitle = 'اللغة';
     static const String languageDirectionTitle = 'اللغة والاتجاه';
-  static const String languageSettingBody =
-      'لغة الشاشات والمطبوعات معاً — يسري فوراً بلا إقلاع وينعكس الاتجاه '
-      '(يمين/يسار) تلقائياً. اختيارك هنا لك حصراً: لكل مستخدم لغته على '
-      'الجهاز نفسه، ومن لم يختر فبلغته محلية جهازه ثم العربية.';
   // ===== س239 (د-2 — D-242/1): مسح شاشات المرحلة — الطلبات فما بعدها =====
   static String assemblyAvailableLine(Object? p1, Object? p2) => 'المتاح: ${p1} — القيمة التقديرية: ${p2}';
-  static const String assemblyComponentsNote = 'المكونات تُسحب بكميات الوصفة × هذا العدد';
   static const String assemblyCompositeItem = 'الصنف التجميعي (صاحب الوصفة)';
   static String assemblyEntryValue(Object? p1) => 'قيمة الدخول (مجموع المكونات المسحوبة): ${p1} — بلا قيد محاسبي';
   static String assemblyLevelEq(Object? p1, Object? p2) => '${p1} (بالمستوى) = ${p2}';
@@ -748,7 +715,6 @@ abstract final class SAr {
   static const String backupsVerifyQuick = 'سريع';
   static const String backupsWithAttachmentsSuffix = ' • مع المرفقات';
   static const String backupsYearlyDeleteWarning = 'هذه نسخة سنوية دائمة — حذفها بقرارك المباشر وحده.\nصدرها خارج الجهاز قبل الحذف إن لم تفعل.';
-  static const String boxesAccountNote = 'يُنشأ معه حسابه الورقي 111x التالي آلياً';
   static const String boxesCreateAction = 'إنشاء الصندوق';
   static const String boxesCurrencyNote = 'العملة — وسند الصندوق بعملته حصراً';
   static const String boxesDisableAction = 'تعطيل الصندوق';
@@ -1038,7 +1004,6 @@ abstract final class SAr {
   static const String importOkAction = 'حسناً';
   static const String importOpeningBalanceCheck = 'توازن الافتتاحي (بالأساسية)';
   static const String importOpeningDateHint = 'تاريخ القيد الافتتاحي (YYYY-MM-DD)';
-  static const String importOpeningDateNote = 'افتراضه بداية أقدم فترة مفتوحة — والافتتاحي أول مستند مرحّل فأسبق من كل مرحّل.';
   static const String importOpeningDone = 'أُتمّ استيراد الأرصدة الافتتاحية';
   static String importOpeningSummary(Object? p1, Object? p2, Object? p3, Object? p4, Object? p5, Object? p6) => '${p1}${p2}أطراف: ${p3} — أصناف: ${p4} — وحدات: ${p5} — صناديق: ${p6}\nوسُجّل حدث الاستيراد والنسخة الحدثية باسمه.';
   static String importParseFailed(Object? p1, Object? p2) => 'تعذر تحليل الملف — ${p1}${p2}';
@@ -1091,18 +1056,14 @@ abstract final class SAr {
   static const String itemsBarcodeSection = 'الباركود';
   static String itemsBarcodeUsedBy(Object? p1) => 'الرمز مستخدم للصنف: ${p1}';
   static const String itemsBaseUnitField = 'الوحدة الأساسية *';
-  static const String itemsBaseUnitIntegersNote = 'تُخزن بها كل الكميات أعداداً صحيحة حصراً';
   static const String itemsBaseUnitRequired = 'الوحدة الأساسية إلزامية — اختر من القائمة أو أضف وحدة';
   static const String itemsBulkPriceUpdate = 'رفع أسعار جماعي بالتصنيف';
   static const String itemsCaptureAction = 'التقاط';
   static const String itemsCardTitle = 'بطاقة صنف';
-  static const String itemsCategoryNote = 'أساس الرفع الجماعي للأسعار لاحقاً';
   static const String itemsCategoryOptional = 'التصنيف';
   static String itemsCodeCharset(Object? p1) => 'الكود ${p1} يقبل الحروف والأرقام و - _ . حصراً — بلا مسافات ولا رموز أخرى';
-  static const String itemsCodeEditableNote = 'الكود قابل للتعديل — والفواتير مربوطة بمعرفه الخفي لا بالكود';
   static const String itemsCodeField = 'كود الصنف (الأساس)';
   static const String itemsCodeRequiredMsg = 'الكود إلزامي — اكتب كود الصنف ثم احفظ';
-  static const String itemsCodeRequiredNote = 'إلزامي — اكتب كودك كما تعرف صنفك';
   static String itemsCodeUsedBy(Object? p1, Object? p2) => 'الكود ${p1} مستخدم للصنف: ${p2}';
   static const String itemsComponentLabel = 'المكوّن';
   static const String itemsComponentNoDuplicate = 'المكوّن نفسه لا يتكرر بالوصفة — الصف الواحد بكميته الكلية';
@@ -1117,14 +1078,11 @@ abstract final class SAr {
   static const String itemsFromGallery = 'من المعرض';
   static const String itemsImagePipelineNote = 'التقاط أو اختيار يمرّ المحرك الإلزامي تلقائياً: إطار مربع (الصورة كاملة افتراضياً) ثم تصغير وضغط خفيف، ومشتق مصغر لسطور الفواتير — ولا خيار يسكته';
   static String itemsImagePrepFailed(Object? p1, Object? p2) => 'تعذر تجهيز الصورة — ${p1}${p2}';
-  static const String itemsInBaseUnit = 'بوحدة الصنف الأساسية';
   static const String itemsItemImage = 'صورة الصنف';
   static const String itemsItemWord = 'صنف';
   static const String itemsManualModeNote = 'كل خانات الأسعار للكتابة — خانة مستقلة لكل مستوى';
-  static const String itemsMinLevelNote = 'على السلع حصراً — يظهر ببند المتابعات اليومية إذا نزل المتاح دون الحد';
   static const String itemsMinLevelOptional = 'الحد الأدنى';
   static const String itemsNameField = 'الاسم *';
-  static const String itemsNameHint = 'الاسم إلزامي وحده — والمطابق حرفياً لصنف قائم مرفوض';
   static String itemsNameMatchesExisting(Object? p1) => 'الاسم مطابق حرفياً لصنف قائم: ${p1} — اختر اسماً آخر';
   static const String itemsNewBaseUnit = 'وحدة قياس أساسية جديدة';
   static const String itemsNewCardTitle = 'بطاقة صنف جديدة';
@@ -1133,13 +1091,11 @@ abstract final class SAr {
   static const String itemsNoPackGroup = 'بلا مجموعة تعبئة';
   static const String itemsNoUnitsHint = 'لا وحدات بعد — أضف وحدة قياس أولاً';
   static const String itemsOpenItem = 'فتح الصنف';
-  static const String itemsPackGroupNote = 'وحدات التعبئة أعلى الأساسية بعوامل ثابتة';
   static const String itemsPackGroupOptional = 'مجموعة التعبئة (اختياري)';
   static const String itemsPackLevelPricePositive = 'سعر مستوى التعبئة عدد موجب إن أُدخل — والفراغ يعني بلا سعر بعد';
   static const String itemsPickComponentEachRow = 'اختَر المكوّن في كل صف — أو أزِل الصف الفارغ';
   static const String itemsPickUnit = 'اختر الوحدة';
   static const String itemsPriceCurrency = 'عملة السعر';
-  static const String itemsPriceMinorIntHint = 'عدد صحيح بالوحدة الصغرى للعملة — اتركه فارغاً إن لم تحدد سعراً بعد';
   static const String itemsPricePositive = 'السعر عدد موجب إن أُدخل — والفراغ يعني بلا سعر بعد';
   static const String itemsPurchaseBadge = 'شراء';
   static const String itemsQtyPerUnit = 'الكمية لكل وحدة';
@@ -1149,12 +1105,10 @@ abstract final class SAr {
   static const String itemsRemoveCode = 'إزالة الرمز';
   static const String itemsRemoveComponent = 'إزالة المكوّن';
   static const String itemsSaleBadge = 'بيع';
-  static const String itemsSalePriceNote = 'الافتراضي في بنود الفواتير — قابل للتعديل في كل بند';
   static String itemsSalePriceSuffix(Object? p1) => ' · سعر بيع: ${p1}';
   static const String itemsSaveAction = 'حفظ';
   static const String itemsScanByCamera = 'مسح بالكاميرا';
   static const String itemsSearchHint = 'بحث بالاسم أو الكود أو التصنيف';
-  static const String itemsServiceCostEmpty = 'فارغة = بند بيعي ضمن السعر';
   static const String itemsServiceCostOptional = 'تكلفة الخدمة (اختياري)';
   static const String itemsServiceCostPositive = 'تكلفة الخدمة عدد موجب إن أُدخلت — والفراغ بند بيعي';
   static const String itemsServiceSuffix = ' (خدمة)';
@@ -1275,28 +1229,22 @@ abstract final class SAr {
   static const String partiesAddParty = 'إضافة طرف';
   static const String partiesAddressOptional = 'العنوان (اختياري)';
   static const String partiesCardTitle = 'بطاقة طرف';
-  static const String partiesCreditLimitHint = 'اتركه فارغاً ليكون الطرف بلا سقف — وتنبيه التجاوز يأتي مع دفعة الفواتير';
   static const String partiesCreditLimitOptional = 'حد الائتمان (اختياري)';
   static const String partiesCreditLimitPositive = 'حد الائتمان عدد موجب إن أُدخل — والفراغ يعني بلا سقف';
-  static const String partiesCurrencyNote = 'معبأة بالافتراضية ولا تُحفظ فارغة — التغيير يُفتح مع دفعة العملات';
   static const String partiesCurrencyRequired = 'عملة الطرف لا تُحفظ فارغة — أعد اختيار العملة';
   static const String partiesDefaultCurrency = 'العملة الافتراضية';
   static const String partiesDisableParty = 'تعطيل الطرف';
   static const String partiesEmptyHint = 'لا أطراف بعد — أضف أول طرف بزر «إضافة طرف»';
   static const String partiesNameControlChars = 'الاسم يحمل محارف تحكم غير مرئية — أعد كتابته بلا لصق خارجي';
-  static const String partiesNameHint = 'الاسم إلزامي وحده — والمطابق حرفياً لطرف قائم مرفوض';
   static String partiesNameMatchesExisting(Object? p1) => 'الاسم مطابق حرفياً لطرف قائم: ${p1} — اختر اسماً آخر';
   static const String partiesNameRequiredMsg = 'الاسم إلزامي وحده — أدخل الاسم ثم احفظ';
   static const String partiesNewCardTitle = 'بطاقة طرف جديدة';
   static const String partiesNoSearchResults = 'لا نتائج مطابقة للبحث';
   static String partiesNumberCharset(Object? p1) => 'الرقم ${p1} يقبل الحروف والأرقام و - _ . حصراً — بلا مسافات ولا رموز أخرى، والكلمات المختصرة تُفصل بالشرطة';
-  static const String partiesNumberEditableNote = 'حروف وأرقام و - _ . فقط — والمعاملات مربوطة بمعرفه الخفي لا بالرقم';
   static const String partiesNumberField = 'رقم الطرف (الأساس)';
   static const String partiesNumberRequiredMsg = 'الرقم فارغ — لا يُحفظ طرف بلا رقم';
-  static const String partiesNumberSuggestionNote = 'مقترح آلياً — عدّله قبل الحفظ إن شئت — حروف وأرقام و - _ . فقط';
   static String partiesNumberUsedBy(Object? p1, Object? p2) => 'الرقم ${p1} مستخدم للطرف: ${p2}';
   static const String partiesOpenParty = 'فتح الطرف';
-  static const String partiesPaymentDaysHint = 'على العملاء والمزدوج — يظهر ببند المتابعات اليومية إذا تجاوزت أقدم فاتورة مفتوحة هذه المدة';
   static const String partiesPaymentDaysOptional = 'مدة السداد بالأيام (اختياري)';
   static const String partiesPhoneOptional = 'الهاتف (اختياري)';
   static const String partiesReenableParty = 'إعادة تفعيل الطرف';
@@ -1334,7 +1282,6 @@ abstract final class SAr {
   static String periodsReopenConfirm(Object? p1, Object? p2) => 'فك إقفال الفترة ${p1} → ${p2}';
   static const String periodsReopenNote = 'فك الإقفال طارئ بسبب نصي إلزامي — اكتب سبب الفك ولا يفتح بلا سبب';
   static const String periodsReopenReason = 'سبب الفك (إلزامي)';
-  static const String periodsReopenReasonHint = 'يوثق في سجل الأحداث بلقطة «لماذا فُتح»';
   static const String periodsReopenTitle = 'فتح الفترة';
   static String periodsReopenedDone(Object? p1, Object? p2) => 'فُتحت الفترة ${p1} → ${p2} — والسبب موثق في سجل الأحداث';
   static const String periodsResultIsPreliminary = 'النتيجة قبلية';
@@ -1364,7 +1311,6 @@ abstract final class SAr {
   static const String priceUpdateNoCategorized = 'لا أصناف نشطة بتصنيف — التصنيف أساس الترقية الجماعية. حرّر التصنيف في بطاقة الصنف ثم عد لهذه الشاشة.';
   static const String priceUpdateOldCol = 'القديم';
   static const String priceUpdatePercentField = 'النسبة بالمئة (مثال: 2.5 أو -3)';
-  static const String priceUpdatePercentHint = 'الصفر لا تغيير — والرفع والتخفيض يُرى أثرهما بالمعاينة قبل أي كتابة';
   static const String priceUpdatePercentInvalid = 'أدخل نسبة غير صفرية — أكتب خانتين عشريتين كحد أقصى';
   static String priceUpdatePreviewCount(Object? p1) => 'معاينة (${p1} صنفاً في التصنيف)';
   static String priceUpdatePreviewIntro(Object? p1, Object? p2) => 'المعاينة — ${p1} صنفاً ستتغير أسعاره من ${p2} بالتصنيف:';
@@ -1372,9 +1318,7 @@ abstract final class SAr {
   static const String priceUpdateQtyBreakSuffix = ' — ⚠ انكسار علاقة السعر بالكمية';
   static const String priceUpdateSalePrice = 'سعر البيع';
   static String priceUpdateSalePurchaseLine(Object? p1, Object? p2) => 'بيع ${p1} · شراء ${p2}';
-  static const String priceUpdateScopeNote = 'الأصناف النشطة ذات التصنيف الواحد حصراً — والمعطلة خارج الترقية';
   static const String priceUpdateTarget = 'الهدف';
-  static const String priceUpdateTargetNote = 'الحقل غير المستهدف لا يُمس إطلاقاً';
   static const String priceUpdateTitle = 'رفع أسعار جماعي';
   static const String printAmountCol = 'المبلغ';
   static const String printAppBranding = 'دِقَّة — نظام المحاسبة العربي';
@@ -1564,7 +1508,6 @@ abstract final class SAr {
   static const String rolesEditPermissions = 'تعديل الأذونات';
   static const String rolesEmptyHint = 'لا أدوار بعد — أضف أول دور بزر «دور جديد»';
   static const String rolesNameField = 'اسم الدور';
-  static const String rolesNameHint = 'فريد — التكرار يُرفض';
   static const String rolesNewTitle = 'دور جديد';
   static const String rolesNoUsers = 'لا مستخدمين بعد';
   static String rolesPermissionsOf(Object? p1) => 'أذونات الدور «${p1}»';
@@ -1640,7 +1583,6 @@ abstract final class SAr {
   static const String stockDocsFromWarehouse = 'من مستودع';
   static const String stockDocsInCounterAccount = 'الحساب المقابل (افتراضه 43 إيرادات أخرى)';
   static const String stockDocsInPermit = 'إذن إدخال المخزون';
-  static const String stockDocsInReasonHint = 'هدية مورد، بضاعة وجدت، تصحيح إدخال…';
   static const String stockDocsItemDuplicated = 'الصنف مكرر — الصنف الواحد سطراً واحداً فاجمع الكميتين';
   static String stockDocsItemNumber(Object? p1) => 'صنف #${p1}';
   static const String stockDocsLastInPermits = 'آخر إذون الإدخال';
@@ -1649,7 +1591,6 @@ abstract final class SAr {
   static const String stockDocsNoPermits = 'لا إذون بعد — أول إذن يظهر هنا بعد «حفظ وترحيل»';
   static const String stockDocsOutCounterAccount = 'الحساب المقابل (افتراضه 596 خسائر التلف والأضرار)';
   static const String stockDocsOutPermit = 'إذن إخراج المخزون';
-  static const String stockDocsOutReasonHint = 'تالف، استهلاك داخلي، هدية…';
   static String stockDocsPermitSummary(Object? p1, Object? p2, Object? p3, Object? p4, Object? p5) => '${p1} — ${p2} صنف — الكمية ${p3} — القيمة ${p4} — السبب: ${p5}';
   static String stockDocsPostedIn(Object? p1, Object? p2) => 'رُحّل ${p1} ${p2} — والرصيد والقيد قيّدا فوراً';
   static String stockDocsPostedOut(Object? p1, Object? p2) => 'رُحّل ${p1} ${p2} — والرصيد نقص والقيد قيّد فوراً';
@@ -1659,7 +1600,6 @@ abstract final class SAr {
   static const String stockDocsServiceRejected = 'الصنف خدمة بلا مخزون — إذنا المخزون بضاعة حصراً';
   static const String stockDocsToWarehouse = 'إلى مستودع';
   static const String stockDocsUnitCol = 'الوحدة';
-  static const String stockDocsUnitHint = 'الأساسية أو مستوى مجموعة الصنف';
   static const String storageAppSection = 'التطبيق';
   static const String storageAppendOnlyNote = 'append-only — مستثنى من الحذف في v1';
   static const String storageAttachmentsNote = 'مجلد الصور بجوار القاعدة — تضمّنه النسخة ذات «مع المرفقات»';
@@ -1725,7 +1665,6 @@ abstract final class SAr {
   static const String syncRevokeAction = 'إبطال';
   static const String syncRevokeNote = 'الإبطال فوري قلبَ حالة لا حذف — تاريخ كل جهاز يبقى إلى الأبد، وإعادة الثقة قرار مدير صريح، وخيار «مسح عند أول اتصال» على المُبطَل حصراً.';
   static const String syncRevokeReason = 'السبب (اختياري)';
-  static const String syncRevokeReasonHint = 'نصك يوثق بالسجل — الإبطال فوري وتاريخ الجهاز يبقى بلا حذف';
   static String syncRevokeTitle(Object? p1) => 'إبطال الجهاز «${p1}»';
   static String syncRevokedAt(Object? p1, Object? p2) => 'أُبطل ${p1}${p2}';
   static const String syncRoleManager = 'مدير — كل الوحدات';
@@ -1762,7 +1701,6 @@ abstract final class SAr {
   static const String unitGroupsLevelsNote = 'المستويات أعلى الوحدة الأساسية';
   static String unitGroupsNameDuplicated(Object? p1) => 'الاسم «${p1}» مكرر داخل المجموعة';
   static const String unitGroupsNameField = 'اسم المجموعة *';
-  static const String unitGroupsNameHint = 'مثال: تعبئة عامة — والمطابق حرفياً لمجموعة قائمة مرفوض';
   static String unitGroupsNameMatchesExisting(Object? p1) => 'الاسم مطابق حرفياً لمجموعة قائمة: ${p1} — اختر اسماً آخر';
   static const String unitGroupsNameRequired = 'اسم المجموعة إلزامي';
   static const String unitGroupsNeedsLevel = 'المجموعة بلا مستويات — أضف مستوى تعبئة واحداً على الأقل';
@@ -1903,12 +1841,10 @@ abstract final class SAr {
 
   // ===== س272 — موجة توحيد البحث والاختيار (D-283..D-288) =====
   static const String searchOrderSettingTitle = 'ترتيب نتائج البحث';
-  static const String searchOrderSettingBody = 'خيار واحد يسري على الأطراف والأصناف معاً: الأقرب مطابقة (الافتراضي) أو الاسم أبجدياً أو الرقم.';
   static const String searchOrderClosest = 'الأقرب مطابقة';
   static const String searchOrderName = 'الاسم (أبجدياً)';
   static const String searchOrderNumber = 'الرقم';
   static const String adoptLastPriceTitle = 'تبنّي آخر سعر للطرف';
-  static const String adoptLastPriceBody = 'عند التفعيل يُعبّأ سطر الصنف بآخر سعر فعلي بذلك الطرف بدل سعر البطاقة — والاختيار من قائمة أسعاره مع الطرف (كل التاريخ) متاح دائماً.';
   static const String paymentMethodLabel = 'طريقة الدفع';
   static const String viewAllResults = 'عرض الكل';
   static String createItemAsNew(Object? p1) => 'إنشاء «${p1}» صنفاً جديداً';
@@ -1935,7 +1871,6 @@ abstract final class SAr {
 
   // ===== س274 — تنفيذ المتفق عليه من جلسة النقاش الخماسية (D-293..D-295) =====
   static const String displayDensityTitle = 'كثافة العرض';
-  static const String displayDensityBody = 'الوضع المتراص يصغّر الخط ويضيّق المسافات فيعرض محتوى أكثر بلا ازدحام — والمتوازن هو الافتراضي بحالته القائمة.';
   static const String densityCompact = 'متراص';
   static const String densityBalanced = 'متوازن';
   static const String densityComfortable = 'مريح';
@@ -1960,8 +1895,6 @@ abstract final class SAr {
 
   // ===== س303 — الموجة 6 الدفعة 3: آلية الكلفة المشتقة (D-310/D-312) =====
   static const String costMechanismCardTitle = 'الكلفة المشتقة وآليتها';
-  static const String costMechanismCardBody =
-      'تُشتق الكلفة حياً من فواتير الشراء وقت العرض — لا رقم مخزن ولا زر إعادة احتساب. آليتها تُعدّ من هنا وحدها وتسري على كل عرض تالٍ.';
   static const String costMechanismSettingLabel = 'آلية الكلفة';
   static const String derivedCostFieldLabel = 'الكلفة المشتقة';
   static const String derivedCostFieldHint =
@@ -1974,8 +1907,6 @@ abstract final class SAr {
   // ===== س304 — الموجة 6 الدفعة 3/ب: الضريبة بحسابها الرئيسي الواحد (D-304..D-307/D-314) =====
   static const String taxSettingsSectionTitle = 'الضريبة';
   static const String taxRatesCardTitle = 'نسب الضريبة';
-  static const String taxRatesCardBody =
-      'تُعرَّف النسب هنا بلا افتراضات مسبقة — وتخصيص الصنف يتجاوز افتراض المنشأة، وكل سطر فاتورة يحمل لقطته. الضريبة كلها تجتمع في الحساب الرئيسي الواحد «الضريبة المستحقة» وتفصيلها بكشف الضريبة.';
   static const String taxRatesEmpty = 'لا نسب معرّفة بعد — أضف نسبتك الأولى';
   static const String taxRateNameLabel = 'اسم النسبة';
   static const String taxRateValueLabel = 'النسبة %';
@@ -1989,8 +1920,6 @@ abstract final class SAr {
   static const String taxNoDefault = 'بلا افتراض';
   static const String itemTaxRateLabel = 'نسبة الضريبة';
   static const String itemTaxFollowDefault = 'افتراض المنشأة';
-  static String itemTaxRateHint(Object? current) =>
-      'افتراض المنشأة الجاري: ${current}';
   static const String lineTaxRateOptional = 'ضريبة السطر %';
   static const String taxLabel = 'الضريبة';
   static const String taxStatementTitle = 'كشف الضريبة';
@@ -2015,9 +1944,6 @@ abstract final class SAr {
   // ── س305 (الموجة 6 الدفعة 3/ج — D-308): الشرائح السعرية ──
   static const String priceTiersSettingsSectionTitle = 'الشرائح السعرية';
   static const String priceTiersCardTitle = 'شرائح الأسعار';
-  static const String priceTiersCardBody =
-      'الشرائح المسماة بنسبها من سعر الأساس — تُعرَّف هنا ويُحدد الافتراض '
-      'وتُختار الشريحة بترويسة الفاتورة';
   static const String priceTiersEmpty = 'لا شرائح معرّفة بعد — أضف شريحتك الأولى';
   static const String priceTierNameLabel = 'اسم الشريحة';
   static const String priceTierRateLabel = 'النسبة من سعر الأساس %';

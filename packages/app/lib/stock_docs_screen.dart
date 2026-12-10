@@ -319,9 +319,6 @@ class _StockDocScreenState extends State<StockDocScreen> {
             maxLines: 2,
             decoration: InputDecoration(
               labelText: S.stockDocsReasonField,
-              helperText: _isReceipt
-                  ? S.stockDocsInReasonHint
-                  : S.stockDocsOutReasonHint,
             ),
           ),
           const SizedBox(height: 8),
@@ -363,7 +360,7 @@ class _StockDocScreenState extends State<StockDocScreen> {
             DropdownButtonFormField<int?>(
               initialValue: _pickedLevelId,
               decoration:       InputDecoration(
-                  labelText: S.stockDocsUnitCol, helperText: S.stockDocsUnitHint),
+                  labelText: S.stockDocsUnitCol),
               items: [
                       DropdownMenuItem<int?>(
                     value: null, child: Text(S.stockCountBaseUnit)),

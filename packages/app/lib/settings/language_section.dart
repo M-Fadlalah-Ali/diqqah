@@ -69,9 +69,7 @@ class _LanguageSectionState extends State<LanguageSection> {
           children: [
             Text(S.languageDirectionTitle,
                 style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 4),
-            Text(S.languageSettingBody,
-                style: Theme.of(context).textTheme.bodySmall),
+            // د2 (س309): الشرح الثابت حُذف — لا شرح داخل الواجهة.
             const SizedBox(height: 8),
             // قائمة الخيارين بلسانيهما (اسم اللغة لا يترجم — عرف
             // المعايير: كل لغة تعرض اسمها بلسانها فتُعرف من قائمتها)

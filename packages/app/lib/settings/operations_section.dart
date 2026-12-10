@@ -16,7 +16,6 @@ import '../currencies_screen.dart';
 import '../diagnostics_screen.dart';
 import '../import_screen.dart';
 import '../l10n/app_strings.dart';
-import 'explanation_disclosure.dart';
 import '../print_copies.dart' show PrintTemplatesCard;
 import '../sync_work_screen.dart' show SyncWorkCard;
 
@@ -123,14 +122,8 @@ class _OperationsSectionState extends State<OperationsSection> {
               S.dataImportTitle,
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            const SizedBox(height: 4),
-            // س198 (م17 من تقرير فحص الواجهات وفق M3): سطر تلخيص
-            // ظاهر والشرح الكثيف خلف توسعة «كيف يعمل؟» — فتبقى
-            // الحقيقة كاملة والمساحة هادئة فوق الفعل.
-            ExplanationDisclosure(
-              summary: S.dataImportBody,
-              details: S.dataImportMigrationBody,
-            ),
+            // د2 (س309): كشف «كيف يعمل؟» حُذف كاملاً — لا شرح داخل
+            // الواجهة (قانون الطابور المرقّم) والدليل الخارجي مرجعه.
             const SizedBox(height: 8),
             FilledButton.icon(
               onPressed: () {
@@ -171,8 +164,8 @@ class _OperationsSectionState extends State<OperationsSection> {
                   S.searchOrderSettingTitle,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const SizedBox(height: 4),
-                Text(S.searchOrderSettingBody),
+                // د2 (س309): الشرح الثابت حُذف — لا شرح داخل الواجهة.
+                const SizedBox(height: 8),
                 // RadioGroup (جيل M3 الحديث) — بلا أعضاء مهجورة فبلا
                 // ملاحظات (عرف المشروع: analyze بلا أي ملاحظة).
                 RadioGroup<SearchResultOrder>(
@@ -217,10 +210,7 @@ class _OperationsSectionState extends State<OperationsSection> {
                   S.numberingTitle,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const SizedBox(height: 4),
-                 Text(
-                  S.numberingBody,
-                ),
+                // د2 (س309): الشرح الثابت حُذف — لا شرح داخل الواجهة.
                 const SizedBox(height: 12),
                 TextField(
                   controller: _counterWidthController,
@@ -254,8 +244,7 @@ class _OperationsSectionState extends State<OperationsSection> {
           child: ListTile(
             leading: const Icon(Icons.currency_exchange),
             title:  Text(S.currenciesTitle),
-            subtitle:  Text(
-                S.currenciesBody),
+            // د2 (س309): سطر الشرح الثابت حُذف من البطاقة.
             onTap: () async {
               await Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -291,8 +280,7 @@ class _OperationsSectionState extends State<OperationsSection> {
             key: const ValueKey('settings_diagnostics'),
             leading: const Icon(Icons.bug_report_outlined),
             title:  Text(S.diagnosticsTitle),
-            subtitle:  Text(
-                S.diagnosticsBody),
+            // د2 (س309): سطر الشرح الثابت حُذف من البطاقة.
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
               Navigator.of(context).push(

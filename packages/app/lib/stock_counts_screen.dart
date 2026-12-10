@@ -559,8 +559,6 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
                                     initialValue: _levelChoice[line.itemId],
                                     decoration:       InputDecoration(
                                         labelText: S.stockCountCountUnit,
-                                        helperText:
-                                            S.stockDocsUnitHint,
                                         isDense: true),
                                     items: [
                                             DropdownMenuItem<int?>(
@@ -966,8 +964,7 @@ class _FoundItemDialogState extends State<_FoundItemDialog> {
               DropdownButtonFormField<int?>(
                 initialValue: _levelId,
                 decoration:       InputDecoration(
-                    labelText: S.stockCountCountUnit,
-                    helperText: S.stockDocsUnitHint),
+                    labelText: S.stockCountCountUnit),
                 items: [
                         DropdownMenuItem<int?>(
                       value: null, child: Text(S.stockCountBaseUnit)),

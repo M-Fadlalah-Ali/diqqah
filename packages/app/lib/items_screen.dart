@@ -311,9 +311,6 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
   /// تخصيص الصنف الجاري — null افتراض المنشأة (يتبع الإعدادات).
   int? _taxId;
 
-  /// افتراض المنشأة الجاري (لسان الحقل) — null بلا افتراض.
-  int? _taxDefaultId;
-
   // ── س305 (الموجة 6 الدفعة 3/ج — D-308): أسعار الشرائح بالبطاقة ──
   /// الشرائح المفعلة — وبلا شرائح معرّفة أصلاً تُخفى الكتلة كلها
   /// (عرف D-306: بلا واجهة لمنشأة لم تعرّف شرائحها).
@@ -588,13 +585,13 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
     _reloadLevels();
   }
 
-  /// س304 (D-305): النسب المفعلة لاختيار البطاقة وافتراض المنشأة
-  /// لسان الحقل — وإن كان تخصيص الصنف القائم على نسبة معطلة تُضم
-  /// للخيار وحدها كي يُرى قيمه لا يُبدَّل صمتاً (الصدق بالعرض).
+  /// س304 (D-305): النسب المفعلة لاختيار البطاقة — وإن كان تخصيص
+  /// الصنف القائم على نسبة معطلة تُضم للخيار وحدها كي يُرى قيمه لا
+  /// يُبدَّل صمتاً (الصدق بالعرض). (د2/س309: لسان افتراض المنشأة
+  /// helperText حُذف مع بقية الشروح — فبقيت النسب وحدها).
   Future<void> _loadTaxRates() async {
     final all = await widget.db.taxesOf();
     final active = all.where((t) => t.isActive).toList();
-    final def = await widget.db.taxDefaultRateId();
     var choices = active;
     final ownId = _taxId;
     if (ownId != null && !active.any((t) => t.id == ownId)) {
@@ -606,18 +603,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
     if (!mounted) return;
     setState(() {
       _taxRates = choices;
-      _taxDefaultId = def;
     });
-  }
-
-  /// س304: لسان افتراض المنشأة الجاري بالحقل — اسمه ونسبته، وبلا
-  /// افتراض لسان «بلا افتراض» الصادق.
-  String _taxDefaultLabel() {
-    final id = _taxDefaultId;
-    if (id == null) return S.taxNoDefault;
-    final row = _taxRates.where((t) => t.id == id).toList();
-    if (row.isEmpty) return S.taxNoDefault;
-    return '${row.first.name} ${formatPercentRate(row.first.rate100)}%';
   }
 
   /// س305 (D-308): كتلة أسعار الشرائح — الشرائح المفعلة، ومتحكبو
@@ -768,7 +754,6 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                     inputFormatters: [ThousandsSeparatorInputFormatter()],
                     decoration:       InputDecoration(
                       labelText: S.itemsQtyPerUnit,
-                      helperText: S.itemsInBaseUnit,
                       isDense: true,
                     ),
                   ),
@@ -782,7 +767,6 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                       inputFormatters: [ThousandsSeparatorInputFormatter()],
                       decoration:       InputDecoration(
                         labelText: S.itemsServiceCostOptional,
-                        helperText: S.itemsServiceCostEmpty,
                         isDense: true,
                       ),
                     ),
@@ -1272,9 +1256,6 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
             // المالك (س50/1 «تمام») — والمدقق أعلاه يرفض المكرر حرفياً.
             decoration: InputDecoration(
               labelText: S.itemsCodeField,
-              helperText: _isEdit
-                  ? S.itemsCodeEditableNote
-                  : S.itemsCodeRequiredNote,
             ),
           ),
           const SizedBox(height: 12),
@@ -1282,7 +1263,6 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
             controller: _name,
             decoration:       InputDecoration(
               labelText: S.itemsNameField,
-              helperText: S.itemsNameHint,
             ),
           ),
           const SizedBox(height: 12),
@@ -1290,7 +1270,6 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
             controller: _category,
             decoration:       InputDecoration(
               labelText: S.itemsCategoryOptional,
-              helperText: S.itemsCategoryNote,
             ),
           ),
           const SizedBox(height: 16),
@@ -1318,9 +1297,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                   initialValue: _unitId,
                   decoration: InputDecoration(
                     labelText: S.itemsBaseUnitField,
-                    helperText: _units.isEmpty
-                        ? S.itemsNoUnitsHint
-                        : S.itemsBaseUnitIntegersNote,
+                    helperText: _units.isEmpty ? S.itemsNoUnitsHint : null,
                   ),
                   hint:       Text(S.itemsPickUnit),
                   items: [
@@ -1357,7 +1334,6 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
               // D-290 (س273 — بكلمة المالك): رمز العملة داخل التسمية
               // نفسها بدل صف العملة المعطَّل الكامل.
               labelText: S.itemsPurchasePriceLabel,
-              helperText: S.itemsPriceMinorIntHint,
               // D-102: معاينة مفصولة أسفل الحقل — الإدخال يبقى رقماً
               // والفواصل طبقة عرض حتى أثناء الكتابة.
               helperStyle: Theme.of(context).textTheme.bodySmall,
@@ -1421,7 +1397,6 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
             decoration: InputDecoration(
               // D-290 (س273): الرمز بالتسمية — وسطر العملة حُذف كاملاً.
               labelText: S.itemsSalePriceLabel,
-              helperText: S.itemsSalePriceNote,
               suffixText: parseGroupedInt(_sale.text) > 0
                   ? S.itemsEqualsInBase(formatMinorAmount(parseGroupedInt(_sale.text)))
                   : null,
@@ -1446,7 +1421,6 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             decoration:       InputDecoration(
               labelText: S.itemsMinLevelOptional,
-              helperText: S.itemsMinLevelNote,
             ),
           ),
           const SizedBox(height: 16),
@@ -1461,7 +1435,6 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
               isExpanded: true,
               decoration: InputDecoration(
                 labelText: S.itemTaxRateLabel,
-                helperText: S.itemTaxRateHint(_taxDefaultLabel()),
               ),
               items: [
                 DropdownMenuItem<int?>(
@@ -1555,7 +1528,6 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
             isExpanded: true,
             decoration:       InputDecoration(
               labelText: S.itemsPackGroupOptional,
-              helperText: S.itemsPackGroupNote,
             ),
             items: [
                     DropdownMenuItem<int?>(

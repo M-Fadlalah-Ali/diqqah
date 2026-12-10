@@ -340,9 +340,7 @@ class _BoxEditScreenState extends State<BoxEditScreen> {
                 TextField(
                   controller: _name,
                   decoration:       InputDecoration(
-                      labelText: S.boxesNameField,
-                      helperText:
-                          S.boxesAccountNote),
+                      labelText: S.boxesNameField),
                 ),
                 DropdownButtonFormField<int>(
                   initialValue: _currencyId,
@@ -375,8 +373,7 @@ class _BoxEditScreenState extends State<BoxEditScreen> {
                   TextField(
                     controller: _bankName,
                     decoration:  InputDecoration(
-                        labelText: S.bankNameFieldLabel,
-                        helperText: S.bankNameFieldHelper),
+                        labelText: S.bankNameFieldLabel),
                   ),
                   TextField(
                     controller: _accountNumber,

@@ -177,9 +177,7 @@ class _TaxSectionState extends State<TaxSection> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
-                Text(S.taxRatesCardBody,
-                    style: theme.textTheme.bodySmall),
+                // د2 (س309): الشرح الثابت حُذف — لا شرح داخل الواجهة.
                 const SizedBox(height: 8),
                 // D-305: افتراض المنشأة — بلا افتراض أول الصدق (D-306)
                 // فلا شيء يُبنى حتى يختار — والاختيار من الحي المفعل حصراً.

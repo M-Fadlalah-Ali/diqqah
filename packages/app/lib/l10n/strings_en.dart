@@ -242,11 +242,8 @@ abstract final class SEn {
 
   // ===== الإعدادات — الشاشة الكبرى الثانية =====
   static const String addressLabel = 'Address';
-  static const String agentCollectionsBody = 'Agent collections are held pending in "collections in transit" until approved and handed to the cash box. The cap here: the most one agent may carry pending, in minor units of the base currency — exceeding it blocks new collections until handover. Empty or zero: no cap (current behavior).';
   static const String agentCollectionsTitle = 'Agent collections';
   static const String allowDraftOverStock = 'Allow saving a draft over stock';
-  static const String allowDraftOverStockBody = 'On: a sales draft is saved even if its quantities exceed stock (and when reservation is on, its full quantity is reserved); stock governs at posting time — first to post wins. Off: the sufficiency check at save stays (current behavior).';
-  static const String appFontBody = 'One choice changes the font of screens and printed invoices together within a moment. The six fonts are embedded in the app only — your prints look identical on every device, and the program needs no connection.';
   static const String appFontTitle = 'App and print font';
   static String appTitleWith(Object? p1) => 'Diqqah ${p1}';
   static String appTitleWithMinor(Object? p1, Object? p2) => 'Diqqah ${p1}.${p2}';
@@ -287,7 +284,6 @@ abstract final class SEn {
   static const String checkingNow = 'Checking…';
   static const String chooseBackupFile = 'Choose backup file';
   static const String chooseBackupPathFirst = 'Set the backup file path first';
-  static const String companyDataBody = 'Name, phone, address and tax number — shown at the top of prints';
   static const String companyDataSaved = 'Company data saved — shown at the top of prints';
   static const String companyDataTitle = 'Company data';
   static const String companyNameMandatory = 'Company name is required';
@@ -303,7 +299,6 @@ abstract final class SEn {
   static String counterDigitsRange(Object? p1, Object? p2) => 'Digits must be between ${p1} and ${p2}';
   static const String counterDigitsSaved = 'Counter digits saved — applies to new numbers';
   static const String createBackupAction = 'Create a backup';
-  static const String currenciesBody = 'Add currencies and disable unused ones — with daily rates that are saved and never edited';
   static const String currenciesTitle = 'Currencies and exchange rates';
   static const String currentPasswordField = 'Current password';
   static const String currentPasswordRequired = 'Current password is required — no session without verification';
@@ -312,16 +307,12 @@ abstract final class SEn {
   static const String custodyCapInvalid = 'Invalid value — enter a whole number in minor units of the base currency, or leave it empty to clear the cap';
   static const String custodyCapLabel = 'Custody cap in minor units (empty: no cap)';
   static String custodyCapSaved(Object? p1) => 'Cap saved: ${p1} in minor units — exceeding it blocks new collections until the pending is handed over';
-  static const String dataImportBody = 'Parties and items through approved CSV templates with a preview before committing — details behind the expander.';
-  static const String dataImportMigrationBody = 'Migration data on the approved templates: parties and items — CSV in UTF-8 with a known template, with a preview and counters before committing, an automatic event backup before it, and a single all-or-nothing transaction.';
   static const String dataImportTitle = 'Data import';
   static const String dataSecurityTitle = 'Data and security';
-  static const String diagnosticsBody = 'The window identity and the last numbered DQ-xxxx database errors with their explanation — to share with whoever inspects the problem.';
   static const String diagnosticsTitle = 'Diagnostics and error reference';
   static const String displayOptionsTitle = 'Display options';
   static const String displaySectionTitle = 'Display and appearance';
   static const String draftsHoldStock = 'Sales drafts reserve stock';
-  static const String draftsHoldStockBody = 'On: quantities of every sales draft are reserved so no one else sells them, and available stock is reduced accordingly until posting or deletion. Off: a draft only, no stock impact (current behavior).';
   static const String eightCharsHint = '8 characters or more';
   static const String exportBackupAction = 'Export backup';
   static const String fifteenMinutes = '15 minutes';
@@ -329,18 +320,11 @@ abstract final class SEn {
   static String filesCountSuffix(Object? p1) => ' (${p1} files)';
   static const String finalConfirmTitle = 'Final confirmation';
   static const String finalRestore = 'Final restore';
-  static const String fullBackupBody = 'One file for the whole database with the program extension, restored completely or not at all — details behind the expander.';
-  static const String fullBackupBodyLong = 'One file for the whole database with the program extension (.diqqah) — restored completely or not at all. Saved in the database folder itself. Default encryption with the program key; removing it is a conscious decision with a warning.';
   static const String fullBackupTitle = 'Full backup';
   static const String fullRestoreAction = 'Full restore';
-  static const String fullRestoreBody = 'Verifies the file integrity (and encryption, if any) before replacing the database, with double confirmation and safe cancel. An automatic rollback backup is taken before every restore.';
   static const String generateRecoveryCode = 'Generate recovery code';
-  static const String hideExplanation = 'Hide explanation';
   static const String hijriBesideGregorian = 'Hijri date beside Gregorian';
-  static const String hijriBesideGregorianBody = 'The Hijri date beside the Gregorian in lists, reports and prints — with the standard arithmetic calendar; it may differ from local moonsighting by a day or two, so it is a display, not a ruling reference. Gregorian is always the basis of storage and entry — no Hijri entry.';
-  static const String howItWorks = 'How does it work?';
   static const String identitySectionTitle = 'Identity and permissions';
-  static const String idleLockBody = 'If the app stays untouched for the chosen idle duration, the session locks and the device gate returns — with quick unlock for the resumed user by password or fingerprint. Leaving the app (hiding the window or sending it to the background) locks the session immediately — a rule, not an option. The setting for the company device is by the manager only, so the cashier cannot disable it.';
   static const String idleLockTitle = 'Idle and device lock';
   static const String imagesBackupCreated = 'Images backup created';
   static String imagesBackupFailed(Object? p1, Object? p2) => 'Could not create the images backup — ${p1}${p2}';
@@ -350,10 +334,8 @@ abstract final class SEn {
   static String imagesRestored(Object? p1) => 'Item images restored (${p1} files) — data untouched';
   static const String includeItemImages = 'Include item images';
   static String integrityCheckFailed(Object? p1, Object? p2) => 'Could not run the check — ${p1}${p2}';
-  static const String integrityChecksBody = 'The four checks and three ledger matches: entry balance, stock integrity, no orphan movements, invoices tied to their entries, and cash boxes, stock and receivables matched against the ledger.';
   static const String integrityChecksTitle = 'Integrity checks';
   static const String itemImagesInPrints = 'Item images in prints';
-  static const String itemImagesInPrintsBody = 'Off by default in all documents — enable where you want. A square image column with contain fit, and without an image a circle with the first letter.';
   static String itemImagesSummary(Object? p1, Object? p2) => 'Item images: ${p1}${p2} — in a second adjacent file with the same key';
   static String kilobytesCount(Object? p1) => '${p1} KB';
   static const String lockAfterIdle = 'Lock the session after idle';
@@ -371,7 +353,6 @@ abstract final class SEn {
   static const String noImagesYet = 'No images yet';
   static const String noSessionUser = 'No session user to change a password for';
   static const String notCreatedYet = 'Not created yet';
-  static const String numberingBody = 'Format: two-digit year then the counter padded with no separator — "26000001". Counter digits after the year from 3 to 8, and issued numbers never change — changes apply to new documents only.';
   static String numberingPreview(Object? p1) => 'Preview: "Sales invoice ${p1}"';
   static const String numberingTitle = 'Document numbering';
   static const String okAction = 'OK';
@@ -412,7 +393,6 @@ abstract final class SEn {
   static const String restoreRollbackImagesAt = 'And its accompanying images snapshot:';
   static const String revertAction = 'Revert';
   static const String safeCancel = 'Safe cancel';
-  static const String salesDraftsBody = 'A sales draft is an unannounced commitment: it touches no stock, ledger or payables until posted — posting is by its owner or by anyone granted the post-others-drafts gate. The two options here are a company decision applying to all users of this database.';
   static const String salesDraftsTitle = 'Sales drafts';
   static const String salesPoliciesTitle = 'Sales policies';
   static const String saveAction = 'Save';
@@ -420,18 +400,14 @@ abstract final class SEn {
   static const String saveCustodyCap = 'Save custody cap';
   static String saveFailed(Object? p1) => 'Could not save — ${p1}';
   static const String saveNewPassword = 'Save new password';
-  static const String scheduledBackupBody = 'Backups are automatic at every frequency you choose; the detail of frequencies and their conditions is behind the expander.';
-  static const String scheduledBackupPeriods = 'Hourly every working hour, daily on the first run after the day, weekly on the first run after Saturday, monthly on the first run after the first of the month — one backup on catch-up with no compensation for missed ones. Frequencies are data only; attachments are with manual, yearly and event backups.';
   static const String scheduledBackupTitle = 'Scheduled backup (hourly/daily/weekly/monthly)';
   static const String securitySessionTitle = 'Security and session';
   static const String settingsTitle = 'Settings';
   static const String showCodeAction = 'Show the code';
   static const String showRecoveryCode = 'Show the recovery code';
   static const String standaloneImagesBackup = 'Standalone images backup';
-  static const String standaloneImagesBody = 'The images folder alone in a `.diqqah.images` file with the same wrapping — restored on its own, replacing images without touching data.';
   static const String storageManagerTitle = 'Storage manager (view and smart cleanup)';
   static const String taxNumberOptional = 'Tax number (optional)';
-  static const String themeBody = 'Light with a white background and dark with a dark background; System follows your device setting — the change is immediate with no restart.';
   static const String themeTitle = 'Theme';
   static const String trialModeDeferred = 'Trial is not a principle of this session (test mode) — manual backup above works fully.';
   static const String unencryptedBackup = 'Unencrypted backup';
@@ -616,7 +592,6 @@ abstract final class SEn {
   static const String changeItemTooltip = 'Change the item';
   static const String freeLineBadge = 'Free line — no item, no stock movement';
   static const String freeLineDescriptionLabel = 'Free-line description';
-  static const String freeLineSettingBody = 'A line with a description and a manual price, with no item and no stock movement — entered from the item-not-found window on an explicit search';
   static const String freeLineSettingTitle = 'Free lines in invoices';
   static const String insertFreeLine = 'Insert a free line';
   static const String invoiceLinesCardTitle = 'Invoice lines';
@@ -625,7 +600,6 @@ abstract final class SEn {
   static const String itemSearchLabel = 'Item — type the name or code';
   static const String itemSkuRequired = 'Item code';
   static const String lineNoteLabel = 'Line note';
-  static const String lineNotesSettingBody = 'A short note per line in a small expandable field — pure line detail with no ledger effect';
   static const String lineNotesSettingTitle = 'Line notes in invoices';
   static const String quickItemPriceLabel = 'Sale price (in minor units)';
   static const String salePriceInvalid = 'Sale price must be positive';
@@ -634,7 +608,6 @@ abstract final class SEn {
   // ===== البنوك (س236 — د10) =====
   static const String bankAccountNumberLabel = 'Account number (optional)';
   static const String bankKindLabel = 'Bank current';
-  static const String bankNameFieldHelper = 'The bank box description with its lists';
   static const String bankNameFieldLabel = 'Bank name';
   static const String bankWord = 'Bank';
   static const String boxKindLabel = 'Type — cash or bank current (bank account)';
@@ -645,7 +618,6 @@ abstract final class SEn {
   static const String reconHistoryTitle = 'Past reconciliations';
   static const String reconNoDifference = 'No difference — the two balances match';
   static const String reconReasonLabel = 'Difference reason (required)';
-  static const String statementBalanceHelper = 'As in the bank statement — compared with book balance; the difference posts to 57';
   static const String statementBalanceLabel = 'Bank statement balance (in minor units)';
 
   // ===== بوابة الجهاز (س238 — استخراج شاشة الدخول إلى الصفر) =====
@@ -679,15 +651,8 @@ abstract final class SEn {
   static const String languageEnglishName = 'English';
   static const String languageSectionTitle = 'Language';
     static const String languageDirectionTitle = 'Language and direction';
-  static const String languageSettingBody =
-      'The language of screens and prints together — applies instantly with '
-      'no restart, and the direction (right/left) flips automatically. Your '
-      'choice here is yours alone: every user has their own language on the '
-      'same device, and whoever has not chosen gets their device locale '
-      'then Arabic.';
   // ===== س239 (د-2 — D-242/1): مسح شاشات المرحلة — الطلبات فما بعدها =====
   static String assemblyAvailableLine(Object? p1, Object? p2) => 'Available: ${p1} — estimated value: ${p2}';
-  static const String assemblyComponentsNote = 'Components are drawn at recipe quantities × this count';
   static const String assemblyCompositeItem = 'The composite item (recipe owner)';
   static String assemblyEntryValue(Object? p1) => 'Entry value (sum of drawn components): ${p1} — with no journal entry';
   static String assemblyLevelEq(Object? p1, Object? p2) => '${p1} (at level) = ${p2}';
@@ -741,7 +706,6 @@ abstract final class SEn {
   static const String backupsVerifyQuick = 'Quick';
   static const String backupsWithAttachmentsSuffix = ' • with attachments';
   static const String backupsYearlyDeleteWarning = 'This is a permanent yearly snapshot — deleting it is by your direct decision alone.\nExport it off the device before deletion if you have not.';
-  static const String boxesAccountNote = 'Its next paper account 111x is created with it automatically';
   static const String boxesCreateAction = 'Create the cashbox';
   static const String boxesCurrencyNote = 'The currency — and the cashbox voucher works in its currency only';
   static const String boxesDisableAction = 'Disable the cashbox';
@@ -1031,7 +995,6 @@ abstract final class SEn {
   static const String importOkAction = 'OK';
   static const String importOpeningBalanceCheck = 'Opening balance (in base)';
   static const String importOpeningDateHint = 'Opening entry date (YYYY-MM-DD)';
-  static const String importOpeningDateNote = 'Its default is the start of the oldest open period — and the opening is the first posted document, earlier than anything posted.';
   static const String importOpeningDone = 'Opening balances import completed';
   static String importOpeningSummary(Object? p1, Object? p2, Object? p3, Object? p4, Object? p5, Object? p6) => '${p1}${p2}parties: ${p3} — items: ${p4} — units: ${p5} — cashboxes: ${p6}\nAnd the import event and its event snapshot were logged under its name.';
   static String importParseFailed(Object? p1, Object? p2) => 'Failed to parse the file — ${p1}${p2}';
@@ -1084,18 +1047,14 @@ abstract final class SEn {
   static const String itemsBarcodeSection = 'Barcode';
   static String itemsBarcodeUsedBy(Object? p1) => 'The code is already used by item: ${p1}';
   static const String itemsBaseUnitField = 'Base unit *';
-  static const String itemsBaseUnitIntegersNote = 'All quantities are stored with it as whole numbers only';
   static const String itemsBaseUnitRequired = 'The base unit is mandatory — pick from the list or add a unit';
   static const String itemsBulkPriceUpdate = 'Bulk price update by category';
   static const String itemsCaptureAction = 'Capture';
   static const String itemsCardTitle = 'Item card';
-  static const String itemsCategoryNote = 'The basis for later bulk price updates';
   static const String itemsCategoryOptional = 'Category';
   static String itemsCodeCharset(Object? p1) => 'The code ${p1} accepts letters, digits, and - _ . only — no spaces or other symbols';
-  static const String itemsCodeEditableNote = 'The code is editable — invoices are bound to its hidden id, not to the code';
   static const String itemsCodeField = 'Item code (base)';
   static const String itemsCodeRequiredMsg = 'The code is mandatory — write the item code then save';
-  static const String itemsCodeRequiredNote = 'Mandatory — write your code as you know your item';
   static String itemsCodeUsedBy(Object? p1, Object? p2) => 'The code ${p1} is used by item: ${p2}';
   static const String itemsComponentLabel = 'Component';
   static const String itemsComponentNoDuplicate = 'The same component does not repeat in a recipe — one row with its total quantity';
@@ -1110,14 +1069,11 @@ abstract final class SEn {
   static const String itemsFromGallery = 'From gallery';
   static const String itemsImagePipelineNote = 'Capture or pick passes the mandatory engine automatically: square frame (full image by default), then resize and light compression, plus a small derivative for invoice lines — and no option to skip it';
   static String itemsImagePrepFailed(Object? p1, Object? p2) => 'Failed to prepare the image — ${p1}${p2}';
-  static const String itemsInBaseUnit = 'In the item\'s base unit';
   static const String itemsItemImage = 'Item image';
   static const String itemsItemWord = 'Item';
   static const String itemsManualModeNote = 'All price fields are editable — an independent field per level';
-  static const String itemsMinLevelNote = 'For goods only — shown in the daily follow-up line if available drops below the level';
   static const String itemsMinLevelOptional = 'Minimum level';
   static const String itemsNameField = 'Name *';
-  static const String itemsNameHint = 'The name is the only mandatory field — and an exact match to an existing item is rejected';
   static String itemsNameMatchesExisting(Object? p1) => 'The name exactly matches an existing item: ${p1} — choose another name';
   static const String itemsNewBaseUnit = 'New base unit of measure';
   static const String itemsNewCardTitle = 'New item card';
@@ -1126,13 +1082,11 @@ abstract final class SEn {
   static const String itemsNoPackGroup = 'No packing group';
   static const String itemsNoUnitsHint = 'No units yet — add a unit of measure first';
   static const String itemsOpenItem = 'Open item';
-  static const String itemsPackGroupNote = 'Packing units sit above the base with fixed factors';
   static const String itemsPackGroupOptional = 'Packing group (optional)';
   static const String itemsPackLevelPricePositive = 'Packing level price is a positive number if entered — empty means no price yet';
   static const String itemsPickComponentEachRow = 'Pick the component in each row — or remove the empty row';
   static const String itemsPickUnit = 'Pick the unit';
   static const String itemsPriceCurrency = 'Price currency';
-  static const String itemsPriceMinorIntHint = 'A whole number in the currency\'s minor unit — leave it empty if you have not set a price yet';
   static const String itemsPricePositive = 'The price is a positive number if entered — empty means no price yet';
   static const String itemsPurchaseBadge = 'Purchase';
   static const String itemsQtyPerUnit = 'Quantity per unit';
@@ -1142,12 +1096,10 @@ abstract final class SEn {
   static const String itemsRemoveCode = 'Remove code';
   static const String itemsRemoveComponent = 'Remove component';
   static const String itemsSaleBadge = 'Sale';
-  static const String itemsSalePriceNote = 'The default in invoice lines — editable per line';
   static String itemsSalePriceSuffix(Object? p1) => ' · sale price: ${p1}';
   static const String itemsSaveAction = 'Save';
   static const String itemsScanByCamera = 'Scan by camera';
   static const String itemsSearchHint = 'Search by name, code, or category';
-  static const String itemsServiceCostEmpty = 'Empty = a sales line within the price';
   static const String itemsServiceCostOptional = 'Service cost (optional)';
   static const String itemsServiceCostPositive = 'Service cost is a positive number if entered — empty means a sales line';
   static const String itemsServiceSuffix = ' (service)';
@@ -1268,28 +1220,22 @@ abstract final class SEn {
   static const String partiesAddParty = 'Add party';
   static const String partiesAddressOptional = 'Address (optional)';
   static const String partiesCardTitle = 'Party card';
-  static const String partiesCreditLimitHint = 'Leave it empty for no ceiling — and the over-limit alert comes with the invoices batch';
   static const String partiesCreditLimitOptional = 'Credit limit (optional)';
   static const String partiesCreditLimitPositive = 'The credit limit is a positive number if entered — empty means no ceiling';
-  static const String partiesCurrencyNote = 'Pre-filled with the default and never saved empty — changing it opens with the currencies batch';
   static const String partiesCurrencyRequired = 'The party currency is never saved empty — pick the currency again';
   static const String partiesDefaultCurrency = 'Default currency';
   static const String partiesDisableParty = 'Disable party';
   static const String partiesEmptyHint = 'No parties yet — add the first one with "Add party"';
   static const String partiesNameControlChars = 'The name carries invisible control characters — rewrite it without external pasting';
-  static const String partiesNameHint = 'The name is the only mandatory field — and an exact match to an existing party is rejected';
   static String partiesNameMatchesExisting(Object? p1) => 'The name exactly matches an existing party: ${p1} — choose another name';
   static const String partiesNameRequiredMsg = 'The name is the only mandatory field — enter the name then save';
   static const String partiesNewCardTitle = 'New party card';
   static const String partiesNoSearchResults = 'No matching results';
   static String partiesNumberCharset(Object? p1) => 'The number ${p1} accepts letters, digits, and - _ . only — no spaces or other symbols, and abbreviations are separated by a hyphen';
-  static const String partiesNumberEditableNote = 'Letters, digits, and - _ . only — and balances are bound to its hidden id, not to the number';
   static const String partiesNumberField = 'Party number (base)';
   static const String partiesNumberRequiredMsg = 'The number is empty — no party is saved without a number';
-  static const String partiesNumberSuggestionNote = 'Suggested automatically — edit it before saving if you wish — letters, digits, and - _ . only';
   static String partiesNumberUsedBy(Object? p1, Object? p2) => 'The number ${p1} is used by party: ${p2}';
   static const String partiesOpenParty = 'Open party';
-  static const String partiesPaymentDaysHint = 'For customers and dual parties — shown in the daily follow-up line if the oldest open invoice exceeds this term';
   static const String partiesPaymentDaysOptional = 'Payment term in days (optional)';
   static const String partiesPhoneOptional = 'Phone (optional)';
   static const String partiesReenableParty = 'Re-enable party';
@@ -1327,7 +1273,6 @@ abstract final class SEn {
   static String periodsReopenConfirm(Object? p1, Object? p2) => 'Reopen period ${p1} → ${p2}';
   static const String periodsReopenNote = 'Reopening is an emergency act with a mandatory textual reason — write the reopening reason; it does not open without one';
   static const String periodsReopenReason = 'Reopening reason (mandatory)';
-  static const String periodsReopenReasonHint = 'Documented in the event log with a "why it was reopened" snapshot';
   static const String periodsReopenTitle = 'Reopen period';
   static String periodsReopenedDone(Object? p1, Object? p2) => 'Period ${p1} → ${p2} reopened — and the reason is documented in the event log';
   static const String periodsResultIsPreliminary = 'The result is preliminary';
@@ -1357,7 +1302,6 @@ abstract final class SEn {
   static const String priceUpdateNoCategorized = 'No active items with a category — the category is the basis of the bulk update. Edit the category in the item card then return to this screen.';
   static const String priceUpdateOldCol = 'Old';
   static const String priceUpdatePercentField = 'Percentage (example: 2.5 or -3)';
-  static const String priceUpdatePercentHint = 'Zero changes nothing — and raises and reductions show their effect in the preview before any writing';
   static const String priceUpdatePercentInvalid = 'Enter a non-zero ratio — at most two decimal places';
   static String priceUpdatePreviewCount(Object? p1) => 'Preview (${p1} item(s) in category)';
   static String priceUpdatePreviewIntro(Object? p1, Object? p2) => 'Preview — prices of ${p1} item(s) will change from ${p2} in the category:';
@@ -1365,9 +1309,7 @@ abstract final class SEn {
   static const String priceUpdateQtyBreakSuffix = ' — ⚠ price-to-quantity relation broken';
   static const String priceUpdateSalePrice = 'Sale price';
   static String priceUpdateSalePurchaseLine(Object? p1, Object? p2) => 'sale ${p1} · purchase ${p2}';
-  static const String priceUpdateScopeNote = 'Active items with one category only — disabled ones are outside the update';
   static const String priceUpdateTarget = 'Target';
-  static const String priceUpdateTargetNote = 'The non-targeted field is never touched';
   static const String priceUpdateTitle = 'Bulk price update';
   static const String printAmountCol = 'Amount';
   static const String printAppBranding = 'Diqqah — Arabic accounting system';
@@ -1557,7 +1499,6 @@ abstract final class SEn {
   static const String rolesEditPermissions = 'Edit permissions';
   static const String rolesEmptyHint = 'No roles yet — add the first one with "New role"';
   static const String rolesNameField = 'Role name';
-  static const String rolesNameHint = 'Unique — duplicates are rejected';
   static const String rolesNewTitle = 'New role';
   static const String rolesNoUsers = 'No users yet';
   static String rolesPermissionsOf(Object? p1) => 'Permissions of role "${p1}"';
@@ -1633,7 +1574,6 @@ abstract final class SEn {
   static const String stockDocsFromWarehouse = 'From warehouse';
   static const String stockDocsInCounterAccount = 'Counter account (defaults to 43 other revenues)';
   static const String stockDocsInPermit = 'Stock-in permit';
-  static const String stockDocsInReasonHint = 'supplier gift, found goods, entry correction…';
   static const String stockDocsItemDuplicated = 'The item is repeated — one item per line, so combine the two quantities';
   static String stockDocsItemNumber(Object? p1) => 'Item #${p1}';
   static const String stockDocsLastInPermits = 'Latest stock-in permits';
@@ -1642,7 +1582,6 @@ abstract final class SEn {
   static const String stockDocsNoPermits = 'No permits yet — the first appears here after "Save and post"';
   static const String stockDocsOutCounterAccount = 'Counter account (defaults to 596 damage and loss)';
   static const String stockDocsOutPermit = 'Stock-out permit';
-  static const String stockDocsOutReasonHint = 'damaged, internal use, gift…';
   static String stockDocsPermitSummary(Object? p1, Object? p2, Object? p3, Object? p4, Object? p5) => '${p1} — ${p2} item(s) — quantity ${p3} — value ${p4} — reason: ${p5}';
   static String stockDocsPostedIn(Object? p1, Object? p2) => '${p1} ${p2} posted — balance and entry recorded immediately';
   static String stockDocsPostedOut(Object? p1, Object? p2) => '${p1} ${p2} posted — the balance decreased and the entry was recorded immediately';
@@ -1652,7 +1591,6 @@ abstract final class SEn {
   static const String stockDocsServiceRejected = 'The item is a service with no stock — stock permits are for goods only';
   static const String stockDocsToWarehouse = 'To warehouse';
   static const String stockDocsUnitCol = 'Unit';
-  static const String stockDocsUnitHint = 'The base or the item\'s group level';
   static const String storageAppSection = 'App';
   static const String storageAppendOnlyNote = 'append-only — excluded from deletion in v1';
   static const String storageAttachmentsNote = 'The images folder beside the database — included by the "with attachments" snapshot';
@@ -1718,7 +1656,6 @@ abstract final class SEn {
   static const String syncRevokeAction = 'Revoke';
   static const String syncRevokeNote = 'Revocation flips state immediately without deletion — every device history stays forever, re-trusting is an explicit manager decision, and the "wipe on first connect" option is on revoked devices only.';
   static const String syncRevokeReason = 'Reason (optional)';
-  static const String syncRevokeReasonHint = 'Your text is logged — revocation is immediate and the device history stays undeleted';
   static String syncRevokeTitle(Object? p1) => 'Revoke device "${p1}"';
   static String syncRevokedAt(Object? p1, Object? p2) => 'revoked ${p1}${p2}';
   static const String syncRoleManager = 'Manager — all units';
@@ -1755,7 +1692,6 @@ abstract final class SEn {
   static const String unitGroupsLevelsNote = 'Levels sit above the base unit';
   static String unitGroupsNameDuplicated(Object? p1) => 'The name "${p1}" repeats inside the group';
   static const String unitGroupsNameField = 'Group name *';
-  static const String unitGroupsNameHint = 'Example: general packing — and an exact match to an existing group is rejected';
   static String unitGroupsNameMatchesExisting(Object? p1) => 'The name exactly matches an existing group: ${p1} — choose another name';
   static const String unitGroupsNameRequired = 'Group name is mandatory';
   static const String unitGroupsNeedsLevel = 'The group has no levels — add at least one packing level';
@@ -1896,12 +1832,10 @@ abstract final class SEn {
 
   // ===== س272 — unified search and picking wave (D-283..D-288) =====
   static const String searchOrderSettingTitle = 'Search result order';
-  static const String searchOrderSettingBody = 'One option for parties and items alike: closest match (default), name alphabetically, or number.';
   static const String searchOrderClosest = 'Closest match';
   static const String searchOrderName = 'Name (alphabetical)';
   static const String searchOrderNumber = 'Number';
   static const String adoptLastPriceTitle = 'Adopt last price with party';
-  static const String adoptLastPriceBody = 'When on, the item line is pre-filled with the last actual price with that party instead of the card price — picking from his full price history with the party stays always available.';
   static const String paymentMethodLabel = 'Payment method';
   static const String viewAllResults = 'View all';
   static String createItemAsNew(Object? p1) => 'Create “${p1}” as a new item';
@@ -1928,7 +1862,6 @@ abstract final class SEn {
 
   // ===== s274 — executing the five-point discussion session (D-293..D-295) =====
   static const String displayDensityTitle = 'Display density';
-  static const String displayDensityBody = 'Compact mode shrinks the font and tightens spacing to fit more content without crowding — balanced is the unchanged default.';
   static const String densityCompact = 'Compact';
   static const String densityBalanced = 'Balanced';
   static const String densityComfortable = 'Comfortable';
@@ -1954,8 +1887,6 @@ abstract final class SEn {
   // ===== س303 — الموجة 6 الدفعة 3: آلية الكلفة المشتقة (D-310/D-312) =====
   static const String costMechanismCardTitle =
       'Derived cost & its mechanism';
-  static const String costMechanismCardBody =
-      'Cost is derived live from purchase invoices at display time — no stored figure, no recalculation button. Its mechanism is set from here only and applies to every subsequent display.';
   static const String costMechanismSettingLabel = 'Cost mechanism';
   static const String derivedCostFieldLabel = 'Derived cost';
   static const String derivedCostFieldHint =
@@ -1968,8 +1899,6 @@ abstract final class SEn {
   // ===== س304 — Wave 6 batch 3/b: Tax with its single main account (D-304..D-307/D-314) =====
   static const String taxSettingsSectionTitle = 'Tax';
   static const String taxRatesCardTitle = 'Tax rates';
-  static const String taxRatesCardBody =
-      'Rates are defined here with no presets — an item override beats the establishment default, and every invoice line carries its own snapshot. All tax aggregates in the single main account "Tax Payable", detailed in the tax statement.';
   static const String taxRatesEmpty = 'No rates defined yet — add your first one';
   static const String taxRateNameLabel = 'Rate name';
   static const String taxRateValueLabel = 'Rate %';
@@ -1983,8 +1912,6 @@ abstract final class SEn {
   static const String taxNoDefault = 'No default';
   static const String itemTaxRateLabel = 'Tax rate';
   static const String itemTaxFollowDefault = 'Establishment default';
-  static String itemTaxRateHint(Object? current) =>
-      'Current establishment default: ${current}';
   static const String lineTaxRateOptional = 'Line tax %';
   static const String taxLabel = 'Tax';
   static const String taxStatementTitle = 'Tax statement';
@@ -2009,9 +1936,6 @@ abstract final class SEn {
   // ── س305 (Wave 6 batch 3/c — D-308): price tiers ──
   static const String priceTiersSettingsSectionTitle = 'Price tiers';
   static const String priceTiersCardTitle = 'Price tiers';
-  static const String priceTiersCardBody =
-      'Named tiers with their rates of the base price — defined here with '
-      'the default, and chosen on the invoice header';
   static const String priceTiersEmpty = 'No tiers defined yet — add your first tier';
   static const String priceTierNameLabel = 'Tier name';
   static const String priceTierRateLabel = 'Rate of base price %';

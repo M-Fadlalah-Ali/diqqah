@@ -307,7 +307,7 @@ class _TransfersScreenState extends State<TransfersScreen> {
             DropdownButtonFormField<int?>(
               initialValue: _pickedLevelId,
               decoration:       InputDecoration(
-                  labelText: S.stockDocsUnitCol, helperText: S.stockDocsUnitHint),
+                  labelText: S.stockDocsUnitCol),
               items: [
                       DropdownMenuItem<int?>(
                     value: null, child: Text(S.stockCountBaseUnit)),

@@ -264,7 +264,6 @@ class _SyncWorkScreenState extends State<SyncWorkScreen> {
           controller: reasonCtrl,
           decoration:       InputDecoration(
             labelText: S.syncRevokeReason,
-            helperText: S.syncRevokeReasonHint,
           ),
         ),
         actions: [

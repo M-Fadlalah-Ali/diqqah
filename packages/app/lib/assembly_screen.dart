@@ -275,7 +275,6 @@ class _AssemblyScreenState extends State<AssemblyScreen> {
             keyboardType: TextInputType.number,
             decoration:       InputDecoration(
               labelText: S.assemblyUnitsProduced,
-              helperText: S.assemblyComponentsNote,
             ),
             onChanged: (_) => _reloadPreview(),
           ),
@@ -287,8 +286,7 @@ class _AssemblyScreenState extends State<AssemblyScreen> {
             DropdownButtonFormField<int?>(
               initialValue: _bundleLevelId,
               decoration:       InputDecoration(
-                  labelText: S.assemblyOutputUnit,
-                  helperText: S.stockDocsUnitHint),
+                  labelText: S.assemblyOutputUnit),
               items: [
                       DropdownMenuItem<int?>(
                     value: null, child: Text(S.stockCountBaseUnit)),

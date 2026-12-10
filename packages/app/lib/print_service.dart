@@ -348,9 +348,11 @@ Future<Uint8List> buildDocumentPdf({
   final (regular, bold) = await _fontsFor(key);
   // محرك GSUB إن كان الخيار من الداخلين — دوال التشكيل تعبره
   // (نمط null = المسار القائم بأشكال العرض كما هو حرفاً).
-  final gsub =
-      fontNeedsGsubEngine(key) ? (_gsubPairOf(regular) ?? bold) : null;
-  final t = gsub != null ? (String s) => gsub.shapeToCarriers(s) : (String s) => s;
+  final gsub = fontNeedsGsubEngine(key)
+      ? (_gsubPairOf(regular) ?? _gsubPairOf(bold))
+      : null;
+  final t =
+      gsub != null ? (String s) => gsub.shapeToCarriers(s) : (String s) => s;
   final m = _PdfMetrics.fromPage(format);
   // س203: بيانات المنشأة من المصدر — الفشل سقوط آمن بالترويسة القائمة
   // فلا طباعة تُكسر (عرف brandAsset ذاته).

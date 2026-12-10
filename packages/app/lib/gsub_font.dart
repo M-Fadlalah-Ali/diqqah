@@ -44,6 +44,11 @@ import 'package:pdf/src/pdf/format/dict.dart';
 import 'package:pdf/src/pdf/format/name.dart';
 import 'package:pdf/src/pdf/format/num.dart';
 import 'package:pdf/src/pdf/format/string.dart';
+// ignore_for_file: implementation_imports
+// الجسر يعتمد عمداً على طبقة pdf الداخلية (ObjectStream/UnicodeCmap
+// والأنماط) — لا واجهة عامة تكشفها لخيار الشكل المخصص (مسار CID
+// الهوي بمحرك GSUB) — فالاستثناء هذا موثق ومرصود للمراجعة عند
+// أي ترقية كبرى لحزمة pdf (عرف المشروع: تحليل بلا أي ملاحظة).
 import 'package:pdf/widgets.dart' as pw;
 
 import 'gsub_engine.dart';
@@ -357,11 +362,6 @@ class GsubFont extends pw.Font {
       (r >= 0x0750 && r <= 0x077F) ||
       (r >= 0xFB50 && r <= 0xFDFF) ||
       (r >= 0xFE70 && r <= 0xFEFF);
-
-  static bool _isTransparent(int r) =>
-      (r >= 0x0610 && r <= 0x061A) ||
-      (r >= 0x064B && r <= 0x065F) ||
-      r == 0x0670;
 }
 
 /// امتداد تعبئة الخريطة العكسية على PdfGsubFont (خاص بالملف).

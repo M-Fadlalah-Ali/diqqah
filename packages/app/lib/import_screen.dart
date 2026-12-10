@@ -832,7 +832,6 @@ class _ImportScreenState extends State<ImportScreen> {
                 labelText: S.importOpeningDateHint,
                 suffixIcon: calendarPickerSuffix(
                     context, _openingDateController),
-                helperText: S.importOpeningDateNote,
                 errorText: _openingDateErrors.isEmpty
                     ? null
                     : '(${_openingDateErrors.first.dqCode}) '

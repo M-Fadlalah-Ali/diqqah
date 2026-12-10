@@ -177,8 +177,7 @@ class _PriceTiersSectionState extends State<PriceTiersSection> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
-                Text(S.priceTiersCardBody, style: theme.textTheme.bodySmall),
+                // د2 (س309): الشرح الثابت حُذف — لا شرح داخل الواجهة.
                 const SizedBox(height: 8),
                 // D-308: الشريحة الافتراضية — بلا افتراض أول الصدق فلا
                 // شيء يُبنى حتى يختار — والاختيار من الحي المفعّل حصراً.

@@ -150,8 +150,6 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
                 maxLines: 3,
                 decoration:       InputDecoration(
                   labelText: S.periodsReopenReason,
-                  helperText:
-                      S.periodsReopenReasonHint,
                 ),
               ),
               if (error != null)

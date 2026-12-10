@@ -397,9 +397,6 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
             // المالك (س50/1 «تمام») — والمدقق أعلاه يرفض المكرر والمفرغ.
             decoration: InputDecoration(
               labelText: S.partiesNumberField,
-              helperText: _isEdit
-                  ? S.partiesNumberEditableNote
-                  : S.partiesNumberSuggestionNote,
             ),
           ),
           const SizedBox(height: 12),
@@ -407,7 +404,6 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
             controller: _name,
             decoration:       InputDecoration(
               labelText: S.itemsNameField,
-              helperText: S.partiesNameHint,
             ),
           ),
           const SizedBox(height: 12),
@@ -437,7 +433,6 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
             initialValue: S.itemsSyrianPoundBase,
             decoration:       InputDecoration(
               labelText: S.partiesDefaultCurrency,
-              helperText: S.partiesCurrencyNote,
             ),
           ),
           if (_kind != PartyKind.supplier) ...[
@@ -449,7 +444,6 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
               onChanged: (_) => setState(() {}), // المعاينة اللحظية (D-102)
               decoration: InputDecoration(
                 labelText: S.partiesCreditLimitOptional,
-                helperText: S.partiesCreditLimitHint,
                 suffixText: parseGroupedInt(_credit.text) > 0
                     ? S.itemsEqualsInBase(formatMinorAmount(parseGroupedInt(_credit.text)))
                     : null,
@@ -464,7 +458,6 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               decoration:       InputDecoration(
                 labelText: S.partiesPaymentDaysOptional,
-                helperText: S.partiesPaymentDaysHint,
               ),
             ),
           ],

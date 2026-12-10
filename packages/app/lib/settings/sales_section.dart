@@ -152,9 +152,7 @@ class _SalesSectionState extends State<SalesSection> {
               children: [
                 Text(S.costMechanismCardTitle,
                     style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 4),
-                Text(S.costMechanismCardBody,
-                    style: Theme.of(context).textTheme.bodySmall),
+                // د2 (س309): الشرح الثابت حُذف — لا شرح داخل الواجهة.
                 const SizedBox(height: 8),
                 DropdownButtonFormField<CostMechanism>(
                   key: const ValueKey('cost_mechanism_setting'),
@@ -201,7 +199,6 @@ class _SalesSectionState extends State<SalesSection> {
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(S.freeLineSettingTitle),
-                  subtitle: Text(S.freeLineSettingBody),
                   value: _freeLine,
                   onChanged: (v) async {
                     await widget.db.setInvoiceFreeLineAllowed(v);
@@ -212,7 +209,6 @@ class _SalesSectionState extends State<SalesSection> {
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(S.lineNotesSettingTitle),
-                  subtitle: Text(S.lineNotesSettingBody),
                   value: _lineNotes,
                   onChanged: (v) async {
                     await widget.db.setInvoiceLineNotesEnabled(v);
@@ -226,7 +222,6 @@ class _SalesSectionState extends State<SalesSection> {
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(S.adoptLastPriceTitle),
-                  subtitle: Text(S.adoptLastPriceBody),
                   value: _adoptLastPrice,
                   onChanged: (v) async {
                     await widget.db.setAdoptLastPartyPrice(v);
@@ -254,16 +249,11 @@ class _SalesSectionState extends State<SalesSection> {
                   S.salesDraftsTitle,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const SizedBox(height: 4),
-                 Text(
-                  S.salesDraftsBody,
-                ),
+                // د2 (س309): الشرح الثابت حُذف — لا شرح داخل الواجهة.
                 const SizedBox(height: 8),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title:  Text(S.draftsHoldStock),
-                  subtitle:  Text(
-                      S.draftsHoldStockBody),
                   value: _heldReserve,
                   onChanged: _busy
                       ? null
@@ -275,8 +265,6 @@ class _SalesSectionState extends State<SalesSection> {
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title:  Text(S.allowDraftOverStock),
-                  subtitle:  Text(
-                      S.allowDraftOverStockBody),
                   value: _draftOverStock,
                   onChanged: _busy
                       ? null
@@ -304,10 +292,7 @@ class _SalesSectionState extends State<SalesSection> {
                   S.agentCollectionsTitle,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const SizedBox(height: 4),
-                 Text(
-                  S.agentCollectionsBody,
-                ),
+                // د2 (س309): الشرح الثابت حُذف — لا شرح داخل الواجهة.
                 const SizedBox(height: 8),
                 TextField(
                   controller: _custodyCapController,

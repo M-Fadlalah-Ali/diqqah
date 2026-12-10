@@ -111,9 +111,8 @@ void main() {
     expect(find.text('الخمول وقفل الجهاز'), findsOneWidget);
     // الافتراض 10 دقائق (حسم F-147 الموثق)
     expect(find.text('10 دقائق'), findsOneWidget);
-    // نص القانون: المغادرة قفل فوري لا خيار
-    expect(find.textContaining('مغادرة التطبيق'), findsOneWidget);
-    expect(find.textContaining('قاعدة لا خيار'), findsOneWidget);
+    // د2 (س309): سطر شرح القانون (idleLockBody) حُذف مع شروح
+    // الإعدادات — فبقي حكم الافتراض وحده (لا شرح داخل الواجهة).
 
     // التغيير إلى 5 دقائق — يُكتب بالقاعدة لحظياً (لا زر حفظ)
     await tester.ensureVisible(find.text('قفل الجلسة بعد خمول'));

@@ -106,10 +106,7 @@ class _SecuritySectionState extends State<SecuritySection> {
                   S.integrityChecksTitle,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const SizedBox(height: 4),
-                 Text(
-                  S.integrityChecksBody,
-                ),
+                // د2 (س309): الشرح الثابت حُذف — لا شرح داخل الواجهة.
                 const SizedBox(height: 12),
                 FilledButton.tonal(
                   onPressed: _integrityBusy ? null : _runIntegrityCheck,
@@ -158,10 +155,7 @@ class _SecuritySectionState extends State<SecuritySection> {
               S.idleLockTitle,
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            const SizedBox(height: 4),
-             Text(
-              S.idleLockBody,
-            ),
+            // د2 (س309): الشرح الثابت حُذف — لا شرح داخل الواجهة.
             const SizedBox(height: 8),
             DropdownButtonFormField<int>(
               // نمط initialValue الموثق (boxes_screen) — القيمة الداخلية

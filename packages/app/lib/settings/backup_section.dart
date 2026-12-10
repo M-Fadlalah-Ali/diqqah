@@ -28,7 +28,6 @@ import '../device_status.dart';
 import '../dq_log.dart';
 import '../item_images.dart';
 import '../l10n/app_strings.dart';
-import 'explanation_disclosure.dart';
 import '../storage_manager_screen.dart';
 import '../session.dart';
 
@@ -967,13 +966,8 @@ class _BackupSectionState extends State<BackupSection> {
               S.scheduledBackupTitle,
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            const SizedBox(height: 4),
-            // س198 (م17): سطر التلخيص والكشف التدريجي — دوريات النسخ
-            // وشروطها كلها باقية حرفاً خلف التوسعة.
-            ExplanationDisclosure(
-              summary: S.scheduledBackupBody,
-              details: S.scheduledBackupPeriods,
-            ),
+            // د2 (س309): كشف «كيف يعمل؟» حُذف كاملاً — لا شرح داخل
+            // الواجهة (قانون الطابور المرقّم) والدليل الخارجي مرجعه.
             const SizedBox(height: 8),
             // التذكيرات الذكية — الواجهة الأغنى (دفعة 2، تكليف §3):
             // صفوف ببيانات حية (الأيام والتواريخ والنسب) وأفعال مباشرة،
@@ -1072,13 +1066,8 @@ class _BackupSectionState extends State<BackupSection> {
                   S.fullBackupTitle,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const SizedBox(height: 4),
-                // س198 (م17): سطر التلخيص والكشف التدريجي — الشرح
-                // الكامل بلاحقة البرنامج وشروط التشفير خلف التوسعة.
-                ExplanationDisclosure(
-                  summary: S.fullBackupBody,
-                  details: S.fullBackupBodyLong,
-                ),
+                // د2 (س309): كشف «كيف يعمل؟» حُذف كاملاً — لا شرح داخل
+                // الواجهة (قانون الطابور المرقّم).
                 const SizedBox(height: 4),
                 // D-050: صندوق الاختيار مشدود افتراضياً — النسخة بلا
                 // تشفير لا تُنشأ إلا بعد تحذير صريح (الإلغاء الواعي).
@@ -1209,10 +1198,7 @@ class _BackupSectionState extends State<BackupSection> {
                   S.fullRestoreAction,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const SizedBox(height: 4),
-                 Text(
-                  S.fullRestoreBody,
-                ),
+                // د2 (س309): الشرح الثابت حُذف — لا شرح داخل الواجهة.
                 const SizedBox(height: 12),
                 TextField(
                   controller: _restorePath,
@@ -1262,10 +1248,7 @@ class _BackupSectionState extends State<BackupSection> {
                   S.standaloneImagesBackup,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const SizedBox(height: 4),
-                 Text(
-                  S.standaloneImagesBody,
-                ),
+                // د2 (س309): الشرح الثابت حُذف — لا شرح داخل الواجهة.
                 const SizedBox(height: 12),
                 Row(
                   children: [

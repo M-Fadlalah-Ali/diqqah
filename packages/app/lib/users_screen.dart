@@ -107,7 +107,6 @@ class _UsersScreenState extends State<UsersScreen> {
                   decoration:       InputDecoration(
                     labelText: S.usersLoginName,
                     border: OutlineInputBorder(),
-                    helperText: S.rolesNameHint,
                   ),
                 ),
                 const SizedBox(height: 8),

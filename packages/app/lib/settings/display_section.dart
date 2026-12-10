@@ -49,10 +49,7 @@ class _DisplaySectionState extends State<DisplaySection> {
                   S.displayOptionsTitle,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const SizedBox(height: 4),
-                 Text(
-                  S.hijriBesideGregorianBody,
-                ),
+                // د2 (س309): الشرح الثابت حُذف — لا شرح داخل الواجهة.
                 const SizedBox(height: 8),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
@@ -168,10 +165,7 @@ class _DisplaySectionState extends State<DisplaySection> {
                   S.itemImagesInPrints,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const SizedBox(height: 4),
-                 Text(
-                  S.itemImagesInPrintsBody,
-                ),
+                // د2 (س309): الشرح الثابت حُذف — لا شرح داخل الواجهة.
                 const SizedBox(height: 8),
                 for (final (key, label) in kPrintImageChoices)
                   SwitchListTile(
@@ -205,10 +199,7 @@ class _DisplaySectionState extends State<DisplaySection> {
                   S.appFontTitle,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const SizedBox(height: 4),
-                 Text(
-                  S.appFontBody,
-                ),
+                // د2 (س309): الشرح الثابت حُذف — لا شرح داخل الواجهة.
                 const SizedBox(height: 4),
                 // منتقي الشرائح الأربع (D-212) — شفرات اختيار بقائمة
                 // طولية فلا تفيض الشاشة الضيقة بأربعة أسماء كاملة،
@@ -250,10 +241,7 @@ class _DisplaySectionState extends State<DisplaySection> {
                   S.themeTitle,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const SizedBox(height: 4),
-                 Text(
-                  S.themeBody,
-                ),
+                // د2 (س309): الشرح الثابت حُذف — لا شرح داخل الواجهة.
                 const SizedBox(height: 4),
                 // منتقي الأوضاع الثلاثة (س182) — بنمط منتقي الخطوط:
                 // قائمة طولية والمعيّن بعلامة الاختيار حي من المُنبّه.
@@ -297,10 +285,7 @@ class _DisplaySectionState extends State<DisplaySection> {
                   S.displayDensityTitle,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                const SizedBox(height: 4),
-                 Text(
-                  S.displayDensityBody,
-                ),
+                // د2 (س309): الشرح الثابت حُذف — لا شرح داخل الواجهة.
                 const SizedBox(height: 8),
                 ValueListenableBuilder<String>(
                   valueListenable: appDisplayDensity,

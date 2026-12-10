@@ -206,8 +206,7 @@ class _BankReconScreenState extends State<BankReconScreen> {
                   keyboardType: TextInputType.number,
                   inputFormatters: [ThousandsSeparatorInputFormatter()],
                   decoration:  InputDecoration(
-                      labelText: S.statementBalanceLabel,
-                      helperText: S.statementBalanceHelper),
+                      labelText: S.statementBalanceLabel),
                 ),
                 // الفرق المحسوب لحظياً — بلون مساره (زيادة إيجابية /
                 // عجز سالبة) وبلا ضغطة حتى الآن (معاينة نقية).

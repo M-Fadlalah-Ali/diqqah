@@ -24,8 +24,9 @@ import 'test_guard.dart';
 /// - م15: منسدل «أساس العد» بعنوانه الدائم (DropdownButtonFormField).
 /// - م16: خيارات قائمة الأصناف سطران بنيويان بلا قص، والحقل المغلق
 ///   بسطره المركب س-108 كما جرت جولات CI.
-/// - م17: بطاقات الإعدادات الثلاث سطر تلخيص + كشف تدريجي «كيف يعمل؟»
-///   والتفصيل كامل حرفاً خلفه.
+/// - م17 (مُحدَّث بد2/س309 — «إزالة الشروح من الواجهة كاملة»): بطاقات
+///   الإعدادات بلا شرح — كشوف «كيف يعمل؟» الثلاثة وشروحها الثابتة
+///   حُذفت فلا شرح داخل الواجهة (قانون الطابور المرقّم).
 ///
 /// ضخّات محدودة لا pumpAndSettle إلا عند الحوار (درس س22..س26).
 void main() {
@@ -340,9 +341,9 @@ void main() {
     });
   });
 
-  group('م17: بطاقات الإعدادات سطر تلخيص وكشف تدريجي', () {
-    testWidgets('بطاقة النسخ الكامل بلا جلسة: التلخيص ظاهر والتفصيل '
-        'خلف «كيف يعمل؟» وحرفاً خلفه ثم يُخفى', (tester) async {
+  group('م17 (محدَّث بد2/س309): لا شرح داخل الواجهة — الكشوف حُذفت', () {
+    testWidgets('بطاقة النسخ الكامل بلا جلسة: لا «كيف يعمل؟» ولا شرح '
+        'تليخيصي ثابت — عنوان البطاقة وفعلها فقط', (tester) async {
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
       await tester.pumpWidget(MaterialApp(home: SettingsScreen(
@@ -353,40 +354,32 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       // بلا جلسة: بطاقة المجدول محجوبة بصلاحيتها والاستيراد بالمديرية
-      // — فكشف بطاقة النسخ الكامل وحدها على المسرح.
-      // س233 (D-230): بطاقة فحص الثوابت بقسم الأمان الجديد أزاحت بطاقة
-      // النسخ الكامل أسفل نطاق البناء الأولي — سحبٌ إلى كشفها أولاً
-      // (درس D-098: الوصول بالتمرير لا الافتراض).
+      // — فبطاقة النسخ الكامل وحدها على المسرح (بقية سير م17 القديم
+      // بالنشر والسحب — درس D-098: الوصول بالتمرير لا الافتراض).
       for (var i = 0;
-          i < 12 && find.text('كيف يعمل؟').evaluate().isEmpty;
+          i < 12 && find.text('النسخ الاحتياطي الكامل').evaluate().isEmpty;
           i++) {
         await tester.drag(find.byType(ListView).first,
             const Offset(0, -300));
         await tester.pump();
       }
-      await tester.ensureVisible(find.text('كيف يعمل؟'));
+      await tester.ensureVisible(find.text('النسخ الاحتياطي الكامل'));
       await tester.pump();
-      expect(find.text('كيف يعمل؟'), findsOneWidget);
-      expect(find.textContaining('يُحفظ في مجلد القاعدة نفسه'), findsNothing,
-          reason: 'م17: التفصيل الكثيف خلف التوسعة لا ظاهراً دائماً');
+      // د2 (س309): الكشف حُذف كاملاً — لا زر توسعة ولا تلخيص ظاهر.
+      expect(find.text('كيف يعمل؟'), findsNothing,
+          reason: 'د2: لا كشف «كيف يعمل؟» داخل الواجهة');
       expect(find.textContaining('ملف واحد للقاعدة كاملة بلاحقة البرنامج'),
-          findsOneWidget,
-          reason: 'سطر التلخيص ظاهر دائماً');
-      await tester.tap(find.text('كيف يعمل؟'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+          findsNothing,
+          reason: 'د2: سطر التلخيص الثابت حُذف');
       expect(find.textContaining('يُحفظ في مجلد القاعدة نفسه'),
-          findsOneWidget,
-          reason: 'الحقيقة كاملة خلف التوسعة حرفاً');
-      expect(find.text('إخفاء الشرح'), findsOneWidget);
-      await tester.tap(find.text('إخفاء الشرح'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.textContaining('يُحفظ في مجلد القاعدة نفسه'), findsNothing);
+          findsNothing,
+          reason: 'د2: التفصيل الكثيف حُذف مع الكشف كله');
+      expect(find.text('النسخ الاحتياطي الكامل'), findsOneWidget,
+          reason: 'العنوان باقٍ — البطاقة بلا شرح لا بلا هوية');
     });
 
-    testWidgets('بطاقة النسخ المجدول بجلسة مدير: دوريات النسخ وشروطها '
-        'كلها خلف توسعتها', (tester) async {
+    testWidgets('بطاقة النسخ المجدول بجلسة مدير: لا كشف ولا دوريات '
+        'ظاهرة فوق الأفعال', (tester) async {
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
       final managerId = await db.createManager(
@@ -399,11 +392,6 @@ void main() {
       )));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      final schedCard = find.ancestor(
-          of: find.textContaining('النسخ الاحتياطي المجدول'),
-          matching: find.byType(Card)).first;
-      // س213 (D-218): البطاقة تحت أول نافذة البناء بعد إعادة التنظيم —
-      // سحب حتى البناء فتأكيد وصول بنمط D-098 قبل الفحص والنقر.
       var schedShown = false;
       for (var i = 0; i < 30 && !schedShown; i++) {
         schedShown =
@@ -414,22 +402,19 @@ void main() {
         }
       }
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.textContaining('النسخ الاحتياطي المجدول'));
+      await tester.ensureVisible(
+          find.textContaining('النسخ الاحتياطي المجدول'));
       await tester.pumpAndSettle();
-      expect(find.descendant(of: schedCard, matching: find.text('كيف يعمل؟')),
-          findsOneWidget);
+      expect(find.text('كيف يعمل؟'), findsNothing,
+          reason: 'د2 (س309): الكشف حُذف من بطاقة المجدول');
       expect(find.textContaining('ساعية كل ساعة عمل'), findsNothing,
-          reason: 'م17: فقرة الدوريات خلف التوسعة لا فوق الأفعال');
-      await tester.tap(
-          find.descendant(of: schedCard, matching: find.text('كيف يعمل؟')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.textContaining('ساعية كل ساعة عمل'), findsOneWidget,
-          reason: 'التفصيل كامل حرفاً خلف التوسعة');
+          reason: 'د2: فقرة الدوريات حُذفت مع الشرح');
+      expect(find.textContaining('النسخ الاحتياطي المجدول'), findsOneWidget,
+          reason: 'العنوان باقٍ وحده فوق الأفعال');
     });
 
-    testWidgets('بطاقة الاستيراد بجلسة مدير: شروط المعاملة خلف توسعتها '
-        'بلسان الوصول بالتمرير (درس D-098)', (tester) async {
+    testWidgets('بطاقة الاستيراد بجلسة مدير: بلا كشف وبلا شروط '
+        'المعاملة الظاهرة (لا شرح داخل الواجهة)', (tester) async {
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
       final managerId = await db.createManager(
@@ -442,11 +427,7 @@ void main() {
       )));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      // السرد الكسول: بطاقة الاستيراد أسفل بطاقة المجدول الطويلة —
-      // سحب حتى كشفها بنمط batch34 المجرَّب.
       var found = false;
-      // س213 (D-218): بطاقة الاستيراد انتقلت إلى قسم «العمليات»
-      // قرب آخر القائمة — حلقة أعمق بنمط D-098.
       for (var i = 0; i < 30 && !found; i++) {
         found = find.text('استيراد البيانات').evaluate().isNotEmpty;
         if (!found) {
@@ -456,48 +437,14 @@ void main() {
         }
       }
       expect(found, isTrue, reason: 'بطاقة الاستيراد كشفت بالسحب');
-      // درس الجولة #376: كشف العنوان لا يعني أن الزر داخل نافذة
-      // الاختبار — قياس مستطيل الزر وسحب مقيس حتى يدخل النافذة ثم
-      // النقر بمنتصفه (نمط س196: النقر خارجها يبتلع بلا تحذير).
-      final importButton = find.descendant(
-          of: find.ancestor(
-              of: find.text('استيراد البيانات'),
-              matching: find.byType(Card)),
-          matching: find.text('كيف يعمل؟'));
-      var tappable = false;
-      // D-295 (س274): بطاقة كثافة العرض أطالت قسم العرض فوق العمليات
-      // ~190 بكسلاً فالسحب المقيس يحتاج جولات أعمق (من 10 إلى 14).
-      for (var i = 0; i < 14 && !tappable; i++) {
-        if (importButton.evaluate().isNotEmpty) {
-          final rect = tester.getRect(importButton);
-          tappable = rect.center.dy < 560;
-        }
-        if (!tappable) {
-          await tester.drag(find.byType(ListView), const Offset(0, -200));
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 200));
-        }
-      }
-      expect(tappable, isTrue,
-          reason: 'زر التوسعة داخل نافذة الاختبار قبل النقر');
+      expect(find.text('كيف يعمل؟'), findsNothing,
+          reason: 'د2 (س309): الكشف حُذف من بطاقة الاستيراد');
       expect(find.textContaining('كل-أو-لا شيء'), findsNothing,
-          reason: 'م17: شروط المعاملة خلف التوسعة لا ظاهرة دائماً');
-      await tester.tap(importButton, warnIfMissed: true);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      // والتفصيل الموسع أسفل النافذة بكسل القائمة — سحب حتى يُبنى
-      // (نمط batch34 المجرّب) ثم الحكم عليه.
-      var detailed = false;
-      for (var i = 0; i < 10 && !detailed; i++) {
-        detailed =
-            find.textContaining('كل-أو-لا شيء').evaluate().isNotEmpty;
-        if (!detailed) {
-          await tester.drag(find.byType(ListView), const Offset(0, -300));
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 200));
-        }
-      }
-      expect(detailed, isTrue, reason: 'التفصيل كامل خلف التوسعة');
+          reason: 'د2: شروط المعاملة حُذفت مع الشرح');
+      expect(find.textContaining('الأطراف والأصناف بقوالب CSV'), findsNothing,
+          reason: 'د2: سطر التلخيص حُذف');
+      expect(find.text('استيراد البيانات'), findsOneWidget,
+          reason: 'العنوان والزر باقيان وحدهما');
     });
   });
 }

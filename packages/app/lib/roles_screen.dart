@@ -74,7 +74,6 @@ class _RolesScreenState extends State<RolesScreen> {
                     decoration:       InputDecoration(
                       labelText: S.rolesNameField,
                       border: OutlineInputBorder(),
-                      helperText: S.rolesNameHint,
                     ),
                   ),
                 if (role == null) const SizedBox(height: 8),

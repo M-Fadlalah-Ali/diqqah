@@ -283,9 +283,7 @@ class _PriceUpdateScreenState extends State<PriceUpdateScreen> {
                   DropdownButtonFormField<String>(
                     initialValue: _category,
                     decoration:       InputDecoration(
-                        labelText: S.priceUpdateCategory,
-                        helperText:
-                            S.priceUpdateScopeNote),
+                        labelText: S.priceUpdateCategory),
                     items: [
                       for (final c in categories)
                         DropdownMenuItem<String>(value: c, child: Text(c)),
@@ -307,9 +305,7 @@ class _PriceUpdateScreenState extends State<PriceUpdateScreen> {
                     ],
                     decoration: InputDecoration(
                       labelText: S.priceUpdatePercentField,
-                      helperText: _percentValid
-                          ? S.priceUpdatePercentHint
-                          : S.priceUpdatePercentInvalid,
+                      helperText: _percentValid ? null : S.priceUpdatePercentInvalid,
                       border: const OutlineInputBorder(),
                     ),
                     onChanged: (_) => setState(() {}),
@@ -318,8 +314,7 @@ class _PriceUpdateScreenState extends State<PriceUpdateScreen> {
                   DropdownButtonFormField<BulkPriceTarget>(
                     initialValue: _target,
                     decoration:       InputDecoration(
-                        labelText: S.priceUpdateTarget,
-                        helperText: S.priceUpdateTargetNote),
+                        labelText: S.priceUpdateTarget),
                     items: [
                       for (final t in BulkPriceTarget.values)
                         DropdownMenuItem<BulkPriceTarget>(

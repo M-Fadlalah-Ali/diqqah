@@ -190,11 +190,11 @@ void main() {
     await settle(tester);
 
     // المنتقي ظاهر بنسب معرّفة — وافتراضه «افتراض المنشأة» (بلا
-    // تخصيص قائم) بلسان الافتراض الجاري بلسان مساعدته.
+    // تخصيص قائم) بلسان الافتراض الجاري.
+    // د2 (س309): لسان المساعدة (helperText) حُذف — لا شرح داخل
+    // الواجهة — فيبقى حكم الافتراض وحده.
     expect(find.byKey(const ValueKey('item_tax_rate')), findsOneWidget);
     expect(find.text(S.itemTaxFollowDefault), findsOneWidget);
-    expect(find.text(S.itemTaxRateHint(S.taxNoDefault)), findsOneWidget,
-        reason: 'لسان المساعدة: الافتراض الجاري بلا افتراض — الصدق');
 
     // التخصيص يُحفظ مع البطاقة (D-305: يتجاوز افتراض المنشأة).
     await tester.ensureVisible(

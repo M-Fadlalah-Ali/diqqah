@@ -203,9 +203,9 @@ class _IdentitySectionState extends State<IdentitySection> {
     return Card(
       child: ListTile(
         leading: const Icon(Icons.storefront_outlined),
+        // د2 (س309): سطر الشرح الثابت حُذف من البطاقة — العنوان
+        // وحده والأفعال مرجعها (لا شرح داخل الواجهة).
         title:  Text(S.companyDataTitle),
-        subtitle:  Text(
-            S.companyDataBody),
         trailing: const Icon(Icons.chevron_right),
         onTap: _openCompanyDataDialog,
       ),

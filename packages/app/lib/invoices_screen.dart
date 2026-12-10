@@ -3818,7 +3818,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 controller: line.description,
                 decoration:  InputDecoration(
                     label: requiredLabel(S.freeLineDescriptionLabel),
-                    helperText: S.freeLineBadge,
+                    // د2 (س309): وسم «سطر حر» حامل بيانات حالة لا شرحاً —
+                    // انتقل من خانة الشرح (helperText) إلى خانة البيانات
+                    // (suffixText) فلا يبقى شرح ثابت داخل الواجهة.
+                    suffixText: S.freeLineBadge,
                     errorText: line.descError),
                 onSubmitted: (_) =>
                     FocusScope.of(context).requestFocus(line.qtyFocus),

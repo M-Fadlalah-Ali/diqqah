@@ -309,7 +309,6 @@ class _UnitGroupEditScreenState extends State<_UnitGroupEditScreen> {
             controller: _name,
             decoration:       InputDecoration(
               labelText: S.unitGroupsNameField,
-              helperText: S.unitGroupsNameHint,
             ),
           ),
           const SizedBox(height: 16),
@@ -357,7 +356,9 @@ class _UnitGroupEditScreenState extends State<_UnitGroupEditScreen> {
                       ],
                       decoration:       InputDecoration(
                         labelText: S.unitGroupsFactorCol,
-                        helperText: '≥2',
+                        // د2 (س309): قيد المعامل (≥2) بيانات لا شرحاً —
+                        // خانة البيانات suffixText لا خانة الشرح helperText.
+                        suffixText: '≥2',
                         isDense: true,
                       ),
                     ),
