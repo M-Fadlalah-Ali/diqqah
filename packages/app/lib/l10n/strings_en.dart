@@ -246,7 +246,7 @@ abstract final class SEn {
   static const String agentCollectionsTitle = 'Agent collections';
   static const String allowDraftOverStock = 'Allow saving a draft over stock';
   static const String allowDraftOverStockBody = 'On: a sales draft is saved even if its quantities exceed stock (and when reservation is on, its full quantity is reserved); stock governs at posting time — first to post wins. Off: the sufficiency check at save stays (current behavior).';
-  static const String appFontBody = 'One choice changes the font of screens and printed invoices together within a moment. The four fonts are embedded in the app only — your prints look identical on every device, and the program needs no connection.';
+  static const String appFontBody = 'One choice changes the font of screens and printed invoices together within a moment. The six fonts are embedded in the app only — your prints look identical on every device, and the program needs no connection.';
   static const String appFontTitle = 'App and print font';
   static String appTitleWith(Object? p1) => 'Diqqah ${p1}';
   static String appTitleWithMinor(Object? p1, Object? p2) => 'Diqqah ${p1}.${p2}';

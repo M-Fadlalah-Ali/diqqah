@@ -187,12 +187,14 @@ class _DisplaySectionState extends State<DisplaySection> {
           ),
         ),
         const SizedBox(height: 16),
-        // خط التطبيق والطباعة (D-104 دفعة 8 س39 — مُحدّث بD-212 س158) —
+        // خط التطبيق والطباعة (D-104 دفعة 8 س39 — مُحدّث بD-212 س158
+        // ثم بقرار المالك 2026-12-10 «الخطان، أدرجهما مع المحرك gsub») —
         // خيار واحد يغيّر العرض والطباعة معاً بلفظ المالك، والمكتبة
-        // مدمجة حصراً بأربع عائلات: ساحل وIBM Plex Sans Arabic
-        // وNoto Sans Arabic وVazirmatn — لا خطوط جهاز ولا تحميل
-        // خارجي، وتجوال خرج بD-212 وترحّل محفوظه إلى ساحل، والاثنان
-        // الراكنان (Rubik وReadex Pro) بقائمة الانتظار 09 §8.
+        // مدمجة حصراً بست عائلات: ساحل وIBM Plex Sans Arabic
+        // وNoto Sans Arabic وVazirmatn وRubik وReadex Pro (الداخلان
+        // بمحرك التشكيل GSUB فصحت طباعتهما بلا أشكال عرض جاهزة) —
+        // لا خطوط جهاز ولا تحميل خارجي، وتجوال خرج بD-212 وترحّل
+        // محفوظه إلى ساحل.
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),

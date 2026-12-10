@@ -101,22 +101,32 @@ void main() {
     expect(isValidIsoDate(todayIsoDate()), isTrue);
   });
 
-  test('D-104/D-212 (س158): مكتبة الخط المدمجة — أربع عائلات والافتراضي '
-      'ساحل، والمحذوف tajawal والغريب كلاهما يعيدان ساحل بلا استثناء', () {
+  test('D-104/D-212 (س158 — ومُحدّث بقرار المالك 2026-12-10 «الخطان، '
+      'أدرجهما مع المحرك gsub»): مكتبة الخط المدمجة — ست عائلات '
+      'والافتراضي ساحل، والمحذوف tajawal والغريب كلاهما يعيدان ساحل '
+      'بلا استثناء، والداخلان Rubik وReadex Pro يحتاجان محرك GSUB '
+      'للطباعة', () {
     expect(kDefaultFontKey, 'sahel');
     expect(appFontFamily('sahel'), 'Sahel');
     expect(appFontFamily('plex'), 'IBMPlexSansArabic');
     expect(appFontFamily('noto'), 'NotoSansArabic');
     expect(appFontFamily('vazir'), 'Vazirmatn');
+    expect(appFontFamily('rubik'), 'Rubik');
+    expect(appFontFamily('readex'), 'ReadexPro');
+    // الداخلان بمحرك gsub والبقية بمحرك أشكال العرض القائم.
+    expect(fontNeedsGsubEngine('rubik'), isTrue);
+    expect(fontNeedsGsubEngine('readex'), isTrue);
+    expect(fontNeedsGsubEngine('sahel'), isFalse);
+    expect(fontNeedsGsubEngine('vazir'), isFalse);
     // تجوال خرج بD-212 — بلا عائلة ولا أصول، ومفتاحه يعيد الافتراضي.
     expect(appFontFamily('tajawal'), 'Sahel',
         reason: 'المحذوف يعيد الافتراضي — والترحيل الصامت عند الإقلاع');
     expect(appFontFamily('amiri'), 'Sahel',
         reason: 'أميري خارج الخيارات (D-104) — الغريب يعيد الافتراضي');
     expect(kFontChoices.map((c) => c.$1).toSet(),
-        {'sahel', 'plex', 'noto', 'vazir'});
-    expect(kFontChoices.map((c) => c.$1).length, 4,
-        reason: 'لا تكرار بالمفاتيح ولا خيار خامس');
+        {'sahel', 'plex', 'noto', 'vazir', 'rubik', 'readex'});
+    expect(kFontChoices.map((c) => c.$1).length, 6,
+        reason: 'لا تكرار بالمفاتيح ولا خيار سابع');
   });
 
   test('س-114 (D-103): التخطيط بالنسب — نفس المستند يُبنى بمقاسين ويبقى '

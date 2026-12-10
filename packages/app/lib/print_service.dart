@@ -21,12 +21,14 @@
 /// الافتراضيات (A5/A4) لا تتغير، والافتراضيات ثابتة الآن وتخصيص
 /// الفاتورة بالنسب بيد المستخدم مؤجل (قائمة الانتظار 09 §8).
 ///
-/// D-104 (دفعة 8 س39 — مُحدَّث بD-212 س158) — الخط: ساحل افتراضياً
-/// للطباعة ومع العرض خيار واحد، والمكتبة المدمجة الآن بأربع عائلات
+/// D-104 (دفعة 8 س39 — مُحدَّث بD-212 س158 ثم بقرار المالك 2026-12-10
+/// «الخطان، أدرجهما مع المحرك gsub») — الخط: ساحل افتراضياً
+/// للطباعة ومع العرض خيار واحد، والمكتبة المدمجة الآن بست عائلات
 /// (ساحل وIBM Plex Sans Arabic وNoto Sans Arabic وVazirmatn بلفظ
-/// المالك «أدرج الخطوط المتبقية») — لا خطوط جهاز ولا تحميل خارجي،
-/// وتجوال خرج بD-212 فحُذفت أصوله وترحّل محفوظه إلى ساحل، ورُكن
-/// Rubik وReadex Pro ومحرك GSUB-aware بقائمة الانتظار (09 §8).
+/// المالك «أدرج الخطوط المتبقية» — ثم الداخلان Rubik وReadex Pro
+/// بمحرك التشكيل GSUB فيمران بمسار CID الهوي أدناه فصحت طباعتهما
+/// بلا أشكال عرض جاهزة) — لا خطوط جهاز ولا تحميل خارجي،
+/// وتجوال خرج بD-212 فحُذفت أصوله وترحّل محفوظه إلى ساحل.
 /// رخص MIT/OFL مرفقة مع الأصول.
 library;
 
@@ -48,6 +50,8 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'company_profile.dart';
 import 'l10n/app_strings.dart' show S;
 import 'ui_fonts.dart';
+import 'gsub_engine.dart';
+import 'gsub_font.dart';
 import 'dq_log.dart';
 
 /// الخطوط المحملة لكل مفتاح خيار — تحميل مرة واحدة المخزّنة كي لا
@@ -80,10 +84,23 @@ Future<Uint8List?> brandAsset(String key) async {
 
 /// تحميل زوج الخط (عادي، عريض) لمفتاح الخيار — مدمج حصراً من الأصول،
 /// وأي مفتاح غريب يعيد ساحل (نمط القراءة الافتراضية الموثق).
+/// الداخلان بمحرك GSUB (Rubik وReadex Pro — قرار المالك 2026-12-10
+/// «الخطان، أدرجهما مع المحرك gsub») يمران من GsubFont بمسار CID
+/// الهوي: تضمين أصلي بلا إعادة ترتيب (مسار TtfWriter القائم يطلب
+/// أشكال العرض الجاهزة كتلة FE70 وهذان يحملان أشكالهما في GSUB
+/// فقط — قياس 0/144) — فالتشكيل من جداول الخط ذاته والعرض من
+/// hmtx مباشرة.
 Future<(pw.Font, pw.Font)> _fontsFor(String fontKey) async {
   final cached = _fontCache[fontKey];
   if (cached != null) return cached;
   final family = appFontFamily(fontKey);
+  if (fontNeedsGsubEngine(fontKey)) {
+    final regular = await _gsubFontFor('assets/fonts/$family-Regular.ttf');
+    final bold = await _gsubFontFor('assets/fonts/$family-Bold.ttf');
+    final pair = (regular, bold);
+    _fontCache[fontKey] = pair;
+    return pair;
+  }
   final regular = pw.Font.ttf(
       await rootBundle.load('assets/fonts/$family-Regular.ttf'));
   final bold =
@@ -92,6 +109,25 @@ Future<(pw.Font, pw.Font)> _fontsFor(String fontKey) async {
   _fontCache[fontKey] = pair;
   return pair;
 }
+
+/// محركات GSUB المحمّلة — زوج لكل عائلة (عادي وعريض) بذاكرة واحدة.
+final Map<String, GsubFont> _gsubFontCache = {};
+
+Future<GsubFont> _gsubFontFor(String assetPath) async {
+  final cached = _gsubFontCache[assetPath];
+  if (cached != null) return cached;
+  final data = await rootBundle.load(assetPath);
+  final engine = GsubShapingEngine.parse(data);
+  final font = GsubFont(engine);
+  _gsubFontCache[assetPath] = font;
+  return font;
+}
+
+/// سحب محرك GSUB من زوج الخط إن كان منه — التشكيل برموز النسختين
+/// متطابق (مثيلات Google الثابتة تحفظ ترتيب الرموز بين الوزنين —
+/// قياس مباشر 10/10 و1061/1061) فمحرك الواحد يخدم الزوج.
+GsubFont? _gsubPairOf(pw.Font font) =>
+    font is GsubFont ? font : null;
 
 /// خط الطباعة بالخيار الحي من الإعدادات — الشاشات تمرره من المُنبِّه،
 /// والافتراضي ساحل.
@@ -223,32 +259,38 @@ List<List<String>> rtlRowOrder(List<List<String>> rows) => [
     ];
 
 /// صف ترويسة أو خلاصة — سطر «تسمية: قيمة» بمساحة تسمية نسبية.
+/// transform: تشكيل GSUB للداخلين بمحرك gsub (2026-12-10) — والقيمة
+/// المولدة النقية هي الأصل حين المسار القائم.
 List<pw.Widget> _pairLines(
   List<(String, String)> pairs,
   pw.Font regular,
   pw.Font bold,
   double fontSize,
-  double labelWidth,
-) => [
-      for (final (label, value) in pairs)
-        pw.Padding(
+  double labelWidth, {
+  String Function(String)? transform,
+}) {
+  final t = transform ?? (String s) => s;
+  return [
+    for (final (label, value) in pairs)
+      pw.Padding(
           padding: const pw.EdgeInsets.symmetric(vertical: 1.5),
           child: pw.Row(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
               pw.SizedBox(
                 width: labelWidth,
-                child: pw.Text('$label:',
+                child: pw.Text(t('$label:'),
                     style: pw.TextStyle(font: bold, fontSize: fontSize)),
               ),
               pw.Expanded(
-                child: pw.Text(value,
+                child: pw.Text(t(value),
                     style: pw.TextStyle(font: regular, fontSize: fontSize)),
               ),
             ],
           ),
         ),
-    ];
+  ];
+}
 
 /// البنّاء العام الموحد لكل مستندات المرحلة وتقاريرها — عنوان ومجموعة
 /// أزواج ترويسة (تسمية: قيمة) وجدول أعمدة وأسطر وسطور خلاصة، كله RTL
@@ -304,6 +346,11 @@ Future<Uint8List> buildDocumentPdf({
 }) async {
   final key = fontKey ?? activeFontKey;
   final (regular, bold) = await _fontsFor(key);
+  // محرك GSUB إن كان الخيار من الداخلين — دوال التشكيل تعبره
+  // (نمط null = المسار القائم بأشكال العرض كما هو حرفاً).
+  final gsub =
+      fontNeedsGsubEngine(key) ? (_gsubPairOf(regular) ?? bold) : null;
+  final t = gsub != null ? (String s) => gsub.shapeToCarriers(s) : (String s) => s;
   final m = _PdfMetrics.fromPage(format);
   // س203: بيانات المنشأة من المصدر — الفشل سقوط آمن بالترويسة القائمة
   // فلا طباعة تُكسر (عرف brandAsset ذاته).
@@ -341,7 +388,7 @@ Future<Uint8List> buildDocumentPdf({
         child: pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.stretch,
           children: [
-            pw.Text(title,
+            pw.Text(t(title),
                 textAlign: pw.TextAlign.center,
                 style: pw.TextStyle(font: bold, fontSize: m.titleSize)),
             pw.SizedBox(height: m.smallGap),
@@ -350,11 +397,11 @@ Future<Uint8List> buildDocumentPdf({
               // الاسم بخط عريض وتحته وسائل الاتصال كما دُخلت، والعلامة
               // ونصها النائب حين لا بيانات محفوظة (س-157/D-155).
               pw.Column(children: [
-                pw.Text(company.name,
+                pw.Text(t(company.name),
                     textAlign: pw.TextAlign.center,
                     style: pw.TextStyle(font: bold, fontSize: m.brandSize)),
                 for (final line in _companyContactLines(company))
-                  pw.Text(line,
+                  pw.Text(t(line),
                       textAlign: pw.TextAlign.center,
                       style: pw.TextStyle(
                           font: regular,
@@ -367,7 +414,7 @@ Future<Uint8List> buildDocumentPdf({
                     height: m.brandSize * 2.6),
               )
             else
-              pw.Text(S.printAppBranding,
+              pw.Text(t(S.printAppBranding),
                   textAlign: pw.TextAlign.center,
                   style: pw.TextStyle(font: regular, fontSize: m.brandSize)),
             pw.SizedBox(height: m.boxGap),
@@ -382,14 +429,16 @@ Future<Uint8List> buildDocumentPdf({
                 child: pw.Column(
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: _pairLines(
-                        headerPairs, regular, bold, m.headerTextSize, m.labelWidth)),
+                        headerPairs, regular, bold, m.headerTextSize, m.labelWidth,
+                        transform: t),
+                  ),
               ),
               pw.SizedBox(height: m.boxGap),
             ],
             // س162: النص الحر أعلى الورقة — والفراغ لا يطبع شيئاً حرفاً.
             if (freeHeaderText != null &&
                 freeHeaderText.trim().isNotEmpty) ...[
-              pw.Text(freeHeaderText.trim(),
+              pw.Text(t(freeHeaderText.trim()),
                   textAlign: pw.TextAlign.center,
                   style: pw.TextStyle(
                       font: regular, fontSize: m.headerTextSize)),
@@ -398,7 +447,7 @@ Future<Uint8List> buildDocumentPdf({
             if (rows.isEmpty)
               pw.Padding(
                 padding: pw.EdgeInsets.symmetric(vertical: m.boxGap),
-                child: pw.Text(S.printNoLines,
+                child: pw.Text(t(S.printNoLines),
                     textAlign: pw.TextAlign.center,
                     style:
                         pw.TextStyle(font: regular, fontSize: m.headerTextSize)),
@@ -419,6 +468,7 @@ Future<Uint8List> buildDocumentPdf({
                 // يُقلب مع الأعمدة فلا انزياح.
                 weights: useWeightsTable ? columnWeights : null,
                 textSpace: format.width - 2 * m.margin - m.tableCellSize * 4.2,
+                transform: t,
               )
             else if (useWeightsTable)
               // س162: جدول الأوزان الحرّة — بديل المتساوي بنفس الزينة
@@ -439,7 +489,7 @@ Future<Uint8List> buildDocumentPdf({
                       for (final c in rtlColumnOrder(columns))
                         pw.Padding(
                           padding: const pw.EdgeInsets.all(4),
-                          child: pw.Text(c,
+                          child: pw.Text(t(c),
                               textAlign: pw.TextAlign.right,
                               style: pw.TextStyle(
                                   font: bold,
@@ -456,7 +506,7 @@ Future<Uint8List> buildDocumentPdf({
                         for (final cell in rtlRowOrder(rows)[i])
                           pw.Padding(
                             padding: const pw.EdgeInsets.all(4),
-                            child: pw.Text(cell,
+                            child: pw.Text(t(cell),
                                 textAlign: pw.TextAlign.right,
                                 style: pw.TextStyle(
                                     font: regular,
@@ -470,8 +520,11 @@ Future<Uint8List> buildDocumentPdf({
               pw.TableHelper.fromTextArray(
                 // س-134/D-128: القلب هنا نقطة الإصلاح الوحيدة — أعمدة
                 // الجدول النصي تمرر مقلوبة فيصير الأول أقصى اليمين.
-                headers: rtlColumnOrder(columns),
-                data: rtlRowOrder(rows),
+                headers: [for (final c in rtlColumnOrder(columns)) t(c)],
+                data: [
+                  for (final row in rtlRowOrder(rows))
+                    [for (final cell in row) t(cell)],
+                ],
                 border: pw.TableBorder.all(color: PdfColors.grey400),
                 headerStyle: pw.TextStyle(
                     font: bold, fontSize: m.tableHeaderSize),
@@ -488,7 +541,7 @@ Future<Uint8List> buildDocumentPdf({
             if (summaryText != null && summaryText.isNotEmpty) ...[
               pw.Padding(
                 padding: pw.EdgeInsets.only(top: m.smallGap),
-                child: pw.Text(summaryText,
+                child: pw.Text(t(summaryText),
                     textAlign: pw.TextAlign.center,
                     style: pw.TextStyle(
                         font: bold, fontSize: m.tableCellSize)),
@@ -507,12 +560,13 @@ Future<Uint8List> buildDocumentPdf({
                 child: pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: _pairLines(
-                      footerPairs, regular, bold, m.headerTextSize, m.labelWidth),
+                      footerPairs, regular, bold, m.headerTextSize, m.labelWidth,
+                      transform: t),
                 ),
               ),
             if (standoutLine != null && standoutLine.isNotEmpty) ...[
               pw.SizedBox(height: m.smallGap),
-              pw.Text(standoutLine,
+              pw.Text(t(standoutLine),
                   textAlign: pw.TextAlign.center,
                   style: pw.TextStyle(
                       font: bold, fontSize: m.headerTextSize)),
@@ -521,7 +575,7 @@ Future<Uint8List> buildDocumentPdf({
             if (freeFooterText != null &&
                 freeFooterText.trim().isNotEmpty) ...[
               pw.SizedBox(height: m.smallGap),
-              pw.Text(freeFooterText.trim(),
+              pw.Text(t(freeFooterText.trim()),
                   textAlign: pw.TextAlign.center,
                   style: pw.TextStyle(
                       font: bold, fontSize: m.headerTextSize)),
@@ -535,7 +589,7 @@ Future<Uint8List> buildDocumentPdf({
                     height: m.footerStampSize * 2.6),
               )
             else
-              pw.Text(S.printPrintedBy,
+              pw.Text(t(S.printPrintedBy),
                   textAlign: pw.TextAlign.center,
                   style: pw.TextStyle(
                       font: regular,
@@ -547,6 +601,11 @@ Future<Uint8List> buildDocumentPdf({
     ),
   );
 
+  // gsub: تعبئة خريطة ToUnicode العكسية قبل الحفظ (النسخ من المطبوعة
+  // سليم بالعربي المشكَّل) — تحصيل حاصل للمسار القائم.
+  if (gsub != null) {
+    gsub.fillUnicodeCmaps();
+  }
   return doc.save();
 }
 
@@ -571,7 +630,11 @@ pw.Widget _imageTable({
   // الغائب يعود FlexColumnWidth المتساوي القائم حرفاً.
   List<double>? weights,
   double? textSpace,
+  // تشكيل GSUB للداخلين بمحرك gsub (2026-12-10) — والنقية الأصل حين
+  // المسار القائم.
+  String Function(String)? transform,
 }) {
+  final t = transform ?? (String s) => s;
   pw.Widget imageCell(int index) {
     final side = imageColWidth - 6;
     final bytes = images != null && index < images.length
@@ -622,7 +685,7 @@ pw.Widget _imageTable({
   pw.Widget textCell(String text, {required bool header}) => pw.Padding(
         padding: const pw.EdgeInsets.all(4),
         child: pw.Text(
-          text,
+          t(text),
           textAlign: pw.TextAlign.right,
           style: pw.TextStyle(
             font: header ? bold : regular,

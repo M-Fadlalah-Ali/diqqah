@@ -237,15 +237,20 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-  # خطوط التطبيق المدمجة (D-104 دفعة 8 س39 — مُحدّثة بD-212 س158):
-  # أربع عائلات مدمجة حصراً لا خطوط جهاز — ساحل الافتراضي والثلاثة
-  # الآمنة طباعةً (IBM Plex Sans Arabic وNoto Sans Arabic وVazirmatn)
-  # بلفظ المالك «أدرج الخطوط المتبقية»، وتجوال خرج بD-212 فحُذفت
-  # أصوله ورخصته (خط بلا استعمال لا ميتات)، ورخص الخط الأربعة
-  # (MIT ساحل وOFL 1.1 الثلاثة) مرفقة مع الأصول التزاماً بها،
-  # والنسخ الثابتة Regular/Bold هي ذاتها المُدقّقة بايتياً بتقرير
-  # «فحص الخطوط قبل التنفيذ v1.00» بجلسة س158.
-  # الراكنان Rubik وReadex Pro لا أصول لهما هنا (09 §8).
+  # خطوط التطبيق المدمجة (D-104 دفعة 8 س39 — مُحدّثة بD-212 س158 ثم
+  # بقرار المالك 2026-12-10 «الخطان، أدرجهما مع المحرك gsub»): ست
+  # عائلات مدمجة حصراً لا خطوط جهاز — ساحل الافتراضي والثلاثة الآمنة
+  # طباعةً بأشكال العرض الجاهزة (IBM Plex Sans Arabic وNoto Sans Arabic
+  # وVazirmatn بلفظ المالك «أدرج الخطوط المتبقية»)، ثم الراكنان
+  # Rubik وReadex Pro دخلا بمحرك التشكيل GSUB (lib/gsub_engine.dart —
+  # تشكيل عربي نقي يقرأ جداول GSUB من الخط فيطبق init/medi/fina وrlig
+  # وccmp كما يفعل HarfBuzz) فصحت طباعتهما بلا أشكال عرض جاهزة أصلاً
+  # (قياس قعرهما 0/144 من كتلة FE70 بينما ساحل 141/144 — علة النكسر
+  # القديمة بشطر محرك PDF الذي يطلب أشكال العرض)، ورخص الخط الست
+  # (MIT ساحل وOFL 1.1 للخمسة) مرفقة مع الأصول التزاماً بها، والنسخ
+  # الثابتة Regular/Bold هي المُستخرجة من الخطوط المتغيرة الأصلية
+  # (Rubik wght 400/700 وReadex Pro wght 400/700 من مستودع Google
+  # Fonts الرسمي).
   assets:
     - assets/brand/wordmark-header.png
     - assets/brand/wordmark-footer.png
@@ -257,10 +262,16 @@ flutter:
     - assets/fonts/NotoSansArabic-Bold.ttf
     - assets/fonts/Vazirmatn-Regular.ttf
     - assets/fonts/Vazirmatn-Bold.ttf
+    - assets/fonts/Rubik-Regular.ttf
+    - assets/fonts/Rubik-Bold.ttf
+    - assets/fonts/ReadexPro-Regular.ttf
+    - assets/fonts/ReadexPro-Bold.ttf
     - assets/fonts/LICENSE-sahel.txt
     - assets/fonts/LICENSE-ibmplexsansarabic.txt
     - assets/fonts/LICENSE-notosansarabic.txt
     - assets/fonts/LICENSE-vazirmatn.txt
+    - assets/fonts/LICENSE-rubik.txt
+    - assets/fonts/LICENSE-readexpro.txt
 
 # F-150/D-210 P0 (س148): دمج SQLite3MultipleCiphers بدل sqlite3 العادي —
 # توثيق drift 2.32+ الرسمي (hooks user_defines) حرفاً، ويُلغي حاجة

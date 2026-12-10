@@ -13,19 +13,22 @@ import 'test_guard.dart';
 
 /// اختبارات س158 — دفعة الخطوط بقرار D-212 (بلفظ المالك الحرفي:
 /// «انقل الخطين ومحرك gsub إلى الأفكار التطويرية المؤجلة — أدرج
-/// الخطوط المتبقية»): المكتبة المدمجة صارت أربع عائلات (ساحل
-/// الافتراضي وIBM Plex Sans Arabic وNoto Sans Arabic وVazirmatn)
-/// وتجوال خرج بأصوله ورخصته فترحّل محفوظه إلى ساحل إقلاعاً،
-/// والراكنان Rubik وReadex Pro ومحرك الطباعة GSUB-aware بقائمة
-/// الانتظار (09 §8) — والتقرير البايتي المصدّق «فحص الخطوط قبل
-/// التنفيذ v1.00» بجلسة س158.
+/// الخطوط المتبقية») ثم المحدّثة بقرار المالك 2026-12-10 «الخطان،
+/// أدرجهما مع المحرك gsub»: المكتبة المدمجة صارت ست عائلات (ساحل
+/// الافتراضي وIBM Plex Sans Arabic وNoto Sans Arabic وVazirmatn
+/// + الداخلان Rubik وReadex Pro بمحرك التشكيل GSUB النقي
+/// lib/gsub_engine.dart عبر جسر lib/gsub_font.dart فصحت طباعتهما
+/// بلا أشكال عرض جاهزة — العلة الجذرية للنكسر القديم) وتجوال خرج
+/// بأصوله ورخصته بD-212 فترحّل محفوظه إلى ساحل إقلاعاً.
 ///
 /// الحارس الطباعي الجديد يمارس العربية الحية كما تُطبع فعلاً بكل
-/// خيار من الخيارات الأربعة — أي غياب رمز يرمي استثناء Missing glyph
-/// فيُحمرّ الجولة قبل أن يصل للمالك (نص التقرير §6.2). والنواقص
-/// الهامشية الموثقة (الشدة المركبة FC5E-FC63 وأشكال الفارسية في
-/// بلكس ووزيرمتن) خارج المحتوى الحي عمداً — نصوص الإنتاج بلا
-/// تشكيل غالباً والتقرير حكم عليها هامشية بحدوده الصادقة §9.
+/// خيار من الخيارات الستة (الأربعة بأشكال العرض الجاهزة والداخلان
+/// بمحرك GSUB) — أي غياب رمز يرمي استثناء Missing glyph (بالمسار
+/// القائم) أو نكسر تشكيل (بمسار المحرك) فيُحمرّ الجولة قبل أن يصل
+/// للمالك (نص التقرير §6.2). والنواقص الهامشية الموثقة (الشدة
+/// المركبة FC5E-FC63 وأشكال الفارسية في بلكس ووزيرمتن) خارج
+/// المحتوى الحي عمداً — نصوص الإنتاج بلا تشكيل غالباً والتقرير حكم
+/// عليها هامشية بحدوده الصادقة §9.
 void main() {
   installTestTimeoutGuard();
 
@@ -34,13 +37,16 @@ void main() {
     appFontChoice.value = kDefaultFontKey;
   });
 
-  test('D-212: أصول الخط الأربع موجودة Regular/Bold ورخصها الأربعة '
+  test('D-212 (ومُحدّث بقرار المالك 2026-12-10 «الخطان، أدرجهما مع '
+      'المحرك gsub»): أصول الخط الست موجودة Regular/Bold ورخصها الست '
       'مرفقة، وأصول تجوال ورخصته حذفت لا تُحمَّل', () async {
     for (final family in <String>[
       'Sahel',
       'IBMPlexSansArabic',
       'NotoSansArabic',
       'Vazirmatn',
+      'Rubik',
+      'ReadexPro',
     ]) {
       for (final suffix in const ['-Regular.ttf', '-Bold.ttf']) {
         final data = await rootBundle.load('assets/fonts/$family$suffix');
@@ -53,6 +59,8 @@ void main() {
       'LICENSE-ibmplexsansarabic.txt',
       'LICENSE-notosansarabic.txt',
       'LICENSE-vazirmatn.txt',
+      'LICENSE-rubik.txt',
+      'LICENSE-readexpro.txt',
     ]) {
       final data = await rootBundle.load('assets/fonts/$license');
       expect(data.lengthInBytes, greaterThan(1000),
@@ -94,10 +102,22 @@ void main() {
     });
     await loadFontChoice();
     expect(appFontChoice.value, kFontVazir);
+    // والداخلان بمحرك GSUB (2026-12-10) يمرّان كذلك.
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      kFontChoicePrefsKey: kFontRubik,
+    });
+    await loadFontChoice();
+    expect(appFontChoice.value, kFontRubik);
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      kFontChoicePrefsKey: kFontReadex,
+    });
+    await loadFontChoice();
+    expect(appFontChoice.value, kFontReadex);
   });
 
-  test('D-212 الحارس الطباعي: توليد PDF عربي حي كامل بكل خيار من '
-      'الأربعة — أي غياب رمز يرمي Missing glyph فيحمرّ الجولة '
+  test('D-212/2026-12-10 الحارس الطباعي: توليد PDF عربي حي كامل بكل '
+      'خيار من الستة (الأربعة بأشكال العرض والداخلان بمحرك GSUB) — أي '
+      'غياب رمز يرمي Missing glyph فيحمرّ الجولة '
       '(عقد D-104 خيار واحد يحكم العرض والطباعة معاً)', () async {
     for (final (key, label) in kFontChoices) {
       final bytes = await buildDocumentPdf(

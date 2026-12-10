@@ -254,7 +254,7 @@ abstract final class SAr {
   static const String agentCollectionsTitle = 'تحصيلات المندوب';
   static const String allowDraftOverStock = 'السماح بحفظ مسودة أكبر من المتاح';
   static const String allowDraftOverStockBody = 'مفعّل: تُحفظ مسودة البيع ولو فاقت كمياتها الرصيد (وعند تفعيل الحجز تحجز كامل كميتها) والحاكم لحظة الترحيل — من رحّل أولاً غلب. مطفأ: فحص الاكتفاء عند الحفظ باقٍ (السلوك القائم).';
-  static const String appFontBody = 'خيار واحد يغيّر خط الشاشات والفواتير المطبوعة معاً بعد لحظة. الخطوط الأربعة مدمجة مع التطبيق حصراً — فمطبوعاتك تظهر واحدة على كل الأجهزة، ولا يحتاج البرنامج أي اتصال.';
+  static const String appFontBody = 'خيار واحد يغيّر خط الشاشات والفواتير المطبوعة معاً بعد لحظة. الخطوط الستة مدمجة مع التطبيق حصراً — فمطبوعاتك تظهر واحدة على كل الأجهزة، ولا يحتاج البرنامج أي اتصال.';
   static const String appFontTitle = 'خط التطبيق والطباعة';
   static String appTitleWith(Object? p1) => 'دِقَّة ${p1}';
   static String appTitleWithMinor(Object? p1, Object? p2) => 'دِقَّة ${p1}.${p2}';
