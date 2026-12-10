@@ -10,6 +10,7 @@ import 'dq_log.dart';
 import 'app_theme.dart';
 import 'adaptive.dart';
 import 'delivery_summary.dart';
+import 'doc_bar.dart';
 import 'input_formatters.dart';
 import 'orders_screen.dart';
 // س272: موجة توحيد البحث والاختيار (D-284..D-288).
@@ -293,6 +294,11 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
 
   Future<List<QuotationListRow>>? _rows;
 
+  /// د3 (توحيد الشريط العلوي): صفوف العرض الحية بعد رشح البحث —
+  /// قراءة تمكين زر مشاركة السجل بالشريط (نمط أرشيف الفواتير حرفاً).
+  List<QuotationListRow>? _listRows;
+  bool _rowsEmptyBeforeBuild = true;
+
   /// كود العملة لكل عرض — قراءة واحدة مع الشحنة فلا رقم يتيم (D-262).
   Map<int, String> _currencyCodes = const {};
 
@@ -495,6 +501,102 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
     });
   }
 
+  /// د3 (توحيد الشريط العلوي — مشاركة أرشيف العروض الناقصة): مسار
+  /// المشاركة الموحد بعقد أرشيف الفواتير (D-258/D-257/D-313) — الصيغة
+  /// (PDF أو CSV أو أكسل) فالنطاق (المعروض بصفحه أو نتيجة الفلاتر
+  /// كاملة أو كل السجلات) فالوجهة — وصورة السجل صورة عرض القائمة
+  /// ذاتها (النوع والرقم والتاريخ والصلاحية والطرف والحالة وعدد
+  /// الأسطر والإجمال بعملة كل عرض).
+  static final List<String> _archiveColumns = [
+    S.typeLabel,
+    S.numberLabel,
+    S.quotationsDateLabel,
+    S.quotationsValidUntilLabel,
+    S.partyLabel,
+    S.vouchersStatusLabel,
+    S.ordersLinesCount,
+    S.amountLabel,
+  ];
+
+  List<List<String>> _archiveRows(List<QuotationListRow> rows) => [
+        for (final q in rows)
+          [
+            orderDirectionLabelOf(q.direction),
+            q.number.isEmpty ? '—' : q.number,
+            q.quoteDate,
+            q.validUntil.isEmpty ? '—' : q.validUntil,
+            q.partyName ?? '—',
+            quotationStateLabelOf(q.state),
+            '${q.linesCount}',
+            // D-262: لا رقم يتيم بلا هوية — الإجمال بعملة عرضه (ومن
+            // بلا كود عملة فالرقم وحده — بلا فراغ زائد).
+            '${formatMinorAmount(q.totalDocMinor)}'
+                '${(_currencyCodes[q.currencyId] ?? '').isEmpty ? '' : ' ${_currencyCodes[q.currencyId]}'}',
+          ],
+      ];
+
+  /// د3: نطاق التصدير بعرف أرشيف الفواتير (D-313): المعروض بصفحه،
+  /// ونتيجة الفلاتر والمدى والبحث السارية كاملة، وكل السجلات بلا مدى.
+  Future<List<QuotationListRow>> _shareScopeRows(
+      DiqqahShareScope scope) async {
+    switch (scope) {
+      case DiqqahShareScope.displayed:
+        return listDisplayPage(_listRows ?? const <QuotationListRow>[],
+            limit: _displayLimit);
+      case DiqqahShareScope.filtered:
+        return _listRows ?? const <QuotationListRow>[];
+      case DiqqahShareScope.allRecords:
+        return await widget.db.listQuotations();
+    }
+  }
+
+  Future<void> _shareList() async {
+    final rows = _listRows;
+    if (rows == null || rows.isEmpty) return;
+    if (!mounted) return;
+    await showDiqqahShareFlow(
+      context,
+      db: widget.db,
+      pdfName: S.quotationsLogPdf,
+      csvName: S.quotationsLogCsv,
+      excelName: S.quotationsLogXlsx,
+      logContext: 'quotation.archive_share',
+      scopes: DiqqahShareScope.values,
+      buildPdf: (scope) async {
+        final scoped = await _shareScopeRows(scope);
+        return buildDocumentPdf(
+          db: widget.db,
+          title: S.quotationsLog,
+          headerPairs: const [],
+          columns: _archiveColumns,
+          rows: _archiveRows(scoped),
+          footerPairs: [
+            (S.quotationsCount, '${scoped.length}'),
+          ],
+          format: resolvePageFormat(docKind: 'report'),
+        );
+      },
+      buildCsv: (scope) async {
+        final scoped = await _shareScopeRows(scope);
+        return buildCsvSnapshot(
+          title: S.quotationsLog,
+          columns: _archiveColumns,
+          rows: _archiveRows(scoped),
+          footer: [(S.quotationsCount, '${scoped.length}')],
+        );
+      },
+      buildExcel: (scope) async {
+        final scoped = await _shareScopeRows(scope);
+        return buildXlsxSnapshot(
+          title: S.quotationsLog,
+          columns: _archiveColumns,
+          rows: _archiveRows(scoped),
+          footer: [(S.quotationsCount, '${scoped.length}')],
+        );
+      },
+    );
+  }
+
   /// فتح نموذج عرض جديد — الجهة تُختار من ورقة سفلية بنمط بطاقة
   /// الفواتير («اختر بالضغط لا قائمة انتقاء») ثم تثبت بالنموذج فلا
   /// مبدّل اتجاه داخلي (عزل الإدخال س-163).
@@ -598,6 +700,17 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
             activeCount: _activeFilterCount,
             onPressed: _openFilterSheet,
           ),
+          // د3 (توحيد الشريط العلوي — وصف المالك): مشاركة أرشيف العروض
+          // الناقصة تلتحق بعقد أرشيف الفواتير القائم (D-258/D-257) —
+          // أيقونة واحدة تفتح مسار المشاركة (صيغة فنطاق فوجهة)
+          // وتعطيلها بلا صفوف فلا زر ميت (عرف زر تسليم الكل).
+          IconButton(
+            tooltip: S.shareAction,
+            icon: const Icon(Icons.ios_share),
+            onPressed: (_listRows == null || _listRows!.isEmpty)
+                ? null
+                : _shareList,
+          ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -629,6 +742,20 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
                     : allRows
                         .where((r) => _matchesQuery(r, q))
                         .toList();
+                // د3: صفوف الرشح الحية — قراءة زر مشاركة السجل
+                // بالشريط (الشريط خارج بناء المستقبل فقلب الفراغ يعيد
+                // البناء بإطار تالٍ مرة واحدة لا حلقة — درس س301/جولة 621).
+                _listRows = rows;
+                final nowEmpty = rows.isEmpty;
+                if (_rowsEmptyBeforeBuild != nowEmpty) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) {
+                      setState(() => _rowsEmptyBeforeBuild = nowEmpty);
+                    }
+                  });
+                } else {
+                  _rowsEmptyBeforeBuild = nowEmpty;
+                }
                 if (rows.isEmpty) {
                   return Center(
                     child: DiqqahEmptyState(
@@ -2288,7 +2415,15 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
     final familyColor =
         diqqahFamilyColor(context, quotationFamilyOf(head.direction));
     return Scaffold(
-      appBar: AppBar(title: Text(quotationDisplayLabel(head))),
+      // د3 (توحيد الشريط العلوي لشاشات التحرير والتفصيل): التسمية
+      // القائمة بالنوع والرقم — والطباعة والمشاركة أيقونتا الشريط
+      // بعد أن كانا زرّين بجسم التفاصيل (عقد أرشيف الفواتير القائم).
+      appBar: diqqahDocTopBar(
+        label: quotationDisplayLabel(head),
+        onPrint: _print,
+        onShare: _share,
+        busy: _busy,
+      ),
       body: _busy
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -2518,23 +2653,6 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                       ),
                     ],
                   ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: _print,
-                      icon: const Icon(Icons.print_outlined),
-                      label: Text(S.quotationsPrintAction),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: _share,
-                      icon: const Icon(Icons.share_outlined),
-                      label: Text(S.ordersShareAction),
-                    ),
-                  ],
-                ),
               ],
             ),
     );

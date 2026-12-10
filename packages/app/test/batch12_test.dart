@@ -38,11 +38,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
 
-    // زرا الإخراج النصيان ظاهران بنصهما (س-133/D-127) وزر تسليم الكل
-    // — ولسان المشاركة عام بعد اليوم (D-258/س244: مساره الثنائي يحمل
-    // الصيغتين PDF وCSV فاللسان «مشاركة» لا «مشاركة PDF»).
-    expect(find.text('طباعة / PDF'), findsOneWidget);
-    expect(find.text('مشاركة'), findsOneWidget);
+    // د3 (توحيد الشريط العلوي لشاشات التحرير والتفصيل): زرا الإخراج
+    // انتقلا من جسم التفاصيل إلى أيقونتَي الشريط بعقد الأرشيف القائم
+    // (D-257: الأيقونة لا النص — ولسان المشاركة عام كما كان بD-258)
+    // — وزر تسليم الكل بجسمه كما هو.
+    expect(find.byTooltip('طباعة / PDF'), findsOneWidget);
+    expect(find.byTooltip('مشاركة'), findsOneWidget);
     expect(find.text('تسليم الكل'), findsOneWidget);
     expect(find.textContaining('بانتظار التسليم'), findsOneWidget);
 

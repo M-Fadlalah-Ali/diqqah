@@ -12,6 +12,7 @@ import 'adaptive.dart';
 // D-255 (الموجة 5 س299): شل سطح المكتب المزدوج — Master-Detail.
 import 'desktop_shell.dart';
 import 'delivery_summary.dart';
+import 'doc_bar.dart';
 import 'input_formatters.dart';
 import 'invoices_screen.dart';
 // س272: موجة توحيد البحث والاختيار (D-284..D-288).
@@ -292,6 +293,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   Future<List<OrderListRow>>? _rows;
 
+  /// د3 (توحيد الشريط العلوي): صفوف العرض الحية بعد رشح البحث —
+  /// قراءة تمكين زر مشاركة السجل بالشريط (نمط أرشيف الفواتير حرفاً).
+  List<OrderListRow>? _listRows;
+  bool _rowsEmptyBeforeBuild = true;
+
   /// س242 (D-252 — تجربة سطر الملخص): أزواج (كمية، وحدة) لكل أمر
   /// محمّل — تُجلب مع الشحنة ذاتها باستعلام واحد فلا استعلام لكل صف،
   /// وتُسند قبل إكمال المستقبل فتظهر مع أول بناء للقائمة (بلا setState
@@ -511,6 +517,93 @@ class _OrdersScreenState extends State<OrdersScreen> {
     });
   }
 
+  /// د3 (توحيد الشريط العلوي — مشاركة أرشيف الطلبات الناقصة): مسار
+  /// المشاركة الموحد بعقد أرشيف الفواتير (D-258/D-257/D-313) — الصيغة
+  /// (PDF أو CSV أو أكسل) فالنطاق (المعروض بصفحه أو نتيجة الفلاتر
+  /// كاملة أو كل السجلات) فالوجهة — وصورة السجل صورة عرض القائمة
+  /// ذاتها (النوع والرقم والتاريخ والطرف والحالة وعدد الأسطر).
+  static final List<String> _archiveColumns = [
+    S.typeLabel,
+    S.numberLabel,
+    S.dateLabel,
+    S.partyLabel,
+    S.statusLabel,
+    S.ordersLinesCount,
+  ];
+
+  static List<List<String>> _archiveRows(List<OrderListRow> rows) => [
+        for (final o in rows)
+          [
+            orderDirectionLabelOf(o.direction),
+            o.number.isEmpty ? '—' : o.number,
+            o.orderDate,
+            o.partyName ?? '—',
+            orderStateLabelOf(o.state),
+            '${o.linesCount}',
+          ],
+      ];
+
+  /// د3: نطاق التصدير بعرف أرشيف الفواتير (D-313): المعروض بصفحه،
+  /// ونتيجة الفلاتر والمدى والبحث السارية كاملة، وكل السجلات بلا مدى.
+  Future<List<OrderListRow>> _shareScopeRows(DiqqahShareScope scope) async {
+    switch (scope) {
+      case DiqqahShareScope.displayed:
+        return listDisplayPage(_listRows ?? const <OrderListRow>[],
+            limit: _displayLimit);
+      case DiqqahShareScope.filtered:
+        return _listRows ?? const <OrderListRow>[];
+      case DiqqahShareScope.allRecords:
+        return await widget.db.listOrders();
+    }
+  }
+
+  Future<void> _shareList() async {
+    final rows = _listRows;
+    if (rows == null || rows.isEmpty) return;
+    if (!mounted) return;
+    await showDiqqahShareFlow(
+      context,
+      db: widget.db,
+      pdfName: S.ordersLogPdf,
+      csvName: S.ordersLogCsv,
+      excelName: S.ordersLogXlsx,
+      logContext: 'order.archive_share',
+      scopes: DiqqahShareScope.values,
+      buildPdf: (scope) async {
+        final scoped = await _shareScopeRows(scope);
+        return buildDocumentPdf(
+          db: widget.db,
+          title: S.ordersLog,
+          headerPairs: const [],
+          columns: _archiveColumns,
+          rows: _archiveRows(scoped),
+          footerPairs: [
+            (S.ordersCount, '${scoped.length}'),
+          ],
+          format: resolvePageFormat(docKind: 'report'),
+        );
+      },
+      buildCsv: (scope) async {
+        final scoped = await _shareScopeRows(scope);
+        return buildCsvSnapshot(
+          title: S.ordersLog,
+          columns: _archiveColumns,
+          rows: _archiveRows(scoped),
+          footer: [(S.ordersCount, '${scoped.length}')],
+        );
+      },
+      buildExcel: (scope) async {
+        final scoped = await _shareScopeRows(scope);
+        return buildXlsxSnapshot(
+          title: S.ordersLog,
+          columns: _archiveColumns,
+          rows: _archiveRows(scoped),
+          footer: [(S.ordersCount, '${scoped.length}')],
+        );
+      },
+    );
+  }
+
   /// فتح نموذج أمر جديد — الاتجاه يُختار من ورقة سفلية بنمط بطاقة
   /// الفواتير («اختر النوع بالضغط لا قائمة انتقاء») ثم يثبت بالنموذج
   /// فلا مبدّل اتجاه داخلي (عزل الإدخال س-163).
@@ -628,6 +721,17 @@ class _OrdersScreenState extends State<OrdersScreen> {
             activeCount: _activeFilterCount,
             onPressed: _openFilterSheet,
           ),
+          // د3 (توحيد الشريط العلوي — وصف المالك): مشاركة أرشيف الطلبات
+          // الناقصة تلتحق بعقد أرشيف الفواتير القائم (D-258/D-257) —
+          // أيقونة واحدة تفتح مسار المشاركة (صيغة فنطاق فوجهة)
+          // وتعطيلها بلا صفوف فلا زر ميت (عرف زر تسليم الكل).
+          IconButton(
+            tooltip: S.shareAction,
+            icon: const Icon(Icons.ios_share),
+            onPressed: (_listRows == null || _listRows!.isEmpty)
+                ? null
+                : _shareList,
+          ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -679,6 +783,20 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     : allRows
                         .where((r) => _matchesQuery(r, q))
                         .toList();
+                // د3: صفوف الرشح الحية — قراءة زر مشاركة السجل
+                // بالشريط (الشريط خارج بناء المستقبل فقلب الفراغ يعيد
+                // البناء بإطار تالٍ مرة واحدة لا حلقة — درس س301/جولة 621).
+                _listRows = rows;
+                final nowEmpty = rows.isEmpty;
+                if (_rowsEmptyBeforeBuild != nowEmpty) {
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) {
+                      setState(() => _rowsEmptyBeforeBuild = nowEmpty);
+                    }
+                  });
+                } else {
+                  _rowsEmptyBeforeBuild = nowEmpty;
+                }
                 if (rows.isEmpty) {
                   // س225 (خ6): حالة الفراغ الحية — القرص البني الهويّي
                   // ولسان الشاشة القائم حرفاً (وD-273: البحث الفارغ
@@ -2318,7 +2436,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final fullyFulfilled =
         preview == null || isOrderFullyFulfilled(preview.fulfilment);
     return Scaffold(
-      appBar: AppBar(title: Text(orderDisplayLabel(head))),
+      // د3 (توحيد الشريط العلوي لشاشات التحرير والتفصيل): التسمية
+      // القائمة بالنوع والرقم — والطباعة والمشاركة أيقونتا الشريط
+      // بعد أن كانا زرّين بجسم التفاصيل (عقد أرشيف الفواتير القائم).
+      appBar: diqqahDocTopBar(
+        label: orderDisplayLabel(head),
+        onPrint: _print,
+        onShare: _share,
+        busy: _busy,
+      ),
       body: _busy
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -2499,23 +2625,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: _print,
-                      icon: const Icon(Icons.print_outlined),
-                      label:       Text(S.ordersPrintAction),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: _share,
-                      icon: const Icon(Icons.share_outlined),
-                      label:       Text(S.ordersShareAction),
-                    ),
-                  ],
-                ),
               ],
             ),
     );

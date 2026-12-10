@@ -129,6 +129,7 @@ abstract final class S {
   static String get invoiceDiscountAmountHint => _code == 'en' ? SEn.invoiceDiscountAmountHint : SAr.invoiceDiscountAmountHint;
   static String get invoiceDiscountPercentHint => _code == 'en' ? SEn.invoiceDiscountPercentHint : SAr.invoiceDiscountPercentHint;
   static String invoiceFromOrder(Object? p1) => _code == 'en' ? SEn.invoiceFromOrder(p1) : SAr.invoiceFromOrder(p1);
+  static String invoiceNewBadge(Object? p1) => _code == 'en' ? SEn.invoiceNewBadge(p1) : SAr.invoiceNewBadge(p1);
   static String invoiceOfNumber(Object? p1, Object? p2) => _code == 'en' ? SEn.invoiceOfNumber(p1, p2) : SAr.invoiceOfNumber(p1, p2);
   static String get invoicePosted => _code == 'en' ? SEn.invoicePosted : SAr.invoicePosted;
   static String get invoicesCount => _code == 'en' ? SEn.invoicesCount : SAr.invoicesCount;
@@ -1137,6 +1138,7 @@ abstract final class S {
   static String get ordersConvertNote => _code == 'en' ? SEn.ordersConvertNote : SAr.ordersConvertNote;
   static String get ordersConvertShortAction => _code == 'en' ? SEn.ordersConvertShortAction : SAr.ordersConvertShortAction;
   static String get ordersConvertTitle => _code == 'en' ? SEn.ordersConvertTitle : SAr.ordersConvertTitle;
+  static String get ordersCount => _code == 'en' ? SEn.ordersCount : SAr.ordersCount;
   static String get ordersCustomerLabel => _code == 'en' ? SEn.ordersCustomerLabel : SAr.ordersCustomerLabel;
   static String get ordersDeleteDraftAction => _code == 'en' ? SEn.ordersDeleteDraftAction : SAr.ordersDeleteDraftAction;
   static String get ordersDeleteDraftBody => _code == 'en' ? SEn.ordersDeleteDraftBody : SAr.ordersDeleteDraftBody;
@@ -1162,6 +1164,10 @@ abstract final class S {
   static String get ordersLinesCount => _code == 'en' ? SEn.ordersLinesCount : SAr.ordersLinesCount;
   static String get ordersLinesEmpty => _code == 'en' ? SEn.ordersLinesEmpty : SAr.ordersLinesEmpty;
   static String ordersLoadFailed(Object? p1, Object? p2) => _code == 'en' ? SEn.ordersLoadFailed(p1, p2) : SAr.ordersLoadFailed(p1, p2);
+  static String get ordersLog => _code == 'en' ? SEn.ordersLog : SAr.ordersLog;
+  static String get ordersLogCsv => _code == 'en' ? SEn.ordersLogCsv : SAr.ordersLogCsv;
+  static String get ordersLogPdf => _code == 'en' ? SEn.ordersLogPdf : SAr.ordersLogPdf;
+  static String get ordersLogXlsx => _code == 'en' ? SEn.ordersLogXlsx : SAr.ordersLogXlsx;
   static String get ordersNewAction => _code == 'en' ? SEn.ordersNewAction : SAr.ordersNewAction;
   static String ordersNewBadge(Object? p1) => _code == 'en' ? SEn.ordersNewBadge(p1) : SAr.ordersNewBadge(p1);
   static String get ordersNewPickDirection => _code == 'en' ? SEn.ordersNewPickDirection : SAr.ordersNewPickDirection;
@@ -1363,6 +1369,7 @@ abstract final class S {
   static String get quotationsConvertNote => _code == 'en' ? SEn.quotationsConvertNote : SAr.quotationsConvertNote;
   static String get quotationsConvertShortAction => _code == 'en' ? SEn.quotationsConvertShortAction : SAr.quotationsConvertShortAction;
   static String get quotationsConvertTitle => _code == 'en' ? SEn.quotationsConvertTitle : SAr.quotationsConvertTitle;
+  static String get quotationsCount => _code == 'en' ? SEn.quotationsCount : SAr.quotationsCount;
   static String quotationsCsvName(Object? p1) => _code == 'en' ? SEn.quotationsCsvName(p1) : SAr.quotationsCsvName(p1);
   static String get quotationsDateLabel => _code == 'en' ? SEn.quotationsDateLabel : SAr.quotationsDateLabel;
   static String get quotationsDeleteDraftBody => _code == 'en' ? SEn.quotationsDeleteDraftBody : SAr.quotationsDeleteDraftBody;
@@ -1373,6 +1380,10 @@ abstract final class S {
   static String get quotationsEmptyHint => _code == 'en' ? SEn.quotationsEmptyHint : SAr.quotationsEmptyHint;
   static String get quotationsFrozen => _code == 'en' ? SEn.quotationsFrozen : SAr.quotationsFrozen;
   static String get quotationsGone => _code == 'en' ? SEn.quotationsGone : SAr.quotationsGone;
+  static String get quotationsLog => _code == 'en' ? SEn.quotationsLog : SAr.quotationsLog;
+  static String get quotationsLogCsv => _code == 'en' ? SEn.quotationsLogCsv : SAr.quotationsLogCsv;
+  static String get quotationsLogPdf => _code == 'en' ? SEn.quotationsLogPdf : SAr.quotationsLogPdf;
+  static String get quotationsLogXlsx => _code == 'en' ? SEn.quotationsLogXlsx : SAr.quotationsLogXlsx;
   static String get quotationsNewAction => _code == 'en' ? SEn.quotationsNewAction : SAr.quotationsNewAction;
   static String quotationsNewBadge(Object? p1) => _code == 'en' ? SEn.quotationsNewBadge(p1) : SAr.quotationsNewBadge(p1);
   static String get quotationsNewPickDirection => _code == 'en' ? SEn.quotationsNewPickDirection : SAr.quotationsNewPickDirection;

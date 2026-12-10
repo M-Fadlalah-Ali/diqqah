@@ -147,8 +147,17 @@ void main() {
         reason: 'التفاصيل بلوحة الشل المضمّنة');
     expect(find.text(S.desktopShellPickInvoice), findsNothing,
         reason: 'بديل الفراغ انقضى بالاختيار');
-    expect(find.text(S.invoiceDetailsTitle), findsOneWidget,
-        reason: 'عنوان تفاصيل الفاتورة بلوحتها');
+    // د3 (توحيد الشريط العلوي): عنوان اللوحة بالنوع والرقم — صيغة
+    // العائلة القائمة لا الجملة العامة (بالشريط حصراً — سطر «المستند»
+    // بجسم التفاصيل يحمل التسمية ذاتها ببياناته).
+    final invoice = await db.invoiceById(ids.first);
+    expect(invoice, isNotNull, reason: 'فاتورة الدورة المزروعة');
+    expect(
+        find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text(invoiceDisplayLabel(invoice!))),
+        findsOneWidget,
+        reason: 'د3: عنوان لوحة التفاصيل بالنوع والرقم');
     expect(recorder.pushes, 0,
         reason: 'لا شاشة منبثقة — الدليل العددي لنص القرار');
     // والقائمة الرئيسية باقية بجوار اللوحة ببطاقاتها.

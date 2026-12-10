@@ -23,6 +23,7 @@ import 'drilldown.dart' show showItemSheet;
 import 'session.dart';
 import 'tafqit.dart';
 import 'delivery_summary.dart';
+import 'doc_bar.dart';
 import 'currency_display.dart';
 import 'date_picker.dart';
 import 'context_menu.dart';
@@ -3255,7 +3256,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   /// س123: عنوان النموذج — المبذّر من أمر يُعرف بعنوانه «فاتورة من
   /// أمر رقمها» فيرى المالك سياقه لا نموذجاً يتما، والحر فاتورة جديدة.
   String get _editTitle => widget.conversionSeed == null
-      ? S.newInvoice
+      // د3 (توحيد الشريط العلوي): النوع بلسان الشريط — «فاتورة بيع
+      // — جديد» بنادِ العائلات الموحد (نمط ordersNewBadge للطلبات والعروض).
+      ? S.invoiceNewBadge(_kind.label)
       : S.invoiceFromOrder(widget.conversionSeed!.order.number);
 
   @override
@@ -4855,34 +4858,22 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
       );
     }
     return Scaffold(
-      appBar: AppBar(title:  Text(S.invoiceDetailsTitle)),
+      // د3 (توحيد الشريط العلوي لشاشات التحرير والتفصيل): التسمية
+      // بالنوع والرقم — والطباعة والمشاركة انتقلا من جسم التفاصيل
+      // (س-133/D-127 كانا أعلى التفاصيل بنصيهما) إلى أيقونتَي الشريط
+      // بعرف الأرشيف القائم (D-257: الأيقونة لا النص).
+      appBar: diqqahDocTopBar(
+        label: invoiceDisplayLabel(invoice),
+        onPrint: _print,
+        onShare: _share,
+        busy: _busy,
+      ),
       // م06 التكيفي لويندوز (س205): العريض يتوسّط بعرضه الأقصى.
       body: ListView(
         padding: EdgeInsets.symmetric(
             horizontal: diqqahAdaptiveHorizontalMargin(context),
             vertical: 12),
         children: [
-          // س-133/D-127: زرا الإخراج ظاهران بنصهما أعلى التفاصيل —
-          // هذا ظهور الطباعة الذي طلبته كلمة المالك.
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: _busy ? null : _print,
-                  icon: const Icon(Icons.print_outlined),
-                  label:  Text(S.printOrPdf),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _busy ? null : _share,
-                  icon: const Icon(Icons.ios_share),
-                  label:  Text(S.shareAction),
-                ),
-              ),
-            ],
-          ),
           // س203: «مردود من هذه الفاتورة» — لكل أصل مُرحَّل حصراً
           // (المرحّلة وأولادها مدفوعة وجزئية فالأصل المرجع في المحرك
           // مرحَّل — س-05/س-11) ولبيعٍ وشراء أصليين فلا مردوداً على

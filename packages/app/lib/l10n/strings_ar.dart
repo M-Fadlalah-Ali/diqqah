@@ -120,6 +120,7 @@ abstract final class SAr {
   static const String invoiceDiscountAmountHint = 'خصم الفاتورة بالمبلغ (ل.س)';
   static const String invoiceDiscountPercentHint = 'خصم الفاتورة بالنسبة';
   static String invoiceFromOrder(Object? p1) => 'فاتورة من أمر ${p1}';
+  static String invoiceNewBadge(Object? p1) => '${p1} — جديد';
   static String invoiceOfNumber(Object? p1, Object? p2) => 'فاتورة ${p1} — ${p2}';
   static const String invoicePosted = 'رُحّلت الفاتورة';
   static const String invoicesCount = 'عدد الفواتير';
@@ -1162,6 +1163,7 @@ abstract final class SAr {
   static const String ordersConvertNote = 'سيُفتح نموذج الفاتورة معبأً بالمتبقي بأسعار الأمر المرجعية — قيم قابلة للتعديل قبل الترحيل، والفاتورة الصادرة مرجعة لأمرها ولا سطر فيها يتجاوز متبقيه. الأوامر الموفاة كاملاً بلا سطر متبقٍ تُغلق حصراً.';
   static const String ordersConvertShortAction = 'تحويل لفاتورة';
   static const String ordersConvertTitle = 'تحويل الأمر لفاتورة';
+  static const String ordersCount = 'عدد الطلبات';
   static const String ordersCustomerLabel = 'الزبون';
   static const String ordersDeleteDraftAction = 'حذف المسودة';
   static const String ordersDeleteDraftBody = 'المسودة التزام غير معلن فحذفها لا أثر له — والمرقّم لا يُحذف أبدًا (الحذف للمسودة حصراً).';
@@ -1187,6 +1189,10 @@ abstract final class SAr {
   static const String ordersLinesCount = 'عدد الأسطر';
   static const String ordersLinesEmpty = 'أسطر الأمر فارغة — لا أمر بلا صنف واحد على الأقل';
   static String ordersLoadFailed(Object? p1, Object? p2) => 'تعذر قراءة الطلبات: ${p1}${p2}';
+  static const String ordersLog = 'سجل الطلبات';
+  static const String ordersLogCsv = 'سجل الطلبات.csv';
+  static const String ordersLogPdf = 'سجل الطلبات.pdf';
+  static const String ordersLogXlsx = 'سجل الطلبات.xlsx';
   static const String ordersNewAction = 'أمر جديد';
   static String ordersNewBadge(Object? p1) => '${p1} — جديد';
   static const String ordersNewPickDirection = 'أمر جديد';
@@ -1389,6 +1395,7 @@ abstract final class SAr {
   static const String quotationsConvertNote = 'التحويل يفتح نموذج أمر ببنوده المحددة بأسعارها — والأمر يحمل مرجع عرضه.';
   static const String quotationsConvertShortAction = 'تحويل إلى أمر';
   static const String quotationsConvertTitle = 'تحويل العرض إلى أمر';
+  static const String quotationsCount = 'عدد العروض';
   static String quotationsCsvName(Object? p1) => 'عرض-${p1}.csv';
   static const String quotationsDateLabel = 'تاريخ العرض';
   static const String quotationsDeleteDraftBody = 'حذف المسودة نهائي مع أسطرها — ما خرج للطرف لا يُحذف (المسودة وحدها).';
@@ -1399,6 +1406,10 @@ abstract final class SAr {
   static const String quotationsEmptyHint = 'لا عروض بعد — ابدأ بوعد أسعار جديد';
   static const String quotationsFrozen = 'العرض المُرسل مجمّد — التعديل والحذف للمسودة وحدها';
   static const String quotationsGone = 'العرض غير موجود';
+  static const String quotationsLog = 'سجل عروض الأسعار';
+  static const String quotationsLogCsv = 'سجل عروض الأسعار.csv';
+  static const String quotationsLogPdf = 'سجل عروض الأسعار.pdf';
+  static const String quotationsLogXlsx = 'سجل عروض الأسعار.xlsx';
   static const String quotationsNewAction = 'عرض جديد';
   static String quotationsNewBadge(Object? p1) => 'عرض ${p1} جديد';
   static const String quotationsNewPickDirection = 'عرض جديد';

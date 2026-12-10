@@ -112,6 +112,7 @@ abstract final class SEn {
       'Invoice discount by amount (SYP)';
   static const String invoiceDiscountPercentHint = 'Invoice discount percent';
   static String invoiceFromOrder(Object? p1) => 'Invoice from order ${p1}';
+  static String invoiceNewBadge(Object? p1) => '${p1} — new';
   static String invoiceOfNumber(Object? p1, Object? p2) => 'Invoice ${p1} — ${p2}';
   static const String invoicePosted = 'Invoice posted';
   static const String invoicesCount = 'Invoice count';
@@ -1153,6 +1154,7 @@ abstract final class SEn {
   static const String ordersConvertNote = 'The invoice form will open pre-filled with the remainder at the order\'s reference prices — values editable before posting, and the issued invoice references its order with no line exceeding its remainder. Fully fulfilled orders with no remaining line are closed only.';
   static const String ordersConvertShortAction = 'Convert to invoice';
   static const String ordersConvertTitle = 'Convert the order to an invoice';
+  static const String ordersCount = 'Orders count';
   static const String ordersCustomerLabel = 'Customer';
   static const String ordersDeleteDraftAction = 'Delete draft';
   static const String ordersDeleteDraftBody = 'A draft is an undeclared commitment so deleting it leaves no trace — and a numbered order is never deleted (deletion is for drafts only).';
@@ -1178,6 +1180,10 @@ abstract final class SEn {
   static const String ordersLinesCount = 'Lines';
   static const String ordersLinesEmpty = 'Order lines are empty — no order without at least one item';
   static String ordersLoadFailed(Object? p1, Object? p2) => 'Failed to load orders: ${p1}${p2}';
+  static const String ordersLog = 'Orders log';
+  static const String ordersLogCsv = 'Orders log.csv';
+  static const String ordersLogPdf = 'Orders log.pdf';
+  static const String ordersLogXlsx = 'Orders log.xlsx';
   static const String ordersNewAction = 'New order';
   static String ordersNewBadge(Object? p1) => '${p1} — new';
   static const String ordersNewPickDirection = 'New order';
@@ -1380,6 +1386,7 @@ abstract final class SEn {
   static const String quotationsConvertNote = 'Conversion opens the order form with the selected lines at their prices — and the order carries its quotation reference.';
   static const String quotationsConvertShortAction = 'Convert to order';
   static const String quotationsConvertTitle = 'Convert quotation to order';
+  static const String quotationsCount = 'Quotations count';
   static String quotationsCsvName(Object? p1) => 'quotation-${p1}.csv';
   static const String quotationsDateLabel = 'Quotation date';
   static const String quotationsDeleteDraftBody = 'Permanently delete the draft with its lines — what left the party is never deleted (drafts only).';
@@ -1390,6 +1397,10 @@ abstract final class SEn {
   static const String quotationsEmptyHint = 'No quotations yet — start with a new pricing promise';
   static const String quotationsFrozen = 'A sent quotation is frozen — editing and deletion are for drafts only';
   static const String quotationsGone = 'Quotation not found';
+  static const String quotationsLog = 'Quotations log';
+  static const String quotationsLogCsv = 'Quotations log.csv';
+  static const String quotationsLogPdf = 'Quotations log.pdf';
+  static const String quotationsLogXlsx = 'Quotations log.xlsx';
   static const String quotationsNewAction = 'New quotation';
   static String quotationsNewBadge(Object? p1) => 'New ${p1} quotation';
   static const String quotationsNewPickDirection = 'New quotation';
