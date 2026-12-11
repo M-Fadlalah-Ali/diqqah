@@ -30,6 +30,8 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'adaptive.dart';
 import 'aging_prefs.dart';
+import 'empty_state.dart';
+import 'list_display.dart';
 import 'vouchers_screen.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'app_theme.dart';
@@ -86,6 +88,12 @@ class _BalancesTabState extends State<_BalancesTab>
   /// false = دائنة (نحن مدينون لهم) — بنمط تقرير التقارير ذاته.
   bool? _kind;
 
+  /// د6 (س315 — التقسيم المتدرج للشاشات الناقصة): الحد المتدرج بنمط
+  /// list_display.dart (س221/س223) — شحنة [kListDisplayPageSize] صفّاً
+  /// ثم توسيع بضغطة ويصفر مع كل تبديل فلتر فالفلتر المنعش يبدأ من
+  /// أعلى القائمة — والقراءة كاملة والحد بناء واجهة حصراً.
+  int _displayLimit = kListDisplayPageSize;
+
   @override
   bool get wantKeepAlive => true;
 
@@ -107,7 +115,14 @@ class _BalancesTabState extends State<_BalancesTab>
         }
         final all = snapshot.data!;
         if (all.isEmpty) {
-          return       Center(child: Text(S.receivablesAllSettled));
+          // د6 (س315 — حالة الفراغ للشاشات الناقصة): القرص الهويّي
+          // (س225) بدل النص العائم — واللسان القائم حرفاً.
+          return Center(
+            child: DiqqahEmptyState(
+              icon: Icons.account_balance_wallet_outlined,
+              message: S.receivablesAllSettled,
+            ),
+          );
         }
         // الترتيب الافتراضي بلفظ المالك: المدينة ثم الدائنة — وكل
         // مجموعة بأسمائها (المصدر واحد فالعرض واحد مع تقرير التقارير).
@@ -134,57 +149,91 @@ class _BalancesTabState extends State<_BalancesTab>
                   ChoiceChip(
                     label:       Text(S.allLabel),
                     selected: _kind == null,
-                    onSelected: (_) => setState(() => _kind = null),
+                    onSelected: (_) => setState(() {
+                      _kind = null;
+                      // د6 (س315): فلتر جديد فالحد المتدرج يصفر (عقد س223).
+                      _displayLimit = kListDisplayPageSize;
+                    }),
                   ),
                   ChoiceChip(
                     label:       Text(S.receivablesDebitBadge),
                     selected: _kind == true,
-                    onSelected: (_) => setState(() => _kind = true),
+                    onSelected: (_) => setState(() {
+                      _kind = true;
+                      // د6 (س315): فلتر جديد فالحد المتدرج يصفر (عقد س223).
+                      _displayLimit = kListDisplayPageSize;
+                    }),
                   ),
                   ChoiceChip(
                     label:       Text(S.receivablesCreditBadge),
                     selected: _kind == false,
-                    onSelected: (_) => setState(() => _kind = false),
+                    onSelected: (_) => setState(() {
+                      _kind = false;
+                      // د6 (س315): فلتر جديد فالحد المتدرج يصفر (عقد س223).
+                      _displayLimit = kListDisplayPageSize;
+                    }),
                   ),
                 ],
               ),
             ),
             Expanded(
               child: rows.isEmpty
-                  ?       Center(child: Text(S.receivablesNoneInFilter))
-                  : ListView(
-                      children: [
-                        for (final r in rows)
-                          ListTile(
-                            leading: Icon(
-                              r.direction == PartyBalanceDirection.theyOweUs
-                                  ? Icons.call_received
-                                  : Icons.call_made,
-                              color: r.direction ==
-                                      PartyBalanceDirection.theyOweUs
-                                  ? diqqahLanesOf(context).positive.fg
-                                  : diqqahLanesOf(context).negative.fg,
-                            ),
-                            title: Text(r.partyName),
-                            subtitle: Text(_directionLabel(r.direction)),
-                            trailing: Text(
-                              formatMinorAmount(r.amountMinor),
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.bold),
-                            ),
-                            onTap: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => PartyStatementPage(
-                                  db: widget.db,
-                                  partyId: r.partyId,
-                                  partyName: r.partyName,
+                  ? Center(
+                      // د6 (س315 — حالة الفراغ للشاشات الناقصة): القرص
+                      // الهويّي (س225) — واللسان القائم حرفاً.
+                      child: DiqqahEmptyState(
+                        icon: Icons.filter_alt_outlined,
+                        message: S.receivablesNoneInFilter,
+                      ),
+                    )
+                  : Builder(builder: (context) {
+                      // د6 (س315 — التقسيم المتدرج): شحنة
+                      // [kListDisplayPageSize] صفّاً ثم زر التوسيع
+                      // بعدّاد الباقي (س221/س223).
+                      final shown = listDisplayPage(rows,
+                          limit: _displayLimit);
+                      final remaining = rows.length - shown.length;
+                      return ListView(
+                        children: [
+                          for (final r in shown)
+                            ListTile(
+                              leading: Icon(
+                                r.direction == PartyBalanceDirection.theyOweUs
+                                    ? Icons.call_received
+                                    : Icons.call_made,
+                                color: r.direction ==
+                                        PartyBalanceDirection.theyOweUs
+                                    ? diqqahLanesOf(context).positive.fg
+                                    : diqqahLanesOf(context).negative.fg,
+                              ),
+                              title: Text(r.partyName),
+                              subtitle: Text(_directionLabel(r.direction)),
+                              trailing: Text(
+                                formatMinorAmount(r.amountMinor),
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold),
+                              ),
+                              onTap: () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => PartyStatementPage(
+                                    db: widget.db,
+                                    partyId: r.partyId,
+                                    partyName: r.partyName,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                      ],
-                    ),
+                          if (remaining > 0)
+                            listDisplayExpandButton(
+                              context: context,
+                              remaining: remaining,
+                              onExpand: () => setState(() =>
+                                  _displayLimit += kListDisplayPageSize),
+                            ),
+                        ],
+                      );
+                    }),
             ),
           ],
         );

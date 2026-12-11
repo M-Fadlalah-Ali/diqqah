@@ -6,7 +6,9 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'adaptive.dart';
+import 'empty_state.dart';
 import 'input_formatters.dart';
+import 'list_display.dart';
 import 'context_menu.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'l10n/app_strings.dart';
@@ -33,6 +35,12 @@ class PartiesScreen extends StatefulWidget {
 
 class _PartiesScreenState extends State<PartiesScreen> {
   String _query = '';
+
+  /// د6 (س315 — التقسيم المتدرج للشاشات الناقصة): الحد المتدرج بنمط
+  /// list_display.dart (س221/س223) — شحنة [kListDisplayPageSize] صفّاً
+  /// ثم توسيع بضغطة ويصفر مع كل كتابة بحث جديدة فالبحث المنعش يبدأ
+  /// من أعلى القائمة — والتدفق كامل كما هو والحد بناء واجهة حصراً.
+  int _displayLimit = kListDisplayPageSize;
 
   // التدفق يُنشأ مرة واحدة لعمر الحالة لا عند كل بناء (علّة CI 2026-10-29
   // س23): تمرير تدفق جديد في build يعيد StreamBuilder الاشتراك عند كل إعادة
@@ -86,7 +94,12 @@ class _PartiesScreenState extends State<PartiesScreen> {
                 labelText: S.partiesSearchHint,
                 isDense: true,
               ),
-              onChanged: (value) => setState(() => _query = value),
+              onChanged: (value) => setState(() {
+                _query = value;
+                // د6 (س315): بحث جديد فالحد المتدرج يصفر — البدء
+                // من أعلى القائمة (عقد س223).
+                _displayLimit = kListDisplayPageSize;
+              }),
             ),
           ),
           Expanded(
@@ -107,19 +120,37 @@ class _PartiesScreenState extends State<PartiesScreen> {
                     )
                     .toList();
                 if (visible.isEmpty) {
-                  // النتائج الفارغة برسالة لا بصمت (س-31)
+                  // النتائج الفارغة برسالة لا بصمت (س-31) — د6 (س315):
+                  // حالة الفراغ الحية (س225) بدل النص العائم — القرص
+                  // الهويّي بأيقونة الحال واللسان القائم حرفاً.
                   return Center(
-                    child: Text(
-                      all.isEmpty
+                    child: DiqqahEmptyState(
+                      icon: all.isEmpty
+                          ? Icons.groups_outlined
+                          : Icons.search_off,
+                      message: all.isEmpty
                           ? S.partiesEmptyHint
                           : S.partiesNoSearchResults,
                     ),
                   );
                 }
+                // د6 (س315 — التقسيم المتدرج): شحنة [kListDisplayPageSize]
+                // صفّاً ثم زر التوسيع بعدّاد الباقي (س221/س223).
+                final shown = listDisplayPage(visible,
+                    limit: _displayLimit);
+                final remaining = visible.length - shown.length;
                 return ListView.builder(
-                  itemCount: visible.length,
+                  itemCount: shown.length + (remaining > 0 ? 1 : 0),
                   itemBuilder: (context, index) {
-                    final party = visible[index];
+                    if (index >= shown.length) {
+                      return listDisplayExpandButton(
+                        context: context,
+                        remaining: remaining,
+                        onExpand: () => setState(() =>
+                            _displayLimit += kListDisplayPageSize),
+                      );
+                    }
+                    final party = shown[index];
                     final kind = PartyKind.fromStorage(party.kind);
                     // س207 (بند 2): قائمة السياق الموحدة — فعالياتها
                     // القائمة حصراً بنمط الفواتير.

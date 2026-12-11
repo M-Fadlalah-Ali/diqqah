@@ -13,8 +13,12 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'app_theme.dart';
 import 'dq_log.dart';
 import 'date_picker.dart';
+import 'empty_state.dart';
 import 'hijri_display.dart';
 import 'input_formatters.dart';
+import 'list_display.dart';
+import 'print_service.dart';
+import 'share_flow.dart';
 import 'l10n/app_strings.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 
@@ -42,6 +46,12 @@ class _BankReconScreenState extends State<BankReconScreen> {
   bool _busy = false;
   bool _loaded = false;
 
+  /// د6 (س315 — التقسيم المتدرج للشاشات الناقصة): الحد المتدرج
+  /// لقائمة السوابق بنمط list_display.dart (س221/س223) — شحنة
+  /// [kListDisplayPageSize] صفّاً ثم توسيع بضغطة ويصفر مع كل قراءة
+  /// جديدة — والقراءة كاملة والحد بناء واجهة حصراً.
+  int _displayLimit = kListDisplayPageSize;
+
   @override
   void initState() {
     super.initState();
@@ -64,6 +74,9 @@ class _BankReconScreenState extends State<BankReconScreen> {
       _bookBalanceDocMinor = book;
       _rows = rows;
       _loaded = true;
+      // د6 (س315): قراءة جديدة فالحد المتدرج يصفر — البدء من أعلى
+      // القائمة (عقد س223).
+      _displayLimit = kListDisplayPageSize;
     });
   }
 
@@ -81,6 +94,78 @@ class _BankReconScreenState extends State<BankReconScreen> {
   /// الفرق المحسوب لحظياً — الكشف ناقص الدفتري (موجب: زيادة).
   int? get _differenceDocMinor =>
       _bookBalanceDocMinor == null ? null : _statementMinor - _bookBalanceDocMinor!;
+
+  /// د6 (س315 — تعميم المشاركة الثنائية للتدقيق): مشاركة سجل التسويات
+  /// البنكية للصندوق بمسار المشاركة الموحد (D-258/D-313) — الصيغ
+  /// الثلاث دائماً (PDF وCSV وأكسل ببني المتابعة القائمة — F-166:
+  /// الثلاث صورٌ واحدة لعرضٍ واحد) فالوجهة (تنزيل أو حفظ) — وبلا
+  /// خطوة نطاق: سجل الصندوق مستندٌ واحد نطاقه ذاته (لا خيارات كاذبة
+  /// — عرف المستند الواحد بس301/س302) — والرصيد الدفتري الجاري للصندوق
+  /// زوج رأس ثابت بالعنوان.
+  Future<void> _share() async {
+    final rows = _rows;
+    if (rows == null || rows.isEmpty) return;
+    if (!mounted) return;
+    final logTitle = '${S.reconLog} — ${widget.box.name}';
+    await showDiqqahShareFlow(
+      context,
+      db: widget.db,
+      pdfName: '$logTitle.pdf',
+      csvName: '$logTitle.csv',
+      excelName: '$logTitle.xlsx',
+      logContext: 'bank.recon.share',
+      buildPdf: (scope) async => buildDocumentPdf(
+        db: widget.db,
+        title: logTitle,
+        headerPairs: [
+          (S.bookBalanceLabel,
+              '${formatMinorAmount(_bookBalanceDocMinor ?? 0)}'
+                  ' ${widget.box.currencyCode}'),
+        ],
+        columns: _reconLogColumns,
+        rows: _reconLogRows(rows),
+        footerPairs: [(S.reconCount, '${rows.length}')],
+        format: resolvePageFormat(docKind: 'report'),
+      ),
+      buildCsv: (scope) async => buildCsvSnapshot(
+        title: logTitle,
+        columns: _reconLogColumns,
+        rows: _reconLogRows(rows),
+        footer: [(S.reconCount, '${rows.length}')],
+      ),
+      buildExcel: (scope) async => buildXlsxSnapshot(
+        title: logTitle,
+        columns: _reconLogColumns,
+        rows: _reconLogRows(rows),
+        footer: [(S.reconCount, '${rows.length}')],
+      ),
+    );
+  }
+
+  /// د6 (س315): أعمدة سجل التسويات وصفوفه — صورة عرض بطاقة السابقة
+  /// ذاتها (عرف F-166) — والتاريخ بالعرض الميلادي المعروض.
+  static final List<String> _reconLogColumns = [
+    S.numberLabel,
+    S.dateLabel,
+    S.directionLabel,
+    S.statementBalanceLabel,
+    S.amountLabel,
+    S.statusLabel,
+  ];
+
+  static List<List<String>> _reconLogRows(
+          List<BankReconciliationListRow> rows) =>
+      [
+        for (final row in rows)
+          [
+            row.number.isEmpty ? '—' : row.number,
+            displayDate(row.dateText),
+            row.direction.label,
+            formatMinorAmount(row.statementBalanceDocMinor),
+            formatMinorAmount(row.amountDocMinor),
+            row.stateLabel,
+          ],
+      ];
 
   BankReconciliationDraft _buildDraft() {
     return BankReconciliationDraft(
@@ -142,8 +227,25 @@ class _BankReconScreenState extends State<BankReconScreen> {
     }
     final diff = _differenceDocMinor;
     final lanes = diqqahLanesOf(context);
+    final historyRows = _rows ?? const <BankReconciliationListRow>[];
+    final historyShown = listDisplayPage(historyRows,
+        limit: _displayLimit);
+    final historyRemaining = historyRows.length - historyShown.length;
     return Scaffold(
-      appBar: AppBar(title:  Text(S.bankReconTitle)),
+      appBar: AppBar(
+        title:       Text(S.bankReconTitle),
+        actions: [
+          // د6 (س315 — تعميم المشاركة الثنائية للتدقيق): مشاركة سجل
+          // التسويات البنكية للصندوق بمسار المشاركة الموحد (D-258/D-313)
+          // — أيقونة واحدة بالشريط العلوي (D-257) بلا خطوة نطاق (سجل
+          // الصندوق مستندٌ واحد) — وتعطيلها بلا سوابق فلا زر ميت.
+          IconButton(
+            tooltip: S.shareAction,
+            icon: const Icon(Icons.ios_share),
+            onPressed: historyRows.isEmpty ? null : _share,
+          ),
+        ],
+      ),
       body: _busy
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -250,13 +352,17 @@ class _BankReconScreenState extends State<BankReconScreen> {
                     style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 6),
                 if (_rows == null || _rows!.isEmpty)
-                   Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Text(S.emptyReconList,
-                        textAlign: TextAlign.center),
+                  Center(
+                    // د6 (س315 — حالة الفراغ للشاشات الناقصة): القرص
+                    // الهويّي بدل النص العائم (س225) — واللسان القائم
+                    // حرفاً فلا لسان يُبتدع.
+                    child: DiqqahEmptyState(
+                      icon: Icons.fact_check_outlined,
+                      message: S.emptyReconList,
+                    ),
                   )
-                else
-                  for (final row in _rows!)
+                else ...[
+                  for (final row in historyShown)
                     Card(
                       margin: const EdgeInsets.symmetric(vertical: 4),
                       child: ListTile(
@@ -277,6 +383,16 @@ class _BankReconScreenState extends State<BankReconScreen> {
                             ' ${row.currencyCode}'),
                       ),
                     ),
+                  // د6 (س315 — التقسيم المتدرج): زر التوسيع بعدّاد الباقي
+                  // (س221/س223) — القراءة كاملة والحد بناء واجهة حصراً.
+                  if (historyRemaining > 0)
+                    listDisplayExpandButton(
+                      context: context,
+                      remaining: historyRemaining,
+                      onExpand: () => setState(() =>
+                          _displayLimit += kListDisplayPageSize),
+                    ),
+                ],
               ],
             ),
     );

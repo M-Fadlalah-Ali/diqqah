@@ -616,7 +616,9 @@ abstract final class SEn {
   static const String bookBalanceLabel = 'Book balance';
   static const String emptyReconList = 'No bank reconciliations yet for this box';
   static const String postReconButton = 'Save and post the reconciliation';
+  static const String reconCount = 'Bank reconciliation count';
   static const String reconHistoryTitle = 'Past reconciliations';
+  static const String reconLog = 'Bank reconciliations log';
   static const String reconNoDifference = 'No difference — the two balances match';
   static const String reconReasonLabel = 'Difference reason (required)';
   static const String statementBalanceLabel = 'Bank statement balance (in minor units)';
@@ -765,6 +767,7 @@ abstract final class SEn {
   static const String deliveryAllSuppliers = 'All suppliers';
   static String deliveryByOf(Object? p1) => 'By ${p1}';
   static const String deliveryBySupplier = 'By supplier';
+  static const String deliveryCsvName = 'Delivery follow-up.csv';
   static const String deliveryDeliveredBadge = 'Delivered';
   static String deliveryFlagUpdateFailed(Object? p1, Object? p2) => 'Failed to update the delivery flag — ${p1}${p2}';
   static const String deliveryInvoiceCol = 'Invoice';
@@ -794,6 +797,7 @@ abstract final class SEn {
   static const String deliveryUndeliveredLinesCount = 'Undelivered lines count';
   static String deliveryUndeliveredOf(Object? p1) => 'Undelivered: ${p1}';
   static const String deliveryUndeliveredQtyTotal = 'Total undelivered quantity';
+  static const String deliveryXlsxName = 'Delivery follow-up.xlsx';
   static String diagnosticsCodesNote(Object? p1) => 'Every code with a rejection message has an entry in the reference below — and ${p1} is what separates what is not in the record.';
   static const String diagnosticsCodesReference = 'DQ-xxxx codes reference';
   static String diagnosticsContextPrefix(Object? p1) => 'Context: ${p1} — ';
@@ -1733,6 +1737,8 @@ abstract final class SEn {
   static String vouchersAdjustmentLine(Object? p1, Object? p2, Object? p3, Object? p4, Object? p5) => '${p1} · ${p2} · ${p3} · reason: ${p4} · ${p5}';
   static const String vouchersAdjustmentTitle = 'Cashbox adjustment';
   static const String vouchersAdjustmentsEmptyHint = 'No adjustments yet — add the first one with "New adjustment"';
+  static const String vouchersAdjustmentsCount = 'Cash adjustment count';
+  static const String vouchersAdjustmentsLog = 'Cash adjustment log';
   static const String vouchersAdjustmentsTab = 'Adjustments';
   static String vouchersAgentRoleNote(Object? p1) => 'In the "${p1}" role: the collection is saved pending in "collections in transit" — posted at save time to the in-transit account and clearing the customer\'s balance, and it neither enters cash nor gets its number until approved and handed over by the authorized owner.';
   static String vouchersAgoDays(Object? p1) => '${p1} days ago';
@@ -1754,6 +1760,7 @@ abstract final class SEn {
   static String vouchersBalanceNow(Object? p1, Object? p2) => 'Current balance: ${p1} ${p2}';
   static const String vouchersCashboxCurrencyNote = 'Cashbox — its voucher works in its currency';
   static const String vouchersCashboxLabel = 'Cashbox';
+  static const String vouchersCount = 'Voucher count';
   static String vouchersCurrentAccountBalance(Object? p1) => 'Running account balance: ${p1}';
   static String vouchersCustodyCeiling(Object? p1, Object? p2) => 'Custody ceiling ${p1} — available for a new collection ${p2}';
   static String vouchersCustodyOverCeiling(Object? p1, Object? p2) => 'Your current custody ${p1} is over the ceiling ${p2} — hand over your collections first';
@@ -1770,6 +1777,7 @@ abstract final class SEn {
   static String vouchersGroupHeader(Object? p1, Object? p2, Object? p3) => '${p1} — ${p2} collections totaling ${p3}';
   static const String vouchersInTransitTitle = 'Collections in transit — agents\' custody';
   static const String vouchersLeavePending = 'Leave it pending';
+  static const String vouchersLog = 'Voucher log';
   static const String vouchersMyCollections = 'My collections';
   static const String vouchersNewAdjustment = 'New adjustment';
   static const String vouchersNewTransfer = 'New transfer';
@@ -1788,10 +1796,7 @@ abstract final class SEn {
   static const String vouchersPartySupplier = 'Supplier (paying from supplier payables)';
   static const String vouchersPendingInTransit = 'Pending — in transit';
   static const String vouchersPosted = 'Posted';
-  static const String vouchersPrintAdjustment = 'Print adjustment';
   static const String vouchersPrintOrPdf = 'Print / PDF';
-  static const String vouchersPrintTransfer = 'Print transfer';
-  static const String vouchersPrintVoucher = 'Print voucher';
   static const String vouchersRateSnapshotHint = 'Exchange snapshot scaled ×1,000,000 (example: 15000000 = 15)';
   static const String vouchersReasonLabel = 'Reason';
   static const String vouchersRejectAndReverse = 'Reject and reverse the entry';
@@ -1800,12 +1805,17 @@ abstract final class SEn {
   static const String vouchersRejectedDone = 'Collection rejected and the in-transit entry reversed';
   static const String vouchersSaveAndPost = 'Save and post';
   static const String vouchersSaveForApproval = 'Save and send for approval';
+  static const String vouchersShareAdjustment = 'Share adjustment';
+  static const String vouchersShareTransfer = 'Share transfer';
+  static const String vouchersShareVoucher = 'Share voucher';
   static const String vouchersStatusLabel = 'Status';
   static const String vouchersToCashbox = 'To cashbox';
   static const String vouchersToCashboxReceiver = 'To cashbox (receiver)';
   static String vouchersTransferLine(Object? p1, Object? p2, Object? p3, Object? p4) => '${p1} · from ${p2} · to ${p3} · ${p4}';
   static const String vouchersTransferTitle = 'Transfer between cashboxes';
   static const String vouchersTransfersEmptyHint = 'No transfers yet — add the first one with "New transfer"';
+  static const String vouchersTransfersCount = 'Box transfer count';
+  static const String vouchersTransfersLog = 'Box transfer log';
   static const String vouchersTransfersTab = 'Transfers';
   static const String vouchersTypeLabel = 'Type';
   static const String vouchersTypeOfVoucher = 'Voucher type';

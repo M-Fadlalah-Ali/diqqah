@@ -614,7 +614,9 @@ abstract final class S {
   static String get bookBalanceLabel => _code == 'en' ? SEn.bookBalanceLabel : SAr.bookBalanceLabel;
   static String get emptyReconList => _code == 'en' ? SEn.emptyReconList : SAr.emptyReconList;
   static String get postReconButton => _code == 'en' ? SEn.postReconButton : SAr.postReconButton;
+  static String get reconCount => _code == 'en' ? SEn.reconCount : SAr.reconCount;
   static String get reconHistoryTitle => _code == 'en' ? SEn.reconHistoryTitle : SAr.reconHistoryTitle;
+  static String get reconLog => _code == 'en' ? SEn.reconLog : SAr.reconLog;
   static String get reconNoDifference => _code == 'en' ? SEn.reconNoDifference : SAr.reconNoDifference;
   static String get reconReasonLabel => _code == 'en' ? SEn.reconReasonLabel : SAr.reconReasonLabel;
   static String get statementBalanceLabel => _code == 'en' ? SEn.statementBalanceLabel : SAr.statementBalanceLabel;
@@ -750,6 +752,7 @@ abstract final class S {
   static String get deliveryAllSuppliers => _code == 'en' ? SEn.deliveryAllSuppliers : SAr.deliveryAllSuppliers;
   static String deliveryByOf(Object? p1) => _code == 'en' ? SEn.deliveryByOf(p1) : SAr.deliveryByOf(p1);
   static String get deliveryBySupplier => _code == 'en' ? SEn.deliveryBySupplier : SAr.deliveryBySupplier;
+  static String get deliveryCsvName => _code == 'en' ? SEn.deliveryCsvName : SAr.deliveryCsvName;
   static String get deliveryDeliveredBadge => _code == 'en' ? SEn.deliveryDeliveredBadge : SAr.deliveryDeliveredBadge;
   static String deliveryFlagUpdateFailed(Object? p1, Object? p2) => _code == 'en' ? SEn.deliveryFlagUpdateFailed(p1, p2) : SAr.deliveryFlagUpdateFailed(p1, p2);
   static String get deliveryInvoiceCol => _code == 'en' ? SEn.deliveryInvoiceCol : SAr.deliveryInvoiceCol;
@@ -779,6 +782,7 @@ abstract final class S {
   static String get deliveryUndeliveredLinesCount => _code == 'en' ? SEn.deliveryUndeliveredLinesCount : SAr.deliveryUndeliveredLinesCount;
   static String deliveryUndeliveredOf(Object? p1) => _code == 'en' ? SEn.deliveryUndeliveredOf(p1) : SAr.deliveryUndeliveredOf(p1);
   static String get deliveryUndeliveredQtyTotal => _code == 'en' ? SEn.deliveryUndeliveredQtyTotal : SAr.deliveryUndeliveredQtyTotal;
+  static String get deliveryXlsxName => _code == 'en' ? SEn.deliveryXlsxName : SAr.deliveryXlsxName;
   static String diagnosticsCodesNote(Object? p1) => _code == 'en' ? SEn.diagnosticsCodesNote(p1) : SAr.diagnosticsCodesNote(p1);
   static String get diagnosticsCodesReference => _code == 'en' ? SEn.diagnosticsCodesReference : SAr.diagnosticsCodesReference;
   static String diagnosticsContextPrefix(Object? p1) => _code == 'en' ? SEn.diagnosticsContextPrefix(p1) : SAr.diagnosticsContextPrefix(p1);
@@ -1716,6 +1720,8 @@ abstract final class S {
   static String vouchersAdjustmentLine(Object? p1, Object? p2, Object? p3, Object? p4, Object? p5) => _code == 'en' ? SEn.vouchersAdjustmentLine(p1, p2, p3, p4, p5) : SAr.vouchersAdjustmentLine(p1, p2, p3, p4, p5);
   static String get vouchersAdjustmentTitle => _code == 'en' ? SEn.vouchersAdjustmentTitle : SAr.vouchersAdjustmentTitle;
   static String get vouchersAdjustmentsEmptyHint => _code == 'en' ? SEn.vouchersAdjustmentsEmptyHint : SAr.vouchersAdjustmentsEmptyHint;
+  static String get vouchersAdjustmentsCount => _code == 'en' ? SEn.vouchersAdjustmentsCount : SAr.vouchersAdjustmentsCount;
+  static String get vouchersAdjustmentsLog => _code == 'en' ? SEn.vouchersAdjustmentsLog : SAr.vouchersAdjustmentsLog;
   static String get vouchersAdjustmentsTab => _code == 'en' ? SEn.vouchersAdjustmentsTab : SAr.vouchersAdjustmentsTab;
   static String vouchersAgentRoleNote(Object? p1) => _code == 'en' ? SEn.vouchersAgentRoleNote(p1) : SAr.vouchersAgentRoleNote(p1);
   static String vouchersAgoDays(Object? p1) => _code == 'en' ? SEn.vouchersAgoDays(p1) : SAr.vouchersAgoDays(p1);
@@ -1737,6 +1743,7 @@ abstract final class S {
   static String vouchersBalanceNow(Object? p1, Object? p2) => _code == 'en' ? SEn.vouchersBalanceNow(p1, p2) : SAr.vouchersBalanceNow(p1, p2);
   static String get vouchersCashboxCurrencyNote => _code == 'en' ? SEn.vouchersCashboxCurrencyNote : SAr.vouchersCashboxCurrencyNote;
   static String get vouchersCashboxLabel => _code == 'en' ? SEn.vouchersCashboxLabel : SAr.vouchersCashboxLabel;
+  static String get vouchersCount => _code == 'en' ? SEn.vouchersCount : SAr.vouchersCount;
   static String vouchersCurrentAccountBalance(Object? p1) => _code == 'en' ? SEn.vouchersCurrentAccountBalance(p1) : SAr.vouchersCurrentAccountBalance(p1);
   static String vouchersCustodyCeiling(Object? p1, Object? p2) => _code == 'en' ? SEn.vouchersCustodyCeiling(p1, p2) : SAr.vouchersCustodyCeiling(p1, p2);
   static String vouchersCustodyOverCeiling(Object? p1, Object? p2) => _code == 'en' ? SEn.vouchersCustodyOverCeiling(p1, p2) : SAr.vouchersCustodyOverCeiling(p1, p2);
@@ -1753,6 +1760,7 @@ abstract final class S {
   static String vouchersGroupHeader(Object? p1, Object? p2, Object? p3) => _code == 'en' ? SEn.vouchersGroupHeader(p1, p2, p3) : SAr.vouchersGroupHeader(p1, p2, p3);
   static String get vouchersInTransitTitle => _code == 'en' ? SEn.vouchersInTransitTitle : SAr.vouchersInTransitTitle;
   static String get vouchersLeavePending => _code == 'en' ? SEn.vouchersLeavePending : SAr.vouchersLeavePending;
+  static String get vouchersLog => _code == 'en' ? SEn.vouchersLog : SAr.vouchersLog;
   static String get vouchersMyCollections => _code == 'en' ? SEn.vouchersMyCollections : SAr.vouchersMyCollections;
   static String get vouchersNewAdjustment => _code == 'en' ? SEn.vouchersNewAdjustment : SAr.vouchersNewAdjustment;
   static String get vouchersNewTransfer => _code == 'en' ? SEn.vouchersNewTransfer : SAr.vouchersNewTransfer;
@@ -1771,10 +1779,7 @@ abstract final class S {
   static String get vouchersPartySupplier => _code == 'en' ? SEn.vouchersPartySupplier : SAr.vouchersPartySupplier;
   static String get vouchersPendingInTransit => _code == 'en' ? SEn.vouchersPendingInTransit : SAr.vouchersPendingInTransit;
   static String get vouchersPosted => _code == 'en' ? SEn.vouchersPosted : SAr.vouchersPosted;
-  static String get vouchersPrintAdjustment => _code == 'en' ? SEn.vouchersPrintAdjustment : SAr.vouchersPrintAdjustment;
   static String get vouchersPrintOrPdf => _code == 'en' ? SEn.vouchersPrintOrPdf : SAr.vouchersPrintOrPdf;
-  static String get vouchersPrintTransfer => _code == 'en' ? SEn.vouchersPrintTransfer : SAr.vouchersPrintTransfer;
-  static String get vouchersPrintVoucher => _code == 'en' ? SEn.vouchersPrintVoucher : SAr.vouchersPrintVoucher;
   static String get vouchersRateSnapshotHint => _code == 'en' ? SEn.vouchersRateSnapshotHint : SAr.vouchersRateSnapshotHint;
   static String get vouchersReasonLabel => _code == 'en' ? SEn.vouchersReasonLabel : SAr.vouchersReasonLabel;
   static String get vouchersRejectAndReverse => _code == 'en' ? SEn.vouchersRejectAndReverse : SAr.vouchersRejectAndReverse;
@@ -1783,12 +1788,17 @@ abstract final class S {
   static String get vouchersRejectedDone => _code == 'en' ? SEn.vouchersRejectedDone : SAr.vouchersRejectedDone;
   static String get vouchersSaveAndPost => _code == 'en' ? SEn.vouchersSaveAndPost : SAr.vouchersSaveAndPost;
   static String get vouchersSaveForApproval => _code == 'en' ? SEn.vouchersSaveForApproval : SAr.vouchersSaveForApproval;
+  static String get vouchersShareAdjustment => _code == 'en' ? SEn.vouchersShareAdjustment : SAr.vouchersShareAdjustment;
+  static String get vouchersShareTransfer => _code == 'en' ? SEn.vouchersShareTransfer : SAr.vouchersShareTransfer;
+  static String get vouchersShareVoucher => _code == 'en' ? SEn.vouchersShareVoucher : SAr.vouchersShareVoucher;
   static String get vouchersStatusLabel => _code == 'en' ? SEn.vouchersStatusLabel : SAr.vouchersStatusLabel;
   static String get vouchersToCashbox => _code == 'en' ? SEn.vouchersToCashbox : SAr.vouchersToCashbox;
   static String get vouchersToCashboxReceiver => _code == 'en' ? SEn.vouchersToCashboxReceiver : SAr.vouchersToCashboxReceiver;
   static String vouchersTransferLine(Object? p1, Object? p2, Object? p3, Object? p4) => _code == 'en' ? SEn.vouchersTransferLine(p1, p2, p3, p4) : SAr.vouchersTransferLine(p1, p2, p3, p4);
   static String get vouchersTransferTitle => _code == 'en' ? SEn.vouchersTransferTitle : SAr.vouchersTransferTitle;
   static String get vouchersTransfersEmptyHint => _code == 'en' ? SEn.vouchersTransfersEmptyHint : SAr.vouchersTransfersEmptyHint;
+  static String get vouchersTransfersCount => _code == 'en' ? SEn.vouchersTransfersCount : SAr.vouchersTransfersCount;
+  static String get vouchersTransfersLog => _code == 'en' ? SEn.vouchersTransfersLog : SAr.vouchersTransfersLog;
   static String get vouchersTransfersTab => _code == 'en' ? SEn.vouchersTransfersTab : SAr.vouchersTransfersTab;
   static String get vouchersTypeLabel => _code == 'en' ? SEn.vouchersTypeLabel : SAr.vouchersTypeLabel;
   static String get vouchersTypeOfVoucher => _code == 'en' ? SEn.vouchersTypeOfVoucher : SAr.vouchersTypeOfVoucher;

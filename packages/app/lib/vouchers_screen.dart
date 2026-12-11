@@ -16,6 +16,7 @@ import 'hijri_display.dart';
 import 'session.dart';
 import 'dq_log.dart';
 import 'date_picker.dart';
+import 'share_flow.dart';
 import 'l10n/app_strings.dart';
 
 /// تصفية صفوف التوزيع الحية (س202 — علّة الدفع الجزئي الموثقة): كانت
@@ -34,19 +35,27 @@ List<VoucherAllocationDraft> liveVoucherAllocations(
               invoiceId: invoiceId, appliedDocMinor: applied),
     ];
 
-/// طباعة سند أو تحويل أو تسوية (D-016، دفعة إغلاق النواة س37) — قسيمة
-/// A5 طولية (D-101 معروض) ببيانات الصف المعروضة حصراً، ومشاركتها
-/// بنافذة النظام، والفشل رسالة لا صمت.
-Future<void> _printVoucherDoc(
+/// د6 (س315 — طابور ما بعد الهوية): مشاركة سند أو تحويل أو تسوية
+/// بمسار المشاركة الموحد (D-258/D-313) — الصيغ الثلاث دائماً (PDF
+/// القسيمة القائمة لا يُحذف وCSV وأكسل بجدول بياناته — F-166: الثلاث
+/// صورٌ واحدة لعرضٍ واحد) فالوجهة (تنزيل أو حفظ) — وبلا خطوة نطاق
+/// للمستند الواحد (نطاقه ذاته — لا خيارات كاذبة). القسيمة القائمة
+/// (D-101 أ-5 طولية) بياناتها المرسلة حصراً لا حساب جديد.
+Future<void> _shareVoucherDoc(
   BuildContext context, {
-  DiqqahDatabase? db,
+  required DiqqahDatabase db,
   required String title,
   required List<(String, String)> headerPairs,
   required String amountLabel,
 }) async {
-  final messenger = ScaffoldMessenger.of(context);
-  try {
-    final bytes = await buildDocumentPdf(
+  await showDiqqahShareFlow(
+    context,
+    db: db,
+    pdfName: '$title.pdf',
+    csvName: '$title.csv',
+    excelName: '$title.xlsx',
+    logContext: 'voucher.share',
+    buildPdf: (scope) => buildDocumentPdf(
       db: db,
       title: title,
       headerPairs: headerPairs,
@@ -54,32 +63,100 @@ Future<void> _printVoucherDoc(
       rows: const [],
       footerPairs: [(S.printAmountCol, amountLabel)],
       format: resolvePageFormat(docKind: 'voucher'),
-    );
-    if (!context.mounted) return;
-    await sharePdfBytes(bytes, '$title.pdf');
-  } catch (e) {
-    messenger.showSnackBar(
-      SnackBar(content: Text(S.printGenFailed(e, dqTag(e)))),
-    );
-  }
+    ),
+    buildCsv: (scope) async => buildCsvSnapshot(
+      title: title,
+      columns: [S.descriptionLabel, S.valueLabel],
+      rows: [
+        for (final pair in headerPairs) [pair.$1, pair.$2],
+      ],
+      footer: [(S.printAmountCol, amountLabel)],
+    ),
+    buildExcel: (scope) async => buildXlsxSnapshot(
+      title: title,
+      columns: [S.descriptionLabel, S.valueLabel],
+      rows: [
+        for (final pair in headerPairs) [pair.$1, pair.$2],
+      ],
+      footer: [(S.printAmountCol, amountLabel)],
+    ),
+  );
 }
 
-/// زر طباعة صف السند — بجوار المبلغ في نفس السطر.
-Widget _voucherPrintTrailing({
-  required VoidCallback onPrint,
+/// زر مشاركة صف السند — بجوار المبلغ في نفس السطر (د6: أيقونة المشاركة
+/// الواحدة عرف D-257 — زر الطباعة القديم دخل مسار المشاركة فصار خيار
+/// صيغته الأولى).
+Widget _voucherShareTrailing({
+  required VoidCallback onShare,
   required String amountText,
 }) =>
     Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
-          tooltip: S.vouchersPrintOrPdf,
-          icon: const Icon(Icons.picture_as_pdf_outlined),
-          onPressed: onPrint,
+          tooltip: S.shareAction,
+          icon: const Icon(Icons.ios_share),
+          onPressed: onShare,
         ),
         Text(amountText),
       ],
     );
+
+/// د6 (س315): مشاركة أرشيف التبويب بمسار المشاركة الموحد — عامّة
+/// للتبويبات الثلاثة (السندات والتحويلات والتسويات) — الأعمدة وصفوفها
+/// والعدّاد مصادر موحدة للمطبوع والمصدَّر فالثلاثة صورٌ واحدة لعرضٍ
+/// واحد (F-166) — والنطاقات بثلاثتها الصادقة (ج كل السجلات من
+/// البداية بلا فلاتر / ب نتيجة الفلاتر الجارية / أ المعروض بتدريجه).
+Future<void> _shareVoucherArchive<T>({
+  required BuildContext context,
+  required DiqqahDatabase db,
+  required String logTitle,
+  required String countLabel,
+  required List<String> columns,
+  required List<List<String>> Function(List<T>) rowGrid,
+  required Future<List<T>> Function(DiqqahShareScope) scopeRows,
+  required String logContext,
+}) async {
+  await showDiqqahShareFlow(
+    context,
+    db: db,
+    pdfName: '$logTitle.pdf',
+    csvName: '$logTitle.csv',
+    excelName: '$logTitle.xlsx',
+    logContext: logContext,
+    scopes: DiqqahShareScope.values,
+    buildPdf: (scope) async {
+      final scoped = await scopeRows(scope);
+      return buildDocumentPdf(
+        db: db,
+        title: logTitle,
+        headerPairs: const [],
+        columns: columns,
+        rows: rowGrid(scoped),
+        footerPairs: [(countLabel, '${scoped.length}')],
+        format: resolvePageFormat(docKind: 'report'),
+      );
+    },
+    buildCsv: (scope) async {
+      final scoped = await scopeRows(scope);
+      return buildCsvSnapshot(
+        title: logTitle,
+        columns: columns,
+        rows: rowGrid(scoped),
+        footer: [(countLabel, '${scoped.length}')],
+      );
+    },
+    buildExcel: (scope) async {
+      final scoped = await scopeRows(scope);
+      return buildXlsxSnapshot(
+        title: logTitle,
+        columns: columns,
+        rows: rowGrid(scoped),
+        footer: [(countLabel, '${scoped.length}')],
+      );
+    },
+  );
+}
 
 /// شاشة السندات والصناديق المالية — دفعة (6-ج) واجهات الإدخال
 /// (س-89..س-94، D-094..D-096 معروض): ثلاث تبويبات قراءة لحظية من
@@ -110,6 +187,32 @@ class _VouchersScreenState extends State<VouchersScreen>
       GlobalKey<_TransfersTabState>();
   final GlobalKey<_AdjustmentsTabState> _adjustmentsTabKey =
       GlobalKey<_AdjustmentsTabState>();
+
+  /// د6 (س315): متانة صفوف كل تبويب — يغذيها التبويب عند انقلابها
+  /// بإطار تالٍ مرة واحدة (عرف درس س301: تمكين زر مشاركة الأرشيف
+  /// بالشريط العلوي يقيّم لحظة بناء الشريط وهو خارج بناء
+  /// FutureBuilder فلا يتجدد إلا بإعادة بناء الشاشة).
+  final Map<int, bool> _tabHasRows = {0: false, 1: false, 2: false};
+
+  void _onTabRows(int index, bool hasRows) {
+    if (_tabHasRows[index] == hasRows) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _tabHasRows[index] = hasRows);
+    });
+  }
+
+  /// د6 (س315): مشاركة أرشيف التبويب النشط — يستدعي مشاركة التبويب
+  /// الجاري بمفاتيحه العالمية القائمة (نمط إعادة التحميل بعد النموذج).
+  Future<void> _shareActiveTab() async {
+    switch (_tabs.index) {
+      case 0:
+        await _voucherTabKey.currentState?.shareList();
+      case 1:
+        await _transfersTabKey.currentState?.shareList();
+      default:
+        await _adjustmentsTabKey.currentState?.shareList();
+    }
+  }
 
   @override
   void dispose() {
@@ -142,6 +245,23 @@ class _VouchersScreenState extends State<VouchersScreen>
     return Scaffold(
       appBar: AppBar(
         title:       Text(S.homeVouchersNav),
+        actions: [
+          // د6 (س315 — تعميم المشاركة الثنائية للسندات): مشاركة أرشيف
+          // التبويب النشط بمسار المشاركة الموحد (D-258/D-313) — أيقونة
+          // واحدة بالشريط العلوي سطراً مستقلاً (D-257) تفتح الصيغ الثلاث
+          // فالنطاقات الثلاثة فالوجهة — والتمكين بمتانة صفوف التبويب
+          // النشط فلا زر ميت (عرف زر تسليم الكل).
+          AnimatedBuilder(
+            animation: _tabs,
+            builder: (context, _) => IconButton(
+              tooltip: S.shareAction,
+              icon: const Icon(Icons.ios_share),
+              onPressed: (_tabHasRows[_tabs.index] ?? false)
+                  ? _shareActiveTab
+                  : null,
+            ),
+          ),
+        ],
         bottom: TabBar(
           controller: _tabs,
           tabs:       [
@@ -167,9 +287,18 @@ class _VouchersScreenState extends State<VouchersScreen>
       body: TabBarView(
         controller: _tabs,
         children: [
-          _VouchersTab(key: _voucherTabKey, db: widget.db),
-          _TransfersTab(key: _transfersTabKey, db: widget.db),
-          _AdjustmentsTab(key: _adjustmentsTabKey, db: widget.db),
+          _VouchersTab(
+              key: _voucherTabKey,
+              db: widget.db,
+              onRowsChanged: (v) => _onTabRows(0, v)),
+          _TransfersTab(
+              key: _transfersTabKey,
+              db: widget.db,
+              onRowsChanged: (v) => _onTabRows(1, v)),
+          _AdjustmentsTab(
+              key: _adjustmentsTabKey,
+              db: widget.db,
+              onRowsChanged: (v) => _onTabRows(2, v)),
         ],
       ),
     );
@@ -233,7 +362,12 @@ Widget _tabList<T>(BuildContext context, AsyncSnapshot<List<T>> snapshot,
 class _VouchersTab extends StatefulWidget {
   final DiqqahDatabase db;
 
-  const _VouchersTab({super.key, required this.db});
+  /// د6 (س315): إعلام الأم بمتانة الصفوف عند انقلابها — خدمة تمكين
+  /// زر مشاركة الأرشيف بالشريط العلوي (عرف درس س301).
+  final ValueChanged<bool>? onRowsChanged;
+
+  const _VouchersTab(
+      {super.key, required this.db, this.onRowsChanged});
 
   @override
   State<_VouchersTab> createState() => _VouchersTabState();
@@ -328,6 +462,14 @@ class _VouchersTabState extends State<_VouchersTab>
 
   Future<List<VoucherListRow>>? _rows;
 
+  /// د6 (س315): الصفوف المحلولة لقائمة التبويب — تُلتقط من باني
+  /// القائمة بلا setState (عرف س301) لخدمة مشاركة الأرشيف ونطاقاتها.
+  List<VoucherListRow>? _tabRows;
+
+  /// د6 (س315): متانة الصفوف قبل البناء — انقلابها يستدعي إعلام الأم
+  /// بإطار تالٍ مرة واحدة (درس س301 الموثق بجولته).
+  bool _rowsEmptyBeforeBuild = true;
+
   /// س223 — الحد المتدرج لقائمة التبويب (المتبقي من د5 بنمط
   /// list_display.dart): شحنة [kListDisplayPageSize] صفّاً ثم توسيع
   /// بضغطة ويصفر مع كل استعلام جديد فالفلتر المنعش يبدأ من أعلى
@@ -374,6 +516,70 @@ class _VouchersTabState extends State<_VouchersTab>
         .voucherIdsSubmittedBy(_session?.user.id ?? 0);
     return [for (final r in rows) if (ids.contains(r.id)) r];
   }
+
+  /// د6 (س315): بناءات النطاق الثلاثة لمشاركة أرشيف التبويب —
+  /// (ج) كل السجلات من البداية باستعلام جديد بلا مدى ولا حالة ولا
+  /// قصر «تحصيلاتي» (عين س301) — و(ب) نتيجة الفلاتر الجارية كاملة
+  /// — و(أ) صفح العرض المعروضة بتدريجها (س223).
+  Future<List<VoucherListRow>> _shareScopeRows(
+      DiqqahShareScope scope) async {
+    switch (scope) {
+      case DiqqahShareScope.displayed:
+        final current = _tabRows;
+        if (current == null) return const [];
+        return listDisplayPage(current, limit: _displayLimit);
+      case DiqqahShareScope.filtered:
+        return _tabRows ?? const [];
+      case DiqqahShareScope.allRecords:
+        return await widget.db.vouchersListReport();
+    }
+  }
+
+  /// د6 (س315 — تعميم المشاركة الثنائية للسندات): مشاركة أرشيف
+  /// السندات بالصيغ الثلاث ونطاقاتها الثلاثة — الأعمدة وصفوفها
+  /// والعدّاد بمصادر موحدة للمطبوع والمصدّر (F-166).
+  Future<void> shareList() async {
+    final rows = _tabRows;
+    if (rows == null || rows.isEmpty) return;
+    if (!mounted) return;
+    await _shareVoucherArchive<VoucherListRow>(
+      context: context,
+      db: widget.db,
+      logTitle: S.vouchersLog,
+      countLabel: S.vouchersCount,
+      columns: _vouchersLogColumns,
+      rowGrid: _vouchersLogRows,
+      scopeRows: _shareScopeRows,
+      logContext: 'vouchers.archive_share',
+    );
+  }
+
+  /// د6 (س315): أعمدة سجل السندات — صورة عرض القائمة ذاتها
+  /// (عرف F-166: العنوان ففراغ فترويسة فصفوف فتذييل زوجاً).
+  static final List<String> _vouchersLogColumns = [
+    S.vouchersTypeLabel,
+    S.numberLabel,
+    S.dateLabel,
+    S.vouchersPartyLabel,
+    S.vouchersCashboxLabel,
+    S.vouchersStatusLabel,
+    S.amountLabel,
+  ];
+
+  static List<List<String>> _vouchersLogRows(
+          List<VoucherListRow> rows) =>
+      [
+        for (final row in rows)
+          [
+            VoucherKind.fromStorage(row.kind).label,
+            row.number.isEmpty ? '—' : row.number,
+            displayDate(row.voucherDate),
+            row.counterpartLabel,
+            row.boxName,
+            row.stateLabel,
+            '${formatMinorAmount(row.amountDocMinor)} ${row.currencyCode}',
+          ],
+      ];
 
   /// إعادة التحميل من الأم (بعد العودة من نموذج إنشاء)
   void reload() => _reload();
@@ -614,15 +820,29 @@ class _VouchersTabState extends State<_VouchersTab>
         Expanded(
           child: FutureBuilder<List<VoucherListRow>>(
             future: _rows,
-            builder: (context, snapshot) => _tabList<VoucherListRow>(
+            builder: (context, snapshot) {
+              // د6 (س315): التقتاط بلا setState عرف س301 — والانقلاب
+              // يستيقظ الأم بإطار تالٍ مرة واحدة (درس س301 بجولته).
+              _tabRows = snapshot.data;
+              final nowEmpty =
+                  !snapshot.hasData || snapshot.data!.isEmpty;
+              if (_rowsEmptyBeforeBuild != nowEmpty) {
+                _rowsEmptyBeforeBuild = nowEmpty;
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) {
+                    widget.onRowsChanged?.call(!nowEmpty);
+                  }
+                });
+              }
+              return _tabList<VoucherListRow>(
               context,
               snapshot,
               S.vouchersEmptyHint,
               (row) {
                 // س208: النمط الموحد — بطاقة بقائمة سياق س207 بفعاليات
-                // المضيف القائمة حصراً (الطباعة القائمة D-016) ونسخ
+                // المضيف القائمة حصراً (المشاركة د6 — د6/س315) ونسخ
                 // المعرّف، وأيقونة الاتجاه قبض/دفع وسطر معلومات مقصوص.
-                final onPrint = () => _printVoucherDoc(
+                final onShare = () => _shareVoucherDoc(
                       db: widget.db,
                       context,
                       title: row.displayLabel,
@@ -645,9 +865,9 @@ class _VouchersTabState extends State<_VouchersTab>
                   child: RecordContextMenu(
                     actions: [
                       RecordContextAction(
-                        label: S.vouchersPrintVoucher,
-                        icon: Icons.print_outlined,
-                        onSelected: onPrint,
+                        label: S.vouchersShareVoucher,
+                        icon: Icons.ios_share,
+                        onSelected: onShare,
                       ),
                       copyIdAction(context, row.id),
                     ],
@@ -682,11 +902,11 @@ class _VouchersTabState extends State<_VouchersTab>
                               onPressed: () => _reject(row),
                             ),
                           ],
-                          _voucherPrintTrailing(
+                          _voucherShareTrailing(
                             amountText:
                                 '${formatMinorAmount(row.amountDocMinor)}'
                                 ' ${row.currencyCode}',
-                            onPrint: onPrint,
+                            onShare: onShare,
                           ),
                         ],
                       ),
@@ -697,7 +917,8 @@ class _VouchersTabState extends State<_VouchersTab>
               displayLimit: _displayLimit,
               onExpand: () => setState(
                   () => _displayLimit += kListDisplayPageSize),
-            ),
+            );
+            },
           ),
         ),
       ],
@@ -710,7 +931,12 @@ class _VouchersTabState extends State<_VouchersTab>
 class _TransfersTab extends StatefulWidget {
   final DiqqahDatabase db;
 
-  const _TransfersTab({super.key, required this.db});
+  /// د6 (س315): إعلام الأم بمتانة الصفوف عند انقلابها — خدمة تمكين
+  /// زر مشاركة الأرشيف بالشريط العلوي (عرف درس س301).
+  final ValueChanged<bool>? onRowsChanged;
+
+  const _TransfersTab(
+      {super.key, required this.db, this.onRowsChanged});
 
   @override
   State<_TransfersTab> createState() => _TransfersTabState();
@@ -721,6 +947,14 @@ class _TransfersTabState extends State<_TransfersTab>
   final TextEditingController _from = TextEditingController();
   final TextEditingController _to = TextEditingController();
   Future<List<BoxTransferListRow>>? _rows;
+
+  /// د6 (س315): الصفوف المحلولة لقائمة التبويب — تُلتقط من باني
+  /// القائمة بلا setState (عرف س301) لخدمة مشاركة الأرشيف ونطاقاتها.
+  List<BoxTransferListRow>? _tabRows;
+
+  /// د6 (س315): متانة الصفوف قبل البناء — انقلابها يستدعي إعلام الأم
+  /// بإطار تالٍ مرة واحدة (درس س301 الموثق بجولته).
+  bool _rowsEmptyBeforeBuild = true;
 
   /// س223 — الحد المتدرج لقائمة التبويب (المتبقي من د5 بنمط
   /// list_display.dart): شحنة [kListDisplayPageSize] صفّاً ثم توسيع
@@ -753,6 +987,66 @@ class _TransfersTabState extends State<_TransfersTab>
     });
   }
 
+  /// د6 (س315): بناءات النطاق الثلاثة لمشاركة أرشيف التبويب —
+  /// (ج) كل السجلات من البداية باستعلام جديد بلا مدى (عين س301)
+  /// و(ب) نتيجة المدى الجاري كاملة — و(أ) صفح العرض بتدريجه (س223).
+  Future<List<BoxTransferListRow>> _shareScopeRows(
+      DiqqahShareScope scope) async {
+    switch (scope) {
+      case DiqqahShareScope.displayed:
+        final current = _tabRows;
+        if (current == null) return const [];
+        return listDisplayPage(current, limit: _displayLimit);
+      case DiqqahShareScope.filtered:
+        return _tabRows ?? const [];
+      case DiqqahShareScope.allRecords:
+        return await widget.db.boxTransfersListReport();
+    }
+  }
+
+  /// د6 (س315 — تعميم المشاركة الثنائية للسندات): مشاركة أرشيف
+  /// التحويلات بالصيغ الثلاث ونطاقاتها الثلاثة (F-166: الثلاث صورٌ
+  /// واحدة لعرضٍ واحد).
+  Future<void> shareList() async {
+    final rows = _tabRows;
+    if (rows == null || rows.isEmpty) return;
+    if (!mounted) return;
+    await _shareVoucherArchive<BoxTransferListRow>(
+      context: context,
+      db: widget.db,
+      logTitle: S.vouchersTransfersLog,
+      countLabel: S.vouchersTransfersCount,
+      columns: _transfersLogColumns,
+      rowGrid: _transfersLogRows,
+      scopeRows: _shareScopeRows,
+      logContext: 'vouchers.transfers_share',
+    );
+  }
+
+  /// د6 (س315): أعمدة سجل التحويلات — صورة عرض القائمة ذاتها (F-166).
+  static final List<String> _transfersLogColumns = [
+    S.numberLabel,
+    S.dateLabel,
+    S.vouchersFromCashbox,
+    S.vouchersToCashbox,
+    S.vouchersStatusLabel,
+    S.amountLabel,
+  ];
+
+  static List<List<String>> _transfersLogRows(
+          List<BoxTransferListRow> rows) =>
+      [
+        for (final row in rows)
+          [
+            row.number.isEmpty ? '—' : row.number,
+            displayDate(row.transferDate),
+            row.fromBoxName,
+            row.toBoxName,
+            row.stateLabel,
+            '${formatMinorAmount(row.amountDocMinor)} ${row.currencyCode}',
+          ],
+      ];
+
   /// إعادة التحميل من الأم (بعد العودة من نموذج إنشاء)
   void reload() => _reload();
 
@@ -768,14 +1062,28 @@ class _TransfersTabState extends State<_TransfersTab>
         Expanded(
           child: FutureBuilder<List<BoxTransferListRow>>(
             future: _rows,
-            builder: (context, snapshot) => _tabList<BoxTransferListRow>(
+            builder: (context, snapshot) {
+              // د6 (س315): الالتقاط بلا setState عرف س301 — والانقلاب
+              // يستيقظ الأم بإطار تالٍ مرة واحدة (درس س301 بجولته).
+              _tabRows = snapshot.data;
+              final nowEmpty =
+                  !snapshot.hasData || snapshot.data!.isEmpty;
+              if (_rowsEmptyBeforeBuild != nowEmpty) {
+                _rowsEmptyBeforeBuild = nowEmpty;
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) {
+                    widget.onRowsChanged?.call(!nowEmpty);
+                  }
+                });
+              }
+              return _tabList<BoxTransferListRow>(
               context,
               snapshot,
               S.vouchersTransfersEmptyHint,
               (row) {
                 // س208: النمط الموحد — بطاقة بقائمة سياق س207 وأيقونة
                 // الاتجاه وسطر معلومات مقصوص (نمط الطلبات).
-                final onPrint = () => _printVoucherDoc(
+                final onShare = () => _shareVoucherDoc(
                       db: widget.db,
                       context,
                       title: row.displayLabel,
@@ -794,9 +1102,9 @@ class _TransfersTabState extends State<_TransfersTab>
                   child: RecordContextMenu(
                     actions: [
                       RecordContextAction(
-                        label: S.vouchersPrintTransfer,
-                        icon: Icons.print_outlined,
-                        onSelected: onPrint,
+                        label: S.vouchersShareTransfer,
+                        icon: Icons.ios_share,
+                        onSelected: onShare,
                       ),
                       copyIdAction(context, row.id),
                     ],
@@ -806,11 +1114,11 @@ class _TransfersTabState extends State<_TransfersTab>
                       subtitle: Text(S.vouchersTransferLine(row.transferDate, row.fromBoxName, row.toBoxName, row.stateLabel),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis),
-                      trailing: _voucherPrintTrailing(
+                      trailing: _voucherShareTrailing(
                         amountText:
                             '${formatMinorAmount(row.amountDocMinor)}'
                             ' ${row.currencyCode}',
-                        onPrint: onPrint,
+                        onShare: onShare,
                       ),
                     ),
                   ),
@@ -819,7 +1127,8 @@ class _TransfersTabState extends State<_TransfersTab>
               displayLimit: _displayLimit,
               onExpand: () => setState(
                   () => _displayLimit += kListDisplayPageSize),
-            ),
+            );
+            },
           ),
         ),
       ],
@@ -831,7 +1140,12 @@ class _TransfersTabState extends State<_TransfersTab>
 class _AdjustmentsTab extends StatefulWidget {
   final DiqqahDatabase db;
 
-  const _AdjustmentsTab({super.key, required this.db});
+  /// د6 (س315): إعلام الأم بمتانة الصفوف عند انقلابها — خدمة تمكين
+  /// زر مشاركة الأرشيف بالشريط العلوي (عرف درس س301).
+  final ValueChanged<bool>? onRowsChanged;
+
+  const _AdjustmentsTab(
+      {super.key, required this.db, this.onRowsChanged});
 
   @override
   State<_AdjustmentsTab> createState() => _AdjustmentsTabState();
@@ -842,6 +1156,14 @@ class _AdjustmentsTabState extends State<_AdjustmentsTab>
   final TextEditingController _from = TextEditingController();
   final TextEditingController _to = TextEditingController();
   Future<List<CashAdjustmentListRow>>? _rows;
+
+  /// د6 (س315): الصفوف المحلولة لقائمة التبويب — تُلتقط من باني
+  /// القائمة بلا setState (عرف س301) لخدمة مشاركة الأرشيف ونطاقاتها.
+  List<CashAdjustmentListRow>? _tabRows;
+
+  /// د6 (س315): متانة الصفوف قبل البناء — انقلابها يستدعي إعلام الأم
+  /// بإطار تالٍ مرة واحدة (درس س301 الموثق بجولته).
+  bool _rowsEmptyBeforeBuild = true;
 
   /// س223 — الحد المتدرج لقائمة التبويب (المتبقي من د5 بنمط
   /// list_display.dart): شحنة [kListDisplayPageSize] صفّاً ثم توسيع
@@ -874,6 +1196,68 @@ class _AdjustmentsTabState extends State<_AdjustmentsTab>
     });
   }
 
+  /// د6 (س315): بناءات النطاق الثلاثة لمشاركة أرشيف التبويب —
+  /// (ج) كل السجلات من البداية باستعلام جديد بلا مدى (عين س301)
+  /// و(ب) نتيجة المدى الجاري كاملة — و(أ) صفح العرض بتدريجه (س223).
+  Future<List<CashAdjustmentListRow>> _shareScopeRows(
+      DiqqahShareScope scope) async {
+    switch (scope) {
+      case DiqqahShareScope.displayed:
+        final current = _tabRows;
+        if (current == null) return const [];
+        return listDisplayPage(current, limit: _displayLimit);
+      case DiqqahShareScope.filtered:
+        return _tabRows ?? const [];
+      case DiqqahShareScope.allRecords:
+        return await widget.db.cashAdjustmentsListReport();
+    }
+  }
+
+  /// د6 (س315 — تعميم المشاركة الثنائية للسندات): مشاركة أرشيف
+  /// التسويات بالصيغ الثلاث ونطاقاتها الثلاثة (F-166: الثلاث صورٌ
+  /// واحدة لعرضٍ واحد).
+  Future<void> shareList() async {
+    final rows = _tabRows;
+    if (rows == null || rows.isEmpty) return;
+    if (!mounted) return;
+    await _shareVoucherArchive<CashAdjustmentListRow>(
+      context: context,
+      db: widget.db,
+      logTitle: S.vouchersAdjustmentsLog,
+      countLabel: S.vouchersAdjustmentsCount,
+      columns: _adjustmentsLogColumns,
+      rowGrid: _adjustmentsLogRows,
+      scopeRows: _shareScopeRows,
+      logContext: 'vouchers.adjustments_share',
+    );
+  }
+
+  /// د6 (س315): أعمدة سجل التسويات — صورة عرض القائمة ذاتها (F-166).
+  static final List<String> _adjustmentsLogColumns = [
+    S.numberLabel,
+    S.dateLabel,
+    S.directionLabel,
+    S.vouchersCashboxLabel,
+    S.vouchersReasonLabel,
+    S.vouchersStatusLabel,
+    S.amountLabel,
+  ];
+
+  static List<List<String>> _adjustmentsLogRows(
+          List<CashAdjustmentListRow> rows) =>
+      [
+        for (final row in rows)
+          [
+            row.number.isEmpty ? '—' : row.number,
+            displayDate(row.adjustmentDate),
+            row.directionLabel,
+            row.boxName,
+            row.reason,
+            row.stateLabel,
+            '${formatMinorAmount(row.amountDocMinor)} ${row.currencyCode}',
+          ],
+      ];
+
   /// إعادة التحميل من الأم (بعد العودة من نموذج إنشاء)
   void reload() => _reload();
 
@@ -889,14 +1273,28 @@ class _AdjustmentsTabState extends State<_AdjustmentsTab>
         Expanded(
           child: FutureBuilder<List<CashAdjustmentListRow>>(
             future: _rows,
-            builder: (context, snapshot) => _tabList<CashAdjustmentListRow>(
+            builder: (context, snapshot) {
+              // د6 (س315): الالتقاط بلا setState عرف س301 — والانقلاب
+              // يستيقظ الأم بإطار تالٍ مرة واحدة (درس س301 بجولته).
+              _tabRows = snapshot.data;
+              final nowEmpty =
+                  !snapshot.hasData || snapshot.data!.isEmpty;
+              if (_rowsEmptyBeforeBuild != nowEmpty) {
+                _rowsEmptyBeforeBuild = nowEmpty;
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) {
+                    widget.onRowsChanged?.call(!nowEmpty);
+                  }
+                });
+              }
+              return _tabList<CashAdjustmentListRow>(
               context,
               snapshot,
               S.vouchersAdjustmentsEmptyHint,
               (row) {
                 // س208: النمط الموحد — بطاقة بقائمة سياق س207 وأيقونة
                 // الاتجاه وسطر معلومات مقصوص (نمط الطلبات).
-                final onPrint = () => _printVoucherDoc(
+                final onShare = () => _shareVoucherDoc(
                       db: widget.db,
                       context,
                       title: row.displayLabel,
@@ -916,9 +1314,9 @@ class _AdjustmentsTabState extends State<_AdjustmentsTab>
                   child: RecordContextMenu(
                     actions: [
                       RecordContextAction(
-                        label: S.vouchersPrintAdjustment,
-                        icon: Icons.print_outlined,
-                        onSelected: onPrint,
+                        label: S.vouchersShareAdjustment,
+                        icon: Icons.ios_share,
+                        onSelected: onShare,
                       ),
                       copyIdAction(context, row.id),
                     ],
@@ -928,11 +1326,11 @@ class _AdjustmentsTabState extends State<_AdjustmentsTab>
                       subtitle: Text(S.vouchersAdjustmentLine(row.adjustmentDate, row.boxName, row.directionLabel, row.reason, row.stateLabel),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis),
-                      trailing: _voucherPrintTrailing(
+                      trailing: _voucherShareTrailing(
                         amountText:
                             '${formatMinorAmount(row.amountDocMinor)}'
                             ' ${row.currencyCode}',
-                        onPrint: onPrint,
+                        onShare: onShare,
                       ),
                     ),
                   ),
@@ -941,7 +1339,8 @@ class _AdjustmentsTabState extends State<_AdjustmentsTab>
               displayLimit: _displayLimit,
               onExpand: () => setState(
                   () => _displayLimit += kListDisplayPageSize),
-            ),
+            );
+            },
           ),
         ),
       ],

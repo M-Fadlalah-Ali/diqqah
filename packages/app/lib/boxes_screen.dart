@@ -6,6 +6,7 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'app_theme.dart' show diqqahLanesOf;
+import 'empty_state.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'adaptive.dart';
 import 'context_menu.dart';
@@ -147,11 +148,13 @@ class _BoxesScreenState extends State<BoxesScreen> {
           if (rows == null)
             const Center(child: CircularProgressIndicator())
           else if (rows.isEmpty)
-                  Padding(
-              padding: EdgeInsets.all(24),
-              child: Text(
-                  S.boxesEmptyHint,
-                  textAlign: TextAlign.center),
+            // د6 (س315 — حالة الفراغ للشاشات الناقصة): القرص الهويّي
+            // (س225) بدل النص العائم — واللسان القائم حرفاً.
+            Center(
+              child: DiqqahEmptyState(
+                icon: Icons.account_balance_wallet_outlined,
+                message: S.boxesEmptyHint,
+              ),
             )
           else
             for (final row in rows)

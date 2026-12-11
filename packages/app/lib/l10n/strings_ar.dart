@@ -624,7 +624,9 @@ abstract final class SAr {
   static const String bookBalanceLabel = 'الرصيد الدفتري';
   static const String emptyReconList = 'لا تسويات بنكية بعد لهذا الصندوق';
   static const String postReconButton = 'حفظ وترحيل التسوية';
+  static const String reconCount = 'عدد التسويات البنكية';
   static const String reconHistoryTitle = 'تسويات سابقة';
+  static const String reconLog = 'سجل التسويات البنكية';
   static const String reconNoDifference = 'لا فرق — الصندوقان متطابقان';
   static const String reconReasonLabel = 'سبب الفرق (إلزامي)';
   static const String statementBalanceLabel = 'رصيد كشف البنك (بوحدة صغرى)';
@@ -774,6 +776,7 @@ abstract final class SAr {
   static const String deliveryAllSuppliers = 'كل الموردين';
   static String deliveryByOf(Object? p1) => 'حسب ${p1}';
   static const String deliveryBySupplier = 'حسب المورد';
+  static const String deliveryCsvName = 'متابعة التسليم.csv';
   static const String deliveryDeliveredBadge = 'سُلِّم';
   static String deliveryFlagUpdateFailed(Object? p1, Object? p2) => 'تعذر تحديث علم التسليم — ${p1}${p2}';
   static const String deliveryInvoiceCol = 'الفاتورة';
@@ -803,6 +806,7 @@ abstract final class SAr {
   static const String deliveryUndeliveredLinesCount = 'عدد الأسطر غير المستلمة';
   static String deliveryUndeliveredOf(Object? p1) => 'غير مستلم: ${p1}';
   static const String deliveryUndeliveredQtyTotal = 'إجمالي الكميات غير المستلمة';
+  static const String deliveryXlsxName = 'متابعة التسليم.xlsx';
   static String diagnosticsCodesNote(Object? p1) => 'كل رمز برسالة رفض يعني مدخلاً بالمرجع أدناه — و${p1} فاصلة ما ليس بالسجل.';
   static const String diagnosticsCodesReference = 'مرجع الرموز DQ-xxxx';
   static String diagnosticsContextPrefix(Object? p1) => 'السياق: ${p1} — ';
@@ -1742,6 +1746,8 @@ abstract final class SAr {
   static String vouchersAdjustmentLine(Object? p1, Object? p2, Object? p3, Object? p4, Object? p5) => '${p1} · ${p2} · ${p3} · السبب: ${p4} · ${p5}';
   static const String vouchersAdjustmentTitle = 'تسوية صندوق';
   static const String vouchersAdjustmentsEmptyHint = 'لا تسويات بعد — أضف أول تسوية بزر «تسوية جديدة»';
+  static const String vouchersAdjustmentsCount = 'عدد التسويات';
+  static const String vouchersAdjustmentsLog = 'سجل التسويات';
   static const String vouchersAdjustmentsTab = 'التسويات';
   static String vouchersAgentRoleNote(Object? p1) => 'بدور «${p1}»: يُحفظ التحصيل معلّقاً في «تحصيلات في الطريق» — يُقيد لحظة الحفظ على حساب الطريق وتصفو ذمة العميل، ولا يدخل الصندوق النقدي ولا يُمنح رقمه إلا باعتماده وتسليمه من صاحب الصلاحية.';
   static String vouchersAgoDays(Object? p1) => 'منذ ${p1} يوماً';
@@ -1763,6 +1769,7 @@ abstract final class SAr {
   static String vouchersBalanceNow(Object? p1, Object? p2) => 'الرصيد الآن: ${p1} ${p2}';
   static const String vouchersCashboxCurrencyNote = 'الصندوق — وعمله سند العملة';
   static const String vouchersCashboxLabel = 'الصندوق';
+  static const String vouchersCount = 'عدد السندات';
   static String vouchersCurrentAccountBalance(Object? p1) => 'رصيد حسابه الجاري: ${p1}';
   static String vouchersCustodyCeiling(Object? p1, Object? p2) => 'سقف العهدة ${p1} — المتباح لتحصيل جديد ${p2}';
   static String vouchersCustodyOverCeiling(Object? p1, Object? p2) => 'عهدتك الحالية ${p1} فوق السقف ${p2} — سلّم تحصيلاتك أولاً';
@@ -1779,6 +1786,7 @@ abstract final class SAr {
   static String vouchersGroupHeader(Object? p1, Object? p2, Object? p3) => '${p1} — ${p2} تحصيلات بمجموع ${p3}';
   static const String vouchersInTransitTitle = 'تحصيلات في الطريق — عهدة المندوبين';
   static const String vouchersLeavePending = 'تركه معلّقاً';
+  static const String vouchersLog = 'سجل السندات';
   static const String vouchersMyCollections = 'تحصيلاتي';
   static const String vouchersNewAdjustment = 'تسوية جديدة';
   static const String vouchersNewTransfer = 'تحويل جديد';
@@ -1797,10 +1805,7 @@ abstract final class SAr {
   static const String vouchersPartySupplier = 'المورد (الدفع من ذمم الموردين)';
   static const String vouchersPendingInTransit = 'المعلقة — في الطريق';
   static const String vouchersPosted = 'المرحّلة';
-  static const String vouchersPrintAdjustment = 'طباعة التسوية';
   static const String vouchersPrintOrPdf = 'طباعة / PDF';
-  static const String vouchersPrintTransfer = 'طباعة التحويل';
-  static const String vouchersPrintVoucher = 'طباعة السند';
   static const String vouchersRateSnapshotHint = 'لقطة الصرف مكبرة ×1,000,000 (مثال: 15000000 = 15)';
   static const String vouchersReasonLabel = 'السبب';
   static const String vouchersRejectAndReverse = 'رفض وعكس القيد';
@@ -1809,12 +1814,17 @@ abstract final class SAr {
   static const String vouchersRejectedDone = 'رُفض التحصيل وعُكس قيد الطريق';
   static const String vouchersSaveAndPost = 'حفظ وترحيل';
   static const String vouchersSaveForApproval = 'حفظ وإرسال للاعتماد';
+  static const String vouchersShareAdjustment = 'مشاركة التسوية';
+  static const String vouchersShareTransfer = 'مشاركة التحويل';
+  static const String vouchersShareVoucher = 'مشاركة السند';
   static const String vouchersStatusLabel = 'الحالة';
   static const String vouchersToCashbox = 'إلى صندوق';
   static const String vouchersToCashboxReceiver = 'إلى صندوق (المستلم)';
   static String vouchersTransferLine(Object? p1, Object? p2, Object? p3, Object? p4) => '${p1} · من ${p2} · إلى ${p3} · ${p4}';
   static const String vouchersTransferTitle = 'تحويل بين صناديق';
   static const String vouchersTransfersEmptyHint = 'لا تحويلات بعد — أضف أول تحويل بزر «تحويل جديد»';
+  static const String vouchersTransfersCount = 'عدد التحويلات';
+  static const String vouchersTransfersLog = 'سجل التحويلات';
   static const String vouchersTransfersTab = 'التحويلات';
   static const String vouchersTypeLabel = 'النوع';
   static const String vouchersTypeOfVoucher = 'نوع السند';

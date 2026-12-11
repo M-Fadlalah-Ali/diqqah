@@ -12,6 +12,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'adaptive.dart';
 import 'backup_center.dart';
+import 'empty_state.dart';
 import 'import_screen.dart';
 import 'items_screen.dart';
 import 'ledger_screen.dart';
@@ -223,8 +224,13 @@ class _FollowUpsScreenState extends State<FollowUpsScreen> {
       body: snapshot == null
           ? const Center(child: CircularProgressIndicator())
           : snapshot.entries.isEmpty
-              ?       Center(
-                  child: Text(S.followupsEmpty),
+              ? Center(
+                  // د6 (س315 — حالة الفراغ للشاشات الناقصة): القرص
+                  // الهويّي (س225) بدل النص العائم — واللسان القائم حرفاً.
+                  child: DiqqahEmptyState(
+                    icon: Icons.notifications_active_outlined,
+                    message: S.followupsEmpty,
+                  ),
                 )
               : ListView(
                   padding: EdgeInsets.fromLTRB(

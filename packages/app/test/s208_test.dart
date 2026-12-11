@@ -42,7 +42,8 @@ void main() {
   installTestTimeoutGuard();
   EditableText.debugDeterministicCursor = true;
 
-  testWidgets('س208-1: قائمة سياق س207 على سند القائمة — طباعة السند '
+  testWidgets('س208-1: قائمة سياق س207 على سند القائمة — مشاركة السند '
+      '(د6/س315: زر الطباعة دخل مسار المشاركة فصار خيار صيغته) '
       'ونسخ المعرّف والبشّارة الموثقة', (tester) async {
     // محاكاة قناة الحافظة — بيئة الاختبار بلا منصة فالقناة غير
     // المُجابة تعلّق المستقبل للأبد (درس الجلسة الموثق س207).
@@ -74,7 +75,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text('طباعة السند'), findsOneWidget);
+    expect(find.text('مشاركة السند'), findsOneWidget);
     expect(find.text('نسخ المعرّف'), findsOneWidget);
 
     await tester.tap(find.text('نسخ المعرّف'));
