@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart'
-    show FilteringTextInputFormatter;
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'adaptive.dart';
 import 'empty_state.dart';
+import 'form_guard.dart';
 import 'input_formatters.dart';
 import 'list_display.dart';
 import 'context_menu.dart';
@@ -46,13 +46,11 @@ class _PartiesScreenState extends State<PartiesScreen> {
   // س23): تمرير تدفق جديد في build يعيد StreamBuilder الاشتراك عند كل إعادة
   // بناء فيحلّق الجلب والتحديث بلا نهاية — لا تستقر pumpAndSettle قط ولا
   // يهدأ ملف الاختبار، والتطبيق نفسه يهدر اشتراكات قاعدة البيانات.
-  late final Stream<List<Party>> _partiesStream = widget.db
-      .select(widget.db.parties)
-      .watch()
-      .map(
-        (rows) => [...rows]
-          ..sort((a, b) => comparePartyNumbers(a.number, b.number)),
-      );
+  late final Stream<List<Party>> _partiesStream =
+      widget.db.select(widget.db.parties).watch().map(
+            (rows) => [...rows]
+              ..sort((a, b) => comparePartyNumbers(a.number, b.number)),
+          );
 
   void _openNewParty() {
     Navigator.of(context).push(
@@ -73,13 +71,14 @@ class _PartiesScreenState extends State<PartiesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title:       Text(S.homePartiesNav)),
+      appBar: AppBar(title: Text(S.homePartiesNav)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openNewParty,
         icon: const Icon(Icons.person_add_alt_1),
-        label:       Text(S.partiesAddParty),
+        label: Text(S.partiesAddParty),
       ),
-      body: DiqqahAdaptiveCenter(child: Column(
+      body: DiqqahAdaptiveCenter(
+          child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
@@ -89,7 +88,7 @@ class _PartiesScreenState extends State<PartiesScreen> {
               // وحده بOutlineInputBorder بينما العائلة الممتلئة بعناوينها
               // الدائمة — فتوحّد بنمط م13 حرفاً: عنوان دائم بنفس اللسان
               // وأيقونة البحث المسبقة الباقية كما هي.
-              decoration:       InputDecoration(
+              decoration: InputDecoration(
                 prefixIcon: Icon(Icons.search),
                 labelText: S.partiesSearchHint,
                 isDense: true,
@@ -136,8 +135,7 @@ class _PartiesScreenState extends State<PartiesScreen> {
                 }
                 // د6 (س315 — التقسيم المتدرج): شحنة [kListDisplayPageSize]
                 // صفّاً ثم زر التوسيع بعدّاد الباقي (س221/س223).
-                final shown = listDisplayPage(visible,
-                    limit: _displayLimit);
+                final shown = listDisplayPage(visible, limit: _displayLimit);
                 final remaining = visible.length - shown.length;
                 return ListView.builder(
                   itemCount: shown.length + (remaining > 0 ? 1 : 0),
@@ -146,8 +144,8 @@ class _PartiesScreenState extends State<PartiesScreen> {
                       return listDisplayExpandButton(
                         context: context,
                         remaining: remaining,
-                        onExpand: () => setState(() =>
-                            _displayLimit += kListDisplayPageSize),
+                        onExpand: () => setState(
+                            () => _displayLimit += kListDisplayPageSize),
                       );
                     }
                     final party = shown[index];
@@ -164,23 +162,25 @@ class _PartiesScreenState extends State<PartiesScreen> {
                         copyIdAction(context, party.id),
                       ],
                       child: ListTile(
-                      leading: Icon(
-                        party.isActive
-                            ? Icons.person_outline
-                            : Icons.person_off_outlined,
+                        leading: Icon(
+                          party.isActive
+                              ? Icons.person_outline
+                              : Icons.person_off_outlined,
+                        ),
+                        title:
+                            Text(partyDisplayLabel(party.name, party.number)),
+                        subtitle: Text(
+                          kind.label +
+                              (party.phone == null ? '' : ' · ${party.phone}'),
+                        ),
+                        trailing: party.isActive
+                            ? null
+                            : Chip(
+                                label: Text(S.itemsDisabledBadge),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                        onTap: () => _openParty(party),
                       ),
-                      title: Text(partyDisplayLabel(party.name, party.number)),
-                      subtitle: Text(
-                        kind.label + (party.phone == null ? '' : ' · ${party.phone}'),
-                      ),
-                      trailing: party.isActive
-                          ? null
-                          :       Chip(
-                              label: Text(S.itemsDisabledBadge),
-                              visualDensity: VisualDensity.compact,
-                            ),
-                      onTap: () => _openParty(party),
-                    ),
                     );
                   },
                 );
@@ -268,8 +268,7 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
       _kind = PartyKind.customer;
       // D-286: الاسم من بحث المستند والنوع من جهته — والباقي حقول
       // مفتوحة يراها المستخدم فيكملها في جلسته الأولى.
-      if (widget.prefillName != null &&
-          widget.prefillName!.trim().isNotEmpty) {
+      if (widget.prefillName != null && widget.prefillName!.trim().isNotEmpty) {
         _name.text = widget.prefillName!.trim();
       }
       if (widget.prefillKind == 'supplier') {
@@ -277,6 +276,35 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
       }
       _suggestNumber();
     }
+    // د7/س316 (D-280 — وضع التعديل): التعبئة كلها متزامنة فعقبها
+    // اللقطة؛ والجديد لقطته عقب وصول المقترح أدناه (المسار الوحيد
+    // الذي يكتب بعد البناء).
+    if (_isEdit) {
+      _capturePristineFormState();
+    }
+  }
+
+  /// د7/س316: لقطة النقاوة — صورة محتوى النموذج القابل للتحرير.
+  String? _pristineSnapshot;
+
+  /// د7/س316: صورة المحتوى القابل للتحرير — النوع والرقم والاسم
+  /// والهاتف والعنوان وحد الائتمان ومدة السداد.
+  String _serializeFormState() => [
+        '$_kind',
+        _number.text,
+        _name.text,
+        _phone.text,
+        _address.text,
+        _credit.text,
+        _termDays.text,
+      ].join('¶');
+
+  void _capturePristineFormState() => _pristineSnapshot = _serializeFormState();
+
+  /// د7/س316: هل في النموذج محتوى غير محفوظ؟ — ما تغير عن اللقطة.
+  bool get _hasUnsavedEdits {
+    final pristine = _pristineSnapshot;
+    return pristine != null && _serializeFormState() != pristine;
   }
 
   @override
@@ -294,8 +322,12 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
   /// بكتابته قبل اكتمال القراءة.
   Future<void> _suggestNumber() async {
     final suggestion = await widget.db.nextPartyNumberSuggestion();
-    if (!mounted || _isEdit || _number.text.isNotEmpty) return;
-    setState(() => _number.text = suggestion);
+    if (mounted && !_isEdit && _number.text.isEmpty) {
+      setState(() => _number.text = suggestion);
+    }
+    // د7/س316 (D-280): لقطة الجديد عقب وصول المقترح — فالكتابة الآلية
+    // جزء التحميل لا تحرير المستخدم (سلوك التوليد القائم بلا مساس).
+    _capturePristineFormState();
   }
 
   /// قراءة حد الائتمان: الفراغ «بلا سقف» (null)؛ وإدخال شاذ (فائض طول
@@ -405,107 +437,124 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
   @override
   Widget build(BuildContext context) {
     final party = widget.existing;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEdit ? S.partiesCardTitle : S.partiesNewCardTitle),
-        actions: [
-          TextButton(
-            onPressed: _saving ? null : _save,
-            child:       Text(S.itemsSaveAction),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: EdgeInsets.fromLTRB(
-            diqqahAdaptiveHorizontalMargin(context, baseMargin: 16),
-            16,
-            diqqahAdaptiveHorizontalMargin(context, baseMargin: 16),
-            16),
-        children: [
-          TextFormField(
-            controller: _number,
-            // س-155/D-153 (دفعة 17): الخانة مفتوحة في التعديل أيضاً بلفظ
-            // المالك (س50/1 «تمام») — والمدقق أعلاه يرفض المكرر والمفرغ.
-            decoration: InputDecoration(
-              labelText: S.partiesNumberField,
+    // د7/س316 (D-280): حماية الفقدان — مغادرة البطاقة بمحتوى غير
+    // محفوظ تُوقف على نافذة القرار — والحفظ الناجح يغلق بمساره
+    // المباشر (pop) فلا يمر بالبوابة.
+    return PopScope<Object?>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (!_hasUnsavedEdits) {
+          Navigator.of(context).pop();
+          return;
+        }
+        confirmDiscardDraftForm(context);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(_isEdit ? S.partiesCardTitle : S.partiesNewCardTitle),
+          actions: [
+            TextButton(
+              onPressed: _saving ? null : _save,
+              child: Text(S.itemsSaveAction),
             ),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _name,
-            decoration:       InputDecoration(
-              labelText: S.itemsNameField,
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _phone,
-            keyboardType: TextInputType.phone,
-            decoration:       InputDecoration(labelText: S.partiesPhoneOptional),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _address,
-            decoration:       InputDecoration(labelText: S.partiesAddressOptional),
-          ),
-          const SizedBox(height: 16),
-          SegmentedButton<PartyKind>(
-            segments: [
-              for (final kind in PartyKind.values)
-                ButtonSegment(value: kind, label: Text(kind.label)),
-            ],
-            selected: {_kind},
-            onSelectionChanged: (selection) =>
-                setState(() => _kind = selection.first),
-          ),
-          const SizedBox(height: 16),
-          TextFormField(
-            enabled: false,
-            initialValue: S.itemsSyrianPoundBase,
-            decoration:       InputDecoration(
-              labelText: S.partiesDefaultCurrency,
-            ),
-          ),
-          if (_kind != PartyKind.supplier) ...[
-            const SizedBox(height: 12),
+          ],
+        ),
+        body: ListView(
+          padding: EdgeInsets.fromLTRB(
+              diqqahAdaptiveHorizontalMargin(context, baseMargin: 16),
+              16,
+              diqqahAdaptiveHorizontalMargin(context, baseMargin: 16),
+              16),
+          children: [
             TextFormField(
-              controller: _credit,
-              keyboardType: TextInputType.number,
-              inputFormatters: [ThousandsSeparatorInputFormatter()],
-              onChanged: (_) => setState(() {}), // المعاينة اللحظية (D-102)
+              controller: _number,
+              // س-155/D-153 (دفعة 17): الخانة مفتوحة في التعديل أيضاً بلفظ
+              // المالك (س50/1 «تمام») — والمدقق أعلاه يرفض المكرر والمفرغ.
               decoration: InputDecoration(
-                labelText: S.partiesCreditLimitOptional,
-                suffixText: parseGroupedInt(_credit.text) > 0
-                    ? S.itemsEqualsInBase(formatMinorAmount(parseGroupedInt(_credit.text)))
-                    : null,
+                labelText: S.partiesNumberField,
               ),
             ),
             const SizedBox(height: 12),
-            // ── مدة السداد — د6 (س175) المتابعات اليومية (س74/D-184
-            //    «أو الزمن»): السقف الزمني بجانب السقف المبلغي أعلاه.
             TextFormField(
-              controller: _termDays,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration:       InputDecoration(
-                labelText: S.partiesPaymentDaysOptional,
+              controller: _name,
+              decoration: InputDecoration(
+                labelText: S.itemsNameField,
               ),
             ),
-          ],
-          if (_isEdit) ...[
-            const SizedBox(height: 24),
-            // س-33: زر تعطيل/تفعيل — وزر الحذف غير موجود أصلاً في البطاقة
-            OutlinedButton.icon(
-              onPressed: _saving ? null : _toggleActive,
-              icon: Icon(
-                party!.isActive ? Icons.block : Icons.check_circle_outline,
-              ),
-              label: Text(
-                party.isActive ? S.partiesDisableParty : S.partiesReenableParty,
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _phone,
+              keyboardType: TextInputType.phone,
+              decoration: InputDecoration(labelText: S.partiesPhoneOptional),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _address,
+              decoration: InputDecoration(labelText: S.partiesAddressOptional),
+            ),
+            const SizedBox(height: 16),
+            SegmentedButton<PartyKind>(
+              segments: [
+                for (final kind in PartyKind.values)
+                  ButtonSegment(value: kind, label: Text(kind.label)),
+              ],
+              selected: {_kind},
+              onSelectionChanged: (selection) =>
+                  setState(() => _kind = selection.first),
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              enabled: false,
+              initialValue: S.itemsSyrianPoundBase,
+              decoration: InputDecoration(
+                labelText: S.partiesDefaultCurrency,
               ),
             ),
+            if (_kind != PartyKind.supplier) ...[
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _credit,
+                keyboardType: TextInputType.number,
+                inputFormatters: [ThousandsSeparatorInputFormatter()],
+                onChanged: (_) => setState(() {}), // المعاينة اللحظية (D-102)
+                decoration: InputDecoration(
+                  labelText: S.partiesCreditLimitOptional,
+                  suffixText: parseGroupedInt(_credit.text) > 0
+                      ? S.itemsEqualsInBase(
+                          formatMinorAmount(parseGroupedInt(_credit.text)))
+                      : null,
+                ),
+              ),
+              const SizedBox(height: 12),
+              // ── مدة السداد — د6 (س175) المتابعات اليومية (س74/D-184
+              //    «أو الزمن»): السقف الزمني بجانب السقف المبلغي أعلاه.
+              TextFormField(
+                controller: _termDays,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: InputDecoration(
+                  labelText: S.partiesPaymentDaysOptional,
+                ),
+              ),
+            ],
+            if (_isEdit) ...[
+              const SizedBox(height: 24),
+              // س-33: زر تعطيل/تفعيل — وزر الحذف غير موجود أصلاً في البطاقة
+              OutlinedButton.icon(
+                onPressed: _saving ? null : _toggleActive,
+                icon: Icon(
+                  party!.isActive ? Icons.block : Icons.check_circle_outline,
+                ),
+                label: Text(
+                  party.isActive
+                      ? S.partiesDisableParty
+                      : S.partiesReenableParty,
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -521,13 +570,9 @@ String partyErrorText(PartyValidationError error) {
       S.partiesNumberUsedBy(duplicateKey, existingLabel),
     PartyNameTaken(:final existingLabel) =>
       S.partiesNameMatchesExisting(existingLabel),
-    PartyCurrencyMissing() =>
-      S.partiesCurrencyRequired,
-    PartyCreditLimitInvalid() =>
-      S.partiesCreditLimitPositive,
-    PartyNameControlChars() =>
-      S.partiesNameControlChars,
-    PartyNumberInvalidFormat(:final number) =>
-      S.partiesNumberCharset(number),
+    PartyCurrencyMissing() => S.partiesCurrencyRequired,
+    PartyCreditLimitInvalid() => S.partiesCreditLimitPositive,
+    PartyNameControlChars() => S.partiesNameControlChars,
+    PartyNumberInvalidFormat(:final number) => S.partiesNumberCharset(number),
   };
 }

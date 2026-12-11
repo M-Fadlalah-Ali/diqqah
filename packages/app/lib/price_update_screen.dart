@@ -5,6 +5,7 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'adaptive.dart';
+import 'form_guard.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'l10n/app_strings.dart';
 
@@ -77,6 +78,30 @@ class _PriceUpdateScreenState extends State<PriceUpdateScreen> {
       _levelPricesByItem = levelPrices;
       _loaded = true;
     });
+    // د7/س316 (D-280 — نموذج «نفّذ وابق»): اللقطة عقب كل تحميل —
+    // الفتح وعقب التنفيذ الناجح (يُفرغ المعاينة طوعاً فإعادة اللقطة
+    // بعده صادقة).
+    _capturePristineFormState();
+  }
+
+  /// د7/س316: لقطة النقاوة — صورة محتوى النموذج القابل للتحرير.
+  String? _pristineSnapshot;
+
+  /// د7/س316: صورة المحتوى القابل للتحرير — التصنيف والهدف والنسبة
+  /// المكتوبة ووجود معاينة محسوبة (المعاينة مشتقة فوجودها يكفي —
+  /// إعادة حسابها زر واحد).
+  String _serializeFormState() => [
+        '$_category|$_target',
+        _percent.text,
+        'preview:${_preview.length}',
+      ].join('¶');
+
+  void _capturePristineFormState() => _pristineSnapshot = _serializeFormState();
+
+  /// د7/س316: هل في النموذج محتوى غير محفوظ؟ — ما تغير عن اللقطة.
+  bool get _hasUnsavedEdits {
+    final pristine = _pristineSnapshot;
+    return pristine != null && _serializeFormState() != pristine;
   }
 
   /// التصنيفات المتاحة — النصوص غير الفارغة للأصناف النشطة مرتبة بلا
@@ -155,8 +180,7 @@ class _PriceUpdateScreenState extends State<PriceUpdateScreen> {
                     name: level.name,
                     factor: level.factor,
                     oldSalePriceMinor: oldSale,
-                    newSalePriceMinor:
-                        saleOut?.newLevelPriceMinor ?? oldSale,
+                    newSalePriceMinor: saleOut?.newLevelPriceMinor ?? oldSale,
                     saleBroken: saleOut?.relationBroken ?? false,
                     oldPurchasePriceMinor: oldPurchase,
                     newPurchasePriceMinor:
@@ -194,16 +218,15 @@ class _PriceUpdateScreenState extends State<PriceUpdateScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title:       Text(S.priceUpdateConfirmTitle),
-        content: Text(
-            S.priceUpdateConfirmBody(count, _category, _targetLabel)),
+        title: Text(S.priceUpdateConfirmTitle),
+        content: Text(S.priceUpdateConfirmBody(count, _category, _targetLabel)),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child:       Text(S.priceUpdateBack)),
+              child: Text(S.priceUpdateBack)),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child:       Text(S.priceUpdateExecute)),
+              child: Text(S.priceUpdateExecute)),
         ],
       ),
     );
@@ -232,8 +255,7 @@ class _PriceUpdateScreenState extends State<PriceUpdateScreen> {
                           _target == BulkPriceTarget.both)
                       ? l.newSalePriceMinor
                       : null,
-                  newPurchasePriceMinor: (_target ==
-                              BulkPriceTarget.purchase ||
+                  newPurchasePriceMinor: (_target == BulkPriceTarget.purchase ||
                           _target == BulkPriceTarget.both)
                       ? l.newPurchasePriceMinor
                       : null,
@@ -245,8 +267,8 @@ class _PriceUpdateScreenState extends State<PriceUpdateScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-          content: Text(S.priceUpdateDone(updates.length))));
+      ..showSnackBar(
+          SnackBar(content: Text(S.priceUpdateDone(updates.length))));
     await _loadItems();
     setState(() => _preview = const []);
   }
@@ -260,178 +282,191 @@ class _PriceUpdateScreenState extends State<PriceUpdateScreen> {
   @override
   Widget build(BuildContext context) {
     final categories = _categories;
-    return Scaffold(
-      appBar: AppBar(title:       Text(S.priceUpdateTitle)),
-      body: !_loaded
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: EdgeInsets.fromLTRB(
-                  diqqahAdaptiveHorizontalMargin(context, baseMargin: 16),
-                  16,
-                  diqqahAdaptiveHorizontalMargin(context, baseMargin: 16),
-                  16),
-              children: [
-                if (categories.isEmpty)
-                        Card(
-                    child: Padding(
-                      padding: EdgeInsets.all(16),
+    // د7/س316 (D-280): حماية الفقدان — التنفيذ الناجح يُفرغ المعاينة
+    // ويعيد التحميل فلا يمر بالبوابة، ومغادرة نموذجٍ كُتبت نسبته ولم
+    // تُنفّذ تُوقف على نافذة القرار.
+    return PopScope<Object?>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (!_hasUnsavedEdits) {
+          Navigator.of(context).pop();
+          return;
+        }
+        confirmDiscardDraftForm(context);
+      },
+      child: Scaffold(
+        appBar: AppBar(title: Text(S.priceUpdateTitle)),
+        body: !_loaded
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(
+                padding: EdgeInsets.fromLTRB(
+                    diqqahAdaptiveHorizontalMargin(context, baseMargin: 16),
+                    16,
+                    diqqahAdaptiveHorizontalMargin(context, baseMargin: 16),
+                    16),
+                children: [
+                  if (categories.isEmpty)
+                    Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Text(S.priceUpdateNoCategorized),
+                      ),
+                    )
+                  else ...[
+                    DropdownButtonFormField<String>(
+                      initialValue: _category,
+                      decoration:
+                          InputDecoration(labelText: S.priceUpdateCategory),
+                      items: [
+                        for (final c in categories)
+                          DropdownMenuItem<String>(value: c, child: Text(c)),
+                      ],
+                      onChanged: (v) => setState(() {
+                        _category = v;
+                        _preview = const [];
+                      }),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _percent,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(signed: true),
+                      inputFormatters: [
+                        // النسبة إشارتها وعشريتها — والتحقق النقي يرفض
+                        // ما عداه (مجال (−100%, +10000%] وخانتان).
+                        _PercentInputFormatter(),
+                      ],
+                      decoration: InputDecoration(
+                        labelText: S.priceUpdatePercentField,
+                        helperText:
+                            _percentValid ? null : S.priceUpdatePercentInvalid,
+                        border: const OutlineInputBorder(),
+                      ),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<BulkPriceTarget>(
+                      initialValue: _target,
+                      decoration:
+                          InputDecoration(labelText: S.priceUpdateTarget),
+                      items: [
+                        for (final t in BulkPriceTarget.values)
+                          DropdownMenuItem<BulkPriceTarget>(
+                              value: t, child: Text(t.label)),
+                      ],
+                      onChanged: (v) => setState(() {
+                        if (v != null) _target = v;
+                        _preview = const [];
+                      }),
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton.tonal(
+                      onPressed: (_category != null && _percentValid)
+                          ? _buildPreview
+                          : null,
                       child: Text(
-                          S.priceUpdateNoCategorized),
+                          S.priceUpdatePreviewCount(_categoryItems.length)),
                     ),
-                  )
-                else ...[
-                  DropdownButtonFormField<String>(
-                    initialValue: _category,
-                    decoration:       InputDecoration(
-                        labelText: S.priceUpdateCategory),
-                    items: [
-                      for (final c in categories)
-                        DropdownMenuItem<String>(value: c, child: Text(c)),
-                    ],
-                    onChanged: (v) => setState(() {
-                      _category = v;
-                      _preview = const [];
-                    }),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _percent,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(signed: true),
-                    inputFormatters: [
-                      // النسبة إشارتها وعشريتها — والتحقق النقي يرفض
-                      // ما عداه (مجال (−100%, +10000%] وخانتان).
-                      _PercentInputFormatter(),
-                    ],
-                    decoration: InputDecoration(
-                      labelText: S.priceUpdatePercentField,
-                      helperText: _percentValid ? null : S.priceUpdatePercentInvalid,
-                      border: const OutlineInputBorder(),
+                  ],
+                  if (_preview.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    Text(
+                      S.priceUpdatePreviewIntro(
+                          _changedCount, _categoryItems.length),
+                      style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<BulkPriceTarget>(
-                    initialValue: _target,
-                    decoration:       InputDecoration(
-                        labelText: S.priceUpdateTarget),
-                    items: [
-                      for (final t in BulkPriceTarget.values)
-                        DropdownMenuItem<BulkPriceTarget>(
-                            value: t, child: Text(t.label)),
-                    ],
-                    onChanged: (v) => setState(() {
-                      if (v != null) _target = v;
-                      _preview = const [];
-                    }),
-                  ),
-                  const SizedBox(height: 12),
-                  FilledButton.tonal(
-                    onPressed:
-                        (_category != null && _percentValid)
-                            ? _buildPreview
-                            : null,
-                    child: Text(
-                        S.priceUpdatePreviewCount(_categoryItems.length)),
-                  ),
-                ],
-                if (_preview.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  Text(
-                    S.priceUpdatePreviewIntro(_changedCount, _categoryItems.length),
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Table(
-                        border: TableBorder.symmetric(
-                            inside: BorderSide(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .outlineVariant)),
-                        columnWidths: const {
-                          0: FlexColumnWidth(3),
-                          1: FlexColumnWidth(2),
-                          2: FlexColumnWidth(2),
-                        },
-                        children: [
-                                TableRow(children: [
-                            Padding(
-                                padding: EdgeInsets.all(6),
-                                child: Text(S.printItemCol,
-                                    style: TextStyle(
-                                        fontWeight: FontWeight.bold))),
-                            Padding(
-                                padding: EdgeInsets.all(6),
-                                child: Text(S.priceUpdateOldCol,
-                                    style: TextStyle(
-                                        fontWeight: FontWeight.bold))),
-                            Padding(
-                                padding: EdgeInsets.all(6),
-                                child: Text(S.priceUpdateNewCol,
-                                    style: TextStyle(
-                                        fontWeight: FontWeight.bold))),
-                          ]),
-                          for (final r in _preview) ...[
+                    const SizedBox(height: 8),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Table(
+                          border: TableBorder.symmetric(
+                              inside: BorderSide(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .outlineVariant)),
+                          columnWidths: const {
+                            0: FlexColumnWidth(3),
+                            1: FlexColumnWidth(2),
+                            2: FlexColumnWidth(2),
+                          },
+                          children: [
                             TableRow(children: [
                               Padding(
-                                  padding: const EdgeInsets.all(6),
-                                  child: Text('${r.name} (${r.sku})')),
+                                  padding: EdgeInsets.all(6),
+                                  child: Text(S.printItemCol,
+                                      style: TextStyle(
+                                          fontWeight: FontWeight.bold))),
                               Padding(
-                                  padding: const EdgeInsets.all(6),
-                                  child: Text(
-                                      _targetPricesLabel(r.oldSalePriceMinor,
-                                          r.oldPurchasePriceMinor))),
+                                  padding: EdgeInsets.all(6),
+                                  child: Text(S.priceUpdateOldCol,
+                                      style: TextStyle(
+                                          fontWeight: FontWeight.bold))),
                               Padding(
-                                  padding: const EdgeInsets.all(6),
-                                  child: Text(
-                                      _targetPricesLabel(
-                                          r.newSalePriceMinor,
-                                          r.newPurchasePriceMinor))),
+                                  padding: EdgeInsets.all(6),
+                                  child: Text(S.priceUpdateNewCol,
+                                      style: TextStyle(
+                                          fontWeight: FontWeight.bold))),
                             ]),
-                            // مستويات التعبئة أسفل صنفها — والانكسار
-                            // سطر تحذير بالمعاينة (المتطلب حرفاً).
-                            for (final l in r.levels)
+                            for (final r in _preview) ...[
                               TableRow(children: [
                                 Padding(
                                     padding: const EdgeInsets.all(6),
-                                    child: Text(
-                                      '— ${l.name} ×${l.factor}'
-                                      '${l.brokenLabel(_target)}',
-                                      style: const TextStyle(fontSize: 12),
-                                    )),
+                                    child: Text('${r.name} (${r.sku})')),
                                 Padding(
                                     padding: const EdgeInsets.all(6),
-                                    child: Text(
-                                        _targetPricesLabel(
-                                            l.oldSalePriceMinor,
-                                            l.oldPurchasePriceMinor),
-                                        style: const TextStyle(
-                                            fontSize: 12))),
+                                    child: Text(_targetPricesLabel(
+                                        r.oldSalePriceMinor,
+                                        r.oldPurchasePriceMinor))),
                                 Padding(
                                     padding: const EdgeInsets.all(6),
-                                    child: Text(
-                                        _targetPricesLabel(
-                                            l.newSalePriceMinor,
-                                            l.newPurchasePriceMinor),
-                                        style: const TextStyle(
-                                            fontSize: 12))),
+                                    child: Text(_targetPricesLabel(
+                                        r.newSalePriceMinor,
+                                        r.newPurchasePriceMinor))),
                               ]),
+                              // مستويات التعبئة أسفل صنفها — والانكسار
+                              // سطر تحذير بالمعاينة (المتطلب حرفاً).
+                              for (final l in r.levels)
+                                TableRow(children: [
+                                  Padding(
+                                      padding: const EdgeInsets.all(6),
+                                      child: Text(
+                                        '— ${l.name} ×${l.factor}'
+                                        '${l.brokenLabel(_target)}',
+                                        style: const TextStyle(fontSize: 12),
+                                      )),
+                                  Padding(
+                                      padding: const EdgeInsets.all(6),
+                                      child: Text(
+                                          _targetPricesLabel(
+                                              l.oldSalePriceMinor,
+                                              l.oldPurchasePriceMinor),
+                                          style:
+                                              const TextStyle(fontSize: 12))),
+                                  Padding(
+                                      padding: const EdgeInsets.all(6),
+                                      child: Text(
+                                          _targetPricesLabel(
+                                              l.newSalePriceMinor,
+                                              l.newPurchasePriceMinor),
+                                          style:
+                                              const TextStyle(fontSize: 12))),
+                                ]),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  FilledButton(
-                    onPressed: _changedCount > 0 ? _execute : null,
-                    child: Text(S.priceUpdateExecuteOf(_changedCount)),
-                  ),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed: _changedCount > 0 ? _execute : null,
+                      child: Text(S.priceUpdateExecuteOf(_changedCount)),
+                    ),
+                  ],
                 ],
-              ],
-            ),
+              ),
+      ),
     );
   }
 
@@ -441,8 +476,8 @@ class _PriceUpdateScreenState extends State<PriceUpdateScreen> {
       switch (_target) {
         BulkPriceTarget.sale => formatMinorAmount(saleMinor),
         BulkPriceTarget.purchase => formatMinorAmount(purchaseMinor),
-        BulkPriceTarget.both =>
-          S.priceUpdateSalePurchaseLine(formatMinorAmount(saleMinor), formatMinorAmount(purchaseMinor)),
+        BulkPriceTarget.both => S.priceUpdateSalePurchaseLine(
+            formatMinorAmount(saleMinor), formatMinorAmount(purchaseMinor)),
       };
 }
 

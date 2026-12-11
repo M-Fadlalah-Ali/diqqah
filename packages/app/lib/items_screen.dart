@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart'
-    show FilteringTextInputFormatter;
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
@@ -18,6 +17,7 @@ import 'list_display.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'dq_log.dart';
 import 'context_menu.dart';
+import 'form_guard.dart';
 import 'l10n/app_strings.dart';
 
 /// شاشة الأصناف (F-030/F-031 — دفعة م1 الثانية، س-36..س-41).
@@ -55,12 +55,10 @@ class _ItemsScreenState extends State<ItemsScreen> {
   // التدفق يُنشأ مرة واحدة لعمر الحالة لا عند كل بناء (علّة CI 2026-10-29
   // س23): تمرير تدفق جديد في build يعيد StreamBuilder الاشتراك عند كل إعادة
   // بناء فيحلّق الجلب والتحديث بلا نهاية — النمط الممنوع الموثق.
-  late final Stream<List<Item>> _itemsStream = widget.db
-      .select(widget.db.items)
-      .watch()
-      .map(
-        (rows) => [...rows]..sort((a, b) => a.name.compareTo(b.name)),
-      );
+  late final Stream<List<Item>> _itemsStream =
+      widget.db.select(widget.db.items).watch().map(
+            (rows) => [...rows]..sort((a, b) => a.name.compareTo(b.name)),
+          );
 
   void _openNewItem() {
     Navigator.of(context).push(
@@ -82,7 +80,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title:       Text(S.homeItemsNav),
+        title: Text(S.homeItemsNav),
         actions: [
           // الدفعة 27 (F-032/D-026): إدارة مجموعات التعبئة — قوالب
           // غير حصرية والمستخدم يعرّف وحداته ومستوياته الأعلى.
@@ -119,9 +117,10 @@ class _ItemsScreenState extends State<ItemsScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openNewItem,
         icon: const Icon(Icons.inventory_2_outlined),
-        label:       Text(S.itemsAddItem),
+        label: Text(S.itemsAddItem),
       ),
-      body: DiqqahAdaptiveCenter(child: Column(
+      body: DiqqahAdaptiveCenter(
+          child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
@@ -131,7 +130,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
               // البقية على النمط الممتلئ الافتراضي، وعلى النص الإرشادي
               // وحده لا عنوان دائم — فتوحّد على نمط العائلة بعنوان
               // دائم وأيقونة البحث المسبقة الباقية كما هي.
-              decoration:       InputDecoration(
+              decoration: InputDecoration(
                 prefixIcon: Icon(Icons.search),
                 labelText: S.itemsSearchHint,
                 isDense: true,
@@ -179,8 +178,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
                 // د6 (س315 — التقسيم المتدرج): شحنة [kListDisplayPageSize]
                 // صفّاً ثم زر التوسيع بعدّاد الباقي (س221/س223) —
                 // والتدفق كامل كما هو والحد بناء واجهة حصراً.
-                final shown = listDisplayPage(visible,
-                    limit: _displayLimit);
+                final shown = listDisplayPage(visible, limit: _displayLimit);
                 final remaining = visible.length - shown.length;
                 return ListView.builder(
                   itemCount: shown.length + (remaining > 0 ? 1 : 0),
@@ -189,8 +187,8 @@ class _ItemsScreenState extends State<ItemsScreen> {
                       return listDisplayExpandButton(
                         context: context,
                         remaining: remaining,
-                        onExpand: () => setState(() =>
-                            _displayLimit += kListDisplayPageSize),
+                        onExpand: () => setState(
+                            () => _displayLimit += kListDisplayPageSize),
                       );
                     }
                     final item = shown[index];
@@ -208,28 +206,29 @@ class _ItemsScreenState extends State<ItemsScreen> {
                         copyIdAction(context, item.id),
                       ],
                       child: ListTile(
-                      leading: Icon(
-                        item.isActive
-                            ? Icons.inventory_2_outlined
-                            : Icons.inventory_2,
+                        leading: Icon(
+                          item.isActive
+                              ? Icons.inventory_2_outlined
+                              : Icons.inventory_2,
+                        ),
+                        title: Text(itemDisplayLabel(item.name, item.sku)),
+                        subtitle: Text(
+                          kind.label +
+                              (category == null ? '' : ' · $category') +
+                              // س-107: سعر البيع مفصولاً بجانب النوع.
+                              (item.salePriceMinor > 0
+                                  ? S.itemsSalePriceSuffix(
+                                      formatMinorAmount(item.salePriceMinor))
+                                  : ''),
+                        ),
+                        trailing: item.isActive
+                            ? null
+                            : Chip(
+                                label: Text(S.itemsDisabledBadge),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                        onTap: () => _openItem(item),
                       ),
-                      title: Text(itemDisplayLabel(item.name, item.sku)),
-                      subtitle: Text(
-                        kind.label +
-                            (category == null ? '' : ' · $category') +
-                            // س-107: سعر البيع مفصولاً بجانب النوع.
-                            (item.salePriceMinor > 0
-                                ? S.itemsSalePriceSuffix(formatMinorAmount(item.salePriceMinor))
-                                : ''),
-                      ),
-                      trailing: item.isActive
-                          ? null
-                          :       Chip(
-                              label: Text(S.itemsDisabledBadge),
-                              visualDensity: VisualDensity.compact,
-                            ),
-                      onTap: () => _openItem(item),
-                    ),
                     );
                   },
                 );
@@ -392,6 +391,40 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
 
   bool get _isEdit => widget.existing != null;
 
+  /// د7/س316 (D-280): لقطة النقاوة — صورة محتوى النموذج القابل
+  /// للتحرير.
+  String? _pristineSnapshot;
+
+  /// د7/س316: صورة المحتوى القابل للتحرير — النوع والوحدة والمجموعة
+  /// والنسبة والآلي، وحقول البطاقة، وتجاوزات الشرائح وأسعار المستويات
+  /// وصفوف الوصفة، والصورة المنتقاة والرموز المعلقة وطلب حذف الصورة
+  /// (الرموز المحفوظة تُكتب فور إضافتها فخارج الصورة عمداً).
+  String _serializeFormState() => [
+        '$_kind|$_unitId|$_unitGroupId|$_taxId|$_priceAuto|$_deleteImage',
+        _sku.text,
+        _name.text,
+        _category.text,
+        _purchase.text,
+        _sale.text,
+        _minQty.text,
+        _barcodeController.text,
+        for (final e in _tierOverrideCtrls.entries) '${e.key}:${e.value.text}',
+        for (final e in _levelPriceCtrls.entries)
+          '${e.key}:${e.value.$1.text}|${e.value.$2.text}',
+        for (final row in _recipeRows)
+          '${row.itemId}:${row.qty.text}:${row.cost.text}',
+        'img:${_pendingOriginal?.length}:${_pendingThumb?.length}',
+        'pendingBarcodes:${_pendingBarcodes.join(',')}',
+      ].join('¶');
+
+  void _capturePristineFormState() => _pristineSnapshot = _serializeFormState();
+
+  /// د7/س316: هل في النموذج محتوى غير محفوظ؟ — ما تغير عن اللقطة.
+  bool get _hasUnsavedEdits {
+    final pristine = _pristineSnapshot;
+    return pristine != null && _serializeFormState() != pristine;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -401,8 +434,9 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
       _name.text = item.name;
       _category.text = item.category ?? '';
       // مفصولاً (D-102): العرض والحفظ مفصولان — والصفر يبقى فارغاً.
-      _purchase.text =
-          item.purchasePriceMinor > 0 ? groupDigits(item.purchasePriceMinor) : '';
+      _purchase.text = item.purchasePriceMinor > 0
+          ? groupDigits(item.purchasePriceMinor)
+          : '';
       _sale.text =
           item.salePriceMinor > 0 ? groupDigits(item.salePriceMinor) : '';
       _minQty.text = item.minQty != null ? '${item.minQty}' : '';
@@ -420,23 +454,32 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
         _name.text = widget.prefillName!.trim();
       }
     }
-    _loadUnits();
-    _loadUnitGroups();
-    _loadRecipeCandidates();
-    // س304 (D-305/D-306): النسب للخيار وافتراض المنشأة لسان الحقل.
-    _loadTaxRates();
-    // س305 (D-308): كتلة أسعار الشرائح — الشرائح وتجاوزات الصنف القائمة.
-    _loadTierBlock();
-    if (_isEdit) {
-      _loadBarcodes();
-      if (_kind == ItemKind.bundle) {
-        _loadExistingRecipe();
-      }
-    }
-    // س303 (D-310/D-312 — الموجة 6 الدفعة 3): الكلفة المشتقة حقلاً
-    // بالبطاقة — تُقرأ للصنف القائم (قراءة واحدة عند الفتح كأخواتها —
-    // والجديد بطاقته بلا تاريخ شراء فلسانها الصادق «بلا تاريخ شراء»).
-    _loadDerivedCost();
+    // د7/س316 (D-280 — حماية الفقدان): لقطة النقاوة عقب اكتمال
+    // حمولات البطاقة كلها — فبعضها يبني متحكات قابلة للتحرير
+    // (تجاوزات الشرائح وأسعار المستويات وصفوف الوصفة) فلا تُلتقط
+    // قبلها وإلا حَرَسَت البطاقة النقية زوراً. الحمولات ذاتها
+    // بأعدادها وترتيبها القائم — تجمع فتُرقب معاً لا متتابعة.
+    Future.wait([
+      _loadUnits(),
+      _loadUnitGroups(),
+      _loadRecipeCandidates(),
+      // س304 (D-305/D-306): النسب للخيار وافتراض المنشأة لسان الحقل.
+      _loadTaxRates(),
+      // س305 (D-308): كتلة أسعار الشرائح — الشرائح وتجاوزات الصنف
+      // القائمة.
+      _loadTierBlock(),
+      if (_isEdit) ...[
+        _loadBarcodes(),
+        if (_kind == ItemKind.bundle) _loadExistingRecipe(),
+      ],
+      // س303 (D-310/D-312 — الموجة 6 الدفعة 3): الكلفة المشتقة حقلاً
+      // بالبطاقة — تُقرأ للصنف القائم (قراءة واحدة عند الفتح
+      // كأخواتها — والجديد بطاقته بلا تاريخ شراء فلسانها الصادق
+      // «بلا تاريخ شراء»).
+      _loadDerivedCost(),
+    ]).then((_) {
+      if (mounted) _capturePristineFormState();
+    });
   }
 
   /// س303 (D-310): الكلفة المشتقة الحية للصنف — بآلية الإعدادات
@@ -449,9 +492,8 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
     final existing = widget.existing;
     if (existing == null) return;
     final costKey = await widget.db.costMechanismKey();
-    final totals =
-        (await widget.db.purchaseHistoryTotalsByItem(itemId: existing.id))
-            [existing.id];
+    final totals = (await widget.db
+        .purchaseHistoryTotalsByItem(itemId: existing.id))[existing.id];
     if (!mounted) return;
     setState(() {
       _costMechanism = CostMechanism.fromStorage(costKey);
@@ -486,8 +528,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
 
   /// الوصفة القائمة في وضع التعديل — صفوف المحرر بلقطة الجدول.
   Future<void> _loadExistingRecipe() async {
-    final rows =
-        await widget.db.bundleRecipeByItem(widget.existing!.id);
+    final rows = await widget.db.bundleRecipeByItem(widget.existing!.id);
     if (!mounted) return;
     setState(() {
       _recipeRows
@@ -505,8 +546,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
 
   /// رموز الصنف القائمة — قسم الباركود في وضع التعديل (س-131).
   Future<void> _loadBarcodes() async {
-    final rows =
-        await widget.db.barcodesOfItem(widget.existing!.id);
+    final rows = await widget.db.barcodesOfItem(widget.existing!.id);
     if (!mounted) return;
     setState(() => _barcodes = rows);
   }
@@ -565,8 +605,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
   /// (إضافة حصراً في م1: لا تعديل ولا حذف لوحدة يغير القائمة من خلفية
   /// أخرى — D-075).
   Future<void> _loadUnits() async {
-    final rows =
-        await widget.db.select(widget.db.units).get();
+    final rows = await widget.db.select(widget.db.units).get();
     if (!mounted) return;
     setState(() => _units = rows);
   }
@@ -648,12 +687,10 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
   /// سعر الأساس بنسبتها (محرك المجال tierPriceMinor) حياً بكل كتابة
   /// بسعر الأساس (عرف المعاينة اللحظية D-102 ذاته).
   Future<void> _loadTierBlock() async {
-    final tiers = (await widget.db.tiersOf())
-        .where((tr) => tr.isActive)
-        .toList();
+    final tiers =
+        (await widget.db.tiersOf()).where((tr) => tr.isActive).toList();
     final overrides = _isEdit
-        ? await widget.db.itemTierPriceOverridesOf(
-            itemId: widget.existing!.id)
+        ? await widget.db.itemTierPriceOverridesOf(itemId: widget.existing!.id)
         : const <int, int>{};
     // د4 (س312): الافتراضية الجارية لسانها وعلامة سعرها بالكتلة.
     final tierDefaultId = await widget.db.priceTierDefaultId();
@@ -708,9 +745,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
     if (value) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(      SnackBar(
-            content: Text(
-                S.itemsAutoLevelsOn)));
+        ..showSnackBar(SnackBar(content: Text(S.itemsAutoLevelsOn)));
     }
   }
 
@@ -746,8 +781,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
   List<Item> _recipeRowCandidates(int index) {
     final usedElsewhere = <int>{
       for (var i = 0; i < _recipeRows.length; i++)
-        if (i != index && _recipeRows[i].itemId != null)
-          _recipeRows[i].itemId!,
+        if (i != index && _recipeRows[i].itemId != null) _recipeRows[i].itemId!,
     };
     return _recipeCandidates
         .where((c) =>
@@ -767,7 +801,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
             DropdownButtonFormField<int>(
               initialValue: row.itemId,
               isExpanded: true,
-              decoration:       InputDecoration(labelText: S.itemsComponentLabel),
+              decoration: InputDecoration(labelText: S.itemsComponentLabel),
               items: [
                 for (final it in _recipeRowCandidates(index))
                   DropdownMenuItem<int>(
@@ -791,7 +825,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                     controller: row.qty,
                     keyboardType: TextInputType.number,
                     inputFormatters: [ThousandsSeparatorInputFormatter()],
-                    decoration:       InputDecoration(
+                    decoration: InputDecoration(
                       labelText: S.itemsQtyPerUnit,
                       isDense: true,
                     ),
@@ -804,7 +838,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                       controller: row.cost,
                       keyboardType: TextInputType.number,
                       inputFormatters: [ThousandsSeparatorInputFormatter()],
-                      decoration:       InputDecoration(
+                      decoration: InputDecoration(
                         labelText: S.itemsServiceCostOptional,
                         isDense: true,
                       ),
@@ -906,8 +940,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
       setState(() => _imageBusy = false);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(
-            SnackBar(content: Text('${e.toString()}${dqTag(e)}')));
+        ..showSnackBar(SnackBar(content: Text('${e.toString()}${dqTag(e)}')));
     } catch (e) {
       await dqLog(widget.db, e, context: 'item.image');
       if (!mounted) return;
@@ -950,8 +983,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
       if (_barcodes.any((b) => b.barcode.trim() == code)) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(
-                    SnackBar(content: Text(S.itemsBarcodeAlreadyAdded)));
+          ..showSnackBar(SnackBar(content: Text(S.itemsBarcodeAlreadyAdded)));
         return;
       }
       await widget.db
@@ -964,8 +996,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
     if (_pendingBarcodes.contains(code)) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(
-                  SnackBar(content: Text(S.itemsBarcodeAlreadyAdded)));
+        ..showSnackBar(SnackBar(content: Text(S.itemsBarcodeAlreadyAdded)));
       return;
     }
     setState(() {
@@ -1043,7 +1074,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
             if (!mounted) return;
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()
-              ..showSnackBar(      SnackBar(
+              ..showSnackBar(SnackBar(
                 content: Text(S.itemsPackLevelPricePositive),
                 duration: Duration(seconds: 4),
               ));
@@ -1111,8 +1142,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
         );
         // س-131: رموز الصنف الجديد تُدرج بعد نجاح الإدراج حصراً.
         for (final code in _pendingBarcodes) {
-          await widget.db
-              .insertItemBarcode(itemId: savedItemId, barcode: code);
+          await widget.db.insertItemBarcode(itemId: savedItemId, barcode: code);
         }
       }
       // أسعار المستويات (F-208/D-187): الآلي يكتب الاشتقاق المحسوب
@@ -1207,28 +1237,27 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title:       Text(S.itemsNewBaseUnit),
+          title: Text(S.itemsNewBaseUnit),
           content: TextField(
             controller: controller,
             autofocus: true,
-            decoration:       InputDecoration(
+            decoration: InputDecoration(
               labelText: S.itemsUnitNameField,
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child:       Text(S.stockCountCancelShort),
+              child: Text(S.stockCountCancelShort),
             ),
             TextButton(
               onPressed: () async {
-                final rows =
-                    await widget.db.select(widget.db.units).get();
+                final rows = await widget.db.select(widget.db.units).get();
                 if (!mounted || !dialogContext.mounted) return;
                 final errors = validateUnitName(
                   controller.text,
-                  existing: UnitUniquenessIndex.build(rows
-                      .map((u) => ExistingUnit(
+                  existing:
+                      UnitUniquenessIndex.build(rows.map((u) => ExistingUnit(
                             id: u.id,
                             name: u.name,
                             isActive: true,
@@ -1245,18 +1274,16 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                     );
                   return;
                 }
-                final id = await widget.db
-                    .insertUnit(name: controller.text);
+                final id = await widget.db.insertUnit(name: controller.text);
                 if (!mounted) return;
-                final saved =
-                    await (widget.db.select(widget.db.units)
-                          ..where((t) => t.id.equals(id)))
-                        .getSingle();
+                final saved = await (widget.db.select(widget.db.units)
+                      ..where((t) => t.id.equals(id)))
+                    .getSingle();
                 created = saved;
                 if (!dialogContext.mounted) return;
                 Navigator.of(dialogContext).pop();
               },
-              child:       Text(S.currenciesAddAction),
+              child: Text(S.currenciesAddAction),
             ),
           ],
         );
@@ -1272,496 +1299,511 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
   @override
   Widget build(BuildContext context) {
     final item = widget.existing;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEdit ? S.itemsCardTitle : S.itemsNewCardTitle),
-        actions: [
-          TextButton(
-            onPressed: _saving ? null : _save,
-            child:       Text(S.itemsSaveAction),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: EdgeInsets.fromLTRB(
-            diqqahAdaptiveHorizontalMargin(context, baseMargin: 16),
-            16,
-            diqqahAdaptiveHorizontalMargin(context, baseMargin: 16),
-            16),
-        children: [
-          TextFormField(
-            controller: _sku,
-            // س-155/D-153 (دفعة 17): الخانة مفتوحة في التعديل أيضاً بلفظ
-            // المالك (س50/1 «تمام») — والمدقق أعلاه يرفض المكرر حرفياً.
-            decoration: InputDecoration(
-              labelText: S.itemsCodeField,
+    // د7/س316 (D-280): حماية الفقدان — مغادرة البطاقة بمحتوى غير
+    // محفوظ تُوقف على نافذة القرار — والحفظ الناجح يغلق بمساره
+    // المباشر (pop) فلا يمر بالبوابة.
+    return PopScope<Object?>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (!_hasUnsavedEdits) {
+          Navigator.of(context).pop();
+          return;
+        }
+        confirmDiscardDraftForm(context);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(_isEdit ? S.itemsCardTitle : S.itemsNewCardTitle),
+          actions: [
+            TextButton(
+              onPressed: _saving ? null : _save,
+              child: Text(S.itemsSaveAction),
             ),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _name,
-            decoration:       InputDecoration(
-              labelText: S.itemsNameField,
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _category,
-            decoration:       InputDecoration(
-              labelText: S.itemsCategoryOptional,
-            ),
-          ),
-          const SizedBox(height: 16),
-          SegmentedButton<ItemKind>(
-            segments: [
-              for (final kind in const [
-                ItemKind.good,
-                ItemKind.service,
-                ItemKind.bundle,
-              ])
-                ButtonSegment(value: kind, label: Text(kind.label)),
-            ],
-            selected: {_kind},
-            onSelectionChanged: _saving
-                ? null
-                : (selection) =>
-                    setState(() => _kind = selection.first),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: DropdownButtonFormField<int>(
-                  initialValue: _unitId,
-                  decoration: InputDecoration(
-                    labelText: S.itemsBaseUnitField,
-                    helperText: _units.isEmpty ? S.itemsNoUnitsHint : null,
-                  ),
-                  hint:       Text(S.itemsPickUnit),
-                  items: [
-                    for (final unit in _units)
-                      DropdownMenuItem<int>(
-                        value: unit.id,
-                        child: Text(unit.name),
-                      ),
-                  ],
-                  onChanged: (value) => setState(() => _unitId = value),
-                ),
+          ],
+        ),
+        body: ListView(
+          padding: EdgeInsets.fromLTRB(
+              diqqahAdaptiveHorizontalMargin(context, baseMargin: 16),
+              16,
+              diqqahAdaptiveHorizontalMargin(context, baseMargin: 16),
+              16),
+          children: [
+            TextFormField(
+              controller: _sku,
+              // س-155/D-153 (دفعة 17): الخانة مفتوحة في التعديل أيضاً بلفظ
+              // المالك (س50/1 «تمام») — والمدقق أعلاه يرفض المكرر حرفياً.
+              decoration: InputDecoration(
+                labelText: S.itemsCodeField,
               ),
-              const SizedBox(width: 8),
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: IconButton.filledTonal(
-                  tooltip: S.itemsAddUnit,
-                  onPressed: _addUnit,
-                  icon: const Icon(Icons.add),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _purchase,
-            keyboardType: TextInputType.number,
-            inputFormatters: [ThousandsSeparatorInputFormatter()],
-            onChanged: (_) {
-              _syncDerivedControllers(); // اشتقاق المستويات آلياً (D-187)
-              setState(() {}); // المعاينة اللحظية (D-102)
-            },
-            decoration: InputDecoration(
-              // D-290 (س273 — بكلمة المالك): رمز العملة داخل التسمية
-              // نفسها بدل صف العملة المعطَّل الكامل.
-              labelText: S.itemsPurchasePriceLabel,
-              // D-102: معاينة مفصولة أسفل الحقل — الإدخال يبقى رقماً
-              // والفواصل طبقة عرض حتى أثناء الكتابة.
-              helperStyle: Theme.of(context).textTheme.bodySmall,
-              suffixText: parseGroupedInt(_purchase.text) > 0
-                  ? S.itemsEqualsInBase(formatMinorAmount(parseGroupedInt(_purchase.text)))
-                  : null,
             ),
-          ),
-          const SizedBox(height: 12),
-          // س303 (D-310 — الموجة 6 الدفعة 3): الكلفة المشتقة حقلاً
-          // بالبطاقة — قراءة عرض حصراً لا حقل إدخال (مشتقة حية من
-          // فواتير الشراء بآلية الإعدادات السارية D-312 — والوسطي
-          // الافتراضي المعتمد بحرف س280، وبطاقة الشراء احتياطاً بلا
-          // تاريخ D-296/D-300، والبادئة المجهولة لسانها الصادق).
-          Padding(
-            key: const ValueKey('item_derived_cost'),
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-            child: Row(
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _name,
+              decoration: InputDecoration(
+                labelText: S.itemsNameField,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _category,
+              decoration: InputDecoration(
+                labelText: S.itemsCategoryOptional,
+              ),
+            ),
+            const SizedBox(height: 16),
+            SegmentedButton<ItemKind>(
+              segments: [
+                for (final kind in const [
+                  ItemKind.good,
+                  ItemKind.service,
+                  ItemKind.bundle,
+                ])
+                  ButtonSegment(value: kind, label: Text(kind.label)),
+              ],
+              selected: {_kind},
+              onSelectionChanged: _saving
+                  ? null
+                  : (selection) => setState(() => _kind = selection.first),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: DropdownButtonFormField<int>(
+                    initialValue: _unitId,
+                    decoration: InputDecoration(
+                      labelText: S.itemsBaseUnitField,
+                      helperText: _units.isEmpty ? S.itemsNoUnitsHint : null,
+                    ),
+                    hint: Text(S.itemsPickUnit),
+                    items: [
+                      for (final unit in _units)
+                        DropdownMenuItem<int>(
+                          value: unit.id,
+                          child: Text(unit.name),
+                        ),
+                    ],
+                    onChanged: (value) => setState(() => _unitId = value),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: IconButton.filledTonal(
+                    tooltip: S.itemsAddUnit,
+                    onPressed: _addUnit,
+                    icon: const Icon(Icons.add),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _purchase,
+              keyboardType: TextInputType.number,
+              inputFormatters: [ThousandsSeparatorInputFormatter()],
+              onChanged: (_) {
+                _syncDerivedControllers(); // اشتقاق المستويات آلياً (D-187)
+                setState(() {}); // المعاينة اللحظية (D-102)
+              },
+              decoration: InputDecoration(
+                // D-290 (س273 — بكلمة المالك): رمز العملة داخل التسمية
+                // نفسها بدل صف العملة المعطَّل الكامل.
+                labelText: S.itemsPurchasePriceLabel,
+                // D-102: معاينة مفصولة أسفل الحقل — الإدخال يبقى رقماً
+                // والفواصل طبقة عرض حتى أثناء الكتابة.
+                helperStyle: Theme.of(context).textTheme.bodySmall,
+                suffixText: parseGroupedInt(_purchase.text) > 0
+                    ? S.itemsEqualsInBase(
+                        formatMinorAmount(parseGroupedInt(_purchase.text)))
+                    : null,
+              ),
+            ),
+            const SizedBox(height: 12),
+            // س303 (D-310 — الموجة 6 الدفعة 3): الكلفة المشتقة حقلاً
+            // بالبطاقة — قراءة عرض حصراً لا حقل إدخال (مشتقة حية من
+            // فواتير الشراء بآلية الإعدادات السارية D-312 — والوسطي
+            // الافتراضي المعتمد بحرف س280، وبطاقة الشراء احتياطاً بلا
+            // تاريخ D-296/D-300، والبادئة المجهولة لسانها الصادق).
+            Padding(
+              key: const ValueKey('item_derived_cost'),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(S.derivedCostFieldLabel,
+                            style: Theme.of(context).textTheme.bodySmall),
+                        Text(
+                          key: const ValueKey('item_derived_cost_value'),
+                          _derivedCostMinor == null
+                              ? S.derivedCostUnknown
+                              : formatMinorAmount(_derivedCostMinor!),
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        Text(
+                          S.derivedCostFieldHint,
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    key: const ValueKey('item_derived_cost_mechanism'),
+                    S.derivedCostByMechanism(
+                        costMechanismLabel(_costMechanism)),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _sale,
+              keyboardType: TextInputType.number,
+              inputFormatters: [ThousandsSeparatorInputFormatter()],
+              onChanged: (_) {
+                _syncDerivedControllers(); // اشتقاق المستويات آلياً (D-187)
+                setState(() {}); // المعاينة اللحظية (D-102)
+              },
+              decoration: InputDecoration(
+                // D-290 (س273): الرمز بالتسمية — وسطر العملة حُذف كاملاً.
+                labelText: S.itemsSalePriceLabel,
+                suffixText: parseGroupedInt(_sale.text) > 0
+                    ? S.itemsEqualsInBase(
+                        formatMinorAmount(parseGroupedInt(_sale.text)))
+                    : null,
+              ),
+            ),
+            // D-290 (س273): ملاحظة العملة سطر صغير أسفل حقلي السعر —
+            // خلف ما كان صف العملة المعطَّل كاملاً (ربح صف بإسقاطه).
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                S.itemsPriceCurrencyNote,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+            const SizedBox(height: 12),
+            // ── الحد الأدنى المحدد — د6 (س175) المتابعات اليومية
+            //    (س74/D-184 بلفظ المالك): يظهر باللوحة إذا نزل المتاح
+            //    عبر المستودعات دون هذا الحد — والسلع حصراً.
+            TextFormField(
+              controller: _minQty,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: InputDecoration(
+                labelText: S.itemsMinLevelOptional,
+              ),
+            ),
+            const SizedBox(height: 16),
+            // ── س304 (الموجة 6 الدفعة 3/ب — D-305): تخصيص ضريبة الصنف ──
+            // افتراض المنشأة (يلحق بالإعدادات) أو نسبة معرّفة تتجاوزه —
+            // وبلا نسب معرّفة أصلاً يخفى الحقل (D-306: بلا افتراضات فلا
+            // واجهة ضريبة لمن لم يعرّفها).
+            if (_taxRates.isNotEmpty)
+              DropdownButtonFormField<int?>(
+                key: const ValueKey('item_tax_rate'),
+                initialValue: _taxId,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: S.itemTaxRateLabel,
+                ),
+                items: [
+                  DropdownMenuItem<int?>(
+                    value: null,
+                    child: Text(S.itemTaxFollowDefault),
+                  ),
+                  for (final t in _taxRates)
+                    DropdownMenuItem<int?>(
+                      value: t.id,
+                      child: Text('${t.name} ${formatPercentRate(t.rate100)}%'),
+                    ),
+                ],
+                onChanged: _saving ? null : (v) => setState(() => _taxId = v),
+              ),
+            const SizedBox(height: 16),
+            // ── س305 (الموجة 6 الدفعة 3/ج — D-308): أسعار الشرائح ──
+            // كل شريحة مفعلة سطرها: لسانها ونسبتها وسعرها المشتق حياً من
+            // سعر الأساس الحالي (المعاينة اللحظية D-102) — وحقل التجاوز
+            // المطلق لهذا الصنف (الفراغ اشتقاق) — وبلا شرائح معرّفة
+            // أصلاً تُخفى الكتلة (عرف D-306: الصدق بالعرض).
+            if (_priceTiers.isNotEmpty) ...[
+              Text(S.itemTierPricesTitle,
+                  style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 4),
+              Text(S.itemTierPricesBody,
+                  style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: 8),
+              for (final tr in _priceTiers)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
                     children: [
-                      Text(S.derivedCostFieldLabel,
-                          style: Theme.of(context).textTheme.bodySmall),
-                      Text(
-                        key: const ValueKey('item_derived_cost_value'),
-                        _derivedCostMinor == null
-                            ? S.derivedCostUnknown
-                            : formatMinorAmount(_derivedCostMinor!),
-                        style: Theme.of(context).textTheme.titleMedium,
+                      Expanded(
+                        flex: 2,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // د4 (س312): الافتراضية بلسان «افتراضي» بدل
+                            // نسبتها — والبقية بنسبتها من سعر الأساس.
+                            Text(tr.id == _tierDefaultId
+                                ? '${tr.name} ${S.priceTierDefaultBadge}'
+                                : '${tr.name} ${formatPercentRate(tr.rate100)}%'),
+                            const SizedBox(height: 2),
+                            Builder(builder: (_) {
+                              final base = _parsePrice(_sale);
+                              final derived = base > 0
+                                  ? tierPriceMinor(
+                                      basePriceMinor: base,
+                                      rate100: tr.rate100,
+                                      roundStepMinor: tr.roundStepMinor,
+                                      roundMode: tr.roundMode)
+                                  : 0;
+                              // د4 (س312): علامة ✅ يمين سعر الشريحة
+                              // الافتراضية — والسعر المشتق بتقريب الشريحة.
+                              return Text(
+                                  derived > 0
+                                      ? '${S.itemTierDerivedFromBase}: '
+                                          '${formatMinorAmount(derived)}'
+                                          '${tr.id == _tierDefaultId ? ' ✅' : ''}'
+                                      : S.itemTierDerivedFromBase,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .outline));
+                            }),
+                          ],
+                        ),
                       ),
-                      Text(
-                        S.derivedCostFieldHint,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        flex: 3,
+                        child: TextField(
+                          key: ValueKey('item_tier_override_${tr.id}'),
+                          controller: _tierOverrideCtrls[tr.id],
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [ThousandsSeparatorInputFormatter()],
+                          enabled: !_saving,
+                          decoration: InputDecoration(
+                            labelText: S.itemTierOverrideLabel,
+                            isDense: true,
+                          ),
+                        ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  key: const ValueKey('item_derived_cost_mechanism'),
-                  S.derivedCostByMechanism(
-                      costMechanismLabel(_costMechanism)),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _sale,
-            keyboardType: TextInputType.number,
-            inputFormatters: [ThousandsSeparatorInputFormatter()],
-            onChanged: (_) {
-              _syncDerivedControllers(); // اشتقاق المستويات آلياً (D-187)
-              setState(() {}); // المعاينة اللحظية (D-102)
-            },
-            decoration: InputDecoration(
-              // D-290 (س273): الرمز بالتسمية — وسطر العملة حُذف كاملاً.
-              labelText: S.itemsSalePriceLabel,
-              suffixText: parseGroupedInt(_sale.text) > 0
-                  ? S.itemsEqualsInBase(formatMinorAmount(parseGroupedInt(_sale.text)))
-                  : null,
-            ),
-          ),
-          // D-290 (س273): ملاحظة العملة سطر صغير أسفل حقلي السعر —
-          // خلف ما كان صف العملة المعطَّل كاملاً (ربح صف بإسقاطه).
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(
-              S.itemsPriceCurrencyNote,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
-          const SizedBox(height: 12),
-          // ── الحد الأدنى المحدد — د6 (س175) المتابعات اليومية
-          //    (س74/D-184 بلفظ المالك): يظهر باللوحة إذا نزل المتاح
-          //    عبر المستودعات دون هذا الحد — والسلع حصراً.
-          TextFormField(
-            controller: _minQty,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration:       InputDecoration(
-              labelText: S.itemsMinLevelOptional,
-            ),
-          ),
-          const SizedBox(height: 16),
-          // ── س304 (الموجة 6 الدفعة 3/ب — D-305): تخصيص ضريبة الصنف ──
-          // افتراض المنشأة (يلحق بالإعدادات) أو نسبة معرّفة تتجاوزه —
-          // وبلا نسب معرّفة أصلاً يخفى الحقل (D-306: بلا افتراضات فلا
-          // واجهة ضريبة لمن لم يعرّفها).
-          if (_taxRates.isNotEmpty)
+              const SizedBox(height: 16),
+            ],
+            // ── مجموعة التعبئة وأسعارها آلي (F-032/F-208، D-026/D-187) ──
             DropdownButtonFormField<int?>(
-              key: const ValueKey('item_tax_rate'),
-              initialValue: _taxId,
+              initialValue: _unitGroupId,
               isExpanded: true,
               decoration: InputDecoration(
-                labelText: S.itemTaxRateLabel,
+                labelText: S.itemsPackGroupOptional,
               ),
               items: [
                 DropdownMenuItem<int?>(
-                  value: null,
-                  child: Text(S.itemTaxFollowDefault),
-                ),
-                for (final t in _taxRates)
-                  DropdownMenuItem<int?>(
-                    value: t.id,
-                    child: Text(
-                        '${t.name} ${formatPercentRate(t.rate100)}%'),
-                  ),
+                    value: null, child: Text(S.itemsNoPackGroup)),
+                for (final g in _groups)
+                  DropdownMenuItem<int?>(value: g.id, child: Text(g.name)),
               ],
-              onChanged:
-                  _saving ? null : (v) => setState(() => _taxId = v),
+              onChanged: _saving ? null : _switchGroup,
             ),
-          const SizedBox(height: 16),
-          // ── س305 (الموجة 6 الدفعة 3/ج — D-308): أسعار الشرائح ──
-          // كل شريحة مفعلة سطرها: لسانها ونسبتها وسعرها المشتق حياً من
-          // سعر الأساس الحالي (المعاينة اللحظية D-102) — وحقل التجاوز
-          // المطلق لهذا الصنف (الفراغ اشتقاق) — وبلا شرائح معرّفة
-          // أصلاً تُخفى الكتلة (عرف D-306: الصدق بالعرض).
-          if (_priceTiers.isNotEmpty) ...[
-            Text(S.itemTierPricesTitle,
-                style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: 4),
-            Text(S.itemTierPricesBody,
-                style: Theme.of(context).textTheme.bodySmall),
-            const SizedBox(height: 8),
-            for (final tr in _priceTiers)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      flex: 2,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // د4 (س312): الافتراضية بلسان «افتراضي» بدل
-                          // نسبتها — والبقية بنسبتها من سعر الأساس.
-                          Text(tr.id == _tierDefaultId
-                              ? '${tr.name} ${S.priceTierDefaultBadge}'
-                              : '${tr.name} ${formatPercentRate(tr.rate100)}%'),
-                          const SizedBox(height: 2),
-                          Builder(builder: (_) {
-                            final base = _parsePrice(_sale);
-                            final derived = base > 0
-                                ? tierPriceMinor(
-                                    basePriceMinor: base,
-                                    rate100: tr.rate100,
-                                    roundStepMinor: tr.roundStepMinor,
-                                    roundMode: tr.roundMode)
-                                : 0;
-                            // د4 (س312): علامة ✅ يمين سعر الشريحة
-                            // الافتراضية — والسعر المشتق بتقريب الشريحة.
-                            return Text(
-                                derived > 0
-                                    ? '${S.itemTierDerivedFromBase}: '
-                                        '${formatMinorAmount(derived)}'
-                                        '${tr.id == _tierDefaultId ? ' ✅' : ''}'
-                                    : S.itemTierDerivedFromBase,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
-                                    ?.copyWith(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .outline));
-                          }),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      flex: 3,
-                      child: TextField(
-                        key: ValueKey('item_tier_override_${tr.id}'),
-                        controller: _tierOverrideCtrls[tr.id],
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          ThousandsSeparatorInputFormatter()
-                        ],
-                        enabled: !_saving,
-                        decoration: InputDecoration(
-                          labelText: S.itemTierOverrideLabel,
-                          isDense: true,
+            if (_levels.isNotEmpty) ...[
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(S.itemsAutoBadge),
+                subtitle: Text(
+                    _priceAuto ? S.itemsAutoModeNote : S.itemsManualModeNote),
+                value: _priceAuto,
+                onChanged: _saving ? null : _togglePriceAuto,
+              ),
+              for (final level in _levels)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 110,
+                        child: Text(
+                          '${level.name} ×${level.factor}',
+                          style: Theme.of(context).textTheme.bodyMedium,
                         ),
                       ),
-                    ),
-                  ],
+                      Expanded(
+                        child: TextFormField(
+                          controller: _levelPriceCtrls[level.id]!.$1,
+                          enabled: !_priceAuto && !_saving,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            ThousandsSeparatorInputFormatter(),
+                          ],
+                          decoration: InputDecoration(
+                            labelText: S.itemsSaleBadge,
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextFormField(
+                          controller: _levelPriceCtrls[level.id]!.$2,
+                          enabled: !_priceAuto && !_saving,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            ThousandsSeparatorInputFormatter(),
+                          ],
+                          decoration: InputDecoration(
+                            labelText: S.itemsPurchaseBadge,
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            const SizedBox(height: 16),
-          ],
-          // ── مجموعة التعبئة وأسعارها آلي (F-032/F-208، D-026/D-187) ──
-          DropdownButtonFormField<int?>(
-            initialValue: _unitGroupId,
-            isExpanded: true,
-            decoration:       InputDecoration(
-              labelText: S.itemsPackGroupOptional,
-            ),
-            items: [
-                    DropdownMenuItem<int?>(
-                  value: null, child: Text(S.itemsNoPackGroup)),
-              for (final g in _groups)
-                DropdownMenuItem<int?>(value: g.id, child: Text(g.name)),
             ],
-            onChanged: _saving ? null : _switchGroup,
-          ),
-          if (_levels.isNotEmpty) ...[
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title:       Text(S.itemsAutoBadge),
-              subtitle: Text(_priceAuto
-                  ? S.itemsAutoModeNote
-                  : S.itemsManualModeNote),
-              value: _priceAuto,
-              onChanged: _saving ? null : _togglePriceAuto,
-            ),
-            for (final level in _levels)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 110,
-                      child: Text(
-                        '${level.name} ×${level.factor}',
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                    ),
-                    Expanded(
-                      child: TextFormField(
-                        controller: _levelPriceCtrls[level.id]!.$1,
-                        enabled: !_priceAuto && !_saving,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          ThousandsSeparatorInputFormatter(),
-                        ],
-                        decoration:       InputDecoration(
-                          labelText: S.itemsSaleBadge,
-                          isDense: true,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextFormField(
-                        controller: _levelPriceCtrls[level.id]!.$2,
-                        enabled: !_priceAuto && !_saving,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          ThousandsSeparatorInputFormatter(),
-                        ],
-                        decoration:       InputDecoration(
-                          labelText: S.itemsPurchaseBadge,
-                          isDense: true,
-                        ),
-                      ),
-                    ),
-                  ],
+            // ── وصفة المكونات (F-034/F-212، الدفعة 28) — التجميعي حصراً ──
+            if (_kind == ItemKind.bundle) ...[
+              const SizedBox(height: 24),
+              Text(S.itemsRecipeSection,
+                  style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 4),
+              Text(
+                S.itemsRecipeNote,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 8),
+              for (var i = 0; i < _recipeRows.length; i++) _recipeRowCard(i),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: _saving ? null : _addRecipeRow,
+                  icon: const Icon(Icons.add),
+                  label: Text(S.itemsAddComponent),
                 ),
               ),
-          ],
-          // ── وصفة المكونات (F-034/F-212، الدفعة 28) — التجميعي حصراً ──
-          if (_kind == ItemKind.bundle) ...[
+            ],
+            // ── صورة الصنف (س-123/س-124، D-120/D-121/D-122/D-125) ──
             const SizedBox(height: 24),
-            Text(S.itemsRecipeSection,
+            Text(S.itemsItemImage,
                 style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 4),
             Text(
-              S.itemsRecipeNote,
+              S.itemsImagePipelineNote,
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 8),
-            for (var i = 0; i < _recipeRows.length; i++)
-              _recipeRowCard(i),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                onPressed: _saving ? null : _addRecipeRow,
-                icon: const Icon(Icons.add),
-                label:       Text(S.itemsAddComponent),
-              ),
-            ),
-          ],
-          // ── صورة الصنف (س-123/س-124، D-120/D-121/D-122/D-125) ──
-          const SizedBox(height: 24),
-          Text(S.itemsItemImage, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 4),
-          Text(
-            S.itemsImagePipelineNote,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              _imageBusy
-                  ? const SizedBox(
-                      width: 72,
-                      height: 72,
-                      child: Center(child: CircularProgressIndicator()),
-                    )
-                  : ItemImageBox(
-                      imagePath: _deleteImage
-                          ? null
-                          : widget.existing?.imageFile,
-                      pendingBytes: _pendingOriginal,
-                      itemName: _currentItemName,
-                      size: 72,
-                    ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Wrap(
-                  spacing: 4,
-                  runSpacing: 4,
-                  children: [
-                    if (supportsCameraScan)
+            Row(
+              children: [
+                _imageBusy
+                    ? const SizedBox(
+                        width: 72,
+                        height: 72,
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    : ItemImageBox(
+                        imagePath:
+                            _deleteImage ? null : widget.existing?.imageFile,
+                        pendingBytes: _pendingOriginal,
+                        itemName: _currentItemName,
+                        size: 72,
+                      ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      if (supportsCameraScan)
+                        OutlinedButton.icon(
+                          onPressed: _imageBusy || _saving
+                              ? null
+                              : () => _pickImage(fromCamera: true),
+                          icon: const Icon(Icons.photo_camera_outlined),
+                          label: Text(S.itemsCaptureAction),
+                        ),
                       OutlinedButton.icon(
                         onPressed: _imageBusy || _saving
                             ? null
-                            : () => _pickImage(fromCamera: true),
-                        icon: const Icon(Icons.photo_camera_outlined),
-                        label:       Text(S.itemsCaptureAction),
+                            : () => _pickImage(fromCamera: false),
+                        icon: const Icon(Icons.photo_library_outlined),
+                        label: Text(S.itemsFromGallery),
                       ),
-                    OutlinedButton.icon(
-                      onPressed: _imageBusy || _saving
-                          ? null
-                          : () => _pickImage(fromCamera: false),
-                      icon: const Icon(Icons.photo_library_outlined),
-                      label:       Text(S.itemsFromGallery),
-                    ),
-                    if (_pendingOriginal != null || _hasExistingImage)
-                      OutlinedButton.icon(
-                        onPressed:
-                            _imageBusy || _saving ? null : _requestImageDelete,
-                        icon: const Icon(Icons.delete_outline),
-                        label:       Text(S.itemsDeleteImage),
-                      ),
-                  ],
+                      if (_pendingOriginal != null || _hasExistingImage)
+                        OutlinedButton.icon(
+                          onPressed: _imageBusy || _saving
+                              ? null
+                              : _requestImageDelete,
+                          icon: const Icon(Icons.delete_outline),
+                          label: Text(S.itemsDeleteImage),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-          // ── الباركود (س-131/س-132، D-126 — جدول جاهز من اليوم الأول
-          // F-035) ──
-          const SizedBox(height: 24),
-          Text(S.itemsBarcodeSection, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 4),
-          Text(
-            S.itemsBarcodeNote,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _barcodeController,
-            decoration: InputDecoration(
-              labelText: S.itemsBarcodeField,
-              // س206 (م11 — طابور توحيد المكونات الموثق بس198): كان
-              // الحقل على الإطار المحدد بينما العائلة الممتلئة الافتراضية
-              // — فنُزع الإطار والعنوان الدائم والإرشاد الثانوي باقيان.
-              // س270 (D-270): الإرشاد الثانوي نُزع ناسخاً هذا الشطر من
-              // س206 — الواجهة تشرح نفسها (ملاحظة المالك الأولى على
-              // 0.299) ورسالة التحقق تحمل القاعدة.
-              suffixIcon: supportsCameraScan
-                  ? IconButton(
-                      tooltip: S.itemsScanByCamera,
-                      icon: const Icon(Icons.qr_code_scanner),
-                      onPressed:
-                          _saving ? null : () async {
-                            final scan = widget.onScanBarcode ?? scanBarcode;
-                            final code = await scan();
-                            if (code == null || !mounted) return;
-                            _barcodeController.text = code;
-                            await _addBarcode();
-                          },
-                    )
-                  : null,
+              ],
             ),
-            onSubmitted: (_) => _addBarcode(),
-          ),
-          const SizedBox(height: 8),
-          if (_isEdit)
-            if (_barcodes.isEmpty)
-                    Text(S.itemsNoCodesYet)
-            else
-              ...[
+            // ── الباركود (س-131/س-132، D-126 — جدول جاهز من اليوم الأول
+            // F-035) ──
+            const SizedBox(height: 24),
+            Text(S.itemsBarcodeSection,
+                style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(
+              S.itemsBarcodeNote,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _barcodeController,
+              decoration: InputDecoration(
+                labelText: S.itemsBarcodeField,
+                // س206 (م11 — طابور توحيد المكونات الموثق بس198): كان
+                // الحقل على الإطار المحدد بينما العائلة الممتلئة الافتراضية
+                // — فنُزع الإطار والعنوان الدائم والإرشاد الثانوي باقيان.
+                // س270 (D-270): الإرشاد الثانوي نُزع ناسخاً هذا الشطر من
+                // س206 — الواجهة تشرح نفسها (ملاحظة المالك الأولى على
+                // 0.299) ورسالة التحقق تحمل القاعدة.
+                suffixIcon: supportsCameraScan
+                    ? IconButton(
+                        tooltip: S.itemsScanByCamera,
+                        icon: const Icon(Icons.qr_code_scanner),
+                        onPressed: _saving
+                            ? null
+                            : () async {
+                                final scan =
+                                    widget.onScanBarcode ?? scanBarcode;
+                                final code = await scan();
+                                if (code == null || !mounted) return;
+                                _barcodeController.text = code;
+                                await _addBarcode();
+                              },
+                      )
+                    : null,
+              ),
+              onSubmitted: (_) => _addBarcode(),
+            ),
+            const SizedBox(height: 8),
+            if (_isEdit)
+              if (_barcodes.isEmpty)
+                Text(S.itemsNoCodesYet)
+              else ...[
                 for (final b in _barcodes)
                   ListTile(
                     dense: true,
@@ -1775,41 +1817,39 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                     ),
                   ),
               ]
-          else
-            if (_pendingBarcodes.isEmpty)
-                    Text(S.itemsNoCodesSavedYet)
-            else
-              ...[
-                for (final code in _pendingBarcodes)
-                  ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.qr_code_2),
-                    title: Text(code),
-                    trailing: IconButton(
-                      tooltip: S.itemsRemoveCode,
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: _saving
-                          ? null
-                          : () => setState(
-                              () => _pendingBarcodes.remove(code)),
-                    ),
+            else if (_pendingBarcodes.isEmpty)
+              Text(S.itemsNoCodesSavedYet)
+            else ...[
+              for (final code in _pendingBarcodes)
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.qr_code_2),
+                  title: Text(code),
+                  trailing: IconButton(
+                    tooltip: S.itemsRemoveCode,
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: _saving
+                        ? null
+                        : () => setState(() => _pendingBarcodes.remove(code)),
                   ),
-              ],
-          if (_isEdit) ...[
-            const SizedBox(height: 24),
-            // س-40: زر تعطيل/تفعيل — وزر الحذف غير موجود أصلاً في البطاقة
-            OutlinedButton.icon(
-              onPressed: _saving ? null : _toggleActive,
-              icon: Icon(
-                item!.isActive ? Icons.block : Icons.check_circle_outline,
+                ),
+            ],
+            if (_isEdit) ...[
+              const SizedBox(height: 24),
+              // س-40: زر تعطيل/تفعيل — وزر الحذف غير موجود أصلاً في البطاقة
+              OutlinedButton.icon(
+                onPressed: _saving ? null : _toggleActive,
+                icon: Icon(
+                  item!.isActive ? Icons.block : Icons.check_circle_outline,
+                ),
+                label: Text(
+                  item.isActive ? S.itemsDisableItem : S.itemsReenableItem,
+                ),
               ),
-              label: Text(
-                item.isActive ? S.itemsDisableItem : S.itemsReenableItem,
-              ),
-            ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -1820,22 +1860,16 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
 String itemErrorText(ItemValidationError error) {
   return switch (error) {
     ItemNameRequired() => S.partiesNameRequiredMsg,
-    ItemSkuRequired() =>
-      S.itemsCodeRequiredMsg,
+    ItemSkuRequired() => S.itemsCodeRequiredMsg,
     ItemSkuTaken(:final duplicateSku, :final existingLabel) =>
       S.itemsCodeUsedBy(duplicateSku, existingLabel),
     ItemNameTaken(:final existingLabel) =>
       S.itemsNameMatchesExisting(existingLabel),
-    ItemUnitMissing() =>
-      S.itemsBaseUnitRequired,
-    ItemCurrencyMissing() =>
-      S.itemsCurrencyRequired,
-    ItemPriceInvalid() =>
-      S.itemsPricePositive,
-    ItemNameControlChars() =>
-      S.partiesNameControlChars,
-    ItemSkuInvalidFormat(:final sku) =>
-      S.itemsCodeCharset(sku),
+    ItemUnitMissing() => S.itemsBaseUnitRequired,
+    ItemCurrencyMissing() => S.itemsCurrencyRequired,
+    ItemPriceInvalid() => S.itemsPricePositive,
+    ItemNameControlChars() => S.partiesNameControlChars,
+    ItemSkuInvalidFormat(:final sku) => S.itemsCodeCharset(sku),
     UnitNameRequired() => S.itemsUnitNameRequired,
     UnitNameTaken(:final existingName) =>
       S.itemsUnitNameMatchesExisting(existingName),

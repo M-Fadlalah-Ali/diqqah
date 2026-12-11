@@ -6,6 +6,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'print_service.dart';
 import 'adaptive.dart';
 import 'context_menu.dart';
+import 'form_guard.dart';
 // س223: الحد المتدرج الموحد لقوائم المستندات (المتبقي من د5).
 import 'list_display.dart';
 import 'empty_state.dart';
@@ -28,7 +29,8 @@ import 'l10n/app_strings.dart';
 /// المجالي (voucher.dart) باقٍ حارساً لما يعبر إليه — والفائض غير
 /// المطابق رصيد مقدَّم على الذمة بعرفه القائم (س-12/س5).
 List<VoucherAllocationDraft> liveVoucherAllocations(
-    List<(int invoiceId, int appliedDocMinor)> rows) => [
+        List<(int invoiceId, int appliedDocMinor)> rows) =>
+    [
       for (final (invoiceId, applied) in rows)
         if (applied > 0)
           VoucherAllocationDraft(
@@ -244,7 +246,7 @@ class _VouchersScreenState extends State<VouchersScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title:       Text(S.homeVouchersNav),
+        title: Text(S.homeVouchersNav),
         actions: [
           // د6 (س315 — تعميم المشاركة الثنائية للسندات): مشاركة أرشيف
           // التبويب النشط بمسار المشاركة الموحد (D-258/D-313) — أيقونة
@@ -256,15 +258,14 @@ class _VouchersScreenState extends State<VouchersScreen>
             builder: (context, _) => IconButton(
               tooltip: S.shareAction,
               icon: const Icon(Icons.ios_share),
-              onPressed: (_tabHasRows[_tabs.index] ?? false)
-                  ? _shareActiveTab
-                  : null,
+              onPressed:
+                  (_tabHasRows[_tabs.index] ?? false) ? _shareActiveTab : null,
             ),
           ),
         ],
         bottom: TabBar(
           controller: _tabs,
-          tabs:       [
+          tabs: [
             Tab(text: S.homeVouchersNav),
             Tab(text: S.vouchersTransfersTab),
             Tab(text: S.vouchersAdjustmentsTab),
@@ -346,8 +347,7 @@ Widget _tabList<T>(BuildContext context, AsyncSnapshot<List<T>> snapshot,
   final shown = listDisplayPage(rows, limit: displayLimit);
   final remaining = rows.length - shown.length;
   return ListView.builder(
-    padding: EdgeInsets.fromLTRB(
-        diqqahAdaptiveHorizontalMargin(context), 8,
+    padding: EdgeInsets.fromLTRB(diqqahAdaptiveHorizontalMargin(context), 8,
         diqqahAdaptiveHorizontalMargin(context), 88),
     itemCount: shown.length + (remaining > 0 ? 1 : 0),
     itemBuilder: (context, i) => i >= shown.length
@@ -366,8 +366,7 @@ class _VouchersTab extends StatefulWidget {
   /// زر مشاركة الأرشيف بالشريط العلوي (عرف درس س301).
   final ValueChanged<bool>? onRowsChanged;
 
-  const _VouchersTab(
-      {super.key, required this.db, this.onRowsChanged});
+  const _VouchersTab({super.key, required this.db, this.onRowsChanged});
 
   @override
   State<_VouchersTab> createState() => _VouchersTabState();
@@ -411,7 +410,8 @@ class _VouchersTabState extends State<_VouchersTab>
   /// وُجد، والتجاوز يُعرض صادقاً (قد يخفض المالك السقف دون معلّقات
   /// قائمة فيظهر ما فوقه بلسان الواقع لا صمتاً).
   String _custodyLine(HeldCollectionCustodyRow c, int cap) {
-    final buf = StringBuffer(S.vouchersGroupHeader(c.userName, c.count, formatMinorAmount(c.totalBaseMinor)));
+    final buf = StringBuffer(S.vouchersGroupHeader(
+        c.userName, c.count, formatMinorAmount(c.totalBaseMinor)));
     final age = _custodyAgeText(c.oldestSubmittedAtMs);
     if (age != null) buf.write(S.vouchersOldestSuffix(age));
     if (cap > 0) {
@@ -448,8 +448,8 @@ class _VouchersTabState extends State<_VouchersTab>
         if (e.userId == userId && e.submittedAtMs != null)
           (
             ageDays: now
-                .difference(DateTime.fromMillisecondsSinceEpoch(
-                    e.submittedAtMs!))
+                .difference(
+                    DateTime.fromMillisecondsSinceEpoch(e.submittedAtMs!))
                 .inDays,
             totalBaseMinor: e.amountBaseMinor,
           ),
@@ -457,7 +457,9 @@ class _VouchersTabState extends State<_VouchersTab>
     if (mine.isEmpty) return null;
     final slices = custodyAgeSliceDistribution(mine);
     if (slices.isEmpty) return null;
-    return S.vouchersCustodySlices(slices.map((s) => '${s.$1}: ${s.$2} (${formatMinorAmount(s.$3)})').join(' · '));
+    return S.vouchersCustodySlices(slices
+        .map((s) => '${s.$1}: ${s.$2} (${formatMinorAmount(s.$3)})')
+        .join(' · '));
   }
 
   Future<List<VoucherListRow>>? _rows;
@@ -512,17 +514,18 @@ class _VouchersTabState extends State<_VouchersTab>
       stateFilter: _state,
     );
     if (!_mineOnly) return rows;
-    final ids = await widget.db
-        .voucherIdsSubmittedBy(_session?.user.id ?? 0);
-    return [for (final r in rows) if (ids.contains(r.id)) r];
+    final ids = await widget.db.voucherIdsSubmittedBy(_session?.user.id ?? 0);
+    return [
+      for (final r in rows)
+        if (ids.contains(r.id)) r
+    ];
   }
 
   /// د6 (س315): بناءات النطاق الثلاثة لمشاركة أرشيف التبويب —
   /// (ج) كل السجلات من البداية باستعلام جديد بلا مدى ولا حالة ولا
   /// قصر «تحصيلاتي» (عين س301) — و(ب) نتيجة الفلاتر الجارية كاملة
   /// — و(أ) صفح العرض المعروضة بتدريجها (س223).
-  Future<List<VoucherListRow>> _shareScopeRows(
-      DiqqahShareScope scope) async {
+  Future<List<VoucherListRow>> _shareScopeRows(DiqqahShareScope scope) async {
     switch (scope) {
       case DiqqahShareScope.displayed:
         final current = _tabRows;
@@ -566,9 +569,7 @@ class _VouchersTabState extends State<_VouchersTab>
     S.amountLabel,
   ];
 
-  static List<List<String>> _vouchersLogRows(
-          List<VoucherListRow> rows) =>
-      [
+  static List<List<String>> _vouchersLogRows(List<VoucherListRow> rows) => [
         for (final row in rows)
           [
             VoucherKind.fromStorage(row.kind).label,
@@ -597,18 +598,22 @@ class _VouchersTabState extends State<_VouchersTab>
     final proceed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title:       Text(S.vouchersApproveTitle),
+        title: Text(S.vouchersApproveTitle),
         content: Text(
-          S.vouchersApproveBody(row.displayLabel, formatMinorAmount(row.amountDocMinor), row.currencyCode, row.boxName),
+          S.vouchersApproveBody(
+              row.displayLabel,
+              formatMinorAmount(row.amountDocMinor),
+              row.currencyCode,
+              row.boxName),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child:       Text(S.vouchersLeavePending),
+            child: Text(S.vouchersLeavePending),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child:       Text(S.vouchersApproveAndHand),
+            child: Text(S.vouchersApproveAndHand),
           ),
         ],
       ),
@@ -635,9 +640,8 @@ class _VouchersTabState extends State<_VouchersTab>
       // الرمز DQ-1002 للسجل والمرجع لا نص المستخدم (س204 — م03).
       messenger.showSnackBar(SnackBar(
         content: Text(
-          [
-            for (final err in e.errors) describeVoucherValidationError(err)
-          ].join('\n'),
+          [for (final err in e.errors) describeVoucherValidationError(err)]
+              .join('\n'),
         ),
       ));
     } catch (e) {
@@ -655,30 +659,31 @@ class _VouchersTabState extends State<_VouchersTab>
     final result = await showDialog<(bool, String)>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title:       Text(S.vouchersRejectTitle),
+        title: Text(S.vouchersRejectTitle),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              S.vouchersRejectBody(row.displayLabel, formatMinorAmount(row.amountDocMinor), row.currencyCode),
+              S.vouchersRejectBody(row.displayLabel,
+                  formatMinorAmount(row.amountDocMinor), row.currencyCode),
             ),
             const SizedBox(height: 8),
             TextField(
               controller: reasonController,
-              decoration:       InputDecoration(labelText: S.syncRevokeReason),
+              decoration: InputDecoration(labelText: S.syncRevokeReason),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop((false, '')),
-            child:       Text(S.vouchersLeavePending),
+            child: Text(S.vouchersLeavePending),
           ),
           FilledButton(
             onPressed: () =>
                 Navigator.of(ctx).pop((true, reasonController.text.trim())),
-            child:       Text(S.vouchersRejectAndReverse),
+            child: Text(S.vouchersRejectAndReverse),
           ),
         ],
       ),
@@ -695,17 +700,15 @@ class _VouchersTabState extends State<_VouchersTab>
         roleName: session?.role.name ?? '—',
         reason: reason.isEmpty ? null : reason,
       );
-      messenger.showSnackBar(
-                SnackBar(content: Text(S.vouchersRejectedDone)));
+      messenger.showSnackBar(SnackBar(content: Text(S.vouchersRejectedDone)));
       _reload();
     } on VoucherValidationException catch (e) {
       await dqLog(widget.db, e, context: 'voucher.reject');
       // الرمز DQ-1002 للسجل والمرجع لا نص المستخدم (س204 — م03).
       messenger.showSnackBar(SnackBar(
         content: Text(
-          [
-            for (final err in e.errors) describeVoucherValidationError(err)
-          ].join('\n'),
+          [for (final err in e.errors) describeVoucherValidationError(err)]
+              .join('\n'),
         ),
       ));
     } catch (e) {
@@ -720,9 +723,8 @@ class _VouchersTabState extends State<_VouchersTab>
     return Column(
       children: [
         // س235 (توحيد النمط بكلمة المالك): شريط المدى الفوري الموحد
-                    // بلا زر عرض — الخمعة وحقلا من/إلى بتطبيق فوري.
-                    DiqqahInstantRangeBar(
-                        from: _from, to: _to, onReload: _reload),
+        // بلا زر عرض — الخمعة وحقلا من/إلى بتطبيق فوري.
+        DiqqahInstantRangeBar(from: _from, to: _to, onReload: _reload),
         // س104: فلتر الحالة سطراً مستقلاً — عرف درس س67: لا حشر عنصر
         // بصف فيه Expanded فتنضغط القوائم المنسدلة.
         Padding(
@@ -732,7 +734,7 @@ class _VouchersTabState extends State<_VouchersTab>
               Expanded(
                 child: DropdownButtonFormField<String>(
                   initialValue: _state,
-                  decoration:       InputDecoration(labelText: S.vouchersStatusLabel),
+                  decoration: InputDecoration(labelText: S.vouchersStatusLabel),
                   items: [
                     for (final (value, label) in _stateChoices)
                       DropdownMenuItem<String>(
@@ -749,7 +751,7 @@ class _VouchersTabState extends State<_VouchersTab>
               // والغائب مطابق القائم حرفاً (حارس انحدار س104).
               FilterChip(
                 selected: _mineOnly,
-                label:       Text(S.vouchersMyCollections),
+                label: Text(S.vouchersMyCollections),
                 onSelected: (v) => setState(() {
                   _mineOnly = v;
                   _reload();
@@ -763,8 +765,8 @@ class _VouchersTabState extends State<_VouchersTab>
         // س105: مع السقف إن وُجد — الأعمار من طوابع التقديم والمتباح
         // تحت السقف (نمط القلب: التخزين يقرأ واللسان هنا).
         if (_canApprove)
-          FutureBuilder<(List<HeldCollectionCustodyRow>, int,
-              List<HeldCustodyEntry>)>(
+          FutureBuilder<
+              (List<HeldCollectionCustodyRow>, int, List<HeldCustodyEntry>)>(
             key: ValueKey(_custodyTick),
             future: () async {
               final custody = await widget.db.heldReceiptCustody();
@@ -777,8 +779,7 @@ class _VouchersTabState extends State<_VouchersTab>
               final custody =
                   snap.data?.$1 ?? const <HeldCollectionCustodyRow>[];
               final cap = snap.data?.$2 ?? 0;
-              final entries =
-                  snap.data?.$3 ?? const <HeldCustodyEntry>[];
+              final entries = snap.data?.$3 ?? const <HeldCustodyEntry>[];
               return Card(
                 margin: const EdgeInsets.fromLTRB(12, 4, 12, 4),
                 child: Padding(
@@ -801,14 +802,14 @@ class _VouchersTabState extends State<_VouchersTab>
                           // والمجموعة بلا طابع («غير معروف») لا شرائح لها.
                           if (_custodySlicesLine(c.userId, entries) != null)
                             Padding(
-                              padding: const EdgeInsets.only(right: 12, bottom: 2),
+                              padding:
+                                  const EdgeInsets.only(right: 12, bottom: 2),
                               child: Text(
                                   _custodySlicesLine(c.userId, entries)!,
                                   style: Theme.of(context)
                                       .textTheme
                                       .bodySmall
-                                      ?.copyWith(
-                                          fontStyle: FontStyle.italic)),
+                                      ?.copyWith(fontStyle: FontStyle.italic)),
                             ),
                         ],
                     ],
@@ -824,8 +825,7 @@ class _VouchersTabState extends State<_VouchersTab>
               // د6 (س315): التقتاط بلا setState عرف س301 — والانقلاب
               // يستيقظ الأم بإطار تالٍ مرة واحدة (درس س301 بجولته).
               _tabRows = snapshot.data;
-              final nowEmpty =
-                  !snapshot.hasData || snapshot.data!.isEmpty;
+              final nowEmpty = !snapshot.hasData || snapshot.data!.isEmpty;
               if (_rowsEmptyBeforeBuild != nowEmpty) {
                 _rowsEmptyBeforeBuild = nowEmpty;
                 WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -835,89 +835,91 @@ class _VouchersTabState extends State<_VouchersTab>
                 });
               }
               return _tabList<VoucherListRow>(
-              context,
-              snapshot,
-              S.vouchersEmptyHint,
-              (row) {
-                // س208: النمط الموحد — بطاقة بقائمة سياق س207 بفعاليات
-                // المضيف القائمة حصراً (المشاركة د6 — د6/س315) ونسخ
-                // المعرّف، وأيقونة الاتجاه قبض/دفع وسطر معلومات مقصوص.
-                final onShare = () => _shareVoucherDoc(
-                      db: widget.db,
-                      context,
-                      title: row.displayLabel,
-                      headerPairs: [
-                        (S.dateLabel, row.voucherDate),
-                        (S.vouchersTypeLabel, VoucherKind.fromStorage(row.kind).label),
-                        (S.vouchersStatusLabel, row.stateLabel),
-                        (S.vouchersPartyLabel, row.counterpartLabel),
-                        (S.vouchersCashboxLabel, row.boxName),
-                        if (row.narration != null &&
-                            row.narration!.isNotEmpty)
-                          (S.vouchersDescriptionLabel, row.narration!),
+                context,
+                snapshot,
+                S.vouchersEmptyHint,
+                (row) {
+                  // س208: النمط الموحد — بطاقة بقائمة سياق س207 بفعاليات
+                  // المضيف القائمة حصراً (المشاركة د6 — د6/س315) ونسخ
+                  // المعرّف، وأيقونة الاتجاه قبض/دفع وسطر معلومات مقصوص.
+                  final onShare = () => _shareVoucherDoc(
+                        db: widget.db,
+                        context,
+                        title: row.displayLabel,
+                        headerPairs: [
+                          (S.dateLabel, row.voucherDate),
+                          (
+                            S.vouchersTypeLabel,
+                            VoucherKind.fromStorage(row.kind).label
+                          ),
+                          (S.vouchersStatusLabel, row.stateLabel),
+                          (S.vouchersPartyLabel, row.counterpartLabel),
+                          (S.vouchersCashboxLabel, row.boxName),
+                          if (row.narration != null &&
+                              row.narration!.isNotEmpty)
+                            (S.vouchersDescriptionLabel, row.narration!),
+                        ],
+                        amountLabel: '${formatMinorAmount(row.amountDocMinor)} '
+                            '${row.currencyCode}',
+                      );
+                  return Card(
+                    margin: const EdgeInsets.symmetric(vertical: 4),
+                    child: RecordContextMenu(
+                      actions: [
+                        RecordContextAction(
+                          label: S.vouchersShareVoucher,
+                          icon: Icons.ios_share,
+                          onSelected: onShare,
+                        ),
+                        copyIdAction(context, row.id),
                       ],
-                      amountLabel:
-                          '${formatMinorAmount(row.amountDocMinor)} '
-                              '${row.currencyCode}',
-                    );
-                return Card(
-                  margin: const EdgeInsets.symmetric(vertical: 4),
-                  child: RecordContextMenu(
-                    actions: [
-                      RecordContextAction(
-                        label: S.vouchersShareVoucher,
-                        icon: Icons.ios_share,
-                        onSelected: onShare,
-                      ),
-                      copyIdAction(context, row.id),
-                    ],
-                    child: ListTile(
-                      leading: Icon(
-                          VoucherKind.fromStorage(row.kind) ==
-                                  VoucherKind.receipt
-                              ? Icons.south_west_outlined
-                              : Icons.north_east_outlined),
-                      title: Text(row.displayLabel),
-                      subtitle: Text('${row.voucherDate}'
-                          ' · ${row.counterpartLabel}'
-                          ' · ${row.boxName}'
-                          ' · ${row.stateLabel}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // س104: زرا الاعتماد والرفض على المعلق للمعتمدين
-                          // حصراً — نفس المحرك لا مسار موازٍ، والمعلّق لا
-                          // يرى أدوات الاعتماد أصلاً.
-                          if (row.state == 'held' && _canApprove) ...[
-                            IconButton(
-                              tooltip: S.vouchersApproveToCashbox,
-                              icon: const Icon(Icons.task_alt_outlined),
-                              onPressed: () => _approve(row),
-                            ),
-                            IconButton(
-                              tooltip: S.vouchersRejectAndReverse,
-                              icon: const Icon(Icons.cancel_outlined),
-                              onPressed: () => _reject(row),
+                      child: ListTile(
+                        leading: Icon(VoucherKind.fromStorage(row.kind) ==
+                                VoucherKind.receipt
+                            ? Icons.south_west_outlined
+                            : Icons.north_east_outlined),
+                        title: Text(row.displayLabel),
+                        subtitle: Text(
+                            '${row.voucherDate}'
+                            ' · ${row.counterpartLabel}'
+                            ' · ${row.boxName}'
+                            ' · ${row.stateLabel}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // س104: زرا الاعتماد والرفض على المعلق للمعتمدين
+                            // حصراً — نفس المحرك لا مسار موازٍ، والمعلّق لا
+                            // يرى أدوات الاعتماد أصلاً.
+                            if (row.state == 'held' && _canApprove) ...[
+                              IconButton(
+                                tooltip: S.vouchersApproveToCashbox,
+                                icon: const Icon(Icons.task_alt_outlined),
+                                onPressed: () => _approve(row),
+                              ),
+                              IconButton(
+                                tooltip: S.vouchersRejectAndReverse,
+                                icon: const Icon(Icons.cancel_outlined),
+                                onPressed: () => _reject(row),
+                              ),
+                            ],
+                            _voucherShareTrailing(
+                              amountText:
+                                  '${formatMinorAmount(row.amountDocMinor)}'
+                                  ' ${row.currencyCode}',
+                              onShare: onShare,
                             ),
                           ],
-                          _voucherShareTrailing(
-                            amountText:
-                                '${formatMinorAmount(row.amountDocMinor)}'
-                                ' ${row.currencyCode}',
-                            onShare: onShare,
-                          ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                );
-              },
-              displayLimit: _displayLimit,
-              onExpand: () => setState(
-                  () => _displayLimit += kListDisplayPageSize),
-            );
+                  );
+                },
+                displayLimit: _displayLimit,
+                onExpand: () =>
+                    setState(() => _displayLimit += kListDisplayPageSize),
+              );
             },
           ),
         ),
@@ -935,8 +937,7 @@ class _TransfersTab extends StatefulWidget {
   /// زر مشاركة الأرشيف بالشريط العلوي (عرف درس س301).
   final ValueChanged<bool>? onRowsChanged;
 
-  const _TransfersTab(
-      {super.key, required this.db, this.onRowsChanged});
+  const _TransfersTab({super.key, required this.db, this.onRowsChanged});
 
   @override
   State<_TransfersTab> createState() => _TransfersTabState();
@@ -1033,8 +1034,7 @@ class _TransfersTabState extends State<_TransfersTab>
     S.amountLabel,
   ];
 
-  static List<List<String>> _transfersLogRows(
-          List<BoxTransferListRow> rows) =>
+  static List<List<String>> _transfersLogRows(List<BoxTransferListRow> rows) =>
       [
         for (final row in rows)
           [
@@ -1056,9 +1056,8 @@ class _TransfersTabState extends State<_TransfersTab>
     return Column(
       children: [
         // س235 (توحيد النمط بكلمة المالك): شريط المدى الفوري الموحد
-                    // بلا زر عرض — الخمعة وحقلا من/إلى بتطبيق فوري.
-                    DiqqahInstantRangeBar(
-                        from: _from, to: _to, onReload: _reload),
+        // بلا زر عرض — الخمعة وحقلا من/إلى بتطبيق فوري.
+        DiqqahInstantRangeBar(from: _from, to: _to, onReload: _reload),
         Expanded(
           child: FutureBuilder<List<BoxTransferListRow>>(
             future: _rows,
@@ -1066,8 +1065,7 @@ class _TransfersTabState extends State<_TransfersTab>
               // د6 (س315): الالتقاط بلا setState عرف س301 — والانقلاب
               // يستيقظ الأم بإطار تالٍ مرة واحدة (درس س301 بجولته).
               _tabRows = snapshot.data;
-              final nowEmpty =
-                  !snapshot.hasData || snapshot.data!.isEmpty;
+              final nowEmpty = !snapshot.hasData || snapshot.data!.isEmpty;
               if (_rowsEmptyBeforeBuild != nowEmpty) {
                 _rowsEmptyBeforeBuild = nowEmpty;
                 WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1077,57 +1075,57 @@ class _TransfersTabState extends State<_TransfersTab>
                 });
               }
               return _tabList<BoxTransferListRow>(
-              context,
-              snapshot,
-              S.vouchersTransfersEmptyHint,
-              (row) {
-                // س208: النمط الموحد — بطاقة بقائمة سياق س207 وأيقونة
-                // الاتجاه وسطر معلومات مقصوص (نمط الطلبات).
-                final onShare = () => _shareVoucherDoc(
-                      db: widget.db,
-                      context,
-                      title: row.displayLabel,
-                      headerPairs: [
-                        (S.dateLabel, row.transferDate),
-                        (S.vouchersStatusLabel, row.stateLabel),
-                        (S.vouchersFromCashbox, row.fromBoxName),
-                        (S.vouchersToCashbox, row.toBoxName),
+                context,
+                snapshot,
+                S.vouchersTransfersEmptyHint,
+                (row) {
+                  // س208: النمط الموحد — بطاقة بقائمة سياق س207 وأيقونة
+                  // الاتجاه وسطر معلومات مقصوص (نمط الطلبات).
+                  final onShare = () => _shareVoucherDoc(
+                        db: widget.db,
+                        context,
+                        title: row.displayLabel,
+                        headerPairs: [
+                          (S.dateLabel, row.transferDate),
+                          (S.vouchersStatusLabel, row.stateLabel),
+                          (S.vouchersFromCashbox, row.fromBoxName),
+                          (S.vouchersToCashbox, row.toBoxName),
+                        ],
+                        amountLabel: '${formatMinorAmount(row.amountDocMinor)} '
+                            '${row.currencyCode}',
+                      );
+                  return Card(
+                    margin: const EdgeInsets.symmetric(vertical: 4),
+                    child: RecordContextMenu(
+                      actions: [
+                        RecordContextAction(
+                          label: S.vouchersShareTransfer,
+                          icon: Icons.ios_share,
+                          onSelected: onShare,
+                        ),
+                        copyIdAction(context, row.id),
                       ],
-                      amountLabel:
-                          '${formatMinorAmount(row.amountDocMinor)} '
-                              '${row.currencyCode}',
-                    );
-                return Card(
-                  margin: const EdgeInsets.symmetric(vertical: 4),
-                  child: RecordContextMenu(
-                    actions: [
-                      RecordContextAction(
-                        label: S.vouchersShareTransfer,
-                        icon: Icons.ios_share,
-                        onSelected: onShare,
-                      ),
-                      copyIdAction(context, row.id),
-                    ],
-                    child: ListTile(
-                      leading: const Icon(Icons.swap_horiz_outlined),
-                      title: Text(row.displayLabel),
-                      subtitle: Text(S.vouchersTransferLine(row.transferDate, row.fromBoxName, row.toBoxName, row.stateLabel),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis),
-                      trailing: _voucherShareTrailing(
-                        amountText:
-                            '${formatMinorAmount(row.amountDocMinor)}'
-                            ' ${row.currencyCode}',
-                        onShare: onShare,
+                      child: ListTile(
+                        leading: const Icon(Icons.swap_horiz_outlined),
+                        title: Text(row.displayLabel),
+                        subtitle: Text(
+                            S.vouchersTransferLine(row.transferDate,
+                                row.fromBoxName, row.toBoxName, row.stateLabel),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis),
+                        trailing: _voucherShareTrailing(
+                          amountText: '${formatMinorAmount(row.amountDocMinor)}'
+                              ' ${row.currencyCode}',
+                          onShare: onShare,
+                        ),
                       ),
                     ),
-                  ),
-                );
-              },
-              displayLimit: _displayLimit,
-              onExpand: () => setState(
-                  () => _displayLimit += kListDisplayPageSize),
-            );
+                  );
+                },
+                displayLimit: _displayLimit,
+                onExpand: () =>
+                    setState(() => _displayLimit += kListDisplayPageSize),
+              );
             },
           ),
         ),
@@ -1144,8 +1142,7 @@ class _AdjustmentsTab extends StatefulWidget {
   /// زر مشاركة الأرشيف بالشريط العلوي (عرف درس س301).
   final ValueChanged<bool>? onRowsChanged;
 
-  const _AdjustmentsTab(
-      {super.key, required this.db, this.onRowsChanged});
+  const _AdjustmentsTab({super.key, required this.db, this.onRowsChanged});
 
   @override
   State<_AdjustmentsTab> createState() => _AdjustmentsTabState();
@@ -1267,9 +1264,8 @@ class _AdjustmentsTabState extends State<_AdjustmentsTab>
     return Column(
       children: [
         // س235 (توحيد النمط بكلمة المالك): شريط المدى الفوري الموحد
-                    // بلا زر عرض — الخمعة وحقلا من/إلى بتطبيق فوري.
-                    DiqqahInstantRangeBar(
-                        from: _from, to: _to, onReload: _reload),
+        // بلا زر عرض — الخمعة وحقلا من/إلى بتطبيق فوري.
+        DiqqahInstantRangeBar(from: _from, to: _to, onReload: _reload),
         Expanded(
           child: FutureBuilder<List<CashAdjustmentListRow>>(
             future: _rows,
@@ -1277,8 +1273,7 @@ class _AdjustmentsTabState extends State<_AdjustmentsTab>
               // د6 (س315): الالتقاط بلا setState عرف س301 — والانقلاب
               // يستيقظ الأم بإطار تالٍ مرة واحدة (درس س301 بجولته).
               _tabRows = snapshot.data;
-              final nowEmpty =
-                  !snapshot.hasData || snapshot.data!.isEmpty;
+              final nowEmpty = !snapshot.hasData || snapshot.data!.isEmpty;
               if (_rowsEmptyBeforeBuild != nowEmpty) {
                 _rowsEmptyBeforeBuild = nowEmpty;
                 WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1288,58 +1283,62 @@ class _AdjustmentsTabState extends State<_AdjustmentsTab>
                 });
               }
               return _tabList<CashAdjustmentListRow>(
-              context,
-              snapshot,
-              S.vouchersAdjustmentsEmptyHint,
-              (row) {
-                // س208: النمط الموحد — بطاقة بقائمة سياق س207 وأيقونة
-                // الاتجاه وسطر معلومات مقصوص (نمط الطلبات).
-                final onShare = () => _shareVoucherDoc(
-                      db: widget.db,
-                      context,
-                      title: row.displayLabel,
-                      headerPairs: [
-                        (S.dateLabel, row.adjustmentDate),
-                        (S.vouchersStatusLabel, row.stateLabel),
-                        (S.vouchersCashboxLabel, row.boxName),
-                        (S.printOrientation, row.directionLabel),
-                        (S.vouchersReasonLabel, row.reason),
+                context,
+                snapshot,
+                S.vouchersAdjustmentsEmptyHint,
+                (row) {
+                  // س208: النمط الموحد — بطاقة بقائمة سياق س207 وأيقونة
+                  // الاتجاه وسطر معلومات مقصوص (نمط الطلبات).
+                  final onShare = () => _shareVoucherDoc(
+                        db: widget.db,
+                        context,
+                        title: row.displayLabel,
+                        headerPairs: [
+                          (S.dateLabel, row.adjustmentDate),
+                          (S.vouchersStatusLabel, row.stateLabel),
+                          (S.vouchersCashboxLabel, row.boxName),
+                          (S.printOrientation, row.directionLabel),
+                          (S.vouchersReasonLabel, row.reason),
+                        ],
+                        amountLabel: '${formatMinorAmount(row.amountDocMinor)} '
+                            '${row.currencyCode}',
+                      );
+                  return Card(
+                    margin: const EdgeInsets.symmetric(vertical: 4),
+                    child: RecordContextMenu(
+                      actions: [
+                        RecordContextAction(
+                          label: S.vouchersShareAdjustment,
+                          icon: Icons.ios_share,
+                          onSelected: onShare,
+                        ),
+                        copyIdAction(context, row.id),
                       ],
-                      amountLabel:
-                          '${formatMinorAmount(row.amountDocMinor)} '
-                              '${row.currencyCode}',
-                    );
-                return Card(
-                  margin: const EdgeInsets.symmetric(vertical: 4),
-                  child: RecordContextMenu(
-                    actions: [
-                      RecordContextAction(
-                        label: S.vouchersShareAdjustment,
-                        icon: Icons.ios_share,
-                        onSelected: onShare,
-                      ),
-                      copyIdAction(context, row.id),
-                    ],
-                    child: ListTile(
-                      leading: const Icon(Icons.balance_outlined),
-                      title: Text(row.displayLabel),
-                      subtitle: Text(S.vouchersAdjustmentLine(row.adjustmentDate, row.boxName, row.directionLabel, row.reason, row.stateLabel),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis),
-                      trailing: _voucherShareTrailing(
-                        amountText:
-                            '${formatMinorAmount(row.amountDocMinor)}'
-                            ' ${row.currencyCode}',
-                        onShare: onShare,
+                      child: ListTile(
+                        leading: const Icon(Icons.balance_outlined),
+                        title: Text(row.displayLabel),
+                        subtitle: Text(
+                            S.vouchersAdjustmentLine(
+                                row.adjustmentDate,
+                                row.boxName,
+                                row.directionLabel,
+                                row.reason,
+                                row.stateLabel),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis),
+                        trailing: _voucherShareTrailing(
+                          amountText: '${formatMinorAmount(row.amountDocMinor)}'
+                              ' ${row.currencyCode}',
+                          onShare: onShare,
+                        ),
                       ),
                     ),
-                  ),
-                );
-              },
-              displayLimit: _displayLimit,
-              onExpand: () => setState(
-                  () => _displayLimit += kListDisplayPageSize),
-            );
+                  );
+                },
+                displayLimit: _displayLimit,
+                onExpand: () =>
+                    setState(() => _displayLimit += kListDisplayPageSize),
+              );
             },
           ),
         ),
@@ -1455,10 +1454,9 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
     // س105: السقف وعهدة المانِح الحالية — لنموذج المعلّق حصراً،
     // ولسان المتباح من القراءتين لا من نص مخزن (نمط القلب).
     final custodyCap = await widget.db.heldReceiptCustodyCap();
-    final custodyUsed =
-        session != null && session.holdsReceiptsForApproval
-            ? await widget.db.heldCustodyTotalOf(session.user.id)
-            : 0;
+    final custodyUsed = session != null && session.holdsReceiptsForApproval
+        ? await widget.db.heldCustodyTotalOf(session.user.id)
+        : 0;
     if (!mounted) return;
     setState(() {
       _boxes = boxes;
@@ -1481,8 +1479,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
       // يُسقط صامتاً فلا قيمة فانتقائية بالقائمة ولا انكسار.
       final initialParty = widget.initialPartyId;
       if (initialParty != null) {
-        final matches =
-            _parties.where((p) => p.id == initialParty).toList();
+        final matches = _parties.where((p) => p.id == initialParty).toList();
         if (matches.isNotEmpty) {
           final p = matches.first;
           // العميل يفتح القبض عرف النموذج، والمورد يقلب النوع للصرف
@@ -1502,6 +1499,33 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
     if (_partyId != null) {
       await _reloadOpenInvoices();
     }
+    // د7 (س316 — حماية الفقدان لبقية النماذج، عرف D-280 بس251): لقطة
+    // النقاوة بعد اكتمال التحميل والبذرة والمطابقات — النموذج النقي
+    // يغادر حراً وما تغير عنها يُوقف على نافذة القرار عند المغادرة.
+    _capturePristineFormState();
+  }
+
+  /// د7/س316: لقطة النقاوة — صورة محتوى النموذج القابل للتحرير.
+  String? _pristineSnapshot;
+
+  /// د7/س316: صورة المحتوى القابل للتحرير — النوع والجهة والصندوق
+  /// والطرف والحساب المباشر والتاريخ والمبلغ والبيان وصرف العملة
+  /// ومطابقات الفواتير (كل سطر بمقداره المطبق).
+  String _serializeFormState() => [
+        '$_partyVoucher|$_kind|$_boxId|$_partyId|$_directAccountId',
+        _date.text,
+        _amount.text,
+        _narration.text,
+        _fx.text,
+        for (final a in _allocations) '${a.invoiceId}:${a.applied.text}',
+      ].join('¶');
+
+  void _capturePristineFormState() => _pristineSnapshot = _serializeFormState();
+
+  /// د7/س316: هل في النموذج محتوى غير محفوظ؟ — ما تغير عن اللقطة.
+  bool get _hasUnsavedEdits {
+    final pristine = _pristineSnapshot;
+    return pristine != null && _serializeFormState() != pristine;
   }
 
   @override
@@ -1589,8 +1613,10 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
         for (final c in open)
           _AllocationUi(
             invoiceId: c.invoiceId,
-            label:
-                S.vouchersPartyBalanceLine(c.number, formatMinorAmount(c.remainingDocMinor), displayDate(c.dateText)),
+            label: S.vouchersPartyBalanceLine(
+                c.number,
+                formatMinorAmount(c.remainingDocMinor),
+                displayDate(c.dateText)),
             remainingDocMinor: c.remainingDocMinor,
           ),
       ];
@@ -1755,277 +1781,309 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
     final directChoices = _directChoices;
     final box = _box;
     final unapplied = _amountValue - _appliedTotal;
-    return Scaffold(
-      appBar: AppBar(title:       Text(S.receivablesNewVoucher)),
-      body: _busy
-          ? const Center(child: CircularProgressIndicator())
-          // م06 التكيفي لويندوز (س205): العريض يتوسّط بعرضه الأقصى
-          // والضيّق بهامشه الأساسي كما كان حرفاً — بنماذج السندات الثلاثة.
-          : ListView(
-              padding: EdgeInsets.symmetric(
-                  horizontal: diqqahAdaptiveHorizontalMargin(context),
-                  vertical: 12),
-              children: [
-                if (_errors != null)
-                  Card(
-                    color: Theme.of(context).colorScheme.errorContainer,
-                    margin: const EdgeInsets.only(bottom: 12),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (final e in _errors!)
-                            Text(e,
-                                style: TextStyle(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onErrorContainer)),
-                        ],
-                      ),
-                    ),
-                  ),
-                // س104: أدوار تعلق قبضها («مندوب») لا ترى منسدلَي النوع
-                // والجهة أصلاً — القبض الطرفي حصراً فرضٌ مسبق لا خيار
-                // يُعطَّل (بوابة لا تفشل بل لا تُعرض — عرف س101).
-                if (!_holdsForApproval)
-                  DropdownButtonFormField<String>(
-                    initialValue: _kind.storageValue,
-                    decoration:       InputDecoration(labelText: S.vouchersTypeOfVoucher),
-                    items: [
-                      for (final k in VoucherKind.values)
-                        DropdownMenuItem<String>(
-                            value: k.storageValue, child: Text(k.label)),
-                    ],
-                    onChanged: (value) => setState(() {
-                      _kind = VoucherKind.values
-                          .firstWhere((k) => k.storageValue == value);
-                      _partyId = null;
-                    }),
-                  ),
-                if (!_holdsForApproval)
-                  DropdownButtonFormField<bool>(
-                    initialValue: _partyVoucher,
-                    decoration:       InputDecoration(
-                        labelText: S.vouchersPartyKind),
-                    items:       [
-                      DropdownMenuItem<bool>(value: true, child: Text(S.vouchersPartyKindParty)),
-                      DropdownMenuItem<bool>(
-                          value: false, child: Text(S.vouchersPartyKindDirect)),
-                    ],
-                    onChanged: (value) =>
-                        setState(() => _partyVoucher = value ?? true),
-                  ),
-                if (_partyVoucher)
-                  DropdownButtonFormField<int>(
-                    initialValue: _partyId,
-                    decoration: InputDecoration(
-                        labelText: _kind.isReceipt
-                            ? S.vouchersPartyCustomer
-                            : S.vouchersPartySupplier),
-                    items: [
-                      for (final p in _sideParties)
-                        DropdownMenuItem<int>(
-                            value: p.id,
-                            child: Text('${p.number} ${p.name} — '
-                                '${_partyBalanceText(p.id)}')),
-                    ],
-                    onChanged: (value) {
-                      setState(() => _partyId = value);
-                      _reloadOpenInvoices();
-                    },
-                  )
-                else
-                  DropdownButtonFormField<int>(
-                    initialValue: _directAccountId,
-                    decoration:       InputDecoration(
-                        labelText:
-                            S.vouchersDirectAccount),
-                    items: [
-                      for (final a in directChoices)
-                        DropdownMenuItem<int>(
-                            value: a.id, child: Text('${a.code} ${a.name}')),
-                    ],
-                    onChanged: (value) =>
-                        setState(() => _directAccountId = value),
-                  ),
-                DropdownButtonFormField<int>(
-                  initialValue: _boxId,
-                  decoration:       InputDecoration(
-                      labelText: S.vouchersCashboxCurrencyNote),
-                  items: [
-                    for (final b in _boxes)
-                      DropdownMenuItem<int>(
-                          value: b.boxId,
-                          child: Text('${b.name} (${b.currencyCode})')),
-                  ],
-                  onChanged: (value) {
-                    setState(() => _boxId = value);
-                    _prefillFxFromLedger();
-                    _reloadOpenInvoices();
-                  },
-                ),
-                if (_box != null)
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text(
-                      // س-121 (D-116): رصيد الصندوق المختار قبل الحفظ —
-                      // بنفس سطر الفاتورة النقدية (س-105/D-106) — بلفظ
-                      // المالك «رصيد الصندوق في السندات غير موجود»،
-                      // ويتجدد مع تبديل الصندوق (القائمة محملة بأرصدتها).
-                      S.vouchersBalanceNow(formatMinorAmount(_box!.balanceBaseMinor), kBaseCurrencySymbol),
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ),
-                TextField(
-                  controller: _date,
-                  keyboardType: TextInputType.datetime,
-                  decoration: InputDecoration(
-                      labelText: S.currenciesDateHint,
-                      suffixIcon: calendarPickerSuffix(context, _date)),
-                ),
-                TextField(
-                  controller: _amount,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [ThousandsSeparatorInputFormatter()],
-                  // تصويب الجولة #401 (علّة حية كشفها التشخيص الذاتي
-                  // بالجولتين #400/#401): المعاينة تُقيّم وقت البناء
-                  // حصراً والكتابة بالمتحكّم تحدثه دون إعادة بناء فبقيت
-                  // المعاينة على حالة آخر setState — ف«لحظة الكتابة»
-                  // الموعودة بس204 تتطلب النبض ذاته بنمط الفواتير
-                  // (onChanged → setState) — وهو يحيي المتبقي عن
-                  // المطابقات أيضاً.
-                  onChanged: (_) => setState(() {}),
-                  decoration:
-                            InputDecoration(labelText: S.vouchersAmountMinor),
-                ),
-                // س204 (م01 مرحلته الأولى — معاينات «تعادل»): المكافئ
-                // بالأساسية لحظة الكتابة حين الصندوق بغير العملة
-                // الأساسية — بحساب المجال ذاته convertToBaseMinor بلقطة
-                // السند المعتمدة (لا حساب عرض جديد) — وبعملة الأساس لا
-                // معاينة (المكافئ = المبلغ — س-159/D-157 بنفس العرف).
-                if (box != null &&
-                    !_currencyOf(box).isBase &&
-                    _amountValue > 0 &&
-                    _fxValue > 0)
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text(
-                      S.vouchersEqualsInBase(groupDigits(convertToBaseMinor(_amountValue, _fxValue)), kBaseCurrencySymbol),
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ),
-                if (_partyVoucher && _partyId != null)
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text(
-                      S.vouchersCurrentAccountBalance(_partyBalanceText(_partyId!)),
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ),
-                if (box != null && !_currencyOf(box).isBase)
-                  TextField(
-                    controller: _fx,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [ThousandsSeparatorInputFormatter()],
-                    // ونفس النبض للقطة الصرف — يديةً كانت أو معبأة آلياً —
-                    // فالمعاينة تقرأها وقت البناء (درس الجولة #401).
-                    onChanged: (_) => setState(() {}),
-                    decoration:       InputDecoration(
-                        labelText:
-                            S.vouchersRateSnapshotHint),
-                  ),
-                if (_partyVoucher) ...[
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TextButton.icon(
-                      onPressed: _proposeAutomatically,
-                      icon: const Icon(Icons.auto_awesome),
-                      label:       Text(S.vouchersAutoMatchHint),
-                    ),
-                  ),
-                  if (_allocations.isEmpty && _partyId != null)
-                          Padding(
-                      padding: EdgeInsets.symmetric(vertical: 8),
-                      child: Text(
-                          S.vouchersNoOpenInvoices),
-                    ),
-                  for (final a in _allocations)
-                    ListTile(
-                      dense: true,
-                      title: Text(a.label),
-                      subtitle: TextField(
-                        controller: a.applied,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [ThousandsSeparatorInputFormatter()],
-                        decoration:       InputDecoration(
-                            labelText: S.vouchersAppliedMinor),
-                      ),
-                    ),
-                  if (_allocations.isNotEmpty)
+    // د7/س316 (D-280): حماية الفقدان — المغادرة بمحتوى غير محفوظ
+    // تُوقف على نافذة القرار («متابعة التحرير» أو «تجاهل والمغادرة») —
+    // والحفظ الناجح يغلق بمساره المباشر (pop) فلا يمر بالبوابة.
+    return PopScope<Object?>(
+      // canPop زائف دوماً والقرار في البوابة ذاتها — فالكتابة في حقلٍ
+      // لا تُعيد بناء النموذج فلو قُرئت الحراسة وقت البناء لبقيت ساذجة
+      // قديمة (درس الجولة المحلية بس251) — البوابة تقرأ اللقطة لحظة
+      // المغادرة.
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (!_hasUnsavedEdits) {
+          Navigator.of(context).pop();
+          return;
+        }
+        confirmDiscardDraftForm(context);
+      },
+      child: Scaffold(
+        appBar: AppBar(title: Text(S.receivablesNewVoucher)),
+        body: _busy
+            ? const Center(child: CircularProgressIndicator())
+            // م06 التكيفي لويندوز (س205): العريض يتوسّط بعرضه الأقصى
+            // والضيّق بهامشه الأساسي كما كان حرفاً — بنماذج السندات الثلاثة.
+            : ListView(
+                padding: EdgeInsets.symmetric(
+                    horizontal: diqqahAdaptiveHorizontalMargin(context),
+                    vertical: 12),
+                children: [
+                  if (_errors != null)
                     Card(
-                      margin: const EdgeInsets.symmetric(vertical: 6),
+                      color: Theme.of(context).colorScheme.errorContainer,
+                      margin: const EdgeInsets.only(bottom: 12),
                       child: Padding(
                         padding: const EdgeInsets.all(12),
-                        child: Text(
-                          S.vouchersAppliedAndSurplus(formatMinorAmount(_appliedTotal), formatMinorAmount(unapplied < 0 ? 0 : unapplied)),
-                          style: Theme.of(context).textTheme.titleMedium,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (final e in _errors!)
+                              Text(e,
+                                  style: TextStyle(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onErrorContainer)),
+                          ],
                         ),
                       ),
                     ),
-                ],
-                TextField(
-                  controller: _narration,
-                  decoration:
-                            InputDecoration(labelText: S.vouchersNoteOptional),
-                ),
-                const SizedBox(height: 8),
-                // س104: لسان الدور قبل الحفظ — بلسان الحقيقة المحاسبية:
-                // التحصيل يُقيد على حساب الطريق وتصفو ذمة العميل بوقوع
-                // القبض، ولا صندوق ولا رقم إلا بالاعتماد (إظهار الواقع F-016).
-                if (_holdsForApproval)
-                  Card(
-                    color: Theme.of(context).colorScheme.secondaryContainer,
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            S.vouchersAgentRoleNote(_session!.role.name),
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                          // س105: لسان المتباح تحت السقف قبل أن يفصل
-                          // المحرك — والفوق السقف (سقف خُفض دون معلّقات
-                          // قائمة) يُعرض صادقاً بلسان التسليم أولاً.
-                          if (_custodyCap > 0) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              _custodyCap > _custodyUsed
-                                  ? S.vouchersCustodyCeiling(formatMinorAmount(_custodyCap), formatMinorAmount(_custodyCap - _custodyUsed))
-                                  : S.vouchersCustodyOverCeiling(formatMinorAmount(_custodyUsed), formatMinorAmount(_custodyCap)),
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
-                        ],
+                  // س104: أدوار تعلق قبضها («مندوب») لا ترى منسدلَي النوع
+                  // والجهة أصلاً — القبض الطرفي حصراً فرضٌ مسبق لا خيار
+                  // يُعطَّل (بوابة لا تفشل بل لا تُعرض — عرف س101).
+                  if (!_holdsForApproval)
+                    DropdownButtonFormField<String>(
+                      initialValue: _kind.storageValue,
+                      decoration:
+                          InputDecoration(labelText: S.vouchersTypeOfVoucher),
+                      items: [
+                        for (final k in VoucherKind.values)
+                          DropdownMenuItem<String>(
+                              value: k.storageValue, child: Text(k.label)),
+                      ],
+                      onChanged: (value) => setState(() {
+                        _kind = VoucherKind.values
+                            .firstWhere((k) => k.storageValue == value);
+                        _partyId = null;
+                      }),
+                    ),
+                  if (!_holdsForApproval)
+                    DropdownButtonFormField<bool>(
+                      initialValue: _partyVoucher,
+                      decoration:
+                          InputDecoration(labelText: S.vouchersPartyKind),
+                      items: [
+                        DropdownMenuItem<bool>(
+                            value: true, child: Text(S.vouchersPartyKindParty)),
+                        DropdownMenuItem<bool>(
+                            value: false,
+                            child: Text(S.vouchersPartyKindDirect)),
+                      ],
+                      onChanged: (value) =>
+                          setState(() => _partyVoucher = value ?? true),
+                    ),
+                  if (_partyVoucher)
+                    DropdownButtonFormField<int>(
+                      initialValue: _partyId,
+                      decoration: InputDecoration(
+                          labelText: _kind.isReceipt
+                              ? S.vouchersPartyCustomer
+                              : S.vouchersPartySupplier),
+                      items: [
+                        for (final p in _sideParties)
+                          DropdownMenuItem<int>(
+                              value: p.id,
+                              child: Text('${p.number} ${p.name} — '
+                                  '${_partyBalanceText(p.id)}')),
+                      ],
+                      onChanged: (value) {
+                        setState(() => _partyId = value);
+                        _reloadOpenInvoices();
+                      },
+                    )
+                  else
+                    DropdownButtonFormField<int>(
+                      initialValue: _directAccountId,
+                      decoration:
+                          InputDecoration(labelText: S.vouchersDirectAccount),
+                      items: [
+                        for (final a in directChoices)
+                          DropdownMenuItem<int>(
+                              value: a.id, child: Text('${a.code} ${a.name}')),
+                      ],
+                      onChanged: (value) =>
+                          setState(() => _directAccountId = value),
+                    ),
+                  DropdownButtonFormField<int>(
+                    initialValue: _boxId,
+                    decoration: InputDecoration(
+                        labelText: S.vouchersCashboxCurrencyNote),
+                    items: [
+                      for (final b in _boxes)
+                        DropdownMenuItem<int>(
+                            value: b.boxId,
+                            child: Text('${b.name} (${b.currencyCode})')),
+                    ],
+                    onChanged: (value) {
+                      setState(() => _boxId = value);
+                      _prefillFxFromLedger();
+                      _reloadOpenInvoices();
+                    },
+                  ),
+                  if (_box != null)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        // س-121 (D-116): رصيد الصندوق المختار قبل الحفظ —
+                        // بنفس سطر الفاتورة النقدية (س-105/D-106) — بلفظ
+                        // المالك «رصيد الصندوق في السندات غير موجود»،
+                        // ويتجدد مع تبديل الصندوق (القائمة محملة بأرصدتها).
+                        S.vouchersBalanceNow(
+                            formatMinorAmount(_box!.balanceBaseMinor),
+                            kBaseCurrencySymbol),
+                        style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),
+                  TextField(
+                    controller: _date,
+                    keyboardType: TextInputType.datetime,
+                    decoration: InputDecoration(
+                        labelText: S.currenciesDateHint,
+                        suffixIcon: calendarPickerSuffix(context, _date)),
                   ),
-                // س104: المعلّق زره الوحيد «حفظ وإرسال للاعتماد» — لا زر
-                // ترحيل أصلاً (بوابة لا تفشل بل لا تُعرض)، وغيره كما كان.
-                if (_holdsForApproval)
-                  FilledButton(
-                    onPressed: () => _save(post: false),
-                    child:       Text(S.vouchersSaveForApproval),
-                  )
-                else
-                  FilledButton(
-                    onPressed: () => _save(post: true),
-                    child:       Text(S.vouchersSaveAndPost),
+                  TextField(
+                    controller: _amount,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [ThousandsSeparatorInputFormatter()],
+                    // تصويب الجولة #401 (علّة حية كشفها التشخيص الذاتي
+                    // بالجولتين #400/#401): المعاينة تُقيّم وقت البناء
+                    // حصراً والكتابة بالمتحكّم تحدثه دون إعادة بناء فبقيت
+                    // المعاينة على حالة آخر setState — ف«لحظة الكتابة»
+                    // الموعودة بس204 تتطلب النبض ذاته بنمط الفواتير
+                    // (onChanged → setState) — وهو يحيي المتبقي عن
+                    // المطابقات أيضاً.
+                    onChanged: (_) => setState(() {}),
+                    decoration:
+                        InputDecoration(labelText: S.vouchersAmountMinor),
                   ),
-              ],
-            ),
+                  // س204 (م01 مرحلته الأولى — معاينات «تعادل»): المكافئ
+                  // بالأساسية لحظة الكتابة حين الصندوق بغير العملة
+                  // الأساسية — بحساب المجال ذاته convertToBaseMinor بلقطة
+                  // السند المعتمدة (لا حساب عرض جديد) — وبعملة الأساس لا
+                  // معاينة (المكافئ = المبلغ — س-159/D-157 بنفس العرف).
+                  if (box != null &&
+                      !_currencyOf(box).isBase &&
+                      _amountValue > 0 &&
+                      _fxValue > 0)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        S.vouchersEqualsInBase(
+                            groupDigits(
+                                convertToBaseMinor(_amountValue, _fxValue)),
+                            kBaseCurrencySymbol),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                  if (_partyVoucher && _partyId != null)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        S.vouchersCurrentAccountBalance(
+                            _partyBalanceText(_partyId!)),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                  if (box != null && !_currencyOf(box).isBase)
+                    TextField(
+                      controller: _fx,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [ThousandsSeparatorInputFormatter()],
+                      // ونفس النبض للقطة الصرف — يديةً كانت أو معبأة آلياً —
+                      // فالمعاينة تقرأها وقت البناء (درس الجولة #401).
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(
+                          labelText: S.vouchersRateSnapshotHint),
+                    ),
+                  if (_partyVoucher) ...[
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        onPressed: _proposeAutomatically,
+                        icon: const Icon(Icons.auto_awesome),
+                        label: Text(S.vouchersAutoMatchHint),
+                      ),
+                    ),
+                    if (_allocations.isEmpty && _partyId != null)
+                      Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                        child: Text(S.vouchersNoOpenInvoices),
+                      ),
+                    for (final a in _allocations)
+                      ListTile(
+                        dense: true,
+                        title: Text(a.label),
+                        subtitle: TextField(
+                          controller: a.applied,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [ThousandsSeparatorInputFormatter()],
+                          decoration: InputDecoration(
+                              labelText: S.vouchersAppliedMinor),
+                        ),
+                      ),
+                    if (_allocations.isNotEmpty)
+                      Card(
+                        margin: const EdgeInsets.symmetric(vertical: 6),
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Text(
+                            S.vouchersAppliedAndSurplus(
+                                formatMinorAmount(_appliedTotal),
+                                formatMinorAmount(
+                                    unapplied < 0 ? 0 : unapplied)),
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ),
+                      ),
+                  ],
+                  TextField(
+                    controller: _narration,
+                    decoration:
+                        InputDecoration(labelText: S.vouchersNoteOptional),
+                  ),
+                  const SizedBox(height: 8),
+                  // س104: لسان الدور قبل الحفظ — بلسان الحقيقة المحاسبية:
+                  // التحصيل يُقيد على حساب الطريق وتصفو ذمة العميل بوقوع
+                  // القبض، ولا صندوق ولا رقم إلا بالاعتماد (إظهار الواقع F-016).
+                  if (_holdsForApproval)
+                    Card(
+                      color: Theme.of(context).colorScheme.secondaryContainer,
+                      margin: const EdgeInsets.only(bottom: 8),
+                      child: Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              S.vouchersAgentRoleNote(_session!.role.name),
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                            // س105: لسان المتباح تحت السقف قبل أن يفصل
+                            // المحرك — والفوق السقف (سقف خُفض دون معلّقات
+                            // قائمة) يُعرض صادقاً بلسان التسليم أولاً.
+                            if (_custodyCap > 0) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                _custodyCap > _custodyUsed
+                                    ? S.vouchersCustodyCeiling(
+                                        formatMinorAmount(_custodyCap),
+                                        formatMinorAmount(
+                                            _custodyCap - _custodyUsed))
+                                    : S.vouchersCustodyOverCeiling(
+                                        formatMinorAmount(_custodyUsed),
+                                        formatMinorAmount(_custodyCap)),
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  // س104: المعلّق زره الوحيد «حفظ وإرسال للاعتماد» — لا زر
+                  // ترحيل أصلاً (بوابة لا تفشل بل لا تُعرض)، وغيره كما كان.
+                  if (_holdsForApproval)
+                    FilledButton(
+                      onPressed: () => _save(post: false),
+                      child: Text(S.vouchersSaveForApproval),
+                    )
+                  else
+                    FilledButton(
+                      onPressed: () => _save(post: true),
+                      child: Text(S.vouchersSaveAndPost),
+                    ),
+                ],
+              ),
+      ),
     );
   }
 }
@@ -2082,6 +2140,31 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
       _toBoxId = _boxes.length < 2 ? null : _boxes[1].boxId;
       _loaded = true;
     });
+    // د7/س316 (D-280): لقطة النقاوة عقب التحميل — الصندوقان المبدلان
+    // والتاريخ والمبلغ والبيان وصرف العملة، فما تغير عنها حرسٌ عند
+    // المغادرة بلا نافذة القرار.
+    _capturePristineFormState();
+  }
+
+  /// د7/س316: لقطة النقاوة — صورة محتوى النموذج القابل للتحرير.
+  String? _pristineSnapshot;
+
+  /// د7/س316: صورة المحتوى القابل للتحرير — الصندوقان والتاريخ
+  /// والمبلغ والبيان وصرف العملة.
+  String _serializeFormState() => [
+        '$_fromBoxId|$_toBoxId',
+        _date.text,
+        _amount.text,
+        _narration.text,
+        _fx.text,
+      ].join('¶');
+
+  void _capturePristineFormState() => _pristineSnapshot = _serializeFormState();
+
+  /// د7/س316: هل في النموذج محتوى غير محفوظ؟ — ما تغير عن اللقطة.
+  bool get _hasUnsavedEdits {
+    final pristine = _pristineSnapshot;
+    return pristine != null && _serializeFormState() != pristine;
   }
 
   CashBoxReportRow? get _fromBox {
@@ -2179,115 +2262,131 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
         body: Center(child: CircularProgressIndicator()),
       );
     }
-    return Scaffold(
-      appBar: AppBar(title:       Text(S.vouchersTransferTitle)),
-      body: _busy
-          ? const Center(child: CircularProgressIndicator())
-          // م06 التكيفي لويندوز (س205): العريض يتوسّط بعرضه الأقصى
-          // والضيّق بهامشه الأساسي كما كان حرفاً — بنماذج السندات الثلاثة.
-          : ListView(
-              padding: EdgeInsets.symmetric(
-                  horizontal: diqqahAdaptiveHorizontalMargin(context),
-                  vertical: 12),
-              children: [
-                if (_errors != null)
-                  Card(
-                    color: Theme.of(context).colorScheme.errorContainer,
-                    margin: const EdgeInsets.only(bottom: 12),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (final e in _errors!)
-                            Text(e,
-                                style: TextStyle(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onErrorContainer)),
-                        ],
+    // د7/س316 (D-280): حماية الفقدان — بوابة المغادرة بنافذة القرار
+    // والحفظ الناجح يغلق بمساره المباشر فلا يمر بها.
+    return PopScope<Object?>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (!_hasUnsavedEdits) {
+          Navigator.of(context).pop();
+          return;
+        }
+        confirmDiscardDraftForm(context);
+      },
+      child: Scaffold(
+        appBar: AppBar(title: Text(S.vouchersTransferTitle)),
+        body: _busy
+            ? const Center(child: CircularProgressIndicator())
+            // م06 التكيفي لويندوز (س205): العريض يتوسّط بعرضه الأقصى
+            // والضيّق بهامشه الأساسي كما كان حرفاً — بنماذج السندات الثلاثة.
+            : ListView(
+                padding: EdgeInsets.symmetric(
+                    horizontal: diqqahAdaptiveHorizontalMargin(context),
+                    vertical: 12),
+                children: [
+                  if (_errors != null)
+                    Card(
+                      color: Theme.of(context).colorScheme.errorContainer,
+                      margin: const EdgeInsets.only(bottom: 12),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (final e in _errors!)
+                              Text(e,
+                                  style: TextStyle(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onErrorContainer)),
+                          ],
+                        ),
                       ),
                     ),
+                  DropdownButtonFormField<int>(
+                    initialValue: _fromBoxId,
+                    decoration:
+                        InputDecoration(labelText: S.vouchersFromCashboxSender),
+                    items: [
+                      for (final b in _boxes)
+                        DropdownMenuItem<int>(
+                            value: b.boxId,
+                            child: Text('${b.name} (${b.currencyCode})')),
+                    ],
+                    onChanged: (value) => setState(() => _fromBoxId = value),
                   ),
-                DropdownButtonFormField<int>(
-                  initialValue: _fromBoxId,
-                  decoration:
-                            InputDecoration(labelText: S.vouchersFromCashboxSender),
-                  items: [
-                    for (final b in _boxes)
-                      DropdownMenuItem<int>(
-                          value: b.boxId,
-                          child: Text('${b.name} (${b.currencyCode})')),
-                  ],
-                  onChanged: (value) => setState(() => _fromBoxId = value),
-                ),
-                if (_fromBox != null)
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text(
-                      // س-122 (D-117): رصيد الصندوقين قبل التحويل —
-                      // إضافة المستشار المعتمدة ببوابة دفعة (9).
-                      S.vouchersBalanceNow(formatMinorAmount(_fromBox!.balanceBaseMinor), kBaseCurrencySymbol),
-                      style: Theme.of(context).textTheme.bodySmall,
+                  if (_fromBox != null)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        // س-122 (D-117): رصيد الصندوقين قبل التحويل —
+                        // إضافة المستشار المعتمدة ببوابة دفعة (9).
+                        S.vouchersBalanceNow(
+                            formatMinorAmount(_fromBox!.balanceBaseMinor),
+                            kBaseCurrencySymbol),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                     ),
+                  DropdownButtonFormField<int>(
+                    initialValue: _toBoxId,
+                    decoration:
+                        InputDecoration(labelText: S.vouchersToCashboxReceiver),
+                    items: [
+                      for (final b in _boxes)
+                        DropdownMenuItem<int>(
+                            value: b.boxId,
+                            child: Text('${b.name} (${b.currencyCode})')),
+                    ],
+                    onChanged: (value) => setState(() => _toBoxId = value),
                   ),
-                DropdownButtonFormField<int>(
-                  initialValue: _toBoxId,
-                  decoration:
-                            InputDecoration(labelText: S.vouchersToCashboxReceiver),
-                  items: [
-                    for (final b in _boxes)
-                      DropdownMenuItem<int>(
-                          value: b.boxId,
-                          child: Text('${b.name} (${b.currencyCode})')),
-                  ],
-                  onChanged: (value) => setState(() => _toBoxId = value),
-                ),
-                if (_toBox != null)
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text(
-                      // س-122 (D-117): رصيد المستلم قبل التحويل —
-                      // موازن سطر المرسل أعلاه.
-                      S.vouchersBalanceNow(formatMinorAmount(_toBox!.balanceBaseMinor), kBaseCurrencySymbol),
-                      style: Theme.of(context).textTheme.bodySmall,
+                  if (_toBox != null)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        // س-122 (D-117): رصيد المستلم قبل التحويل —
+                        // موازن سطر المرسل أعلاه.
+                        S.vouchersBalanceNow(
+                            formatMinorAmount(_toBox!.balanceBaseMinor),
+                            kBaseCurrencySymbol),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                     ),
-                  ),
-                TextField(
-                  controller: _date,
-                  keyboardType: TextInputType.datetime,
-                  decoration: InputDecoration(
-                      labelText: S.currenciesDateHint,
-                      suffixIcon: calendarPickerSuffix(context, _date)),
-                ),
-                TextField(
-                  controller: _amount,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [ThousandsSeparatorInputFormatter()],
-                  decoration:
-                            InputDecoration(labelText: S.vouchersAmountMinor),
-                ),
-                if (_fromBox != null && !_currencyOf(_fromBox!).isBase)
                   TextField(
-                    controller: _fx,
+                    controller: _date,
+                    keyboardType: TextInputType.datetime,
+                    decoration: InputDecoration(
+                        labelText: S.currenciesDateHint,
+                        suffixIcon: calendarPickerSuffix(context, _date)),
+                  ),
+                  TextField(
+                    controller: _amount,
                     keyboardType: TextInputType.number,
                     inputFormatters: [ThousandsSeparatorInputFormatter()],
-                    decoration:       InputDecoration(
-                        labelText:
-                            S.vouchersRateSnapshotHint),
+                    decoration:
+                        InputDecoration(labelText: S.vouchersAmountMinor),
                   ),
-                TextField(
-                  controller: _narration,
-                  decoration:
-                            InputDecoration(labelText: S.vouchersNoteOptional),
-                ),
-                const SizedBox(height: 8),
-                FilledButton(
-                  onPressed: _save,
-                  child:       Text(S.vouchersSaveAndPost),
-                ),
-              ],
-            ),
+                  if (_fromBox != null && !_currencyOf(_fromBox!).isBase)
+                    TextField(
+                      controller: _fx,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [ThousandsSeparatorInputFormatter()],
+                      decoration: InputDecoration(
+                          labelText: S.vouchersRateSnapshotHint),
+                    ),
+                  TextField(
+                    controller: _narration,
+                    decoration:
+                        InputDecoration(labelText: S.vouchersNoteOptional),
+                  ),
+                  const SizedBox(height: 8),
+                  FilledButton(
+                    onPressed: _save,
+                    child: Text(S.vouchersSaveAndPost),
+                  ),
+                ],
+              ),
+      ),
     );
   }
 }
@@ -2336,6 +2435,29 @@ class _AdjustmentEditScreenState extends State<AdjustmentEditScreen> {
       _boxId = _boxes.isEmpty ? null : _boxes.first.boxId;
       _loaded = true;
     });
+    // د7/س316 (D-280): لقطة النقاوة عقب التحميل — الصندوق والاتجاه
+    // والتاريخ والمبلغ والسبب.
+    _capturePristineFormState();
+  }
+
+  /// د7/س316: لقطة النقاوة — صورة محتوى النموذج القابل للتحرير.
+  String? _pristineSnapshot;
+
+  /// د7/س316: صورة المحتوى القابل للتحرير — الصندوق والاتجاه والتاريخ
+  /// والمبلغ والسبب.
+  String _serializeFormState() => [
+        '$_boxId|$_direction',
+        _date.text,
+        _amount.text,
+        _reason.text,
+      ].join('¶');
+
+  void _capturePristineFormState() => _pristineSnapshot = _serializeFormState();
+
+  /// د7/س316: هل في النموذج محتوى غير محفوظ؟ — ما تغير عن اللقطة.
+  bool get _hasUnsavedEdits {
+    final pristine = _pristineSnapshot;
+    return pristine != null && _serializeFormState() != pristine;
   }
 
   @override
@@ -2402,88 +2524,102 @@ class _AdjustmentEditScreenState extends State<AdjustmentEditScreen> {
         body: Center(child: CircularProgressIndicator()),
       );
     }
-    return Scaffold(
-      appBar: AppBar(title:       Text(S.vouchersAdjustmentTitle)),
-      body: _busy
-          ? const Center(child: CircularProgressIndicator())
-          // م06 التكيفي لويندوز (س205): العريض يتوسّط بعرضه الأقصى
-          // والضيّق بهامشه الأساسي كما كان حرفاً — بنماذج السندات الثلاثة.
-          : ListView(
-              padding: EdgeInsets.symmetric(
-                  horizontal: diqqahAdaptiveHorizontalMargin(context),
-                  vertical: 12),
-              children: [
-                if (_errors != null)
-                  Card(
-                    color: Theme.of(context).colorScheme.errorContainer,
-                    margin: const EdgeInsets.only(bottom: 12),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (final e in _errors!)
-                            Text(e,
-                                style: TextStyle(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onErrorContainer)),
-                        ],
+    // د7/س316 (D-280): حماية الفقدان — بوابة المغادرة بنافذة القرار
+    // والحفظ الناجح يغلق بمساره المباشر فلا يمر بها.
+    return PopScope<Object?>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (!_hasUnsavedEdits) {
+          Navigator.of(context).pop();
+          return;
+        }
+        confirmDiscardDraftForm(context);
+      },
+      child: Scaffold(
+        appBar: AppBar(title: Text(S.vouchersAdjustmentTitle)),
+        body: _busy
+            ? const Center(child: CircularProgressIndicator())
+            // م06 التكيفي لويندوز (س205): العريض يتوسّط بعرضه الأقصى
+            // والضيّق بهامشه الأساسي كما كان حرفاً — بنماذج السندات الثلاثة.
+            : ListView(
+                padding: EdgeInsets.symmetric(
+                    horizontal: diqqahAdaptiveHorizontalMargin(context),
+                    vertical: 12),
+                children: [
+                  if (_errors != null)
+                    Card(
+                      color: Theme.of(context).colorScheme.errorContainer,
+                      margin: const EdgeInsets.only(bottom: 12),
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (final e in _errors!)
+                              Text(e,
+                                  style: TextStyle(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onErrorContainer)),
+                          ],
+                        ),
                       ),
                     ),
+                  DropdownButtonFormField<int>(
+                    initialValue: _boxId,
+                    decoration:
+                        InputDecoration(labelText: S.vouchersCashboxLabel),
+                    items: [
+                      for (final b in _boxes)
+                        DropdownMenuItem<int>(
+                            value: b.boxId,
+                            child: Text('${b.name} (${b.currencyCode})')),
+                    ],
+                    onChanged: (value) => setState(() => _boxId = value),
                   ),
-                DropdownButtonFormField<int>(
-                  initialValue: _boxId,
-                  decoration:       InputDecoration(labelText: S.vouchersCashboxLabel),
-                  items: [
-                    for (final b in _boxes)
-                      DropdownMenuItem<int>(
-                          value: b.boxId,
-                          child: Text('${b.name} (${b.currencyCode})')),
-                  ],
-                  onChanged: (value) => setState(() => _boxId = value),
-                ),
-                DropdownButtonFormField<String>(
-                  initialValue: _direction.storageValue,
-                  decoration:       InputDecoration(
-                      labelText: S.vouchersDifferenceDirection),
-                  items: [
-                    for (final d in CashAdjustmentDirection.values)
-                      DropdownMenuItem<String>(
-                          value: d.storageValue, child: Text(d.label)),
-                  ],
-                  onChanged: (value) => setState(() {
-                    _direction = CashAdjustmentDirection.values
-                        .firstWhere((d) => d.storageValue == value);
-                  }),
-                ),
-                TextField(
-                  controller: _date,
-                  keyboardType: TextInputType.datetime,
-                  decoration: InputDecoration(
-                      labelText: S.currenciesDateHint,
-                      suffixIcon: calendarPickerSuffix(context, _date)),
-                ),
-                TextField(
-                  controller: _amount,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [ThousandsSeparatorInputFormatter()],
-                  decoration:
-                            InputDecoration(labelText: S.vouchersDifferenceMinor),
-                ),
-                TextField(
-                  controller: _reason,
-                  maxLines: 2,
-                  decoration:       InputDecoration(
-                      labelText: S.vouchersDifferenceReason),
-                ),
-                const SizedBox(height: 8),
-                FilledButton(
-                  onPressed: _save,
-                  child:       Text(S.vouchersSaveAndPost),
-                ),
-              ],
-            ),
+                  DropdownButtonFormField<String>(
+                    initialValue: _direction.storageValue,
+                    decoration: InputDecoration(
+                        labelText: S.vouchersDifferenceDirection),
+                    items: [
+                      for (final d in CashAdjustmentDirection.values)
+                        DropdownMenuItem<String>(
+                            value: d.storageValue, child: Text(d.label)),
+                    ],
+                    onChanged: (value) => setState(() {
+                      _direction = CashAdjustmentDirection.values
+                          .firstWhere((d) => d.storageValue == value);
+                    }),
+                  ),
+                  TextField(
+                    controller: _date,
+                    keyboardType: TextInputType.datetime,
+                    decoration: InputDecoration(
+                        labelText: S.currenciesDateHint,
+                        suffixIcon: calendarPickerSuffix(context, _date)),
+                  ),
+                  TextField(
+                    controller: _amount,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [ThousandsSeparatorInputFormatter()],
+                    decoration:
+                        InputDecoration(labelText: S.vouchersDifferenceMinor),
+                  ),
+                  TextField(
+                    controller: _reason,
+                    maxLines: 2,
+                    decoration:
+                        InputDecoration(labelText: S.vouchersDifferenceReason),
+                  ),
+                  const SizedBox(height: 8),
+                  FilledButton(
+                    onPressed: _save,
+                    child: Text(S.vouchersSaveAndPost),
+                  ),
+                ],
+              ),
+      ),
     );
   }
 }

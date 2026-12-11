@@ -5,6 +5,7 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'adaptive.dart';
 import 'dq_log.dart';
+import 'form_guard.dart';
 import 'l10n/app_strings.dart';
 
 /// شاشة مجموعات التعبئة — F-032/F-033 (الدفعة 27، D-026).
@@ -69,18 +70,16 @@ class _UnitGroupsScreenState extends State<UnitGroupsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title:       Text(S.unitGroupsTitle)),
+      appBar: AppBar(title: Text(S.unitGroupsTitle)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openEditor(null),
         icon: const Icon(Icons.add),
-        label:       Text(S.unitGroupsAddGroup),
+        label: Text(S.unitGroupsAddGroup),
       ),
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
           : _groups.isEmpty
-              ?       Center(
-                  child: Text(
-                      S.unitGroupsEmptyHint))
+              ? Center(child: Text(S.unitGroupsEmptyHint))
               : ListView(
                   padding: EdgeInsets.fromLTRB(
                       diqqahAdaptiveHorizontalMargin(context),
@@ -166,7 +165,29 @@ class _UnitGroupEditScreenState extends State<_UnitGroupEditScreen> {
         _LevelRow(name: S.unitGroupsBoxLevel, factor: '12'),
         _LevelRow(name: S.unitGroupsCartonLevel, factor: '144'),
       ];
+      // د7/س316 (D-280): القوالب جزء الولادة فاللقطة بعدها — تعديلها
+      // بعدها محتوى غير محفوظ يُحرس.
+      _capturePristineFormState();
     }
+  }
+
+  /// د7/س316 (D-280): لقطة النقاوة — صورة محتوى النموذج القابل
+  /// للتحرير.
+  String? _pristineSnapshot;
+
+  /// د7/س316: صورة المحتوى القابل للتحرير — اسم المجموعة ومستوياتها
+  /// (كل مستوى باسمه وعامله — والمعرف للثبات عند إعادة الترتيب).
+  String _serializeFormState() => [
+        _name.text,
+        for (final r in _rows) '${r.levelId}:${r.name.text}:${r.factor.text}',
+      ].join('¶');
+
+  void _capturePristineFormState() => _pristineSnapshot = _serializeFormState();
+
+  /// د7/س316: هل في النموذج محتوى غير محفوظ؟ — ما تغير عن اللقطة.
+  bool get _hasUnsavedEdits {
+    final pristine = _pristineSnapshot;
+    return pristine != null && _serializeFormState() != pristine;
   }
 
   Future<void> _loadExisting() async {
@@ -180,6 +201,8 @@ class _UnitGroupEditScreenState extends State<_UnitGroupEditScreen> {
       ];
       _frozen = frozen;
     });
+    // د7/س316 (D-280): لقطة وضع التعديل عقب اكتمال التحميل.
+    _capturePristineFormState();
   }
 
   @override
@@ -200,10 +223,7 @@ class _UnitGroupEditScreenState extends State<_UnitGroupEditScreen> {
       if (row.isEmpty) continue;
       final factor = parseUnitGroupFactor(row.factor.text);
       if (factor == null) {
-        return (
-          null,
-          S.unitGroupsFactorInvalid(i + 1, row.factor.text.trim())
-        );
+        return (null, S.unitGroupsFactorInvalid(i + 1, row.factor.text.trim()));
       }
       specs.add(UnitGroupLevelSpec(name: row.name.text, factor: factor));
     }
@@ -288,104 +308,116 @@ class _UnitGroupEditScreenState extends State<_UnitGroupEditScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEdit ? S.unitGroupsCardTitle : S.unitGroupsNewTitle),
-        actions: [
-          TextButton(
-            onPressed: _saving ? null : _save,
-            child:       Text(S.itemsSaveAction),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: EdgeInsets.fromLTRB(
-            diqqahAdaptiveHorizontalMargin(context, baseMargin: 16),
-            16,
-            diqqahAdaptiveHorizontalMargin(context, baseMargin: 16),
-            16),
-        children: [
-          TextFormField(
-            controller: _name,
-            decoration:       InputDecoration(
-              labelText: S.unitGroupsNameField,
+    // د7/س316 (D-280): حماية الفقدان — مغادرة المجموعة بمحتوى غير
+    // محفوظ تُوقف على نافذة القرار — والحفظ الناجح يغلق بمساره
+    // المباشر (pop) فلا يمر بالبوابة.
+    return PopScope<Object?>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (!_hasUnsavedEdits) {
+          Navigator.of(context).pop();
+          return;
+        }
+        confirmDiscardDraftForm(context);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(_isEdit ? S.unitGroupsCardTitle : S.unitGroupsNewTitle),
+          actions: [
+            TextButton(
+              onPressed: _saving ? null : _save,
+              child: Text(S.itemsSaveAction),
             ),
-          ),
-          const SizedBox(height: 16),
-          Text(S.unitGroupsLevelsNote,
-              style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 4),
-          Text(
-            S.unitGroupsTemplatesNote,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 8),
-          if (_frozen)
-                  Card(
-              child: Padding(
-                padding: EdgeInsets.all(12),
-                child: Text(
-                    S.unitGroupsFrozenNote),
+          ],
+        ),
+        body: ListView(
+          padding: EdgeInsets.fromLTRB(
+              diqqahAdaptiveHorizontalMargin(context, baseMargin: 16),
+              16,
+              diqqahAdaptiveHorizontalMargin(context, baseMargin: 16),
+              16),
+          children: [
+            TextFormField(
+              controller: _name,
+              decoration: InputDecoration(
+                labelText: S.unitGroupsNameField,
               ),
             ),
-          for (var i = 0; i < _rows.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    flex: 3,
-                    child: TextFormField(
-                      controller: _rows[i].name,
-                      decoration: InputDecoration(
-                        labelText: S.unitGroupsLevelNameField(i + 1),
-                        isDense: true,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    flex: 2,
-                    child: TextFormField(
-                      controller: _rows[i].factor,
-                      enabled: !_frozen,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                      ],
-                      decoration:       InputDecoration(
-                        labelText: S.unitGroupsFactorCol,
-                        // د2 (س309): قيد المعامل (≥2) بيانات لا شرحاً —
-                        // خانة البيانات suffixText لا خانة الشرح helperText.
-                        suffixText: '≥2',
-                        isDense: true,
-                      ),
-                    ),
-                  ),
-                  // الإزالة قبل الحفظ حصراً (القالب) — القائم لا يُحذف
-                  // (نمط المراجع: لا حذف).
-                  if (!_isEdit)
-                    IconButton(
-                      tooltip: S.unitGroupsRemoveRow,
-                      icon: const Icon(Icons.remove_circle_outline),
-                      onPressed: () => setState(() {
-                        _rows[i].dispose();
-                        _rows.removeAt(i);
-                      }),
-                    )
-                  else
-                    const SizedBox(width: 48),
-                ],
-              ),
+            const SizedBox(height: 16),
+            Text(S.unitGroupsLevelsNote,
+                style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(
+              S.unitGroupsTemplatesNote,
+              style: Theme.of(context).textTheme.bodySmall,
             ),
-          OutlinedButton.icon(
-            onPressed: () =>
-                setState(() => _rows.add(_LevelRow())),
-            icon: const Icon(Icons.add),
-            label:       Text(S.unitGroupsAddLevel),
-          ),
-        ],
+            const SizedBox(height: 8),
+            if (_frozen)
+              Card(
+                child: Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Text(S.unitGroupsFrozenNote),
+                ),
+              ),
+            for (var i = 0; i < _rows.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: TextFormField(
+                        controller: _rows[i].name,
+                        decoration: InputDecoration(
+                          labelText: S.unitGroupsLevelNameField(i + 1),
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 2,
+                      child: TextFormField(
+                        controller: _rows[i].factor,
+                        enabled: !_frozen,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        decoration: InputDecoration(
+                          labelText: S.unitGroupsFactorCol,
+                          // د2 (س309): قيد المعامل (≥2) بيانات لا شرحاً —
+                          // خانة البيانات suffixText لا خانة الشرح helperText.
+                          suffixText: '≥2',
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    // الإزالة قبل الحفظ حصراً (القالب) — القائم لا يُحذف
+                    // (نمط المراجع: لا حذف).
+                    if (!_isEdit)
+                      IconButton(
+                        tooltip: S.unitGroupsRemoveRow,
+                        icon: const Icon(Icons.remove_circle_outline),
+                        onPressed: () => setState(() {
+                          _rows[i].dispose();
+                          _rows.removeAt(i);
+                        }),
+                      )
+                    else
+                      const SizedBox(width: 48),
+                  ],
+                ),
+              ),
+            OutlinedButton.icon(
+              onPressed: () => setState(() => _rows.add(_LevelRow())),
+              icon: const Icon(Icons.add),
+              label: Text(S.unitGroupsAddLevel),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -398,8 +430,7 @@ String unitGroupErrorText(UnitGroupValidationError error) {
     UnitGroupNameRequired() => S.unitGroupsNameRequired,
     UnitGroupNameTaken(:final existingName) =>
       S.unitGroupsNameMatchesExisting(existingName),
-    UnitGroupLevelsMissing() =>
-      S.unitGroupsNeedsLevel,
+    UnitGroupLevelsMissing() => S.unitGroupsNeedsLevel,
     UnitGroupLevelNameRequired(:final index) =>
       S.unitGroupsLevelNameRequired(index + 1),
     UnitGroupLevelNameDuplicate(:final name) =>
