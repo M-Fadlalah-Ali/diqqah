@@ -1956,6 +1956,14 @@ abstract final class SEn {
   static const String priceTierActivateTooltip = 'Activate tier';
   static const String priceTierDefaultLabel = 'Default tier';
   static const String priceTierNoDefault = 'No default tier';
+  static const String insertCommonSeedsButton = 'Insert common seeds';
+  static const String priceTierDefaultBadge = 'Default';
+  static const String priceTierRoundStepLabel = 'Rounding step';
+  static const String priceTierRoundModeLabel = 'Rounding direction';
+  static const String priceTierRoundModeNone = 'No rounding';
+  static const String priceTierRoundModeNearest = 'Nearest';
+  static const String priceTierRoundModeUp = 'Up';
+  static const String priceTierRoundModeDown = 'Down';
   static const String itemTierPricesTitle = 'Tier prices';
   static const String itemTierPricesBody =
       'Each tier derives from the base price by its rate — an absolute '

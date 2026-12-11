@@ -320,6 +320,10 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
   /// بنسبتها (الوضع المختلط: «والبطاقة تتجاوز بسعر مطلق لصنفٍ بعينه»).
   final Map<int, TextEditingController> _tierOverrideCtrls = {};
 
+  /// د4 (س312): الشريحة الافتراضية الجارية — لسانها بلسان «افتراضي»
+  /// بدل نسبتها وعلامة ✅ يمين سعرها بكتلة الشرائح.
+  int? _tierDefaultId;
+
   /// مربع «آلي» — افتراضه مفعّل (D-187): الوحدة الصغرى للكتابة
   /// والمستويات للقراءة تُشتق، وتعطيله يتاح كل الخانات.
   bool _priceAuto = true;
@@ -619,9 +623,12 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
         ? await widget.db.itemTierPriceOverridesOf(
             itemId: widget.existing!.id)
         : const <int, int>{};
+    // د4 (س312): الافتراضية الجارية لسانها وعلامة سعرها بالكتلة.
+    final tierDefaultId = await widget.db.priceTierDefaultId();
     if (!mounted) return;
     setState(() {
       _priceTiers = tiers;
+      _tierDefaultId = tierDefaultId;
       for (final tr in tiers) {
         final own = overrides[tr.id];
         _tierOverrideCtrls[tr.id] = TextEditingController(
@@ -1474,20 +1481,28 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                              '${tr.name} ${formatPercentRate(tr.rate100)}%'),
+                          // د4 (س312): الافتراضية بلسان «افتراضي» بدل
+                          // نسبتها — والبقية بنسبتها من سعر الأساس.
+                          Text(tr.id == _tierDefaultId
+                              ? '${tr.name} ${S.priceTierDefaultBadge}'
+                              : '${tr.name} ${formatPercentRate(tr.rate100)}%'),
                           const SizedBox(height: 2),
                           Builder(builder: (_) {
                             final base = _parsePrice(_sale);
                             final derived = base > 0
                                 ? tierPriceMinor(
                                     basePriceMinor: base,
-                                    rate100: tr.rate100)
+                                    rate100: tr.rate100,
+                                    roundStepMinor: tr.roundStepMinor,
+                                    roundMode: tr.roundMode)
                                 : 0;
+                            // د4 (س312): علامة ✅ يمين سعر الشريحة
+                            // الافتراضية — والسعر المشتق بتقريب الشريحة.
                             return Text(
                                 derived > 0
                                     ? '${S.itemTierDerivedFromBase}: '
                                         '${formatMinorAmount(derived)}'
+                                        '${tr.id == _tierDefaultId ? ' ✅' : ''}'
                                     : S.itemTierDerivedFromBase,
                                 style: Theme.of(context)
                                     .textTheme

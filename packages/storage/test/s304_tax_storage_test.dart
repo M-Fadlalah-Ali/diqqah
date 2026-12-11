@@ -92,7 +92,7 @@ void main() {
           "INSERT INTO app_meta (key, value) VALUES ('schema.probe', '1')");
       // الترقية تجري بفتح أعمال واقعي — نستعمل المفتاح المزروع
       // كتوكيد فتح ثم نقرأ الحالة الجديدة (الإصدار الجاري من الشيفرة).
-      expect(db.schemaVersion, 45);
+      expect(db.schemaVersion, 46);
       final invCols = (await db.customSelect(
               "SELECT name FROM pragma_table_info('invoices')")
           .get())

@@ -596,7 +596,9 @@ Future<void> createTierTables(DatabaseConnectionUser db) async {
         '"uuid" TEXT NOT NULL, '
         '"created_at" INTEGER NOT NULL DEFAULT 0, '
         '"updated_at" INTEGER NOT NULL DEFAULT 0, '
-        '"is_deleted" INTEGER NOT NULL DEFAULT 0)',
+        '"is_deleted" INTEGER NOT NULL DEFAULT 0, '
+        '"round_step_minor" INTEGER NULL, '
+        '"round_mode" INTEGER NOT NULL DEFAULT 0)',
     'CREATE INDEX IF NOT EXISTS ix_price_tiers_active '
         'ON price_tiers (is_deleted, is_active, id)',
     'CREATE TABLE IF NOT EXISTS "item_tier_prices" ('

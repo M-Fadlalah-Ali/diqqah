@@ -771,7 +771,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   /// والتطبيق الحي بـPRAGMA foreign_keys=ON عند beforeOpen (عرف
   /// درِفت) — والأحداث وsequences وapp_meta لم تُمس (المزامنة أحداث
   /// مرتبة لا تتغير).
-  static const int schemaVersionValue = 45;
+  static const int schemaVersionValue = 46;
 
   @override
   int get schemaVersion => schemaVersionValue;
@@ -1972,6 +1972,30 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     await createInvoiceTriggers(this);
   }
 
+  /// ترحيلة v46 — د4 (س312 — طابور ما بعد الهوية المعتمد 2026-12-10):
+  /// تقريب الشريحة بحقل حر واتجاه مختار (أقرب/أعلى/أدنى/بلا) —
+  /// عمودان على price_tiers بـADD COLUMN بحرس pragma (درس v3 —
+  /// آمنة التكرار أي مسار وصول): الخطوة بوحدات الصغرى للعملة (NULL
+  /// بلا تقريب) والاتجاه 0..3 (صفر «بلا» فالشرائح القائمة بلا
+  /// تقريب كما كانت حرفاً) — وبلا مساس بولادة الجدول الفارغ (D-306
+  /// باقٍ): البذور الشائعة فعلُ مالكٍ بالزر لا وليدة ترحيلة.
+  Future<void> _migrateV46(Migrator m) async {
+    final tierCols = (await customSelect(
+            "SELECT name FROM pragma_table_info('price_tiers')")
+          .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!tierCols.contains('round_step_minor')) {
+      await customStatement(
+          'ALTER TABLE price_tiers ADD COLUMN round_step_minor INTEGER NULL');
+    }
+    if (!tierCols.contains('round_mode')) {
+      await customStatement(
+          'ALTER TABLE price_tiers ADD COLUMN round_mode INTEGER NOT NULL '
+          'DEFAULT 0');
+    }
+  }
+
   /// جدول الترحيلات — خريطة الفهرس ← الترحيلة المسماة (س228/تحويل
   /// 2026-12-07): الفهرس غائب فلا خطوة — عقد سلسلة if القائمة
   /// نفسها حرفاً، وبلا فهرس مكرر قطعاً (بنية الخريطة ترفضه بنائها).
@@ -2020,6 +2044,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         43: _migrateV43,
         44: _migrateV44,
         45: _migrateV45,
+        46: _migrateV46,
       };
 
   /// F-015: `device_id` يتولد مرة واحدة ويعود ثابتاً في كل الاستدعاءات
@@ -5250,6 +5275,36 @@ Future<void> taxesUpdate({
   );
 }
 
+/// د4 (س312): إدراج بذور النسب الضريبية الشائعة (زر «إدراج البذور
+/// الشائعة» بالإعدادات — الطابور المعتمد 2026-12-10) — الناقص حصراً
+/// داخل معاملة واحدة (الموجود باسمه الحي لا يُمس: لا تبديل ولا
+/// تكرار) — والجدول يولد فارغاً كما ولد (عرف D-306 باقٍ) — ولا يلمس
+/// افتراض المنشأة (الصدق الأول: بلا افتراض حتى يختار).
+Future<int> taxesInsertCommonSeeds() async {
+  return transaction(() async {
+    var inserted = 0;
+    for (final seed in kCommonTaxRateSeeds) {
+      final existing = await customSelect(
+        'SELECT id FROM taxes WHERE name = ? AND is_deleted = 0',
+        variables: [Variable.withString(seed.name)],
+      ).get();
+      if (existing.isNotEmpty) continue;
+      final errors = validateTaxRateDraft(seed);
+      if (errors.isNotEmpty) {
+        throw StateError('بذرة نسبة غير سليمة — ${errors.first.runtimeType}');
+      }
+      final now = DateTime.now().millisecondsSinceEpoch;
+      await customStatement(
+        'INSERT INTO taxes (name, rate_100, is_active, uuid, created_at, '
+        'updated_at, is_deleted) VALUES (?, ?, 1, ?, ?, ?, 0)',
+        [seed.name, seed.rate100, const Uuid().v4(), now, now],
+      );
+      inserted++;
+    }
+    return inserted;
+  });
+}
+
 /// تعطيل/تفعيل نسبة (D-306) — التعطيل يخفيها من الاختيار الجديد
 /// (بطاقة الصنف وافتراض المنشأة) ولا يمس لقطات الأسطر المرحّلة —
 /// **والافتراض الجاري للمنشأة لا يُعطَّل** (يرفع أولاً أو يبدَّل) فلا
@@ -5354,10 +5409,13 @@ Future<TaxRateRow?> taxRateById(int taxId) async {
 // الأسطر أسعارها لقطاتها فالشريحة مولّد البذر لا محرك القيد.
 
 /// الشرائح الحية — المفعلة أولاً ثم المعطلة (ترتيب العرض بالإعدادات)،
-/// وكل شريحة بمعرفها واسمها ونسبتها المخزنة ×100 من سعر الأساس.
+/// وكل شريحة بمعرفها واسمها ونسبتها المخزنة ×100 من سعر الأساس
+/// وتقريبها (د4 س312: الخطوة والاتجاه — صفر بلا تقريب).
 Future<List<PriceTierRow>> tiersOf() async {
   final rows = await customSelect(
-    'SELECT id, name, rate_100, is_active FROM price_tiers '
+    'SELECT id, name, rate_100, is_active, COALESCE(round_step_minor, 0) '
+    'AS round_step_minor, COALESCE(round_mode, 0) AS round_mode '
+    'FROM price_tiers '
     'WHERE is_deleted = 0 ORDER BY is_active DESC, id',
   ).get();
   return [
@@ -5367,17 +5425,28 @@ Future<List<PriceTierRow>> tiersOf() async {
         name: r.data['name'] as String,
         rate100: r.data['rate_100'] as int,
         isActive: (r.data['is_active'] as int) == 1,
+        roundStepMinor: r.data['round_step_minor'] as int,
+        roundMode: r.data['round_mode'] as int,
       ),
   ];
 }
 
-/// إضافة شريحة (D-308) — المدقق النقي (validatePriceTierDraft) والفحص
-/// هنا على ما خُزّن: تفرّد الاسم بين الحي والمعطل معاً (لسان الشريحة
-/// لا يتكرر — عرف الدليل D-074 للمراجع)، والإدراج مفعلاً.
-Future<int> tiersAdd({required String name, required int rate100}) async {
+/// إضافة شريحة (D-308 ود4 س312) — المدقق النقي (validatePriceTierDraft
+/// بنسبته وتقريبه معاً) والفحص هنا على ما خُزّن: تفرّد الاسم بين الحي
+/// والمعطل معاً (لسان الشريحة لا يتكرر — عرف الدليل D-074 للمراجع)،
+/// والإدراج مفعلاً — والتقريب بالسطر ذاته: الخطوة بوحدات الصغرى
+/// والاتجاه 0..3 (صفر بلا).
+Future<int> tiersAdd({
+  required String name,
+  required int rate100,
+  int roundStepMinor = 0,
+  int roundMode = 0,
+}) async {
   final errors = validatePriceTierDraft(PriceTierDraft(
     name: name,
     rate100: rate100,
+    roundStepMinor: roundStepMinor,
+    roundMode: roundMode,
   ));
   if (errors.isNotEmpty) {
     throw StateError('شريحة غير سليمة — ${errors.first.runtimeType}');
@@ -5391,9 +5460,10 @@ Future<int> tiersAdd({required String name, required int rate100}) async {
   }
   final now = DateTime.now().millisecondsSinceEpoch;
   await customStatement(
-    'INSERT INTO price_tiers (name, rate_100, is_active, uuid, created_at, '
-    'updated_at, is_deleted) VALUES (?, ?, 1, ?, ?, ?, 0)',
-    [name.trim(), rate100, const Uuid().v4(), now, now],
+    'INSERT INTO price_tiers (name, rate_100, round_step_minor, '
+    'round_mode, is_active, uuid, created_at, updated_at, is_deleted) '
+    'VALUES (?, ?, ?, ?, 1, ?, ?, ?, 0)',
+    [name.trim(), rate100, roundStepMinor, roundMode, const Uuid().v4(), now, now],
   );
   return (await customSelect('SELECT last_insert_rowid() AS id').getSingle())
       .data['id'] as int;
@@ -5406,10 +5476,14 @@ Future<void> tiersUpdate({
   required int tierId,
   required String name,
   required int rate100,
+  int roundStepMinor = 0,
+  int roundMode = 0,
 }) async {
   final errors = validatePriceTierDraft(PriceTierDraft(
     name: name,
     rate100: rate100,
+    roundStepMinor: roundStepMinor,
+    roundMode: roundMode,
   ));
   if (errors.isNotEmpty) {
     throw StateError('شريحة غير سليمة — ${errors.first.runtimeType}');
@@ -5423,10 +5497,44 @@ Future<void> tiersUpdate({
     throw StateError('اسم الشريحة محفوظ سابقاً — لسان الشريحة لا يتكرر');
   }
   await customStatement(
-    'UPDATE price_tiers SET name = ?, rate_100 = ?, updated_at = ? '
-    'WHERE id = ? AND is_deleted = 0',
-    [name.trim(), rate100, DateTime.now().millisecondsSinceEpoch, tierId],
+    'UPDATE price_tiers SET name = ?, rate_100 = ?, round_step_minor = ?, '
+    'round_mode = ?, updated_at = ? WHERE id = ? AND is_deleted = 0',
+    [name.trim(), rate100, roundStepMinor, roundMode,
+     DateTime.now().millisecondsSinceEpoch, tierId],
   );
+}
+
+/// د4 (س312): إدراج بذور الشرائح الخمس الشائعة (الطابور المعتمد
+/// 2026-12-10: مفرق بدل تجزئة/جملة/نصف جملة/خاص/عرض خاص) —
+/// الناقص من الخمس حصراً داخل معاملة واحدة (الموجود باسمه الحي لا
+/// يُمس شيئاً: لا تبديل ولا تكرار ولا تفعيل) — والجدول يولد فارغاً
+/// كما ولد (عرف D-306 باقٍ): البذر فعلُ مالكٍ بالزر لا وليدة ترحيلة
+/// — ولا يلمس الافتراض (الصدق الأول: بلا شريحة افتراض حتى يختار).
+Future<int> tiersInsertCommonSeeds() async {
+  return transaction(() async {
+    var inserted = 0;
+    for (final seed in kCommonPriceTierSeeds) {
+      final existing = await customSelect(
+        'SELECT id FROM price_tiers WHERE name = ? AND is_deleted = 0',
+        variables: [Variable.withString(seed.name)],
+      ).get();
+      if (existing.isNotEmpty) continue;
+      final errors = validatePriceTierDraft(seed);
+      if (errors.isNotEmpty) {
+        throw StateError('بذرة شريحة غير سليمة — ${errors.first.runtimeType}');
+      }
+      final now = DateTime.now().millisecondsSinceEpoch;
+      await customStatement(
+        'INSERT INTO price_tiers (name, rate_100, round_step_minor, '
+        'round_mode, is_active, uuid, created_at, updated_at, is_deleted) '
+        'VALUES (?, ?, ?, ?, 1, ?, ?, ?, 0)',
+        [seed.name, seed.rate100, seed.roundStepMinor, seed.roundMode,
+         const Uuid().v4(), now, now],
+      );
+      inserted++;
+    }
+    return inserted;
+  });
 }
 
 /// تعطيل/تفعيل شريحة (D-308) — التعطيل يخفيها من الاختيار الجديد
@@ -5599,14 +5707,19 @@ Future<int?> itemTierPriceMinor({
   final own = r.data['own'] as int?;
   if (own != null && own > 0) return own;
   final tier = await customSelect(
-    'SELECT rate_100 FROM price_tiers WHERE id = ? AND is_deleted = 0',
+    'SELECT rate_100, round_step_minor, round_mode FROM price_tiers '
+    'WHERE id = ? AND is_deleted = 0',
     variables: [Variable.withInt(tierId)],
   ).get();
   if (tier.isEmpty) return null;
   final base = r.data['base'] as int? ?? 0;
   if (base <= 0) return null;
+  final t = tier.first.data;
   return tierPriceMinor(
-      basePriceMinor: base, rate100: tier.first.data['rate_100'] as int);
+      basePriceMinor: base,
+      rate100: t['rate_100'] as int,
+      roundStepMinor: (t['round_step_minor'] as int?) ?? 0,
+      roundMode: (t['round_mode'] as int?) ?? 0);
 }
 
 /// مراكز العملات (F-124/D-194) — لكل عملة حية: صناديقها بعددها
@@ -8197,20 +8310,29 @@ class TaxRateRow {
   });
 }
 
-/// شريحة سعرية حية (س305 — الموجة 6 الدفعة 3/ج: D-308) — معرفها
-/// واسمها ونسبتها المخزنة ×100 من سعر الأساس وعلم فعاليتها (لسان
-/// البطاقة والمحرك والمحرر — نمط TaxRateRow ذاته).
+/// شريحة سعرية حية (س305 — الموجة 6 الدفعة 3/ج: D-308 — ود4 س312:
+/// التقريب) — معرفها واسمها ونسبتها المخزنة ×100 من سعر الأساس وعلم
+/// فعاليتها وتقريبها (الخطوة بوحدات الصغرى والاتجاه 0..3 — صفر بلا
+/// تقريب) (لسان البطاقة والمحرك والمحرر — نمط TaxRateRow ذاته).
 class PriceTierRow {
   final int id;
   final String name;
   final int rate100;
   final bool isActive;
 
+  /// د4 (س312): خطوة التقريب بوحدات الصغرى — صفر بلا تقريب.
+  final int roundStepMinor;
+
+  /// د4 (س312): اتجاه التقريب — 0 بلا و1 أقرب و2 أعلى و3 أدنى.
+  final int roundMode;
+
   const PriceTierRow({
     required this.id,
     required this.name,
     required this.rate100,
     required this.isActive,
+    this.roundStepMinor = 0,
+    this.roundMode = 0,
   });
 }
 

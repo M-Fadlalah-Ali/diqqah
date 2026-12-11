@@ -31,7 +31,7 @@
 ```
 packages/
   domain/    # النواة المحاسبية النقية — بلا Flutter وبلا Drift
-  storage/   # طبقة SQLite/Drift — ترحيلات v1..v45 وسجل أحداث ملحق فقط
+  storage/   # طبقة SQLite/Drift — ترحيلات v1..v46 وسجل أحداث ملحق فقط
   app/       # واجهة Flutter — أندرويد وويندوز بقشرة واحدة
 ```
 

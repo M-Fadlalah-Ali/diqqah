@@ -69,8 +69,9 @@ void main() {
       // س246 ثم س272/D-286 ثم س275/D-298: الترقيم يقتضي الكتالوج وحارسه
       // معاً — v42 خصم الفاتورة المبلغ بعد v41 وسم العجالة بعد v40
       // عروض الأسعار — ثم v44 بس304 (الضريبة بجداولها ولقطاتها) ثم
-      // v45 بس305 (الشرائح السعرية بجدوليها وعمود الفاتورة).
-      expect(DiqqahDatabase.schemaVersionValue, 45);
+      // v45 بس305 (الشرائح السعرية بجدوليها وعمود الفاتورة) ثم v46
+      // بس312 (تقريب الشرائح بعموديه).
+      expect(DiqqahDatabase.schemaVersionValue, 46);
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
       final cols = (await db.customSelect(

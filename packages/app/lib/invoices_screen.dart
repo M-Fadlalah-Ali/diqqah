@@ -1969,6 +1969,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   /// «وتحديد الافتراضي من الإعدادات»).
   int? _tierId;
 
+  /// د4 (س312): الشريحة الافتراضية الجارية — لسانها بلسان «افتراضي»
+  /// بدل نسبتها بمنتقي الترويسة (بقرار الطابور المعتمد 2026-12-10).
+  int? _tierDefaultId;
+
   /// تجاوزات الأصناف المطلقة — itemId ← (tierId ← السعر) — لتعبئة سعر
   /// السطر عند تثبيت صنفه وإعادة التسعير عند تبديل الشريحة.
   Map<int, Map<int, int>> _tierOverrides = {};
@@ -1984,8 +1988,12 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     for (final tr in _priceTiers) {
       if (tr.id == tierId) {
         if (item.salePriceMinor <= 0) return 0;
+        // د4 (س312): السعر المشتق بتقريب الشريحة (خطوة واتجاه).
         return tierPriceMinor(
-            basePriceMinor: item.salePriceMinor, rate100: tr.rate100);
+            basePriceMinor: item.salePriceMinor,
+            rate100: tr.rate100,
+            roundStepMinor: tr.roundStepMinor,
+            roundMode: tr.roundMode);
       }
     }
     return 0;
@@ -2419,6 +2427,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       // عند جهة البيع (D-308) وبلا شريحة بالشراء حرفاً.
       _priceTiers = priceTiers;
       _tierId = _kind.isSalesSide ? tierDefaultId : null;
+      _tierDefaultId = tierDefaultId;
       _tierOverrides = tierOverrides;
       // D-296 (س275): المجاميع مع أخواتها — قراءة واحدة عند الفتح.
       _purchaseTotals = purchaseTotals;
@@ -3527,8 +3536,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                         for (final tr in _priceTiers)
                           DropdownMenuItem<int?>(
                             value: tr.id,
-                            child: Text(
-                                '${tr.name} ${formatPercentRate(tr.rate100)}%'),
+                            // د4 (س312): الافتراضية بلسان «افتراضي»
+                            // بدل نسبتها — والبقية بنسبتها.
+                            child: Text(tr.id == _tierDefaultId
+                                ? '${tr.name} ${S.priceTierDefaultBadge}'
+                                : '${tr.name} ${formatPercentRate(tr.rate100)}%'),
                           ),
                       ],
                       onChanged: (v) => _switchTier(v),

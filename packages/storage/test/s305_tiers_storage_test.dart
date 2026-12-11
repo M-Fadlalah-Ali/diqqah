@@ -22,7 +22,7 @@ Future<int> seededYear(DiqqahDatabase db) async {
 
 void main() {
   group('س305/v45: الترحيلة — الجدولان الفارغان والعمود الجديد', () {
-    test('الجدولان يولدان فارغين حرفاً والعمود نافذ والمخطط 45',
+    test('الجدولان يولدان فارغين حرفاً والعمود نافذ والمخطط 46',
         () async {
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
@@ -39,7 +39,7 @@ void main() {
           .toSet();
       expect(invCols, contains('price_tier_id'),
           reason: 'D-308: سجلُّ المستند أيَّ شريحة سعّرته');
-      expect(DiqqahDatabase.schemaVersionValue, 45);
+      expect(DiqqahDatabase.schemaVersionValue, 46);
       final tierCols = (await db.customSelect(
               "SELECT name FROM pragma_table_info('price_tiers')")
           .get())

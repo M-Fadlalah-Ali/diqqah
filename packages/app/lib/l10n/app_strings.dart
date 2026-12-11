@@ -1914,6 +1914,14 @@ abstract final class S {
   static String get priceTierActivateTooltip => _code == 'en' ? SEn.priceTierActivateTooltip : SAr.priceTierActivateTooltip;
   static String get priceTierDefaultLabel => _code == 'en' ? SEn.priceTierDefaultLabel : SAr.priceTierDefaultLabel;
   static String get priceTierNoDefault => _code == 'en' ? SEn.priceTierNoDefault : SAr.priceTierNoDefault;
+  static String get insertCommonSeedsButton => _code == 'en' ? SEn.insertCommonSeedsButton : SAr.insertCommonSeedsButton;
+  static String get priceTierDefaultBadge => _code == 'en' ? SEn.priceTierDefaultBadge : SAr.priceTierDefaultBadge;
+  static String get priceTierRoundStepLabel => _code == 'en' ? SEn.priceTierRoundStepLabel : SAr.priceTierRoundStepLabel;
+  static String get priceTierRoundModeLabel => _code == 'en' ? SEn.priceTierRoundModeLabel : SAr.priceTierRoundModeLabel;
+  static String get priceTierRoundModeNone => _code == 'en' ? SEn.priceTierRoundModeNone : SAr.priceTierRoundModeNone;
+  static String get priceTierRoundModeNearest => _code == 'en' ? SEn.priceTierRoundModeNearest : SAr.priceTierRoundModeNearest;
+  static String get priceTierRoundModeUp => _code == 'en' ? SEn.priceTierRoundModeUp : SAr.priceTierRoundModeUp;
+  static String get priceTierRoundModeDown => _code == 'en' ? SEn.priceTierRoundModeDown : SAr.priceTierRoundModeDown;
   static String get itemTierPricesTitle => _code == 'en' ? SEn.itemTierPricesTitle : SAr.itemTierPricesTitle;
   static String get itemTierPricesBody => _code == 'en' ? SEn.itemTierPricesBody : SAr.itemTierPricesBody;
   static String get itemTierDerivedFromBase => _code == 'en' ? SEn.itemTierDerivedFromBase : SAr.itemTierDerivedFromBase;

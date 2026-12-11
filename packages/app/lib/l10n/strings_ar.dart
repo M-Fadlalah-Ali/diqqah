@@ -1964,6 +1964,14 @@ abstract final class SAr {
   static const String priceTierActivateTooltip = 'تفعيل الشريحة';
   static const String priceTierDefaultLabel = 'الشريحة الافتراضية';
   static const String priceTierNoDefault = 'بلا شريحة افتراض';
+  static const String insertCommonSeedsButton = 'إدراج البذور الشائعة';
+  static const String priceTierDefaultBadge = 'افتراضي';
+  static const String priceTierRoundStepLabel = 'خطوة التقريب';
+  static const String priceTierRoundModeLabel = 'اتجاه التقريب';
+  static const String priceTierRoundModeNone = 'بلا تقريب';
+  static const String priceTierRoundModeNearest = 'أقرب';
+  static const String priceTierRoundModeUp = 'أعلى';
+  static const String priceTierRoundModeDown = 'أدنى';
   static const String itemTierPricesTitle = 'أسعار الشرائح';
   static const String itemTierPricesBody =
       'كل شريحة سعرها المشتق من سعر الأساس بنسبتها — والتجاوز المطلق '

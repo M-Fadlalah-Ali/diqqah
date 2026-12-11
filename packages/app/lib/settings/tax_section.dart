@@ -18,7 +18,10 @@ import '../l10n/app_strings.dart';
 String taxRateLineLabel(String name, int rate100) =>
     '$name ${formatPercentRate(rate100)}%';
 
-/// قسم الضريبة — النسب إدارةً وافتراض المنشأة اختياراً.
+/// قسم الضريبة — النسب إدارةً وافتراض المنشأة اختياراً — ود4 (س312):
+/// زر «إدراج البذور الشائعة» فعلُ مالكٍ اختياري يدرج الناقص من بذور
+/// النسب الشائعة حصراً (لا مساس بالموجود ولا بولادة الجدول الفارغ
+/// — عرف D-306 باقٍ حرفاً).
 class TaxSection extends StatefulWidget {
   final DiqqahDatabase db;
 
@@ -74,6 +77,25 @@ class _TaxSectionState extends State<TaxSection> {
         _busy = false;
         // الحرزان يُريان لسانهما (الافتراض الجاري لا يُعطَّل — والتخزين
         // يرفض غير الحي المفعل) — رسالة الاستثناء لسان الصدق.
+        _resultLine = '$e';
+      });
+      return;
+    }
+    await _load();
+    if (mounted) setState(() => _busy = false);
+  }
+
+  /// د4 (س312): إدراج بذور النسب الشائعة — الناقص حصراً داخل معاملة
+  /// واحدة (الموجود باسمه الحي لا يُمس) — والجدول يولد فارغاً كما
+  /// ولد (D-306 باقٍ) — ولا يلمس افتراض المنشأة الجاري.
+  Future<void> _insertCommonSeeds() async {
+    setState(() => _busy = true);
+    try {
+      await widget.db.taxesInsertCommonSeeds();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
         _resultLine = '$e';
       });
       return;
@@ -169,6 +191,14 @@ class _TaxSectionState extends State<TaxSection> {
                     Expanded(
                       child: Text(S.taxRatesCardTitle,
                           style: theme.textTheme.titleMedium),
+                    ),
+                    // د4 (س312): بذور النسب الشائعة — زر أيقونة (عرف
+                    // الأزرار العملية) — الناقص حصراً بلا مساس بالموجود.
+                    IconButton(
+                      key: const ValueKey('tax_rate_seeds'),
+                      tooltip: S.insertCommonSeedsButton,
+                      icon: const Icon(Icons.playlist_add),
+                      onPressed: _busy ? null : _insertCommonSeeds,
                     ),
                     IconButton(
                       tooltip: S.taxAddRateButton,

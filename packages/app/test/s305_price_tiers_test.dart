@@ -223,8 +223,11 @@ void main() {
     // المنتقي بالترويسة مبذوراً بالشريحة الافتراضية (جملة 90%).
     expect(find.byKey(const ValueKey('invoice_price_tier')), findsOneWidget,
         reason: 'D-308: شريحة التسعير بترويسة الفاتورة');
-    expect(find.text('جملة 90%'), findsOneWidget,
-        reason: 'البذر بالشريحة الافتراضية من الإعدادات');
+    // د4 (س312): الافتراضية بلسان «افتراضي» بدل نسبتها بالمنتقي —
+    // تصويب اختبار قائم بحدّ الدفعة (عرف س311 ذاته).
+    expect(find.text('جملة ${S.priceTierDefaultBadge}'), findsOneWidget,
+        reason: 'البذر بالشريحة الافتراضية — ولسان الافتراضية بدل '
+            'نسبتها بقرار الطابور المعتمد');
 
     // بيع آجل بطرف (س-04) — نمط s304/s305 ذاته.
     await tester.tap(find.text('نقدي'));
