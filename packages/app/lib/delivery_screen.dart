@@ -11,6 +11,8 @@ import 'print_service.dart';
 import 'delivery_summary.dart';
 import 'dq_log.dart';
 import 'empty_state.dart';
+// س318 (د8 — D-321): ورقة الفلاتر الموحدة والقُمع.
+import 'filter_sheet.dart';
 import 'list_display.dart';
 import 'share_flow.dart';
 import 'l10n/app_strings.dart';
@@ -39,6 +41,18 @@ class DeliveryScreen extends StatefulWidget {
 class _DeliveryScreenState extends State<DeliveryScreen> {
   Future<List<UndeliveredLineRow>>? _rows;
 
+  /// س318 (د8 — D-321): عدسة البحث مفتوحة أم لا — بالشريط العلوي.
+  bool _searchOpen = false;
+
+  /// س318 (د8 — D-321): موردو الصفوف — تُلتقط من باني القائمة بلا
+  /// setState (عرف س301) لخدمة ورقة القُمع وقسم الموردين الرقائق.
+  Map<int, String> _suppliers = const {};
+
+  /// س318 (د8): متانة الصفوف المفلترة قبل البناء — انقلابها يستدعي
+  /// إعادة بناء الشاشة بإطار تالٍ مرة واحدة (درس س301: زر المشاركة
+  /// بالشريط خارج بناء FutureBuilder فلا يتجدد إلا بإعادة بناء الأم).
+  bool _filteredEmptyBeforeBuild = true;
+
   /// د6 (س315): الصفوف المفلترة — تُلتقط من باني القائمة بلا setState
   /// (عرف س301) لخدمة مشاركة الأرشيف ونطاقَيها (ب) و(أ).
   List<UndeliveredLineRow> _filteredRows = const [];
@@ -58,6 +72,59 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
   /// س-148/D-138 (دفعة 14): أساس العدّاد — الافتراضي «مجموع الكميات
   /// بالواحدة» بقائمة منسدلة بخيارَيها في نفس السطر بقرار المالك.
   DeliveryBasis _basis = DeliveryBasis.quantities;
+
+  /// س318 (د8 — D-321): عدّاد الفلاتر النشطة — المورد حصره (البحث ليس
+  /// فلتر قُمع — عرف D-273).
+  int get activeFilterCount => _supplierFilter != null ? 1 : 0;
+
+  /// س318 (د8): ورقة قمع الشاشة — بلا شريط مدى (قائمة تشغيلية بلا
+  /// تاريخ — D-321: الغائب لا يُحشى شريطاً كاذباً) وقسم الموردين رقائق
+  /// من الصفوف المحمولة والتطبيق فوري و«مسح الفلاتر» يمسح ويغلق.
+  Future<void> _openFilters() {
+    return showDiqqahFilterSheet(
+      context: context,
+      title: Text(S.filtersAction),
+      sectionsBuilder: () => [
+        DiqqahFilterSection(
+          keyName: 'supplier',
+          label: S.deliveryBySupplier,
+          selected: _supplierFilter,
+          choices: [
+            DiqqahFilterChoice(
+              value: null,
+              label: S.deliveryAllSuppliers,
+              icon: Icons.all_inclusive_outlined,
+              keyName: 'all',
+            ),
+            for (final e in _suppliers.entries)
+              DiqqahFilterChoice(
+                value: e.key,
+                label: e.value,
+                icon: Icons.local_shipping_outlined,
+                keyName: 'supplier_${e.key}',
+              ),
+          ],
+          onSelected: (v) {
+            setState(() {
+              _supplierFilter = v as int?;
+              // د6 (س315): فلتر جديد فالحد المتدرج يصفر (عقد س223).
+              _displayLimit = kListDisplayPageSize;
+            });
+          },
+        ),
+      ],
+      onClear: () {
+        setState(() => _supplierFilter = null);
+      },
+    );
+  }
+
+  /// س318 (د8): إغلاق عدسة البحث — يمسح الكلمة فلا يبقى شرط تصفية
+  /// خفي بعد إخفاء الحقل (عرف D-273 بسجل الفواتير ذاته).
+  void _closeSearch() {
+    _search.clear();
+    setState(() => _searchOpen = false);
+  }
 
   @override
   void initState() {
@@ -287,7 +354,60 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title:       Text(S.deliveryTitleShort)),
+      appBar: AppBar(
+        // س318 (د8 — D-321): العدسة تفتح البحث مكان العنوان (الإغلاق
+        // يمسح الكلمة فلا يبقى شرط تصفية خفي) والقُمع يفتح ورقة فلاتر
+        // الموردين — والمشاركة رحلت من الجسم إلى الشريط (عقد D-273:
+        // الجسم للقائمة وحده لا سطر قبله).
+        title: _searchOpen
+            ? TextField(
+                key: const ValueKey('delivery_search_field'),
+                controller: _search,
+                autofocus: true,
+                onChanged: (_) => setState(() {
+                  // عقد س223: البحث المنعش يبدأ من أعلى القائمة.
+                  _displayLimit = kListDisplayPageSize;
+                }),
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  hintText: S.deliverySearchHint,
+                  isDense: true,
+                  border: InputBorder.none,
+                ),
+              )
+            : Text(S.deliveryTitleShort),
+        actions: [
+          // س318: العدسة والإغلاق وجهان لعملة واحدة (عرف D-273).
+          if (_searchOpen)
+            IconButton(
+              key: const ValueKey('delivery_search_close'),
+              tooltip: S.searchAction,
+              icon: const Icon(Icons.close),
+              onPressed: _closeSearch,
+            )
+          else
+            IconButton(
+              key: const ValueKey('delivery_search_open'),
+              tooltip: S.searchAction,
+              icon: const Icon(Icons.search),
+              onPressed: () => setState(() => _searchOpen = true),
+            ),
+          // س318 (د8): القُمع وعلى كتفه عدّاد الفلاتر النشطة — المورد.
+          DiqqahFilterFunnelButton(
+            activeCount: activeFilterCount,
+            onPressed: _openFilters,
+          ),
+          // د6 (س315): مشاركة القائمة بمسار المشاركة الموحد — رحلت من
+          // سطر الجسم إلى الشريط العلوي (عقد D-273 بس318) — والتمكين
+          // بمتانة الصفوف المفلترة فلا زر ميت (عرف زر تسليم الكل).
+          IconButton(
+            tooltip: S.shareAction,
+            icon: const Icon(Icons.ios_share),
+            onPressed:
+                _filteredEmptyBeforeBuild ? null : _share,
+          ),
+        ],
+      ),
       body: DiqqahAdaptiveCenter(child: FutureBuilder<List<UndeliveredLineRow>>(
         future: _rows,
         builder: (context, snapshot) {
@@ -302,48 +422,28 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
           // د6 (س315): الالتقاط بلا setState عرف س301 — لخدمة مشاركة
           // الأرشيف ونطاقَيها (ب) و(أ).
           _filteredRows = rows;
-          final suppliers = <int, String>{
+          // س318 (د8): موردو الصفوف بلا setState عرف س301 — لخدمة قسم
+          // الموردين برقائق ورقة القُمع (المصدر باني القائمة ذاته).
+          _suppliers = {
             for (final row in all)
               if (row.supplierPartyId != null)
                 row.supplierPartyId!: row.supplierName ?? '',
           };
+          // س318 (د8): متانة الصفوف المفلطة قبل البناء — انقلابها
+          // يستدعي إعادة بناء الأم بإطار تالٍ مرة واحدة (درس س301:
+          // زر المشاركة بالشريط يقيّم خارج باني FutureBuilder).
+          final nowEmpty = !snapshot.hasData || rows.isEmpty;
+          if (_filteredEmptyBeforeBuild != nowEmpty) {
+            _filteredEmptyBeforeBuild = nowEmpty;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) setState(() {});
+            });
+          }
           return Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _search,
-                        decoration:       InputDecoration(
-                          labelText: S.deliverySearchHint,
-                          prefixIcon: Icon(Icons.search),
-                        ),
-                        onChanged: (_) => setState(() {}),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: DropdownButtonFormField<int>(
-                        initialValue: _supplierFilter,
-                        decoration:
-                                  InputDecoration(labelText: S.deliveryBySupplier),
-                        items: [
-                                DropdownMenuItem<int>(
-                              value: null, child: Text(S.deliveryAllSuppliers)),
-                          for (final entry in suppliers.entries)
-                            DropdownMenuItem<int>(
-                                value: entry.key,
-                                child: Text(entry.value)),
-                        ],
-                        onChanged: (value) =>
-                            setState(() => _supplierFilter = value),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              // س318 (د8 — D-321): البحث وفلتر المورد رحلا من الجسم إلى
+              // الشريط العلوي (عدسة + ورقة قُمع — عقد D-273) فبقي الجسم
+              // عدّاده وقائمته.
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -373,33 +473,21 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
                       ],
                     ),
                   ),
-                  Row(
-                    children: [
-                      // د6 (س315 — تعميم المشاركة الثنائية للتسليم):
-                      // مشاركة القائمة بمسار المشاركة الموحد — أيقونة
-                      // واحدة (D-257) تفتح الصيغ الثلاث فالنطاقات الثلاثة
-                      // فالوجهة — وتعطيلها بلا صفوف فلا زر ميت (عرف زر
-                      // تسليم الكل) — وزر الطباعة القديم دخل المسار فصار
-                      // خيار صيغته الأولى.
-                      IconButton(
-                        tooltip: S.shareAction,
-                        icon: const Icon(Icons.ios_share),
-                        onPressed:
-                            rows.isEmpty ? null : () => _share(),
-                      ),
-                    ],
-                  ),
                 ],
               ),
               Expanded(
                 child: rows.isEmpty
                     ? Center(
-                        // د6 (س315 — حالة الفراغ للشاشات الناقصة): القرص
-                        // الهويّي بدل النص العائم (س225) — واللسان
-                        // القائم حرفاً فلا لسان يُبتدع.
+                        // س318 (د8): فراغ بلسانين صادقين — كل مسلَّم
+                        // (اللسان القائم حرفاً) والمفلتر/المبحوث بلسان
+                        // سجلات المستندات القائم بأيقونة البحث.
                         child: DiqqahEmptyState(
-                          icon: Icons.local_shipping_outlined,
-                          message: S.deliveryAllDelivered,
+                          icon: all.isEmpty
+                              ? Icons.local_shipping_outlined
+                              : Icons.search_off,
+                          message: all.isEmpty
+                              ? S.deliveryAllDelivered
+                              : S.noSearchResults,
                         ),
                       )
                     : Builder(

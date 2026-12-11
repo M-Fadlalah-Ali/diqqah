@@ -31,37 +31,140 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'adaptive.dart';
 import 'aging_prefs.dart';
 import 'empty_state.dart';
+// س318 (د8 — D-321): ورقة الفلاتر الموحدة والقُمع — لتبويب الأرصدة.
+import 'filter_sheet.dart';
 import 'list_display.dart';
 import 'vouchers_screen.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'app_theme.dart';
 import 'l10n/app_strings.dart';
 
-class ReceivablesScreen extends StatelessWidget {
+/// س318 (د8 — D-321): الشاشة صارت Stateful — عدسة البحث وTabController
+/// والمفتاح العام لتبويب الأرصدة لخدمة القُمع من الشريط العلوي للأم
+/// (نمط شاشة السندات ذاته).
+class ReceivablesScreen extends StatefulWidget {
   final DiqqahDatabase db;
 
   const ReceivablesScreen({super.key, required this.db});
 
   @override
+  State<ReceivablesScreen> createState() => _ReceivablesScreenState();
+}
+
+class _ReceivablesScreenState extends State<ReceivablesScreen>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabs = TabController(length: 2, vsync: this);
+
+  final GlobalKey<_BalancesTabState> _balancesTabKey =
+      GlobalKey<_BalancesTabState>();
+
+  /// س318 (د8 — D-321): عدسة البحث — تخص تبويب الأرصدة (الأرشيف) لا
+  /// تبويب الأعمار — والإغلاق يمسح الكلمة فلا يبقى شرط تصفية خفي
+  /// (عرف D-273).
+  final TextEditingController _search = TextEditingController();
+  bool _searchOpen = false;
+
+  /// س318 (د8): عدّاد فلاتر التبويب على كتف القُمع — يغذّيه التبويب
+  /// عند تغير فلاتره (نمط شاشة السندات ذاته).
+  int _balancesActiveFilters = 0;
+
+  void _onBalancesFilters(int count) {
+    if (_balancesActiveFilters == count) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _balancesActiveFilters = count);
+    });
+  }
+
+  void _closeSearch() {
+    _search.clear();
+    setState(() => _searchOpen = false);
+  }
+
+  Future<void> _openBalancesFilters() async {
+    await _balancesTabKey.currentState?.openFilterSheet();
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
-        appBar: AppBar(
-          title:       Text(S.homePayablesNav),
-          bottom:       TabBar(
-            tabs: [
-              Tab(text: S.receivablesTitle),
-              Tab(text: S.receivablesAging),
-            ],
-          ),
+    return Scaffold(
+      appBar: AppBar(
+        // س318 (د8 — D-321): العدسة والقُمع لتبويب الأرصدة (الأرشيف)
+        // حصراً — تبويب الأعمار عدسة فوهجه بجسمه وبلا فلاتر قُمع فلا
+        // زر لهما عنده (لا خيارات كاذبة — عرف س301 ذاته).
+        title: AnimatedBuilder(
+          animation: _tabs,
+          builder: (context, _) => (_tabs.index == 0 && _searchOpen)
+              ? TextField(
+                  key: const ValueKey('receivables_search_field'),
+                  controller: _search,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search),
+                    hintText: S.searchReceivablesHint,
+                    isDense: true,
+                    border: InputBorder.none,
+                  ),
+                )
+              : Text(S.homePayablesNav),
         ),
-        body: DiqqahAdaptiveCenter(child: TabBarView(
-          children: [
-            _BalancesTab(db: db),
-            _AgingTab(db: db),
+        actions: [
+          AnimatedBuilder(
+            animation: _tabs,
+            builder: (context, _) => _tabs.index == 0
+                ? Row(
+                    children: [
+                      // س318: العدسة والإغلاق وجهان لعملة واحدة (عرف
+                      // D-273).
+                      if (_searchOpen)
+                        IconButton(
+                          key: const ValueKey('receivables_search_close'),
+                          tooltip: S.searchAction,
+                          icon: const Icon(Icons.close),
+                          onPressed: _closeSearch,
+                        )
+                      else
+                        IconButton(
+                          key: const ValueKey('receivables_search_open'),
+                          tooltip: S.searchAction,
+                          icon: const Icon(Icons.search),
+                          onPressed: () =>
+                              setState(() => _searchOpen = true),
+                        ),
+                      // س318 (د8): القُمع وعلى كتفه عدّاد الفلاتر النشطة.
+                      DiqqahFilterFunnelButton(
+                        activeCount: _balancesActiveFilters,
+                        onPressed: _openBalancesFilters,
+                      ),
+                    ],
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
+        bottom: TabBar(
+          controller: _tabs,
+          tabs: [
+            Tab(text: S.receivablesTitle),
+            Tab(text: S.receivablesAging),
           ],
         ),
+      ),
+      body: DiqqahAdaptiveCenter(child: TabBarView(
+        controller: _tabs,
+        children: [
+          _BalancesTab(
+              key: _balancesTabKey,
+              db: widget.db,
+              search: _search,
+              onFiltersChanged: _onBalancesFilters),
+          _AgingTab(db: widget.db),
+        ],
       )),
     );
   }
@@ -72,7 +175,14 @@ class ReceivablesScreen extends StatelessWidget {
 class _BalancesTab extends StatefulWidget {
   final DiqqahDatabase db;
 
-  const _BalancesTab({required this.db});
+  /// س318 (د8 — D-321): عدسة البحث من الأم — بحث بالطرف فوق القراءة.
+  final TextEditingController? search;
+
+  /// س318 (د8): إعلام الأم بعدّاد الفلاتر النشطة — خدمة كتف القُمع.
+  final ValueChanged<int>? onFiltersChanged;
+
+  const _BalancesTab(
+      {super.key, required this.db, this.search, this.onFiltersChanged});
 
   @override
   State<_BalancesTab> createState() => _BalancesTabState();
@@ -96,6 +206,96 @@ class _BalancesTabState extends State<_BalancesTab>
 
   @override
   bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    // س318 (د8): الكتابة بالعدسة تُطبق فورها — والحد المتدرج يصفر
+    // معها (عقد س223).
+    widget.search?.addListener(_onSearchChanged);
+  }
+
+  void _onSearchChanged() {
+    if (!mounted) return;
+    setState(() => _displayLimit = kListDisplayPageSize);
+  }
+
+  @override
+  void dispose() {
+    widget.search?.removeListener(_onSearchChanged);
+    super.dispose();
+  }
+
+  /// س318 (د8 — D-321): عدّاد الفلاتر النشطة — الاتجاه حصره (البحث
+  /// ليس فلتر قُمع — عرف D-273).
+  int get activeFilterCount => _kind != null ? 1 : 0;
+
+  void _notifyFilters() {
+    widget.onFiltersChanged?.call(activeFilterCount);
+  }
+
+  /// س318 (د8 — D-321): ورقة قمع التبويب — بلا شريط مدى (أرصدة لا
+  /// تاريخ فيها — D-321: الغائب لا يُحشى شريطاً كاذباً) وقسم الاتجاه
+  /// رقائق والكتابة فورية و«مسح الفلاتر» يمسح ويغلق — والفلاتر الثلاثة
+  /// القائمة أنفسها (الكل/المدينة/الدائنة) انتقلت من الجسم إلى الورقة
+  /// (عقد D-273: الجسم للقائمة وحده).
+  Future<void> openFilterSheet() {
+    return showDiqqahFilterSheet(
+      context: context,
+      title: Text(S.filtersAction),
+      sectionsBuilder: () => [
+        DiqqahFilterSection(
+          keyName: 'kind',
+          label: S.directionLabel,
+          selected: _kind,
+          choices: [
+            DiqqahFilterChoice(
+              value: null,
+              label: S.allLabel,
+              icon: Icons.all_inclusive_outlined,
+              keyName: 'all',
+            ),
+            DiqqahFilterChoice(
+              value: true,
+              label: S.receivablesDebitBadge,
+              icon: Icons.call_received,
+              keyName: 'debit',
+            ),
+            DiqqahFilterChoice(
+              value: false,
+              label: S.receivablesCreditBadge,
+              icon: Icons.call_made,
+              keyName: 'credit',
+            ),
+          ],
+          onSelected: (v) {
+            setState(() {
+              _kind = v as bool?;
+              // د6 (س315): فلتر جديد فالحد المتدرج يصفر (عقد س223).
+              _displayLimit = kListDisplayPageSize;
+            });
+            _notifyFilters();
+          },
+        ),
+      ],
+      onClear: () {
+        setState(() => _kind = null);
+        _notifyFilters();
+      },
+    );
+  }
+
+  /// س318 (د8 — D-321): عدسة البحث فوق القراءة — مطابقة باسم الطرف
+  /// (لسان العدسة ذاته).
+  List<ReceivablesPayablesRow> _applySearch(
+      List<ReceivablesPayablesRow> rows) {
+    final q = widget.search?.text.trim().toLowerCase() ?? '';
+    if (q.isEmpty) return rows;
+    return [
+      for (final r in rows)
+        if (r.partyName.toLowerCase().contains(q)) r
+    ];
+  }
 
   String _directionLabel(PartyBalanceDirection d) => d == PartyBalanceDirection.theyOweUs
       ? S.receivablesDebitNote
@@ -132,58 +332,38 @@ class _BalancesTabState extends State<_BalancesTab>
             if (ka != kb) return ka - kb;
             return a.partyName.compareTo(b.partyName);
           });
-        final rows = _kind == null
+        // س318 (د8 — D-321): العدسة فوق القراءة — فلتر الاتجاه ثم البحث
+        // بالطرف (كلاهما طبقة عرض فوق القراءة الخالصة الواحدة).
+        final filtered = _kind == null
             ? sorted
             : sorted
                 .where((r) =>
                     (r.direction == PartyBalanceDirection.theyOweUs) ==
                     _kind!)
                 .toList();
+        final rows = _applySearch(filtered);
         return Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              child: Wrap(
-                spacing: 8,
-                children: [
-                  ChoiceChip(
-                    label:       Text(S.allLabel),
-                    selected: _kind == null,
-                    onSelected: (_) => setState(() {
-                      _kind = null;
-                      // د6 (س315): فلتر جديد فالحد المتدرج يصفر (عقد س223).
-                      _displayLimit = kListDisplayPageSize;
-                    }),
-                  ),
-                  ChoiceChip(
-                    label:       Text(S.receivablesDebitBadge),
-                    selected: _kind == true,
-                    onSelected: (_) => setState(() {
-                      _kind = true;
-                      // د6 (س315): فلتر جديد فالحد المتدرج يصفر (عقد س223).
-                      _displayLimit = kListDisplayPageSize;
-                    }),
-                  ),
-                  ChoiceChip(
-                    label:       Text(S.receivablesCreditBadge),
-                    selected: _kind == false,
-                    onSelected: (_) => setState(() {
-                      _kind = false;
-                      // د6 (س315): فلتر جديد فالحد المتدرج يصفر (عقد س223).
-                      _displayLimit = kListDisplayPageSize;
-                    }),
-                  ),
-                ],
-              ),
-            ),
+            // س318 (د8 — D-321): فلاتر الاتجاه الثلاثة انتقلت من الجسم
+            // إلى ورقة القُمع بالشريط العلوي (عقد D-273 — الجسم للقائمة
+            // وحده لا سطر قبله).
             Expanded(
               child: rows.isEmpty
                   ? Center(
-                      // د6 (س315 — حالة الفراغ للشاشات الناقصة): القرص
-                      // الهويّي (س225) — واللسان القائم حرفاً.
+                      // س318 (د8): فراغ مُفلتر بلسانين صادقين — فراغ الفلتر
+                      // بلسانه القائم وفراغ البحث بلسان سجلات المستندات
+                      // القائم (noSearchResults) بأيقونة البحث.
                       child: DiqqahEmptyState(
-                        icon: Icons.filter_alt_outlined,
-                        message: S.receivablesNoneInFilter,
+                        icon: (_kind == null &&
+                                (widget.search?.text.trim() ?? '')
+                                    .isNotEmpty)
+                            ? Icons.search_off
+                            : Icons.filter_alt_outlined,
+                        message: (_kind == null &&
+                                (widget.search?.text.trim() ?? '')
+                                    .isNotEmpty)
+                            ? S.noSearchResults
+                            : S.receivablesNoneInFilter,
                       ),
                     )
                   : Builder(builder: (context) {

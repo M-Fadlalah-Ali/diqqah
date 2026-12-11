@@ -72,6 +72,12 @@ void main() {
       await tester.pumpWidget(MaterialApp(home: VouchersScreen(db: db)));
       await settle(tester);
 
+      // س318 (د8): شريط المدى انتقل إلى ورقة القُمع — فتحها قبل عمله
+      // (والاختصارات الخمسة بلسانها القائم حرفاً داخلها).
+      await tester
+          .tap(find.byKey(const ValueKey('archive_filter_funnel')));
+      await settle(tester);
+
       expect(find.text('عرض'), findsNothing);
       expect(find.text('السنة السابقة'), findsOneWidget);
 

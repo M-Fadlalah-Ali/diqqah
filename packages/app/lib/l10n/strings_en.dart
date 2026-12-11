@@ -198,7 +198,12 @@ abstract final class SEn {
   // D-303 (الموجة 6 — مفاتيح البحث أ و ب): اللسان يشمل المفتاحين
   // الجديدين — الملاحظة والمبلغ — إلى جانب الطرف والرقم القائمين.
   static const String searchPartyOrNumber = 'Search by party, number, note, or amount';
+  // س318 (د8 — D-321): عدسة الأرشيفات الثانوية — السندات والذمم.
+  static const String searchReceivablesHint = 'Search by party name';
   static const String searchReturnOriginHint = 'Search by number, party, or item';
+  // س318 (د8 — D-321): عدسة أرشيف السندات بتبويباته الثلاثة.
+  static const String searchVouchersHint =
+      'Search by voucher number, party, or cashbox';
   static const String selectAllResults = 'Select all results';
   static const String serviceSuffix = ' (service)';
   // D-258 (س244): two-step share flow — format first, then destination —
@@ -1760,6 +1765,8 @@ abstract final class SEn {
   static String vouchersBalanceNow(Object? p1, Object? p2) => 'Current balance: ${p1} ${p2}';
   static const String vouchersCashboxCurrencyNote = 'Cashbox — its voucher works in its currency';
   static const String vouchersCashboxLabel = 'Cashbox';
+  // س318 (د8 — D-321): قسم القصر «تحصيلاتي» بورقة قمع السندات.
+  static const String vouchersCollectorLabel = 'Collector';
   static const String vouchersCount = 'Voucher count';
   static String vouchersCurrentAccountBalance(Object? p1) => 'Running account balance: ${p1}';
   static String vouchersCustodyCeiling(Object? p1, Object? p2) => 'Custody ceiling ${p1} — available for a new collection ${p2}';

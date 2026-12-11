@@ -206,7 +206,11 @@ abstract final class SAr {
   // D-303 (الموجة 6 — مفاتيح البحث أ و ب): اللسان يشمل المفتاحين
   // الجديدين — الملاحظة والمبلغ — إلى جانب الطرف والرقم القائمين.
   static const String searchPartyOrNumber = 'بحث بالطرف أو الرقم أو الملاحظة أو المبلغ';
+  // س318 (د8 — D-321): عدسة الأرشيفات الثانوية — السندات والذمم.
+  static const String searchReceivablesHint = 'ابحث باسم الطرف';
   static const String searchReturnOriginHint = 'بحث بالرقم أو الطرف أو المادة';
+  // س318 (د8 — D-321): عدسة أرشيف السندات بتبويباته الثلاثة.
+  static const String searchVouchersHint = 'ابحث برقم السند أو الجهة أو الصندوق';
   static const String selectAllResults = 'تحديد كل النتائج';
   static const String serviceSuffix = ' (خدمة)';
   // D-258 (س244): مسار المشاركة الثنائي — الصيغة فالوجهة — وD-257:
@@ -1769,6 +1773,8 @@ abstract final class SAr {
   static String vouchersBalanceNow(Object? p1, Object? p2) => 'الرصيد الآن: ${p1} ${p2}';
   static const String vouchersCashboxCurrencyNote = 'الصندوق — وعمله سند العملة';
   static const String vouchersCashboxLabel = 'الصندوق';
+  // س318 (د8 — D-321): قسم القصر «تحصيلاتي» بورقة قمع السندات.
+  static const String vouchersCollectorLabel = 'القائم بالتحصيل';
   static const String vouchersCount = 'عدد السندات';
   static String vouchersCurrentAccountBalance(Object? p1) => 'رصيد حسابه الجاري: ${p1}';
   static String vouchersCustodyCeiling(Object? p1, Object? p2) => 'سقف العهدة ${p1} — المتباح لتحصيل جديد ${p2}';

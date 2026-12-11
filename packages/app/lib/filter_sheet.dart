@@ -146,7 +146,12 @@ class DiqqahFilterFunnelButton extends StatelessWidget {
 Future<void> showDiqqahFilterSheet({
   required BuildContext context,
   required Widget title,
-  required Widget rangeBar,
+
+  /// س318 (D-321 — د8): الشريط صار اختيارياً — أرشيفات ثانوية بلا مدى
+  /// (أرصدة الذمم والتسليم) لا تُحشى شريطاً كاذباً ولا فراغاً مرئياً —
+  /// الغائب يبني الورقة بأقسامها و«مسح الفلاتر» وحدها (بلا خيارات
+  /// كاذبة — عرف المستند الواحد بس301 ذاته).
+  Widget? rangeBar,
   required List<DiqqahFilterSection> Function() sectionsBuilder,
   required VoidCallback onClear,
 
@@ -180,10 +185,13 @@ Future<void> showDiqqahFilterSheet({
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: rangeBar,
-                        ),
+                        // س318 (D-321): المدى حيث يوجد — الشاشات بلا مدى
+                        // (أرصدة الذمم والتسليم) لا تُبنى لها فقاعة فراغ.
+                        if (rangeBar != null)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: rangeBar,
+                          ),
                         // D-285: خانة الطرف الموحدة بعد المدى (إن
                         // مررتها الشاشة) — اختيار فوري كالرقائق.
                         if (partySection != null)

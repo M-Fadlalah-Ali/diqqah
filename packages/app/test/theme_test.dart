@@ -183,6 +183,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(VouchersScreen), findsOneWidget);
 
+      // س318 (د8): شريط المدى انتقل إلى ورقة القُمع — فتحها قبل فحص
+      // زري التقويم بحقليه.
+      await tester
+          .tap(find.byKey(const ValueKey('archive_filter_funnel')));
+      await tester.pump();
+      await tester.pumpAndSettle();
+
       // حقلا «من/إلى» بشريط المدى الموحد — زرا تقويم طرفيان (م02)
       expect(find.byIcon(Icons.edit_calendar_outlined), findsNWidgets(2),
           reason: 'س182: كل حقل تاريخ يحمل زر التقويم — والكتابة اليدوية '

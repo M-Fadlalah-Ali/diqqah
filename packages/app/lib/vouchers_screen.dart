@@ -7,6 +7,9 @@ import 'print_service.dart';
 import 'adaptive.dart';
 import 'context_menu.dart';
 import 'form_guard.dart';
+// س318 (د8 — D-321): ورقة الفلاتر الموحدة — المدى والفلاتر رقائق
+// لكل تبويب من تبويبات السندات الثلاثة.
+import 'filter_sheet.dart';
 // س223: الحد المتدرج الموحد لقوائم المستندات (المتبقي من د5).
 import 'list_display.dart';
 import 'empty_state.dart';
@@ -203,6 +206,44 @@ class _VouchersScreenState extends State<VouchersScreen>
     });
   }
 
+  /// س318 (د8 — D-321): عدّاد الفلاتر النشطة للتبويب النشط على كتف
+  /// القُمع — يغذّيه كل تبويب عند تغير فلاتره (نمط إعلام الأم بمتانة
+  /// الصفوف ذاته — عرف درس س301: الزر بالشريط خارج بناء التبويب
+  /// فلا يتجدد إلا بإعادة بناء الأم).
+  final Map<int, int> _tabActiveFilters = {0: 0, 1: 0, 2: 0};
+
+  void _onTabFilters(int index, int count) {
+    if (_tabActiveFilters[index] == count) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _tabActiveFilters[index] = count);
+    });
+  }
+
+  /// س318 (د8 — D-321): عدسة البحث بالشريط العلوي — كلمة واحدة للشاشة
+  /// تتبع التبويب النشط بمفاتيحه (رقم السند أو الجهة أو الصندوق)
+  /// — والإغلاق يمسح الكلمة فلا يبقى شرط تصفية خفي (عرف D-273
+  /// بسجلات المستندات يسري على الثانوية ذاته).
+  final TextEditingController _search = TextEditingController();
+  bool _searchOpen = false;
+
+  void _closeSearch() {
+    _search.clear();
+    setState(() => _searchOpen = false);
+  }
+
+  /// س318 (د8): ورقة قمع التبويب النشط — كل تبويب يفتح ورقته بحالته
+  /// الحية (نمط مشاركة الأرشيف للتبويب النشط ذاته).
+  Future<void> _openActiveTabFilters() async {
+    switch (_tabs.index) {
+      case 0:
+        await _voucherTabKey.currentState?.openFilterSheet();
+      case 1:
+        await _transfersTabKey.currentState?.openFilterSheet();
+      default:
+        await _adjustmentsTabKey.currentState?.openFilterSheet();
+    }
+  }
+
   /// د6 (س315): مشاركة أرشيف التبويب النشط — يستدعي مشاركة التبويب
   /// الجاري بمفاتيحه العالمية القائمة (نمط إعادة التحميل بعد النموذج).
   Future<void> _shareActiveTab() async {
@@ -219,6 +260,7 @@ class _VouchersScreenState extends State<VouchersScreen>
   @override
   void dispose() {
     _tabs.dispose();
+    _search.dispose();
     super.dispose();
   }
 
@@ -246,8 +288,50 @@ class _VouchersScreenState extends State<VouchersScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(S.homeVouchersNav),
+        // س318 (د8 — D-321): العدسة تفتح البحث مكان العنوان (الإغلاق
+        // يمسح الكلمة فلا يبقى شرط تصفية خفي) والقُمع يفتح ورقة فلاتر
+        // التبويب النشط بحالته الحية — والجسم للقائمة وحده لا سطر
+        // قبله (عقد D-273 بسجلات المستندات يسري على الثانوية ذاته).
+        title: _searchOpen
+            ? TextField(
+                key: const ValueKey('vouchers_search_field'),
+                controller: _search,
+                autofocus: true,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  hintText: S.searchVouchersHint,
+                  isDense: true,
+                  border: InputBorder.none,
+                ),
+              )
+            : Text(S.homeVouchersNav),
         actions: [
+          // س318: العدسة والإغلاق وجهان لعملة واحدة — الفتح يقيم الحقل
+          // والإغلاق يمسح كلمته فلا يبقى شرط تصفية خفي (عرف D-273).
+          if (_searchOpen)
+            IconButton(
+              key: const ValueKey('vouchers_search_close'),
+              tooltip: S.searchAction,
+              icon: const Icon(Icons.close),
+              onPressed: _closeSearch,
+            )
+          else
+            IconButton(
+              key: const ValueKey('vouchers_search_open'),
+              tooltip: S.searchAction,
+              icon: const Icon(Icons.search),
+              onPressed: () => setState(() => _searchOpen = true),
+            ),
+          // س318 (د8): قُمع التبويب النشط وعلى كتفه عدّاد فلاتره
+          // النشطة — يفتح ورقة فلاتر التبويب بحالته الحية (نمط مشاركة
+          // الأرشيف للتبويب النشط ذاته).
+          AnimatedBuilder(
+            animation: _tabs,
+            builder: (context, _) => DiqqahFilterFunnelButton(
+              activeCount: _tabActiveFilters[_tabs.index] ?? 0,
+              onPressed: _openActiveTabFilters,
+            ),
+          ),
           // د6 (س315 — تعميم المشاركة الثنائية للسندات): مشاركة أرشيف
           // التبويب النشط بمسار المشاركة الموحد (D-258/D-313) — أيقونة
           // واحدة بالشريط العلوي سطراً مستقلاً (D-257) تفتح الصيغ الثلاث
@@ -291,14 +375,20 @@ class _VouchersScreenState extends State<VouchersScreen>
           _VouchersTab(
               key: _voucherTabKey,
               db: widget.db,
+              search: _search,
+              onFiltersChanged: (c) => _onTabFilters(0, c),
               onRowsChanged: (v) => _onTabRows(0, v)),
           _TransfersTab(
               key: _transfersTabKey,
               db: widget.db,
+              search: _search,
+              onFiltersChanged: (c) => _onTabFilters(1, c),
               onRowsChanged: (v) => _onTabRows(1, v)),
           _AdjustmentsTab(
               key: _adjustmentsTabKey,
               db: widget.db,
+              search: _search,
+              onFiltersChanged: (c) => _onTabFilters(2, c),
               onRowsChanged: (v) => _onTabRows(2, v)),
         ],
       ),
@@ -306,11 +396,32 @@ class _VouchersScreenState extends State<VouchersScreen>
   }
 }
 
+/// س318 (د8): اختصار المدى الموافق لمدى التبويب الحالي — للتلوين
+/// الصادق عند فتح ورقة القُمع (عرف D-273 بسجل الفواتير ذاته:
+/// مرور الشاشة الاختصار الموافق لمداها فيفتح الشريط بتلوين صادق).
+DiqqahRangePreset? _matchingRangePreset(
+    TextEditingController from, TextEditingController to) {
+  final f = from.text.trim();
+  final t = to.text.trim();
+  for (final p in const [
+    DiqqahRangePreset.today,
+    DiqqahRangePreset.yesterday,
+    DiqqahRangePreset.last7Days,
+    DiqqahRangePreset.thisMonth,
+    DiqqahRangePreset.lastMonth,
+  ]) {
+    final (pf, pt) = diqqahRangeShortcutDates(p);
+    if (f == pf && t == pt) return p;
+  }
+  return null;
+}
+
 /// بناء القائمة القرائية الموحد للتبويبات الثلاثة — رسالة المدقق تظهر
 /// لا صمتاً، والفراغ رسالة إرشاد لا شاشة خاوية (F-162 روحاً).
 Widget _tabList<T>(BuildContext context, AsyncSnapshot<List<T>> snapshot,
     String emptyMessage, Widget Function(T row) builder,
-    {required int displayLimit, required VoidCallback onExpand}) {
+    {required int displayLimit, required VoidCallback onExpand,
+    List<T>? rows}) {
   if (snapshot.hasError) {
     return Center(
       child: Padding(
@@ -324,14 +435,19 @@ Widget _tabList<T>(BuildContext context, AsyncSnapshot<List<T>> snapshot,
   if (!snapshot.hasData) {
     return const Center(child: CircularProgressIndicator());
   }
-  final rows = snapshot.data!;
-  if (rows.isEmpty) {
+  // س318 (د8 — D-321): الصفوف المبحوثة إن مررها التبويب وإلا صفوف
+  // القراءة — والفراغ بلسانين صادقين: فراغ الأصل بلسانه القائم
+  // وفراغ البحث بلسان سجلات المستندات القائم (noSearchResults).
+  final data = rows ?? snapshot.data!;
+  if (data.isEmpty) {
     // س225 (خ6): حالة الفراغ الحية بدل النص العائم — واللسان
     // القائم لكل تبويب حرفاً فلا لسان يُبتدع هنا.
     return Center(
       child: DiqqahEmptyState(
-        icon: Icons.request_quote_outlined,
-        message: emptyMessage,
+        icon: snapshot.data!.isEmpty
+            ? Icons.request_quote_outlined
+            : Icons.search_off,
+        message: snapshot.data!.isEmpty ? emptyMessage : S.noSearchResults,
       ),
     );
   }
@@ -344,8 +460,8 @@ Widget _tabList<T>(BuildContext context, AsyncSnapshot<List<T>> snapshot,
   // حصراً (عقد س221) وزر التوسيع بعدّاد الباقي فالوجود كله متاح
   // بالتوسع المتكرر، والطباعة القائمة (D-016) على العرض المطبَّق
   // كاملاً كما كانت — الحد للشاشة لا للورقة.
-  final shown = listDisplayPage(rows, limit: displayLimit);
-  final remaining = rows.length - shown.length;
+  final shown = listDisplayPage(data, limit: displayLimit);
+  final remaining = data.length - shown.length;
   return ListView.builder(
     padding: EdgeInsets.fromLTRB(diqqahAdaptiveHorizontalMargin(context), 8,
         diqqahAdaptiveHorizontalMargin(context), 88),
@@ -366,7 +482,20 @@ class _VouchersTab extends StatefulWidget {
   /// زر مشاركة الأرشيف بالشريط العلوي (عرف درس س301).
   final ValueChanged<bool>? onRowsChanged;
 
-  const _VouchersTab({super.key, required this.db, this.onRowsChanged});
+  /// س318 (د8 — D-321): عدسة البحث المشتركة من الأم — طبقة عرض فوق
+  /// القراءة (رقم السند أو الجهة أو الصندوق) تُطبق على الصفوف المحمّولة.
+  final TextEditingController? search;
+
+  /// س318 (د8): إعلام الأم بعدّاد الفلاتر النشطة — خدمة كتف القُمع.
+  final ValueChanged<int>? onFiltersChanged;
+
+  const _VouchersTab({
+    super.key,
+    required this.db,
+    this.onRowsChanged,
+    this.search,
+    this.onFiltersChanged,
+  });
 
   @override
   State<_VouchersTab> createState() => _VouchersTabState();
@@ -478,6 +607,107 @@ class _VouchersTabState extends State<_VouchersTab>
   /// القائمة.
   int _displayLimit = kListDisplayPageSize;
 
+  /// س318 (د8 — D-321): عدّاد الفلاتر النشطة للتبويب — المدى والقصر
+  /// «تحصيلاتي» وفلتر الحالة (البحث ليس فلتر قُمع — للعدسة إغلاقها
+  /// ومسحها المستقلان — عرف D-273 بسجل الفواتير ذاته).
+  int get activeFilterCount =>
+      ((_from.text.trim().isNotEmpty || _to.text.trim().isNotEmpty) ? 1 : 0) +
+      (_state != null ? 1 : 0) +
+      (_mineOnly ? 1 : 0);
+
+  /// س318 (د8): ورقة قمع التبويب — المدى بشريطه القائم (بتلوين صادق
+  /// لمدى التبويب الحالي) وفلتر الحالة رقائق والقصر «تحصيلاتي» بقسم
+  /// «القائم بالتحصيل» — والتطبيق فوري بلا زر (عقد D-234/D-273)
+  /// و«مسح الفلاتر» بالقاع يمسح ويغلق (يمسح المدى والحالة والقصر معاً).
+  Future<void> openFilterSheet() {
+    return showDiqqahFilterSheet(
+      context: context,
+      title: Text(S.filtersAction),
+      rangeBar: DiqqahInstantRangeBar(
+        from: _from,
+        to: _to,
+        onReload: _reload,
+        selectedPreset: _matchingRangePreset(_from, _to),
+      ),
+      sectionsBuilder: () => [
+        DiqqahFilterSection(
+          keyName: 'state',
+          label: S.vouchersStatusLabel,
+          selected: _state,
+          choices: [
+            for (final (value, label) in _stateChoices)
+              DiqqahFilterChoice(
+                value: value,
+                label: label,
+                icon: value == null
+                    ? Icons.all_inclusive_outlined
+                    : value == 'held'
+                        ? Icons.hourglass_top_outlined
+                        : Icons.task_alt_outlined,
+                keyName: value ?? 'all',
+              ),
+          ],
+          onSelected: (v) {
+            setState(() => _state = v as String?);
+            _reload();
+          },
+        ),
+        // س162 بالقصر القائم (س318: انتقل من الجسم إلى الورقة) — الكل
+        // رقيقة كسواها فالعودة بضغطة واحدة والقصر خيار لا حالة مدينة.
+        DiqqahFilterSection(
+          keyName: 'collector',
+          label: S.vouchersCollectorLabel,
+          selected: _mineOnly ? true : null,
+          choices: [
+            DiqqahFilterChoice(
+              value: null,
+              label: S.allLabel,
+              icon: Icons.all_inclusive_outlined,
+              keyName: 'all',
+            ),
+            DiqqahFilterChoice(
+              value: true,
+              label: S.vouchersMyCollections,
+              icon: Icons.person_outline,
+              keyName: 'mine',
+            ),
+          ],
+          onSelected: (v) {
+            setState(() => _mineOnly = v == true);
+            _reload();
+          },
+        ),
+      ],
+      onClear: _clearFilters,
+    );
+  }
+
+  /// س318 (د8): مسح فلاتر التبويب — يعيد السذاجة الأولى (بلا مدى
+  /// وبكل الحالات وبلا قصر) ثم يعيد التحميل.
+  void _clearFilters() {
+    _from.clear();
+    _to.clear();
+    setState(() {
+      _state = null;
+      _mineOnly = false;
+    });
+    _reload();
+  }
+
+  /// س318 (د8 — D-321): عدسة البحث فوق القراءة — مطابقة غير واعية
+  /// بالحالة برقم السند أو الجهة أو الصندوق (لسان العدسة ذاته).
+  List<VoucherListRow> _applySearch(List<VoucherListRow> rows) {
+    final q = widget.search?.text.trim().toLowerCase() ?? '';
+    if (q.isEmpty) return rows;
+    return [
+      for (final r in rows)
+        if (r.number.toLowerCase().contains(q) ||
+            r.counterpartLabel.toLowerCase().contains(q) ||
+            r.boxName.toLowerCase().contains(q))
+          r
+    ];
+  }
+
   @override
   bool get wantKeepAlive => true;
 
@@ -486,16 +716,28 @@ class _VouchersTabState extends State<_VouchersTab>
     super.initState();
     _reload();
     _loadSession();
+    // س318 (د8): الكتابة بالعدسة تُطبق فورها على العرض — والحد المتدرج
+    // يصفر معها (عقد س223: الفلتر المنعش يبدأ من أعلى القائمة).
+    widget.search?.addListener(_onSearchChanged);
+  }
+
+  void _onSearchChanged() {
+    if (!mounted) return;
+    setState(() => _displayLimit = kListDisplayPageSize);
   }
 
   @override
   void dispose() {
+    widget.search?.removeListener(_onSearchChanged);
     _from.dispose();
     _to.dispose();
     super.dispose();
   }
 
   void _reload() {
+    // س318 (د8): كتف القُمع يتغدى عند كل تحميل — عدّاد فلاتر التبويب
+    // الحي (تصويباً بعد المسح أيضاً).
+    widget.onFiltersChanged?.call(activeFilterCount);
     setState(() {
       _rows = _loadRows();
       // س223: استعلام جديد فالحد المتدرج يصفر — البدء من أعلى القائمة.
@@ -722,44 +964,10 @@ class _VouchersTabState extends State<_VouchersTab>
     super.build(context);
     return Column(
       children: [
-        // س235 (توحيد النمط بكلمة المالك): شريط المدى الفوري الموحد
-        // بلا زر عرض — الخمعة وحقلا من/إلى بتطبيق فوري.
-        DiqqahInstantRangeBar(from: _from, to: _to, onReload: _reload),
-        // س104: فلتر الحالة سطراً مستقلاً — عرف درس س67: لا حشر عنصر
-        // بصف فيه Expanded فتنضغط القوائم المنسدلة.
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-          child: Row(
-            children: [
-              Expanded(
-                child: DropdownButtonFormField<String>(
-                  initialValue: _state,
-                  decoration: InputDecoration(labelText: S.vouchersStatusLabel),
-                  items: [
-                    for (final (value, label) in _stateChoices)
-                      DropdownMenuItem<String>(
-                          value: value, child: Text(label)),
-                  ],
-                  onChanged: (value) => setState(() {
-                    _state = value;
-                    _reload();
-                  }),
-                ),
-              ),
-              const SizedBox(width: 8),
-              // س162: القصر التفصيلي «تحصيلاتي» — عرض فوق القراءة،
-              // والغائب مطابق القائم حرفاً (حارس انحدار س104).
-              FilterChip(
-                selected: _mineOnly,
-                label: Text(S.vouchersMyCollections),
-                onSelected: (v) => setState(() {
-                  _mineOnly = v;
-                  _reload();
-                }),
-              ),
-            ],
-          ),
-        ),
+        // س318 (د8 — D-321): المدى وفلتر الحالة والقصر «تحصيلاتي»
+        // انتقلوا كلهم إلى ورقة القُمع بالشريط العلوي (عقد D-273:
+        // الجسم للقائمة وحده لا سطر قبله) — فبقي الجسم بطاقة العهدة
+        // والقائمة حصرهما.
         // س104: بطاقة العهدة للمعتمد حصراً — من بيده الاعتماد يعلم من
         // يحمل نقد المنشأة الآن، والقراءة خالصة تتجدد مع القائمة.
         // س105: مع السقف إن وُجد — الأعمار من طوابع التقديم والمتباح
@@ -822,10 +1030,13 @@ class _VouchersTabState extends State<_VouchersTab>
           child: FutureBuilder<List<VoucherListRow>>(
             future: _rows,
             builder: (context, snapshot) {
-              // د6 (س315): التقتاط بلا setState عرف س301 — والانقلاب
-              // يستيقظ الأم بإطار تالٍ مرة واحدة (درس س301 بجولته).
-              _tabRows = snapshot.data;
-              final nowEmpty = !snapshot.hasData || snapshot.data!.isEmpty;
+              // س318 (د8 — D-321): العدسة فوق القراءة — الصفوف المبحوثة
+              // مصدر العرض ونطاقَي المشاركة (ب) و(أ) فالبحث جارٍ كالفلاتر
+              // (لسان التسليم ذاته) — والالتقاط بلا setState عرف س301
+              // — والانقلاب يستدعي الأم بإطار تالٍ مرة واحدة (درس س301).
+              final searched = _applySearch(snapshot.data ?? const []);
+              _tabRows = searched;
+              final nowEmpty = !snapshot.hasData || searched.isEmpty;
               if (_rowsEmptyBeforeBuild != nowEmpty) {
                 _rowsEmptyBeforeBuild = nowEmpty;
                 WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -919,6 +1130,7 @@ class _VouchersTabState extends State<_VouchersTab>
                 displayLimit: _displayLimit,
                 onExpand: () =>
                     setState(() => _displayLimit += kListDisplayPageSize),
+                rows: searched,
               );
             },
           ),
@@ -937,7 +1149,20 @@ class _TransfersTab extends StatefulWidget {
   /// زر مشاركة الأرشيف بالشريط العلوي (عرف درس س301).
   final ValueChanged<bool>? onRowsChanged;
 
-  const _TransfersTab({super.key, required this.db, this.onRowsChanged});
+  /// س318 (د8 — D-321): عدسة البحث المشتركة من الأم (رقم التحويل أو
+  /// صناديقه) — طبقة عرض فوق القراءة.
+  final TextEditingController? search;
+
+  /// س318 (د8): إعلام الأم بعدّاد الفلاتر النشطة — خدمة كتف القُمع.
+  final ValueChanged<int>? onFiltersChanged;
+
+  const _TransfersTab({
+    super.key,
+    required this.db,
+    this.onRowsChanged,
+    this.search,
+    this.onFiltersChanged,
+  });
 
   @override
   State<_TransfersTab> createState() => _TransfersTabState();
@@ -963,6 +1188,50 @@ class _TransfersTabState extends State<_TransfersTab>
   /// القائمة.
   int _displayLimit = kListDisplayPageSize;
 
+  /// س318 (د8 — D-321): عدّاد الفلاتر النشطة للتبويب — المدى حصره
+  /// (بلا حالة ولا قصر — لا خيارات كاذبة لعقد D-273).
+  int get activeFilterCount =>
+      (_from.text.trim().isNotEmpty || _to.text.trim().isNotEmpty) ? 1 : 0;
+
+  /// س318 (د8): ورقة قمع التبويب — المدى بشريطه القائم حصراً (بتلوين
+  /// صادق) و«مسح الفلاتر» بالقاع — لا أقسام فواتر كاذبة لمن لا فلاتر
+  /// له (لا خيارات كاذبة — عرف المستند الواحد بس301 ذاته).
+  Future<void> openFilterSheet() {
+    return showDiqqahFilterSheet(
+      context: context,
+      title: Text(S.filtersAction),
+      rangeBar: DiqqahInstantRangeBar(
+        from: _from,
+        to: _to,
+        onReload: _reload,
+        selectedPreset: _matchingRangePreset(_from, _to),
+      ),
+      sectionsBuilder: () => const [],
+      onClear: _clearFilters,
+    );
+  }
+
+  /// س318 (د8): مسح فلاتر التبويب — يعيد السذاجة الأولى (بلا مدى).
+  void _clearFilters() {
+    _from.clear();
+    _to.clear();
+    _reload();
+  }
+
+  /// س318 (د8 — D-321): عدسة البحث فوق القراءة — رقم التحويل أو
+  /// صناديقه الطرفين (عدسة الشاشة الواحدة بلسانها العام).
+  List<BoxTransferListRow> _applySearch(List<BoxTransferListRow> rows) {
+    final q = widget.search?.text.trim().toLowerCase() ?? '';
+    if (q.isEmpty) return rows;
+    return [
+      for (final r in rows)
+        if (r.number.toLowerCase().contains(q) ||
+            r.fromBoxName.toLowerCase().contains(q) ||
+            r.toBoxName.toLowerCase().contains(q))
+          r
+    ];
+  }
+
   @override
   bool get wantKeepAlive => true;
 
@@ -970,16 +1239,27 @@ class _TransfersTabState extends State<_TransfersTab>
   void initState() {
     super.initState();
     _reload();
+    // س318 (د8): الكتابة بالعدسة تُطبق فورها — والحد المتدرج يصفر
+    // معها (عقد س223).
+    widget.search?.addListener(_onSearchChanged);
+  }
+
+  void _onSearchChanged() {
+    if (!mounted) return;
+    setState(() => _displayLimit = kListDisplayPageSize);
   }
 
   @override
   void dispose() {
+    widget.search?.removeListener(_onSearchChanged);
     _from.dispose();
     _to.dispose();
     super.dispose();
   }
 
   void _reload() {
+    // س318 (د8): كتف القُمع يتغدى عند كل تحميل — عدّاد فلاتر التبويب.
+    widget.onFiltersChanged?.call(activeFilterCount);
     setState(() {
       // س223: استعلام جديد فالحد المتدرج يصفر — البدء من أعلى القائمة.
       _displayLimit = kListDisplayPageSize;
@@ -1055,17 +1335,19 @@ class _TransfersTabState extends State<_TransfersTab>
     super.build(context);
     return Column(
       children: [
-        // س235 (توحيد النمط بكلمة المالك): شريط المدى الفوري الموحد
-        // بلا زر عرض — الخمعة وحقلا من/إلى بتطبيق فوري.
-        DiqqahInstantRangeBar(from: _from, to: _to, onReload: _reload),
+        // س318 (د8 — D-321): شريط المدى انتقل إلى ورقة القُمع بالشريط
+        // العلوي (عقد D-273 — الجسم للقائمة وحده لا سطر قبله).
         Expanded(
           child: FutureBuilder<List<BoxTransferListRow>>(
             future: _rows,
             builder: (context, snapshot) {
-              // د6 (س315): الالتقاط بلا setState عرف س301 — والانقلاب
-              // يستيقظ الأم بإطار تالٍ مرة واحدة (درس س301 بجولته).
-              _tabRows = snapshot.data;
-              final nowEmpty = !snapshot.hasData || snapshot.data!.isEmpty;
+              // س318 (د8 — D-321): العدسة فوق القراءة — الصفوف المبحوثة
+              // مصدر العرض ونطاقَي المشاركة (ب) و(أ) فالبحث جارٍ كالفلاتر
+              // — والالتقاط بلا setState عرف س301 — والانقلاب يستدعي
+              // الأم بإطار تالٍ مرة واحدة (درس س301 بجولته).
+              final searched = _applySearch(snapshot.data ?? const []);
+              _tabRows = searched;
+              final nowEmpty = !snapshot.hasData || searched.isEmpty;
               if (_rowsEmptyBeforeBuild != nowEmpty) {
                 _rowsEmptyBeforeBuild = nowEmpty;
                 WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1125,6 +1407,7 @@ class _TransfersTabState extends State<_TransfersTab>
                 displayLimit: _displayLimit,
                 onExpand: () =>
                     setState(() => _displayLimit += kListDisplayPageSize),
+                rows: searched,
               );
             },
           ),
@@ -1142,7 +1425,20 @@ class _AdjustmentsTab extends StatefulWidget {
   /// زر مشاركة الأرشيف بالشريط العلوي (عرف درس س301).
   final ValueChanged<bool>? onRowsChanged;
 
-  const _AdjustmentsTab({super.key, required this.db, this.onRowsChanged});
+  /// س318 (د8 — D-321): عدسة البحث المشتركة من الأم (رقم التسوية أو
+  /// صندوقها أو سببها) — طبقة عرض فوق القراءة.
+  final TextEditingController? search;
+
+  /// س318 (د8): إعلام الأم بعدّاد الفلاتر النشطة — خدمة كتف القُمع.
+  final ValueChanged<int>? onFiltersChanged;
+
+  const _AdjustmentsTab({
+    super.key,
+    required this.db,
+    this.onRowsChanged,
+    this.search,
+    this.onFiltersChanged,
+  });
 
   @override
   State<_AdjustmentsTab> createState() => _AdjustmentsTabState();
@@ -1168,6 +1464,51 @@ class _AdjustmentsTabState extends State<_AdjustmentsTab>
   /// القائمة.
   int _displayLimit = kListDisplayPageSize;
 
+  /// س318 (د8 — D-321): عدّاد الفلاتر النشطة للتبويب — المدى حصره
+  /// (بلا حالة — لا خيارات كاذبة لعقد D-273).
+  int get activeFilterCount =>
+      (_from.text.trim().isNotEmpty || _to.text.trim().isNotEmpty) ? 1 : 0;
+
+  /// س318 (د8): ورقة قمع التبويب — المدى بشريطه القائم حصراً (بتلوين
+  /// صادق) و«مسح الفلاتر» بالقاع — لا أقسام فواتر كاذبة لمن لا فلاتر
+  /// له (لا خيارات كاذبة — عرف المستند الواحد بس301 ذاته).
+  Future<void> openFilterSheet() {
+    return showDiqqahFilterSheet(
+      context: context,
+      title: Text(S.filtersAction),
+      rangeBar: DiqqahInstantRangeBar(
+        from: _from,
+        to: _to,
+        onReload: _reload,
+        selectedPreset: _matchingRangePreset(_from, _to),
+      ),
+      sectionsBuilder: () => const [],
+      onClear: _clearFilters,
+    );
+  }
+
+  /// س318 (د8): مسح فلاتر التبويب — يعيد السذاجة الأولى (بلا مدى).
+  void _clearFilters() {
+    _from.clear();
+    _to.clear();
+    _reload();
+  }
+
+  /// س318 (د8 — D-321): عدسة البحث فوق القراءة — رقم التسوية أو
+  /// صندوقها أو سببها (عدسة الشاشة الواحدة بلسانها العام).
+  List<CashAdjustmentListRow> _applySearch(
+      List<CashAdjustmentListRow> rows) {
+    final q = widget.search?.text.trim().toLowerCase() ?? '';
+    if (q.isEmpty) return rows;
+    return [
+      for (final r in rows)
+        if (r.number.toLowerCase().contains(q) ||
+            r.boxName.toLowerCase().contains(q) ||
+            r.reason.toLowerCase().contains(q))
+          r
+    ];
+  }
+
   @override
   bool get wantKeepAlive => true;
 
@@ -1175,16 +1516,27 @@ class _AdjustmentsTabState extends State<_AdjustmentsTab>
   void initState() {
     super.initState();
     _reload();
+    // س318 (د8): الكتابة بالعدسة تُطبق فورها — والحد المتدرج يصفر
+    // معها (عقد س223).
+    widget.search?.addListener(_onSearchChanged);
+  }
+
+  void _onSearchChanged() {
+    if (!mounted) return;
+    setState(() => _displayLimit = kListDisplayPageSize);
   }
 
   @override
   void dispose() {
+    widget.search?.removeListener(_onSearchChanged);
     _from.dispose();
     _to.dispose();
     super.dispose();
   }
 
   void _reload() {
+    // س318 (د8): كتف القُمع يتغدى عند كل تحميل — عدّاد فلاتر التبويب.
+    widget.onFiltersChanged?.call(activeFilterCount);
     setState(() {
       // س223: استعلام جديد فالحد المتدرج يصفر — البدء من أعلى القائمة.
       _displayLimit = kListDisplayPageSize;
@@ -1263,17 +1615,19 @@ class _AdjustmentsTabState extends State<_AdjustmentsTab>
     super.build(context);
     return Column(
       children: [
-        // س235 (توحيد النمط بكلمة المالك): شريط المدى الفوري الموحد
-        // بلا زر عرض — الخمعة وحقلا من/إلى بتطبيق فوري.
-        DiqqahInstantRangeBar(from: _from, to: _to, onReload: _reload),
+        // س318 (د8 — D-321): شريط المدى انتقل إلى ورقة القُمع بالشريط
+        // العلوي (عقد D-273 — الجسم للقائمة وحده لا سطر قبله).
         Expanded(
           child: FutureBuilder<List<CashAdjustmentListRow>>(
             future: _rows,
             builder: (context, snapshot) {
-              // د6 (س315): الالتقاط بلا setState عرف س301 — والانقلاب
-              // يستيقظ الأم بإطار تالٍ مرة واحدة (درس س301 بجولته).
-              _tabRows = snapshot.data;
-              final nowEmpty = !snapshot.hasData || snapshot.data!.isEmpty;
+              // س318 (د8 — D-321): العدسة فوق القراءة — الصفوف المبحوثة
+              // مصدر العرض ونطاقَي المشاركة (ب) و(أ) فالبحث جارٍ كالفلاتر
+              // — والالتقاط بلا setState عرف س301 — والانقلاب يستدعي
+              // الأم بإطار تالٍ مرة واحدة (درس س301 بجولته).
+              final searched = _applySearch(snapshot.data ?? const []);
+              _tabRows = searched;
+              final nowEmpty = !snapshot.hasData || searched.isEmpty;
               if (_rowsEmptyBeforeBuild != nowEmpty) {
                 _rowsEmptyBeforeBuild = nowEmpty;
                 WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1338,6 +1692,7 @@ class _AdjustmentsTabState extends State<_AdjustmentsTab>
                 displayLimit: _displayLimit,
                 onExpand: () =>
                     setState(() => _displayLimit += kListDisplayPageSize),
+                rows: searched,
               );
             },
           ),

@@ -211,7 +211,9 @@ abstract final class S {
   static String get saveAnyway => _code == 'en' ? SEn.saveAnyway : SAr.saveAnyway;
   static String get saveAsDraft => _code == 'en' ? SEn.saveAsDraft : SAr.saveAsDraft;
   static String get searchPartyOrNumber => _code == 'en' ? SEn.searchPartyOrNumber : SAr.searchPartyOrNumber;
+  static String get searchReceivablesHint => _code == 'en' ? SEn.searchReceivablesHint : SAr.searchReceivablesHint;
   static String get searchReturnOriginHint => _code == 'en' ? SEn.searchReturnOriginHint : SAr.searchReturnOriginHint;
+  static String get searchVouchersHint => _code == 'en' ? SEn.searchVouchersHint : SAr.searchVouchersHint;
   static String get selectAllResults => _code == 'en' ? SEn.selectAllResults : SAr.selectAllResults;
   static String get serviceSuffix => _code == 'en' ? SEn.serviceSuffix : SAr.serviceSuffix;
   static String get shareAction => _code == 'en' ? SEn.shareAction : SAr.shareAction;
@@ -1743,6 +1745,7 @@ abstract final class S {
   static String vouchersBalanceNow(Object? p1, Object? p2) => _code == 'en' ? SEn.vouchersBalanceNow(p1, p2) : SAr.vouchersBalanceNow(p1, p2);
   static String get vouchersCashboxCurrencyNote => _code == 'en' ? SEn.vouchersCashboxCurrencyNote : SAr.vouchersCashboxCurrencyNote;
   static String get vouchersCashboxLabel => _code == 'en' ? SEn.vouchersCashboxLabel : SAr.vouchersCashboxLabel;
+  static String get vouchersCollectorLabel => _code == 'en' ? SEn.vouchersCollectorLabel : SAr.vouchersCollectorLabel;
   static String get vouchersCount => _code == 'en' ? SEn.vouchersCount : SAr.vouchersCount;
   static String vouchersCurrentAccountBalance(Object? p1) => _code == 'en' ? SEn.vouchersCurrentAccountBalance(p1) : SAr.vouchersCurrentAccountBalance(p1);
   static String vouchersCustodyCeiling(Object? p1, Object? p2) => _code == 'en' ? SEn.vouchersCustodyCeiling(p1, p2) : SAr.vouchersCustodyCeiling(p1, p2);

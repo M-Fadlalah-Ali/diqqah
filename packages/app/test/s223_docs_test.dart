@@ -125,6 +125,12 @@ void main() {
       await tester.tap(find.text('عرض المزيد — الباقي $remaining'));
       await tester.pumpAndSettle();
 
+      // س318 (د8): فلتر الحالة انتقل إلى رقائق ورقة القُمع — فتحها
+      // قبل التصفية (والتطبيق الفوري خلفها عقد D-234/D-273).
+      await tester
+          .tap(find.byKey(const ValueKey('archive_filter_funnel')));
+      await tester.pumpAndSettle();
+
       // تصفية «المرحّلة»: سندات البذرة المرحّلة حصراً — تحت الحد فلا
       // زر، وإعادة التصفية تعيد الحد صفراً من أعلى القائمة.
       await tester.tap(find.text('كل الحالات'));

@@ -69,6 +69,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
 
+    // س318 (د8): شريط المدى انتقل إلى ورقة القُمع — فتحها قبل عمله.
+    await tester
+        .tap(find.byKey(const ValueKey('archive_filter_funnel')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 100));
+
     expect(find.text('هذا الشهر'), findsOneWidget);
 
     await tester.tap(find.text('هذا الشهر'));

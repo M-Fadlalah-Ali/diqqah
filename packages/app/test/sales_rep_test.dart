@@ -809,13 +809,19 @@ void main() {
     expect(find.textContaining('شرائح العهدة:'), findsOneWidget);
     expect(find.textContaining('حتى 7 أيام'), findsOneWidget);
 
-    // القصر «تحصيلاتي»: الجلسة مالك لم يقدم شيئاً فالقائمة تخلو،
-    // والإيقاف يعيد القائمة كاملة (عرض فوق القراءة — لا حالة مخزنة)
+    // القصر «تحصيلاتي» (س318 — د8: انتقل من رقاقة الجسم إلى قسم
+    // «القائم بالتحصيل» بورقة القُمع): الجلسة مالك لم يقدم شيئاً فالقائمة
+    // تخلو، و«مسح الفلاتر» (يمسح ويغلق) يعيد القائمة كاملة (عرض فوق
+    // القراءة — لا حالة مخزنة)
+    await tester
+        .tap(find.byKey(const ValueKey('archive_filter_funnel')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('تحصيلاتي'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.textContaining('لا سندات'), findsOneWidget);
-    await tester.tap(find.text('تحصيلاتي'));
+    await tester.tap(find.byKey(const ValueKey('filter_sheet_clear')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.textContaining('معلّق في الطريق'), findsOneWidget);
