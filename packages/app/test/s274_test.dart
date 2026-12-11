@@ -9,6 +9,7 @@ import 'package:diqqah_app/display_density.dart';
 import 'package:diqqah_app/invoices_screen.dart';
 import 'package:diqqah_app/l10n/app_strings.dart';
 import 'package:diqqah_app/settings_screen.dart';
+import 'settings_sheets_helper.dart';
 
 /// س274: اختبارات تنفيذ المتفق عليه من جلسة النقاش الخماسية
 /// (D-293..D-295): معاملا كثافة العرض الثلاثة وثيمها بدرجة واحدة،
@@ -192,6 +193,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
 
+    // د5 (س313): الأكورديون — بطاقة الكثافة بقسم العرض والمظهر لا
+    // تُبنى إلا بفتح ورقته أولاً.
+    await openSettingsSheet(tester, S.displaySectionTitle);
     // البطاقة الخامسة أسفل قسم العرض والمظهر — قائمة الإعدادات كسولة
     // البناء فالسحب يبنيها ويكشفها (نمط بطاقة المظهر س182).
     await tester.scrollUntilVisible(

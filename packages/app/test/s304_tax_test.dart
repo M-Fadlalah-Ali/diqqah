@@ -22,6 +22,7 @@ import 'package:diqqah_app/settings_screen.dart';
 import 'package:diqqah_app/invoices_screen.dart';
 import 'package:diqqah_app/reports_screen.dart';
 
+import 'settings_sheets_helper.dart';
 import 'test_guard.dart';
 
 void main() {
@@ -42,7 +43,7 @@ void main() {
 
   Future<void> scrollToText(WidgetTester tester, String text) async {
     for (var i = 0; i < 24 && find.text(text).evaluate().isEmpty; i++) {
-      await tester.drag(find.byType(ListView).first, const Offset(0, -260));
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -260));
       await tester.pump();
     }
     final f = find.text(text);
@@ -135,6 +136,8 @@ void main() {
     )));
     await settle(tester);
 
+    // د5 (س313): فتح ورقة الضريبة أولاً — ثم لمس متنها.
+    await openSettingsSheet(tester, S.taxSettingsSectionTitle);
     // بطاقة النسب بقسم الضريبة — والقائمة الفارغة بلسانها الصادق.
     await scrollToText(tester, S.taxRatesCardTitle);
     expect(find.text(S.taxRatesCardTitle), findsOneWidget);

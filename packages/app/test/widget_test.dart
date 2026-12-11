@@ -17,6 +17,7 @@ import 'package:diqqah_app/roles_screen.dart';
 import 'package:diqqah_app/unit_groups_screen.dart';
 import 'package:diqqah_app/currencies_screen.dart';
 import 'package:diqqah_app/sync_work_screen.dart';
+import 'settings_sheets_helper.dart';
 import 'test_guard.dart';
 import 'boot_gate.dart';
 
@@ -412,6 +413,9 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
+    // د5 (س313): الأكورديون — زر النسخ بقسم النسخ والاستعادة لا يُبنى
+    // إلا بفتح ورقته أولاً.
+    await openSettingsSheet(tester, 'النسخ والاستعادة');
     // D-060: التشفير مشدود افتراضياً — النسخة بمفتاح البرنامج بلا أي كلمة:
     // لا حقل كلمة مرور أصلاً، والنقر على الزر يكفي.
     // س213 (D-218): إعادة تنظيم الإعدادات أزاحت البطاقة تحت أول
@@ -421,7 +425,7 @@ void main() {
     for (var i = 0;
         i < 12 && find.text('إنشاء نسخة احتياطية').evaluate().isEmpty;
         i++) {
-      await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
       await tester.pump();
     }
     await tester.ensureVisible(find.text('إنشاء نسخة احتياطية'));
@@ -484,13 +488,15 @@ void main() {
 
     // (أ) الإلغاء الواعي: فك التشفير → تحذير صريح → تراجع أولاً لا شيء
     // (D-060: صندوق التشفير بلا أي حقل كلمة مرور بعده)
+    // د5 (س313): فتح ورقة النسخ والاستعادة أولاً.
+    await openSettingsSheet(tester, 'النسخ والاستعادة');
     // س213 (D-218): تأكيد وصول البطاقة بعد إعادة التنظيم بنمط D-098.
     // س233: نفس درس السحب أعلاه — الوصول بالتمرير قبل الإظهار.
     for (var i = 0;
         i < 12 &&
             find.text('تشفير النسخة بمفتاح البرنامج').evaluate().isEmpty;
         i++) {
-      await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
       await tester.pump();
     }
     await tester.ensureVisible(find.text('تشفير النسخة بمفتاح البرنامج'));
@@ -573,13 +579,15 @@ void main() {
     // الاختبار.
     // زر الإخراج يظهر في حوار نجاح النسخة — وجوده لا يستدعي أي قناة منصة
     // D-060: النسخة مشفرة بمفتاح البرنامج افتراضياً — بلا أي حقل كلمة
+    // د5 (س313): فتح ورقة النسخ والاستعادة أولاً.
+    await openSettingsSheet(tester, 'النسخ والاستعادة');
     // س213 (D-218): تأكيد وصول البطاقة بعد إعادة التنظيم بنمط D-098.
     // س233: بطاقة النسخ الآلي أطالت القائمة فخرج الزر من نطاق البناء
     // الكسول — سحبٌ حتى يُبنى ثم إظهار (درس D-098 والسرد الكسول).
     for (var i = 0;
         i < 12 && find.text('إنشاء نسخة احتياطية').evaluate().isEmpty;
         i++) {
-      await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
       await tester.pump();
     }
     await tester.ensureVisible(find.text('إنشاء نسخة احتياطية'));
@@ -647,13 +655,15 @@ void main() {
 
     // درس دفعة 19 ثم س213 (D-218): مواضع البطاقات بإعادة التنظيم
     // بلا مرجع للسحب الثابتة — سحب حتى البناء فتأكيد وصول بنمط D-098
+    // د5 (س313): بطاقة الاستعادة بقسم النسخ والاستعادة — فتح ورقته أولاً.
+    await openSettingsSheet(tester, 'النسخ والاستعادة');
     for (var i = 0;
         i < 30 &&
             find.widgetWithText(TextField, 'مسار ملف النسخة الاحتياطية')
                 .evaluate()
                 .isEmpty;
         i++) {
-      await tester.drag(find.byType(ListView), const Offset(0, -300));
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
       await tester.pump();
     }
     await tester.pumpAndSettle();

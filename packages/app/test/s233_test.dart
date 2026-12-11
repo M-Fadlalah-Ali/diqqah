@@ -19,6 +19,7 @@ import 'package:diqqah_app/hijri_display.dart';
 import 'package:diqqah_app/main.dart' show AppGate, DiqqahApp;
 import 'package:diqqah_app/settings_screen.dart';
 
+import 'settings_sheets_helper.dart';
 import 'test_guard.dart';
 import 'boot_gate.dart';
 
@@ -206,6 +207,9 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
+      // د5 (س313): الأكورديون — بطاقة النسخ الآلي بقسم النسخ والاستعادة
+      // لا تُبنى إلا بفتح ورقته أولاً (الوصول بالتمرير وحده لا يبنيها).
+      await openSettingsSheet(tester, 'النسخ والاستعادة');
       // الوصول بالتمرير (درس D-098 — البطاقة أول قسم النسخ).
       for (var i = 0;
           i < 14 &&
@@ -214,7 +218,7 @@ void main() {
                   .isEmpty;
           i++) {
         await tester.drag(
-            find.byType(ListView).first, const Offset(0, -300));
+            find.byType(Scrollable).first, const Offset(0, -300));
         await tester.pump();
       }
       expect(find.byKey(const ValueKey('settings_auto_backup')),
@@ -251,7 +255,7 @@ void main() {
                   .isEmpty;
           i++) {
         await tester.drag(
-            find.byType(ListView).first, const Offset(0, -200));
+            find.byType(Scrollable).first, const Offset(0, -200));
         await tester.pump();
       }
       expect(find.byKey(const ValueKey('settings_auto_backup_weekly')),

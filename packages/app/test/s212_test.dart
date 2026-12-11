@@ -9,6 +9,7 @@ import 'package:diqqah_app/main.dart';
 import 'package:diqqah_app/home_screen.dart';
 import 'package:diqqah_app/settings_screen.dart' show SettingsScreen;
 import 'package:diqqah_app/backup_center.dart' show kAppVersion;
+import 'settings_sheets_helper.dart';
 import 'test_guard.dart';
 
 /// س212 — دفعة 2 من خطة الجلسة والمستخدمين (D-215/U-005): آلة
@@ -45,11 +46,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// درس D-098: الوصول بالتمرير حتى الهدف لا افتراضه — بطاقة
-  /// المستخدم الحالي منتصف قائمة الإعدادات لا رأسها.
+  /// درس D-098: الوصول بالتمرير حتى الهدف لا افتراضه — د5 (س313):
+  /// الشاشة slivers فأول Scrollable هو شاشة الإعدادات ذاتها.
   Future<void> scrollTo(WidgetTester tester, String label) async {
     for (var i = 0; i < 12 && find.text(label).evaluate().isEmpty; i++) {
-      await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
       await tester.pump();
     }
   }
@@ -315,6 +316,9 @@ void main() {
     )));
     await settle(tester);
 
+    // د5 (س313): بطاقة المستخدم الحالي بقسم الهوية والصلاحيات — فتح
+    // ورقته أولاً.
+    await openSettingsSheet(tester, 'الهوية والصلاحيات');
     await scrollTo(tester, 'المستخدم الحالي');
     expect(find.text('المستخدم الحالي'), findsOneWidget);
     await tester.ensureVisible(find.text('قفل وتبديل المستخدم'));

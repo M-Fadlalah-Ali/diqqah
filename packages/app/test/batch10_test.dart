@@ -18,6 +18,7 @@ import 'package:diqqah_app/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'seed_cycle.dart';
+import 'settings_sheets_helper.dart';
 import 'test_guard.dart';
 
 /// اختبارات دفعة (10) «الصور والباركود» — س-123..س-132 وقراراتها
@@ -47,10 +48,12 @@ void main() {
 
   /// درس السرد الكسول: ListView يبني الظاهر حصراً — التمرير حتى يظهر
   /// النص المطلوب قبل لمسه (نمط batch9 الموثق) — والسقف 14 سحبة كي
-  /// تكفي أعمق بطاقة (النسخة المستقلة أسفل الإعدادات بوجه الجولة 130).
+  /// تكفي أعمق بطاقة (النسخة المستقلة أسفل الإعدادات بوجه الجولة 130)
+  /// — د5 (س313): الشاشة slivers فأول Scrollable بالشجرة شاشة
+  /// الإعدادات الخارجية (والقوائم كذلك فهو تعميم لا تغيير).
   Future<void> _scrollToText(WidgetTester tester, String text) async {
     for (var i = 0; i < 14 && find.text(text).evaluate().isEmpty; i++) {
-      await tester.drag(find.byType(ListView).first, const Offset(0, -260));
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -260));
       await tester.pump();
     }
     final f = find.text(text);
@@ -467,6 +470,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
 
+    // د5 (س313): الأكورديون — بطاقة نسخة الصور بقسم النسخ والاستعادة
+    // لا تُبنى إلا بفتح ورقته أولاً.
+    await openSettingsSheet(tester, 'النسخ والاستعادة');
     // س233: بطاقة النسخ الآلي وبطاقة فحص الثوابت (بقسمها الجديد) أزاحتا
     // بطاقة العرض أسفل — سحبٌ إلى مربع التضمين قبل التوقع (درس D-098).
     await _scrollToText(tester, 'تضمين صور الأصناف');

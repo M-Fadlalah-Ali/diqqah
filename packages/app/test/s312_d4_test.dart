@@ -19,6 +19,7 @@ import 'package:diqqah_app/l10n/app_strings.dart';
 import 'package:diqqah_app/settings_screen.dart';
 import 'package:diqqah_app/invoices_screen.dart';
 
+import 'settings_sheets_helper.dart';
 import 'test_guard.dart';
 
 void main() {
@@ -39,7 +40,7 @@ void main() {
 
   Future<void> scrollToText(WidgetTester tester, String text) async {
     for (var i = 0; i < 24 && find.text(text).evaluate().isEmpty; i++) {
-      await tester.drag(find.byType(ListView).first, const Offset(0, -260));
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -260));
       await tester.pump();
     }
     final f = find.text(text);
@@ -106,6 +107,8 @@ void main() {
     )));
     await settle(tester);
 
+    // د5 (س313): فتح ورقة الضريبة أولاً — ثم لمس متنها.
+    await openSettingsSheet(tester, S.taxSettingsSectionTitle);
     await scrollToText(tester, S.taxRatesCardTitle);
     // الزر أيقونة بتلميحه — فعل مالكٍ اختياري لا بذر ترحيلة.
     await tester.tap(find.byKey(const ValueKey('tax_rate_seeds')));
@@ -138,6 +141,8 @@ void main() {
     )));
     await settle(tester);
 
+    // د5 (س313): فتح ورقة الشرائح أولاً.
+    await openSettingsSheet(tester, S.priceTiersSettingsSectionTitle);
     await scrollToText(tester, S.priceTiersCardTitle);
     await tester.tap(find.byKey(const ValueKey('price_tier_seeds')));
     await settle(tester);
@@ -169,6 +174,8 @@ void main() {
     )));
     await settle(tester);
 
+    // د5 (س313): فتح ورقة الشرائح أولاً.
+    await openSettingsSheet(tester, S.priceTiersSettingsSectionTitle);
     await scrollToText(tester, S.priceTiersCardTitle);
     await tester.tap(find.byTooltip(S.priceTierAddButton));
     await settle(tester);
@@ -213,6 +220,8 @@ void main() {
     )));
     await settle(tester);
 
+    // د5 (س313): فتح ورقة الشرائح أولاً.
+    await openSettingsSheet(tester, S.priceTiersSettingsSectionTitle);
     await scrollToText(tester, S.priceTiersCardTitle);
     // ضبط الافتراضية (مفرق) من المنتقي — نمط س305 ذاته.
     await tester.tap(find.byKey(const ValueKey('price_tier_default')));

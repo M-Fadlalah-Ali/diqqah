@@ -9,6 +9,7 @@ import 'package:diqqah_app/users_screen.dart';
 import 'package:diqqah_app/settings_screen.dart' show SettingsScreen;
 import 'package:diqqah_app/backup_center.dart'
     show kAppVersion;
+import 'settings_sheets_helper.dart';
 import 'test_guard.dart';
 
 /// س211 — دفعة 1 من خطة الجلسة والمستخدمين (D-216): شاشة المستخدمين
@@ -29,11 +30,11 @@ void main() {
   DiqqahDatabase newDb() =>
       DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
 
-  /// درس D-098: الوصول بالتمرير حتى الهدف لا افتراضه — والبلاطة
-  /// الجديدة نهاية القائمة لا تُزيح بنداً ولا ميزانية سحب.
+  /// درس D-098: الوصول بالتمرير حتى الهدف لا افتراضه — د5 (س313):
+  /// الشاشة slivers فأول Scrollable هو شاشة الإعدادات ذاتها.
   Future<void> scrollTo(WidgetTester tester, String label) async {
     for (var i = 0; i < 12 && find.text(label).evaluate().isEmpty; i++) {
-      await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
       await tester.pump();
     }
   }
@@ -183,6 +184,9 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
+    // د5 (س313): بطاقة المستخدم الحالي بقسم الهوية والصلاحيات — فتح
+    // ورقته أولاً.
+    await openSettingsSheet(tester, 'الهوية والصلاحيات');
     await scrollTo(tester, 'المستخدم الحالي');
     expect(find.text('المستخدم الحالي'), findsOneWidget);
     // المدخل المباشر القديم زال — التبديل قفلٌ ثم بلاطة البوابة (D-215)
@@ -216,6 +220,9 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
+    // د5 (س313): بطاقة المستخدم الحالي بقسم الهوية والصلاحيات — فتح
+    // ورقته أولاً.
+    await openSettingsSheet(tester, 'الهوية والصلاحيات');
     await scrollTo(tester, 'المستخدم الحالي');
     await tester.ensureVisible(find.text('تغيير كلمة مروري'));
     await tester.pump();

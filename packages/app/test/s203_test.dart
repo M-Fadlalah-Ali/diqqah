@@ -12,6 +12,7 @@ import 'package:diqqah_app/settings_screen.dart';
 import 'package:diqqah_app/vouchers_screen.dart';
 
 import 'seed_cycle.dart';
+import 'settings_sheets_helper.dart';
 import 'test_guard.dart';
 import 'boot_gate.dart';
 
@@ -335,6 +336,9 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
+      // د5 (س313): بطاقة بيانات المنشأة بقسم الهوية والصلاحيات — فتح
+      // ورقته أولاً ثم الوصول بالتمرير (درس D-098).
+      await openSettingsSheet(tester, 'الهوية والصلاحيات');
       // البطاقة أول القائمة للمدير
       await tester.scrollUntilVisible(
         find.text('بيانات المنشأة'),

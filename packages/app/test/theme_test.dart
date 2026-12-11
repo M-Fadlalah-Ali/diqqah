@@ -10,6 +10,7 @@ import 'package:diqqah_app/app_theme.dart';
 import 'package:diqqah_app/invoices_screen.dart';
 import 'package:diqqah_app/settings_screen.dart';
 import 'package:diqqah_app/vouchers_screen.dart';
+import 'settings_sheets_helper.dart';
 import 'test_guard.dart';
 import 'boot_gate.dart';
 
@@ -92,6 +93,9 @@ void main() {
           )));
       await tester.pumpAndSettle();
 
+      // د5 (س313): الأكورديون — بطاقة المظهر بقسم العرض والمظهر لا
+      // تُبنى إلا بفتح ورقته أولاً (المتن لا يُبنى مطوياً).
+      await openSettingsSheet(tester, 'العرض والمظهر');
       // س194 (الجذر النهائي بإحصاء س192 الحي): قائمة الإعدادات كسولة
       // البناء (SliverChildListDelegate) فبطاقة المظهر لا تُبنى حتى
       // يقرب التمرير منها — وensureVisible يشترط الوجود أولاً فلا

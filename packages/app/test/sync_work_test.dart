@@ -18,6 +18,7 @@ import 'package:diqqah_app/follow_ups_screen.dart';
 import 'package:diqqah_app/settings_screen.dart';
 import 'package:diqqah_app/sync_work_screen.dart';
 
+import 'settings_sheets_helper.dart';
 import 'test_guard.dart';
 
 void main() {
@@ -39,14 +40,15 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    // بند الدفعة بنهاية القائمة — سحبٌ هادئة تكشفه (السرد الكسول لا
-    // يبني البعيد) والحرس باقٍ: البند بلسان الوصول بالتمرير لا مدفون.
+    // د5 (س313): بطاقة العمل الجماعي بقسم العمليات — فتح ورقته أولاً
+    // ثم سحبٌ هادئة تكشف البند بلسان الوصول بالتمرير لا مدفون.
+    await openSettingsSheet(tester, 'العمليات');
     var found = false;
     for (var i = 0; i < 40 && !found; i++) {
       final matcher = find.text('العمل الجماعي والمزامنة');
       found = matcher.evaluate().isNotEmpty;
       if (!found) {
-        await tester.drag(find.byType(ListView).first, const Offset(0, -400));
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
         await tester.pump();
       }
     }

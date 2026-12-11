@@ -21,6 +21,7 @@ import 'package:diqqah_app/l10n/app_strings.dart';
 import 'package:diqqah_app/settings_screen.dart';
 import 'package:diqqah_app/invoices_screen.dart';
 
+import 'settings_sheets_helper.dart';
 import 'test_guard.dart';
 
 void main() {
@@ -116,6 +117,9 @@ void main() {
     )));
     await settle(tester);
 
+    // د5 (س313): بطاقة الكلفة المشتقة بقسم سياسات البيع — فتح ورقته
+    // أولاً ثم لمس المنتقي.
+    await openSettingsSheet(tester, S.salesPoliciesTitle);
     // بطاقة الكلفة المشتقة بقسم سياسات البيع — المنتقي ظاهر
     // بالافتراضي المعتمد (الوسطي — D-310 بحرفه).
     await scrollToText(tester, S.costMechanismCardTitle);

@@ -5,6 +5,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_app/diagnostics_screen.dart';
 import 'package:diqqah_app/settings_screen.dart';
 
+import 'settings_sheets_helper.dart';
 import 'test_guard.dart';
 
 /// ═══ س107 (أساس الأخطاء — قرار المالك الخامس): شاشة التشخيص ═══
@@ -21,10 +22,11 @@ void main() {
   installTestTimeoutGuard();
   EditableText.debugDeterministicCursor = true;
 
-  /// تمرير حتى نصٍ أسفل قائمة الإعدادات الطويلة (الدرس الموثق س35/س36).
+  /// تمرير حتى نصٍ أسفل قائمة الإعدادات الطويلة (الدرس الموثق س35/س36)
+  /// — د5 (س313): الشاشة slivers فأول Scrollable هو شاشة الإعدادات.
   Future<void> scrollToText(WidgetTester tester, String label) async {
     for (var i = 0; i < 40 && find.text(label).evaluate().isEmpty; i++) {
-      await tester.drag(find.byType(ListView).first, const Offset(0, -400));
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
       await tester.pump();
     }
   }
@@ -48,6 +50,8 @@ void main() {
     ));
     await tester.pump();
 
+    // د5 (س313): بطاقة التشخيص بقسم العمليات — فتح ورقته أولاً.
+    await openSettingsSheet(tester, 'العمليات');
     await scrollToText(tester, 'التشخيص ومرجع الأخطاء');
     expect(find.text('التشخيص ومرجع الأخطاء'), findsOneWidget);
     // س233: درس السرد الكسول الثاني — الإظهار قبل الضغط (عرف D-098).

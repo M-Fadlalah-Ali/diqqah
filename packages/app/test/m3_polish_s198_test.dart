@@ -9,6 +9,7 @@ import 'package:diqqah_app/settings_screen.dart';
 import 'package:diqqah_app/backup_center.dart';
 
 import 'seed_cycle.dart';
+import 'settings_sheets_helper.dart';
 import 'test_guard.dart';
 
 /// س198 — دفعة الصقل م12..م17 من تقرير فحص الواجهات وفق M3
@@ -353,13 +354,16 @@ void main() {
       )));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
+      // د5 (س313): الأكورديون — بطاقة النسخ الكامل بقسم النسخ والاستعادة
+      // لا تُبنى إلا بفتح ورقته أولاً.
+      await openSettingsSheet(tester, 'النسخ والاستعادة');
       // بلا جلسة: بطاقة المجدول محجوبة بصلاحيتها والاستيراد بالمديرية
       // — فبطاقة النسخ الكامل وحدها على المسرح (بقية سير م17 القديم
       // بالنشر والسحب — درس D-098: الوصول بالتمرير لا الافتراض).
       for (var i = 0;
           i < 12 && find.text('النسخ الاحتياطي الكامل').evaluate().isEmpty;
           i++) {
-        await tester.drag(find.byType(ListView).first,
+        await tester.drag(find.byType(Scrollable).first,
             const Offset(0, -300));
         await tester.pump();
       }
@@ -392,12 +396,14 @@ void main() {
       )));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
+      // د5 (س313): فتح ورقة النسخ والاستعادة أولاً — بطاقة المجدول متنها.
+      await openSettingsSheet(tester, 'النسخ والاستعادة');
       var schedShown = false;
       for (var i = 0; i < 30 && !schedShown; i++) {
         schedShown =
             find.textContaining('النسخ الاحتياطي المجدول').evaluate().isNotEmpty;
         if (!schedShown) {
-          await tester.drag(find.byType(ListView), const Offset(0, -300));
+          await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
           await tester.pump();
         }
       }
@@ -427,11 +433,13 @@ void main() {
       )));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
+      // د5 (س313): بطاقة الاستيراد بقسم العمليات — فتح ورقته أولاً.
+      await openSettingsSheet(tester, 'العمليات');
       var found = false;
       for (var i = 0; i < 30 && !found; i++) {
         found = find.text('استيراد البيانات').evaluate().isNotEmpty;
         if (!found) {
-          await tester.drag(find.byType(ListView), const Offset(0, -300));
+          await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 200));
         }

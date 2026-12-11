@@ -8,6 +8,7 @@ import 'package:diqqah_app/settings_screen.dart';
 import 'package:diqqah_app/vouchers_screen.dart';
 
 import 'seed_cycle.dart';
+import 'settings_sheets_helper.dart';
 import 'test_guard.dart';
 
 /// اختبارات بوابة «المندوب يعلق» (س101 — كلمة المالك: «زاوية البائع
@@ -27,10 +28,11 @@ void main() {
   EditableText.debugDeterministicCursor = true;
 
   /// درس السرد الكسول (س35/س36): ListView يبني الظاهر حصراً — تمرير
-  /// قبل لمس الزر أسفل النموذج.
+  /// قبل لمس الزر أسفل النموذج — د5 (س313): التعميم على Scrollable
+  /// (الإعدادات slivers والقوائم معاً).
   Future<void> scrollTo(WidgetTester tester, String label) async {
     for (var i = 0; i < 10 && find.text(label).evaluate().isEmpty; i++) {
-      await tester.drag(find.byType(ListView), const Offset(0, -260));
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -260));
       await tester.pump();
     }
   }
@@ -325,6 +327,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
 
+    // د5 (س313): بطاقة مسودات البيع بقسم سياسات البيع — فتح ورقته أولاً.
+    await openSettingsSheet(tester, 'سياسات البيع');
     // درس السرد الكسول: البطاقة أسفل قائمة طويلة — تمرير قبل الفحص
     await scrollTo(tester, 'مسودات البيع تحجز الكمية');
     await tester.ensureVisible(find.text('مسودات البيع تحجز الكمية'));
@@ -622,6 +626,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
 
+    // د5 (س313): بطاقة تحصيلات المندوب بقسم سياسات البيع — فتح ورقته أولاً.
+    await openSettingsSheet(tester, 'سياسات البيع');
     // درس السرد الكسول: البطاقة أسفل قائمة طويلة — تمرير قبل الفحص
     await scrollTo(tester, 'حفظ سقف العهدة');
     await tester.ensureVisible(find.text('حفظ سقف العهدة'));

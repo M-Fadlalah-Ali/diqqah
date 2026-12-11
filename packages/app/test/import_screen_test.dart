@@ -7,6 +7,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_app/import_screen.dart';
 import 'package:diqqah_app/settings_screen.dart';
 
+import 'settings_sheets_helper.dart';
 import 'test_guard.dart';
 
 /// اختبارات شاشة استيراد البيانات — الدفعة الأولى من ثلاث
@@ -389,6 +390,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
+    // د5 (س313): بطاقة الاستيراد بقسم العمليات — فتح ورقته أولاً.
+    await openSettingsSheet(tester, 'العمليات');
     await scrollToText(tester, 'استيراد البيانات');
     expect(find.text('استيراد البيانات'), findsOneWidget);
     await ensureInView(tester, find.text('فتح شاشة الاستيراد'));

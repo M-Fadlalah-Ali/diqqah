@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_app/settings_screen.dart';
 
+import 'settings_sheets_helper.dart';
 import 'test_guard.dart';
 
 /// اختبارات دفعة (19) — صيغة الترقيم الجديدة D-169 (س56 بلفظ المالك
@@ -25,9 +26,10 @@ void main() {
   /// (س35/س36): تمرير قبل الفحص لا فحص الغائب.
   Future<void> scrollTo(WidgetTester tester, String label) async {
     // س213 (D-218): بطاقة الترقيم انتقلت إلى قسم «العمليات» آخر
-    // القائمة — حلقة أعمق بنمط D-098 لتغطي الموضع الجديد.
+    // القائمة — حلقة أعمق بنمط D-098 لتغطي الموضع الجديد — د5 (س313):
+    // الشاشة slivers فأول Scrollable هو شاشة الإعدادات ذاتها.
     for (var i = 0; i < 30 && find.text(label).evaluate().isEmpty; i++) {
-      await tester.drag(find.byType(ListView), const Offset(0, -260));
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -260));
       await tester.pump();
     }
     await tester.ensureVisible(find.text(label));
@@ -51,6 +53,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
+    // د5 (س313): بطاقة الترقيم بقسم العمليات — فتح ورقته أولاً.
+    await openSettingsSheet(tester, 'العمليات');
     await scrollTo(tester, 'ترقيم المستندات');
     expect(find.text('ترقيم المستندات'), findsOneWidget);
     // الافتراضي 6 نافذ والمعاينة به (رقم 1 من سنة اليوم بعرض 6)

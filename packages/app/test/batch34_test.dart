@@ -7,6 +7,7 @@ import 'package:diqqah_app/currencies_screen.dart';
 import 'package:diqqah_app/reports_screen.dart';
 import 'package:diqqah_app/settings_screen.dart';
 
+import 'settings_sheets_helper.dart';
 import 'test_guard.dart';
 
 /// اختبارات الدفعة 34 — تعدد العملات الفعلي (F-120/F-121/F-124،
@@ -152,18 +153,16 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    // بند الدفعة بعد بطاقات الإعدادات القائمة — سحبٌ هادئة تكشفه
-    // (السرد الكسول لا يبني البعيد). وس164: بطاقة «مسودات البيع»
-    // بخياريها (الحجز ومسودة فوق المتاح) طلّت القائمة أكثر فميزانية
-    // السحب 8→14 — وس238 (المرحلة د-1): بطاقة «اللغة والاتجاه»
-    // الخامسة طلّتها أكثر فالميزانية 14→20 — والحرس باقٍ: البند
+    // د5 (س313): بند العملات بقسم العمليات — فتح ورقته أولاً ثم سحبٌ
+    // هادئة تكشفه (السرد الكسول لا يبني البعيد) والحرس باقٍ: البند
     // بلسان الوصول بالتمرير لا مدفون بشاشة أخرى (D-098).
+    await openSettingsSheet(tester, 'العمليات');
     var found = false;
     for (var i = 0; i < 20 && !found; i++) {
       final matcher = find.text('العملات وأسعار الصرف');
       found = matcher.evaluate().isNotEmpty;
       if (!found) {
-        await tester.drag(find.byType(ListView), const Offset(0, -300));
+        await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 200));
       }

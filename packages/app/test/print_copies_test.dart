@@ -12,6 +12,7 @@ import 'package:diqqah_app/print_copies.dart';
 import 'package:diqqah_app/settings_screen.dart' show SettingsScreen;
 
 import 'seed_cycle.dart';
+import 'settings_sheets_helper.dart';
 import 'test_guard.dart';
 
 /// اختبارات س119 — قوالب طباعة الفواتير ونسخة أمين المستودع بنافذة
@@ -159,6 +160,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
 
+    // د5 (س313): بطاقة قوالب الطباعة بقسم العمليات — فتح ورقته أولاً
+    // ثم التمرير إليها بأول Scrollable حصراً (درس الجولات: أكثر من
+    // Scrollable بالشاشة).
+    await openSettingsSheet(tester, 'العمليات');
     // البطاقة بنهاية القائمة عمداً (درس ميزانية السحب) — تمرير إليها
     // بأول Scrollable حصراً (درس الجولات: أكثر من Scrollable بالشاشة).
     // س186 (تنظيف م08): رمز العمل نُزع من عنوان البطاقة فنُزع من التوقع

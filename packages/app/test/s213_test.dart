@@ -10,6 +10,7 @@ import 'package:diqqah_app/main.dart';
 import 'package:diqqah_app/device_gate_screen.dart' show DeviceGateScreen;
 import 'package:diqqah_app/settings_screen.dart' show SettingsScreen;
 import 'package:diqqah_app/backup_center.dart' show kAppVersion;
+import 'settings_sheets_helper.dart';
 import 'test_guard.dart';
 import 'boot_gate.dart';
 
@@ -47,13 +48,15 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// درس D-098: الوصول بالتمرير حتى الهدف لا افتراضه.
+  /// درس D-098: الوصول بالتمرير حتى الهدف لا افتراضه — د5 (س313):
+  /// الشاشة صارت slivers فالمساعد يعمّم على Scrollable (أول قابل
+  /// للتمرير بالشجرة هو شاشة الإعدادات الخارجية).
   Future<void> scrollTo(WidgetTester tester, String label) async {
     for (var i = 0;
         i < 16 &&
             find.text(label).evaluate().isEmpty;
         i++) {
-      await tester.drag(find.byType(ListView).first, const Offset(0, -400));
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
       await tester.pump();
     }
   }
@@ -107,6 +110,9 @@ void main() {
     )));
     await settle(tester);
 
+    // د5 (س313): الأكورديون — تفاصيل القسم لا تُبنى إلا بفتح ورقته،
+    // وفتح ورقة يغلق غيرها — فورقة الأمان تفتح أولاً ثم يُمس متنها.
+    await openSettingsSheet(tester, 'الأمان والجلسة');
     await scrollTo(tester, 'الخمول وقفل الجهاز');
     expect(find.text('الخمول وقفل الجهاز'), findsOneWidget);
     // الافتراض 10 دقائق (حسم F-147 الموثق)
@@ -144,8 +150,13 @@ void main() {
     )));
     await settle(tester);
 
+    // د5 (س313): بفتح ورقة الهوية يظهر متن بطاقة الجلسة للكاشير —
+    // ثم بفتح ورقة الأمان يُفحص متنها: بطاقة الخمول الإدارية خفية
+    // حصراً (فتح ورقة يغلق غيرها فورقة لكل فحص).
+    await openSettingsSheet(tester, 'الهوية والصلاحيات');
     await scrollTo(tester, 'المستخدم الحالي');
     expect(find.text('المستخدم الحالي'), findsOneWidget);
+    await openSettingsSheet(tester, 'الأمان والجلسة');
     expect(find.text('الخمول وقفل الجهاز'), findsNothing,
         reason: 'المدير حصراً — نص القرار');
     // والبلاعة الأخرى بقسمها معروضة (النسخ والاستعادة بلا بوابة
