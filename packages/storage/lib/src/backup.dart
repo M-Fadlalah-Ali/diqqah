@@ -453,13 +453,16 @@ Future<String> applyRestore({
   }
 
   await db.close();
+  // ن-04 (س321): المسرح قبل الحذف — البديل يُنسخ أولاً إلى اسم مجاور
+  // فإذا فشل النسخ (تلف/فقدان بين التحقق والاستبدال) بقيت القاعدة
+  // الحية كما كانت لا إسقاط التطبيق لأول إقلاع — ثم يُحذف الحي
+  // ويُسمّى البديل باسمه بإعادة تسمية ذرية داخل المجلد نفسه.
+  final staged = File('$currentDbPath.restoring');
+  await File(candidate.plainPath).copy(staged.path);
   for (final suffix in ['', '-wal', '-shm']) {
     final f = File('$currentDbPath$suffix');
     if (await f.exists()) await f.delete();
   }
-  // الاستبدال الذري: نسخ لاسم مجاور ثم إعادة تسمية داخل المجلد نفسه.
-  final staged = File('$currentDbPath.restoring');
-  await File(candidate.plainPath).copy(staged.path);
   await staged.rename(currentDbPath);
 
   // D-054: اعتماد هوية الجهاز المستقر عليه في القاعدة المستعادة —

@@ -929,6 +929,8 @@ abstract final class SAr {
   static String homeMoreAlerts(Object? p1) => 'تنبيهات أخرى: ${p1}';
   static String homeNavDisabledUntil(Object? p1) => 'معطلة — متاح في ${p1}';
   static const String homeNoRole = 'بلا دور';
+  static const String homeSessionLoadFailed =
+      'تعذر قراءة صلاحيات الجلسة — كل الوحدات مقفلة حتى تنجح إعادة المحاولة';
   static const String homeOrdersNav = 'الطلبات';
   static const String homeOrdersNavDesc = 'أوامر البيع والشراء والتحويل لفاتورة';
   static const String homePartiesNav = 'الأطراف';

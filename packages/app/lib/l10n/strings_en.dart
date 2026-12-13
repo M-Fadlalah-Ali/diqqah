@@ -921,6 +921,8 @@ abstract final class SEn {
   static String homeMoreAlerts(Object? p1) => 'Other alerts: ${p1}';
   static String homeNavDisabledUntil(Object? p1) => 'Disabled — available in ${p1}';
   static const String homeNoRole = 'No role';
+  static const String homeSessionLoadFailed =
+      'Could not read session permissions — all modules stay locked until a retry succeeds';
   static const String homeOrdersNav = 'Orders';
   static const String homeOrdersNavDesc = 'Sales and purchase orders and conversion to invoice';
   static const String homePartiesNav = 'Parties';

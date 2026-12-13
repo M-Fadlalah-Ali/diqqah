@@ -15,7 +15,7 @@
 ///   السعر بالكمية.
 library;
 
-import 'invoice.dart' show roundHalfAwayFromZeroRatio;
+import 'invoice.dart' show roundHalfAwayFromZeroRatioProduct;
 
 /// مستوى تعبئة كما يخرج من نموذج الإدخال — اسم وعامل تحويل صحيح نحو
 /// الوحدة الأساسية. العامل ≥2 حصراً: الأساسية عاملها 1 بذاتها (05)
@@ -214,8 +214,8 @@ BulkLevelPriceOutcome bulkLevelPriceOutcome({
 
   final lifted = oldLevelPriceMinor <= 0
       ? oldLevelPriceMinor
-      : roundHalfAwayFromZeroRatio(
-          oldLevelPriceMinor * (10000 + percentBps), 10000);
+      : roundHalfAwayFromZeroRatioProduct(
+          oldLevelPriceMinor, 10000 + percentBps, 10000);
   return BulkLevelPriceOutcome(
     newLevelPriceMinor: lifted,
     // الصفر ليس سعراً (س6 «بلا سعر بعد») فلا ينكسر — والانكسار لسعر

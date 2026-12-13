@@ -623,7 +623,10 @@ Future<AgingReport> r_agingReport(DiqqahDatabase db, {
     'SUM(va.applied_doc_minor) AS covered '
     'FROM voucher_allocations va '
     'JOIN vouchers v ON v.id = va.voucher_id '
-    "WHERE v.state = 'posted' AND v.is_deleted = 0 "
+    // ن-02 (س321): المعلق يحجز ذمة الفاتورة كمثل المرحّل — محرك
+    // المصالحة ذاته (س104) والتوزيع الآلي س-63: posted+held حصراً
+    // (الأصل: posted وحدها فتبالغ الأعمار بمبالغ محصّلة بعهدة المندوب).
+    "WHERE v.state IN ('posted', 'held') AND v.is_deleted = 0 "
     'AND va.is_deleted = 0 GROUP BY va.invoice_id) cov '
     'ON cov.iid = inv.id '
     'WHERE inv.is_deleted = 0 '

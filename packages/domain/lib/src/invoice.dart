@@ -200,10 +200,43 @@ const int baseCurrencyFxRate = fxRateScale;
 
 /// التقريب لأقرب وحدة صغرى والنصف بعيداً عن الصفر (س7) — بسط ومقام
 /// موجبان حصراً (المبالغ والكميات لا تتسالب في هذا المجال).
+///
+/// ن-32 (س321): بسطٌ قرب سقف int64 (أو مقامٌ فوق نصف السقف) يُحسب
+/// بمسار BigInt الدقيق قبل القسمة — لا التفاف صامت (الضربات
+/// التوزيعية كانت تُنتج أرقاماً سالبة وهمية في نطاق فواتير الجملة
+/// اليومية).
 int roundHalfAwayFromZeroRatio(int numerator, int denominator) {
   assert(numerator >= 0, 'البسط غير سالب في قواعد س7');
   assert(denominator > 0, 'المقام موجب في قواعد س7');
+  const int64Max = 9223372036854775807;
+  if (denominator > int64Max ~/ 2 ||
+      numerator > (int64Max - denominator) ~/ 2) {
+    return ((BigInt.from(numerator) * BigInt.two +
+                BigInt.from(denominator)) ~/
+            (BigInt.from(denominator) * BigInt.two))
+        .toInt();
+  }
   return (2 * numerator + denominator) ~/ (2 * denominator);
+}
+
+/// ن-32 (س321): تقريب نصف بعيداً عن الصفر لحاصل (factor × times ÷
+/// denominator) بضرب محروس — المسار السريع للضربات الداخلة في نطاق
+/// int64 (الغالبية المطلقة فلا كلفة)، ومسار BigInt الدقيق عند تجاوز
+/// البسط النطاق: القسمة تُقام على القيمة الحقيقية فيُخرج النصيب
+/// الصحيح (الناتج نسبة مبالغ في نطاقها) لا التفافاً سالباً.
+int roundHalfAwayFromZeroRatioProduct(
+    int factor, int times, int denominator) {
+  assert(factor >= 0, 'العامل غير سالب في قواعد س7');
+  assert(times >= 0, 'المضاعف غير سالب في قواعد س7');
+  assert(denominator > 0, 'المقام موجب في قواعد س7');
+  final fast = factor * times;
+  if (times == 0 || fast ~/ times == factor) {
+    return roundHalfAwayFromZeroRatio(fast, denominator);
+  }
+  final exact = (BigInt.from(factor) * BigInt.from(times) * BigInt.two +
+          BigInt.from(denominator)) ~/
+      (BigInt.from(denominator) * BigInt.two);
+  return exact.toInt();
 }
 
 /// المكافئ بالوحدة الصغرى الأساسية لمبلغ بوحدة صغرى من عملة المستند
@@ -212,7 +245,7 @@ int roundHalfAwayFromZeroRatio(int numerator, int denominator) {
 int convertToBaseMinor(int docMinor, int fxRate) {
   assert(docMinor >= 0, 'مبلغ المستند غير سالب (س6)');
   assert(fxRate > 0, 'لقطة السعر موجبة (D-082)');
-  return roundHalfAwayFromZeroRatio(docMinor * fxRate, fxRateScale);
+  return roundHalfAwayFromZeroRatioProduct(docMinor, fxRate, fxRateScale);
 }
 
 /// ضريبة السطر (الموجة 6 الدفعة 3/ب — D-307/D-314): صافي السطر بعد
@@ -223,7 +256,7 @@ int lineTaxMinor({required int netDocMinor, required int rate100}) {
   assert(netDocMinor >= 0, 'الأساس الخاضع غير سالب (س6)');
   assert(rate100 >= 0, 'النسبة غير سالبة (D-306)');
   if (rate100 == 0 || netDocMinor == 0) return 0;
-  return roundHalfAwayFromZeroRatio(netDocMinor * rate100, 10000);
+  return roundHalfAwayFromZeroRatioProduct(netDocMinor, rate100, 10000);
 }
 
 /// تكلفة الخروج بالقيمة الإجمالية (F-047/D-067): `round(total_value ×
@@ -236,7 +269,7 @@ int wacExitValue(int totalValue, int onHand, int qtyOut) {
   if (qtyOut == 0) return 0;
   if (onHand <= 0) return 0;
   if (qtyOut >= onHand) return totalValue;
-  return roundHalfAwayFromZeroRatio(totalValue * qtyOut, onHand);
+  return roundHalfAwayFromZeroRatioProduct(totalValue, qtyOut, onHand);
 }
 
 /// نص نسبة مخزنة ×100 للعرض (س-117/D-112): 350 → «3.5» و1000 → «10»
@@ -494,7 +527,7 @@ InvoiceTotals computeInvoiceTotals(InvoiceDraft draft) {
   final fixedDiscount = draft.discountFixedDocMinor;
   final discount = (fixedDiscount != null && fixedDiscount > 0)
       ? fixedDiscount
-      : roundHalfAwayFromZeroRatio(subtotal * draft.discountRate, 10000);
+      : roundHalfAwayFromZeroRatioProduct(subtotal, draft.discountRate, 10000);
   final totalDoc = subtotal - discount;
   final totalBase = convertToBaseMinor(totalDoc, draft.fxRate);
 
@@ -523,14 +556,14 @@ InvoiceTotals computeInvoiceTotals(InvoiceDraft draft) {
     } else {
       shareDoc = subtotal == 0
           ? 0
-          : roundHalfAwayFromZeroRatio(gross[i] * discount, subtotal);
+          : roundHalfAwayFromZeroRatioProduct(gross[i], discount, subtotal);
       // نصيب السطر من الصافي الأساسي يوزع بنسبة قيمته الخام على مجموع
       // القيم الخام (subtotal) لا على الصافي — وإلا فليرةً (حيث الأساسي
       // يساوي الصافي) يصير التوزيع محايداً وينزلق الخصم كله للسطر الأخير
       // (علة CI 2026-10-30 — س32).
       shareBase = subtotal == 0
           ? 0
-          : roundHalfAwayFromZeroRatio(gross[i] * totalBase, subtotal);
+          : roundHalfAwayFromZeroRatioProduct(gross[i], totalBase, subtotal);
     }
     discountGiven += shareDoc;
     baseGiven += shareBase;
@@ -755,7 +788,7 @@ int? estimatedProfitMarginRate100({
   if (netSaleMinor <= 0) return null;
   final sign = profitMinor < 0 ? -1 : 1;
   return sign *
-      roundHalfAwayFromZeroRatio(profitMinor.abs() * 10000, netSaleMinor);
+      roundHalfAwayFromZeroRatioProduct(profitMinor.abs(), 10000, netSaleMinor);
 }
 
 /// أخطاء التحقق — أنواع محمولة بيانات لا رسائل جاهزة (نمط الأطراف
@@ -1156,8 +1189,11 @@ List<InvoiceValidationError> validateInvoiceDraftStructure(
       errors.add(InvoiceLinePriceInvalid(i));
       continue;
     }
+    // ن-31 (س321): الخصم يقارن بقيمة السطر قبل الخصم — الكمية بوحدة
+    // الاختيار × سعر وحدة الاختيار — لا بـgrossDocMinor (القيمة بعده)
+    // وإلا رُفض كل خصم فوق 50% وخصم 100% دوماً (علة الأصل).
     if (line.discountMinor < 0 ||
-        line.discountMinor > line.grossDocMinor) {
+        line.discountMinor > (line.qty ?? line.qtyBase) * line.unitPriceMinor) {
       errors.add(InvoiceLineDiscountInvalid(i));
     }
     // الموجة 6 الدفعة 3/ب (D-306/D-307): لقطة نسبة الضريبة تُدقق

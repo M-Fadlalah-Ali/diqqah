@@ -395,6 +395,10 @@ class _HomeScreenState extends State<HomeScreen> {
   /// بمن هو داخل (D-100 معروض).
   String? _sessionLabel;
 
+  /// ن-03 (س321): فشل قراءة الجلسة — اللافتة تظهر وكل الوحدات مقفلة
+  /// حتى تنجح إعادة المحاولة (السقوط المغلق لا المفتوح).
+  bool _sessionLoadFailed = false;
+
   /// نتيجة الفحص الافتتاحي الصامت — نظيفة تبقى null فلا شيء ظاهر.
   IntegrityReport? _openingViolations;
 
@@ -729,31 +733,36 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// قراءة صاحب الجلسة ودوره وصلاحياته — الحالي المخزن إن وجد وإلا
-  /// أول نشط (المدير المُنشأ أول تشغيل). أي خلل يعرض الكل مفتوحاً
-  /// معطلاً؟ لا — الفشل يعرض القائمة كاملة كما كانت قبل دفعة الصلاحيات
-  /// (سقوط آمن إلى سلوك م1-نواة قبل D-100 لا شاشة ميتة)، وعلته تظهر
-  /// في سطر الحالة.
+  /// أول نشط (المدير المُنشأ أول تشغيل).
+  /// ن-03 (س321): السقوط المغلق — القراءة الفاشلة (قاعدة مشغولة، صف
+  /// دور تالف) أو المستخدم بلا دور لا تفتحان شيئاً: بلا صلاحيات حتى
+  /// تثبت قراءة ناجحة، مع لافتة وإعادة محاولة (عرف reports_screen
+  /// وusers_screen أنفسهما — كان الأصل يسقط إلى RolePermissions.all
+  /// فتُعرض بلاطات المدير كاملة لمن لا يملكها).
   Future<void> _loadSession() async {
+    var failed = false;
+    AppUser? user;
+    Role? role;
     try {
-      final user = await widget.db.currentUser();
-      final role = user == null ? null : await widget.db.roleOf(user);
-      if (!mounted) return;
-      setState(() {
-        _permissions = role == null
-            ? const RolePermissions.all()
-            : RolePermissions(role.permissions);
-        _sessionLabel = user == null
-            ? null
-            : '${user.name} (${role?.name ?? S.homeNoRole})';
-      });
+      user = await widget.db.currentUser();
+      role = user == null ? null : await widget.db.roleOf(user);
     } catch (e) {
       await dqLog(widget.db, e, context: 'home.session');
-      if (!mounted) return;
-      setState(() {
-        _permissions = const RolePermissions.all();
-        _sessionLabel = null;
-      });
+      failed = true;
     }
+    if (!mounted) return;
+    setState(() {
+      // الزوج السليم وحده يفتح ما يفتحه الدور: الاستثناء أو غياب
+      // المستخدم أو المستخدم بلا دور — مغلق مع لافتة (ن-03).
+      final broken = failed || role == null;
+      _sessionLoadFailed = broken;
+      _permissions = broken
+          ? const RolePermissions('')
+          : RolePermissions(role.permissions);
+      _sessionLabel = (!failed && user != null)
+          ? '${user.name} (${role?.name ?? S.homeNoRole})'
+          : null;
+    });
   }
 
   /// الفحص الافتتاحي الصامت (F-006/N-009، D-099 معروض): بعد أول إطار
@@ -868,6 +877,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         // (التفصيلية الصفرية غائبة) فلا بطاقة صفرية
                         // تزاحم الشاشة.
                         _pulseBlock(),
+                        // ن-03 (س321): لافتة فشل قراءة الجلسة — الباب
+                        // مقفول حتى تنجح إعادة المحاولة.
+                        if (_sessionLoadFailed) _sessionFailedBanner(context),
                         _quickAccessBox(permissions),
                         // س209 الطبقة 5: شبكة الوحدات — بطاقات على العريض
                         // وبلاطاتها القائمة على الضيّق (قانون العرض).
@@ -889,6 +901,42 @@ class _HomeScreenState extends State<HomeScreen> {
   /// يحسمان إلى الصلاحية الأم «invoices» والبقية بمفتاحها القائم.
   static String _permissionKeyOf(String key) =>
       key == 'sales' || key == 'purchases' ? 'invoices' : key;
+
+  /// ن-03 (س321): لافتة فشل قراءة الجلسة — الصلاحيات مقفلة كلها حتى
+  /// تنجح إعادة المحاولة (السقوط المغلق)، والخطأ مسجَّل بجذر الجهاز
+  /// (dqLog) فلا صمت.
+  Widget _sessionFailedBanner(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 12, 0),
+      child: Card(
+        color: Theme.of(context).colorScheme.errorContainer,
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: 12, vertical: 8),
+          child: Row(
+            children: [
+              Icon(Icons.lock_outline,
+                  size: 18,
+                  color: Theme.of(context).colorScheme.onErrorContainer),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  S.homeSessionLoadFailed,
+                  style: TextStyle(
+                      color: Theme.of(context).colorScheme.onErrorContainer),
+                ),
+              ),
+              TextButton(
+                onPressed: _loadSession,
+                child: Text(S.gateErrorRetry),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   /// س209 الطبقة 3 — نبض العمل: بطاقات إحصاء قرائية من لقطة المتابعات
   /// المحمّلة أصلاً حصراً (لا استعلام جديد ولا مساس بالمجال والتخزين

@@ -15,7 +15,7 @@
 /// - ما لا يستهدفه المالك يمرّ كما هو — «كلاهما» وحده يمس الحقلين.
 library;
 
-import 'invoice.dart' show roundHalfAwayFromZeroRatio;
+import 'invoice.dart' show roundHalfAwayFromZeroRatioProduct;
 
 /// هدف الترقية — سعر البيع أو الشراء أو كلاهما.
 enum BulkPriceTarget {
@@ -53,10 +53,10 @@ BulkPriceOutcome bulkPriceOutcome({
   assert(percentBps > -10000 && percentBps <= 1000000,
       'النسبة بحدود (−100%، +10000%] — bps=$percentBps');
 
-  int lift(int oldMinor) =>
-      oldMinor <= 0
-          ? oldMinor
-          : roundHalfAwayFromZeroRatio(oldMinor * (10000 + percentBps), 10000);
+  int lift(int oldMinor) => oldMinor <= 0
+      ? oldMinor
+      : roundHalfAwayFromZeroRatioProduct(
+          oldMinor, 10000 + percentBps, 10000);
 
   final sale = (target == BulkPriceTarget.sale ||
           target == BulkPriceTarget.both)

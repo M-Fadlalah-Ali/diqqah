@@ -32,7 +32,7 @@
 /// — والناقص حصراً بلا مساس بولادة الجداول الفارغة (D-306 باقٍ).
 library;
 
-import 'invoice.dart' show roundHalfAwayFromZeroRatio;
+import 'invoice.dart' show roundHalfAwayFromZeroRatioProduct;
 
 /// بذرة شريحة سعرية (D-308) — الاسم لسانها والنسبة المخزنة ×100 —
 /// ود4 (س312): التقريب خطوةً واتجاهاً (الخطوة بوحدات الصغرى للعملة
@@ -142,7 +142,7 @@ int tierPriceMinor({
   assert(rate100 > 0, 'نسبة الشريحة فوق الصفر (D-308: الصفر ليس شريحة)');
   if (basePriceMinor == 0) return 0;
   final derived =
-      roundHalfAwayFromZeroRatio(basePriceMinor * rate100, 10000);
+      roundHalfAwayFromZeroRatioProduct(basePriceMinor, rate100, 10000);
   if (roundMode == 0 || roundStepMinor <= 0) return derived;
   return _roundToStepMinor(derived, roundStepMinor, roundMode);
 }

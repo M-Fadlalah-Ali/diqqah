@@ -5970,16 +5970,26 @@ Future<void> openPeriod(int periodId, {required String reason}) {
 /// مصدر الخطة النقية، والصياغة بالمجال لا هنا (نمط س-50).
 Future<List<YearCloseAccountBalance>> _yearCloseBalancesUntil(
     String endDateText) async {
+  // ن-01 (س321): الرصيد من المرحّل الصافي حصراً — الشرطان داخل
+  // تجميع فرعي يرشّح قبل الجمع (posted + غير محذوف + داخل النطاق)
+  // لا داخل ON لـ LEFT JOIN فلا يُرشِّحان شيئاً (علة الأصل).
   final rows = await customSelect(
     'SELECT a.id AS id, a.code AS code, a.name AS name, a.type AS type, '
     'a.normal_side AS normal_side, a.is_leaf AS is_leaf, '
-    'COALESCE(SUM(l.debit_minor), 0) AS debit_minor, '
-    'COALESCE(SUM(l.credit_minor), 0) AS credit_minor '
+    'COALESCE(b.debit_minor, 0) AS debit_minor, '
+    'COALESCE(b.credit_minor, 0) AS credit_minor '
     'FROM accounts a '
-    'LEFT JOIN move_lines l ON l.account_id = a.id '
-    'LEFT JOIN moves m ON m.id = l.move_id AND m.state = \'posted\' '
-    'AND m.date_text <= ?1 '
-    'GROUP BY a.id ORDER BY a.code',
+    'LEFT JOIN ('
+    'SELECT l.account_id AS account_id, '
+    'SUM(l.debit_minor) AS debit_minor, '
+    'SUM(l.credit_minor) AS credit_minor '
+    'FROM move_lines l '
+    'JOIN moves m ON m.id = l.move_id '
+    'WHERE m.state = \'posted\' AND m.is_deleted = 0 '
+    'AND l.is_deleted = 0 AND m.date_text <= ?1 '
+    'GROUP BY l.account_id'
+    ') b ON b.account_id = a.id '
+    'ORDER BY a.code',
     variables: [Variable.withString(endDateText)],
   ).get();
   return [

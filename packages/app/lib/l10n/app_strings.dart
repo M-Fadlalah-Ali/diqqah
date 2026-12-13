@@ -903,6 +903,7 @@ abstract final class S {
   static String homeMoreAlerts(Object? p1) => _code == 'en' ? SEn.homeMoreAlerts(p1) : SAr.homeMoreAlerts(p1);
   static String homeNavDisabledUntil(Object? p1) => _code == 'en' ? SEn.homeNavDisabledUntil(p1) : SAr.homeNavDisabledUntil(p1);
   static String get homeNoRole => _code == 'en' ? SEn.homeNoRole : SAr.homeNoRole;
+  static String get homeSessionLoadFailed => _code == 'en' ? SEn.homeSessionLoadFailed : SAr.homeSessionLoadFailed;
   static String get homeOrdersNav => _code == 'en' ? SEn.homeOrdersNav : SAr.homeOrdersNav;
   static String get homeOrdersNavDesc => _code == 'en' ? SEn.homeOrdersNavDesc : SAr.homeOrdersNavDesc;
   static String get homePartiesNav => _code == 'en' ? SEn.homePartiesNav : SAr.homePartiesNav;
