@@ -81,6 +81,10 @@ void main() {
       'محقونة ثم يكتب الأطراف وحدث الاستيراد', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    // ن-39 (س324): حد ائتمان بعملة أجنبية يتطلب سعرها المسجل — فالسعر
+    // شرط المقياس الأساسي الواحد.
+    await db.exchangeRateRecord(
+        currencyId: 2, date: '2026-01-05', rateToBase: 15000000000);
 
     await tester.pumpWidget(MaterialApp(
       home: ImportScreen(

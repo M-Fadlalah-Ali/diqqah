@@ -44,18 +44,42 @@ return CashBoxRow(
 );
 }
 
-/// رصيد صندوق بالأساسية: الافتتاحي + الداخل − الخارج (05 §5).
-Future<int> v_cashBoxBalanceTx(DiqqahDatabase db, int boxId) async {
-final rows = await db.customSelect(
-  "SELECT (SELECT COALESCE(opening_balance_base_minor, 0) FROM cash_boxes "
-  "WHERE id = ?1) + "
-  "(SELECT COALESCE(SUM(CASE WHEN kind IN ('in', 'transfer_in') THEN amount_base_minor "
-  "ELSE -amount_base_minor END), 0) FROM cash_movements "
-  "WHERE cash_box_id = ?1) AS balance",
-  variables: [Variable.withInt(boxId)],
-).get();
-return rows.first.data['balance'] as int;
+/// رصيد صندوق بالأساسية: الافتتاحي + الداخل − الخارج (05 §5) —
+/// ن-36 (س324 — أ): بلا تاريخ فهو الرصيد الآني كاملاً، وبتاريخ كشف
+/// فحركة الصندوق تُحتسب بتاريخ مستندها المرحّل (لقطة تاريخ الكشف لا
+/// تاريخ اليوم) — فكشف نهاية الشهر الماضي يُقارن برصيد لحظة نهاية
+/// الشهر لا ب today. حركة الافتتاح المستوردة مرجعها القيد ذاته
+/// (import_opening بمعرّف القيد)، وسائر الحركات بمرجع مستندها
+/// (سند/تحويل/تسوية/فاتورة) — والحركة اليتيمة (بلا مستند مرحّل — خرق
+/// T3) تُحتسب بالرصيد إدراجاً (لا تاريخ لها فيُعجز استثناءها).
+Future<int> v_cashBoxBalanceTx(DiqqahDatabase db, int boxId,
+    {String? asOfText}) async {
+  final rows = await db.customSelect(
+    "SELECT (SELECT COALESCE(opening_balance_base_minor, 0) FROM cash_boxes "
+    "WHERE id = ?1) + "
+    "(SELECT COALESCE(SUM(CASE WHEN kind IN ('in', 'transfer_in') THEN amount_base_minor "
+    "ELSE -amount_base_minor END), 0) FROM cash_movements "
+    "WHERE cash_box_id = ?1"
+    "${asOfText == null ? '' : _cashMovementDateFilter()}"
+    ") AS balance",
+    variables: [
+      Variable.withInt(boxId),
+      if (asOfText != null) Variable.withString(asOfText),
+    ],
+  ).get();
+  return rows.first.data['balance'] as int;
 }
+
+/// ن-36 (س324 — أ): شرط فلتر تاريخ حركات الصندوق — تاريخ الحركة هو
+/// تاريخ مستندها المرحّل (أقدم قيد مطابق للمرجع حصراً فلا يلتقط عكساً
+/// بمرجع آخر)، والحركة اليتيمة بلا تاريخ تُدرج (رصيد متحفظ لا يُسقط
+/// ما لا تاريخ له).
+String _cashMovementDateFilter() =>
+    " AND COALESCE((SELECT MIN(m.date_text) FROM moves m WHERE "
+    "(cash_movements.ref_doc_type = 'import_opening' AND m.id = cash_movements.ref_doc_id) "
+    "OR (cash_movements.ref_doc_type <> 'import_opening' "
+    "AND m.ref_doc_type = cash_movements.ref_doc_type "
+    "AND m.ref_doc_id = cash_movements.ref_doc_id)), '') <= ?2";
 
 /// رصيد صندوق بالأساسية (الافتتاحي + الداخل − الخارج).
 Future<int> vCashBoxBalanceOf(DiqqahDatabase db, int boxId) => v_cashBoxBalanceTx(db, boxId);
@@ -1904,8 +1928,10 @@ Future<int> vInvoiceCoveredDocMinor(DiqqahDatabase db, int invoiceId) async {
   return v_coveredDocSingleTx(db, invoiceId);
 }
 
-  /// س236: فحوص التسوية البنكية المحركية — الصندوق موجود **وجارٍ
-  /// بنكي** (نوعه من v38) وحسابه نشط وعملته عملة التسوية.
+  /// س236 + ن-36 (س324): فحوص التسوية البنكية المحركية — الصندوق موجود
+  /// **وجارٍ بنكي** (نوعه من v38) وحسابه نشط وعملته عملة التسوية —
+  /// وصندوق العملة الأجنبية بلا لقطة سعر صادقة (سعر الأساس المحايد لا
+  /// يُسمّى بعملة الصندوق — ن-36 ب).
 Future<List<BankReconciliationValidationError>> v_collectBankReconErrors(DiqqahDatabase db, 
   BankReconciliationDraft draft, {
   required bool forPosting,
@@ -1948,16 +1974,32 @@ Future<List<BankReconciliationValidationError>> v_collectBankReconErrors(DiqqahD
   if (boxCurrencyId != draft.currencyId) {
     return [const BankReconBoxCurrencyMismatch()];
   }
+  // ن-36 (س324 — ب): صندوق بعملة أجنبية بلقطة السعر المحايدة — الرصيد
+  // الأساسي لا يُسمّى بعملة الصندوق (سعر 10^6 هو 1:1 بالأساس حصراً
+  // فلا عملة أجنبية به أبداً).
+  final currencyRow = (await db.customSelect(
+          'SELECT is_base, code FROM currencies WHERE id = ?',
+          variables: [Variable.withInt(boxCurrencyId)])
+      .getSingle());
+  if ((currencyRow.data['is_base'] as int) == 0 &&
+      draft.fxRate == baseCurrencyFxRate) {
+    return [
+      BankReconForeignRateMissing(currencyRow.data['code'] as String),
+    ];
+  }
   return const [];
 }
 
-  /// س236: إنشاء مسودة تسوية بنكية — الرصيد الدفتري يُلتقط لحظتها
-  /// (لقطة المسودة F-122/D-082) والفرق محسوب لا مُدخل.
+  /// س236 + ن-36 (س324): إنشاء مسودة تسوية بنكية — الرصيد الدفتري
+  /// يُلتقط **بتاريخ الكشف** (لقطة المسودة F-122/D-082 — لا رصيد
+  /// اليوم) والفرق محسوب لا مُدخل، والبنود المعلقة تُخزّن بنودها
+  /// لسجل التسوية.
 Future<int> vCreateBankReconciliationDraft(DiqqahDatabase db, 
     BankReconciliationDraft draft) async {
   return db.transaction(() async {
     final bookBalance =
-        await v_cashBoxBalanceDocTx(db, draft.cashBoxId, draft.fxRate);
+        await v_cashBoxBalanceDocTx(db, draft.cashBoxId, draft.fxRate,
+            asOfText: draft.dateText);
     final effective = BankReconciliationDraft(
       dateText: draft.dateText,
       cashBoxId: draft.cashBoxId,
@@ -1965,6 +2007,7 @@ Future<int> vCreateBankReconciliationDraft(DiqqahDatabase db,
       fxRate: draft.fxRate,
       statementBalanceDocMinor: draft.statementBalanceDocMinor,
       bookBalanceDocMinor: bookBalance,
+      pendingItems: draft.pendingItems,
       reason: draft.reason,
     );
     final errors = await v_collectBankReconErrors(db, effective, forPosting: false);
@@ -1998,6 +2041,25 @@ Future<int> vCreateBankReconciliationDraft(DiqqahDatabase db,
     final id =
         (await db.customSelect('SELECT last_insert_rowid() AS id').getSingle())
             .data['id'] as int;
+    // ن-36 (س324 — ج): بنود التسوية المعلقة تُخزّن بمعاملة المسودة
+    // ذاتها فلا مسودة بلا بنودها عند العرض.
+    for (final item in effective.pendingItems) {
+      await db.customStatement(
+        'INSERT INTO bank_recon_pending_items '
+        '(bank_recon_id, kind, label, amount_doc_minor, uuid, '
+        'created_at, updated_at, is_deleted) '
+        "VALUES (?, ?, ?, ?, ?, ?, ?, 0)",
+        [
+          id,
+          item.kind.storageValue,
+          item.label.trim(),
+          item.amountDocMinor,
+          const Uuid().v4(),
+          now,
+          now,
+        ],
+      );
+    }
     await v_recordDocEventTx(db, 
       entityType: 'bank_reconciliation',
       table: 'bank_reconciliations',
@@ -2008,9 +2070,12 @@ Future<int> vCreateBankReconciliationDraft(DiqqahDatabase db,
   });
 }
 
-  /// س236: ترحيل التسوية البنكية بنمط ترحيل تسوية الصندوق حرفاً —
-  /// العجز: 57 مدين / الصندوق دائن والزيادة: الصندوق مدين / 57 دائن
-  /// (س8)، وحركة الصندوق بمصدرها والرقم من تسلسل bank_reconciliation.
+  /// س236 + ن-36 (س324): ترحيل التسوية البنكية بنمط ترحيل تسوية
+  /// الصندوق حرفاً — العجز: 57 مدين / الصندوق دائن والزيادة: الصندوق
+  /// مدين / 57 دائن (س8)، وحركة الصندوق بمصدرها والرقم من تسلسل
+  /// bank_reconciliation — وما طابقته البنود المعلقة (فرق متبقٍ صفر)
+  /// يُرحّل مستنداً بلا قيد ولا حركة صندوق أصلاً: لا يُقيد على 57
+  /// إلا ما بقي بعد البنود (ن-36 ج).
 Future<int> vPostBankReconciliation(DiqqahDatabase db, int bankReconId) async {
   return db.transaction(() async {
     final a = await v_bankReconRowTx(db, bankReconId);
@@ -2028,6 +2093,20 @@ Future<int> vPostBankReconciliation(DiqqahDatabase db, int bankReconId) async {
       fxRate: a['fx_rate'] as int,
       statementBalanceDocMinor: a['statement_balance_doc_minor'] as int,
       bookBalanceDocMinor: a['book_balance_doc_minor'] as int,
+      pendingItems: [
+        for (final item in (await db.customSelect(
+                'SELECT kind, label, amount_doc_minor FROM '
+                'bank_recon_pending_items WHERE bank_recon_id = ? '
+                'AND is_deleted = 0 ORDER BY id',
+                variables: [Variable.withInt(bankReconId)])
+            .get()))
+          BankReconPendingItem(
+            kind: BankReconPendingKind.fromStorage(
+                item.data['kind'] as String),
+            label: item.data['label'] as String,
+            amountDocMinor: item.data['amount_doc_minor'] as int,
+          ),
+      ],
       reason: a['reason'] as String? ?? '',
     );
     final errors = await v_collectBankReconErrors(db, draft, forPosting: true);
@@ -2039,72 +2118,80 @@ Future<int> vPostBankReconciliation(DiqqahDatabase db, int bankReconId) async {
     final number = formatDocumentNumber(
         year, await v_advanceSequenceWithinTx(db, 'bank_reconciliation', year),
         counterWidth: await v_counterWidth(db, ));
-    final journalId = await v_journalIdByCodeTx(db, 'cash');
-    final acc57 = await v_accountIdByCodeTx(db, '57');
     final box = (await v_cashBoxByIdTx(db, draft.cashBoxId))!;
     final totalDoc = draft.amountDocMinor;
     final totalBase = convertToBaseMinor(totalDoc, draft.fxRate);
     final isShortage = draft.direction == CashAdjustmentDirection.shortage;
+    final isExplained = totalDoc == 0;
 
-    final moveId = await v_insertMoveDraftWithinTx(db, MoveDraft(
-      journalId: journalId,
-      dateText: draft.dateText,
-      narration:
-          'تسوية بنكية — ${draft.direction.label}: ${draft.reason.trim()}',
-      refDocType: 'bank_reconciliation',
-      refDocId: bankReconId,
-      lines: [
-        if (isShortage)
-          MoveLineDraft(
-            accountId: acc57,
-            debitMinor: totalBase,
-            currencyId: 1,
-            amountMinor: totalBase,
-          )
-        else
-          MoveLineDraft(
-            accountId: box.accountId,
-            debitMinor: totalBase,
-            currencyId: draft.currencyId,
-            amountMinor: totalDoc,
-            fxRate: draft.fxRate,
-          ),
-        if (isShortage)
-          MoveLineDraft(
-            accountId: box.accountId,
-            creditMinor: totalBase,
-            currencyId: draft.currencyId,
-            amountMinor: totalDoc,
-            fxRate: draft.fxRate,
-          )
-        else
-          MoveLineDraft(
-            accountId: acc57,
-            creditMinor: totalBase,
-            currencyId: 1,
-            amountMinor: totalBase,
-          ),
-      ],
-    ));
-    await v_postMoveWithinTx(db, moveId, sequenceKind: 'move_cash');
+    // ن-36 (س324 — ج): الفرق الذي طابقته البنود المعلقة لا يُقيد —
+    // التسوية مستند اثبات مطابقة فحسب (رقمها وحالتها بلا قيد ولا
+    // حركة صندوق بلا مقابل).
+    final moveId = isExplained
+        ? null
+        : await v_insertMoveDraftWithinTx(db, MoveDraft(
+            journalId: await v_journalIdByCodeTx(db, 'cash'),
+            dateText: draft.dateText,
+            narration:
+                'تسوية بنكية — ${draft.direction.label}: ${draft.reason.trim()}',
+            refDocType: 'bank_reconciliation',
+            refDocId: bankReconId,
+            lines: [
+              if (isShortage)
+                MoveLineDraft(
+                  accountId: await v_accountIdByCodeTx(db, '57'),
+                  debitMinor: totalBase,
+                  currencyId: 1,
+                  amountMinor: totalBase,
+                )
+              else
+                MoveLineDraft(
+                  accountId: box.accountId,
+                  debitMinor: totalBase,
+                  currencyId: draft.currencyId,
+                  amountMinor: totalDoc,
+                  fxRate: draft.fxRate,
+                ),
+              if (isShortage)
+                MoveLineDraft(
+                  accountId: box.accountId,
+                  creditMinor: totalBase,
+                  currencyId: draft.currencyId,
+                  amountMinor: totalDoc,
+                  fxRate: draft.fxRate,
+                )
+              else
+                MoveLineDraft(
+                  accountId: await v_accountIdByCodeTx(db, '57'),
+                  creditMinor: totalBase,
+                  currencyId: 1,
+                  amountMinor: totalBase,
+                ),
+            ],
+          ));
+    if (moveId != null) {
+      await v_postMoveWithinTx(db, moveId, sequenceKind: 'move_cash');
+    }
 
-    await db.customStatement(
-      "INSERT INTO cash_movements (cash_box_id, kind, amount_minor, "
-      "amount_base_minor, fx_rate, ref_doc_type, ref_doc_id, user_id, "
-      "uuid, created_at, updated_at, is_deleted) "
-      "VALUES (?, ?, ?, ?, ?, 'bank_reconciliation', ?, NULL, ?, ?, ?, 0)",
-      [
-        box.id,
-        isShortage ? 'out' : 'in',
-        totalDoc,
-        totalBase,
-        draft.fxRate,
-        bankReconId,
-        const Uuid().v4(),
-        now,
-        now,
-      ],
-    );
+    if (moveId != null) {
+      await db.customStatement(
+        "INSERT INTO cash_movements (cash_box_id, kind, amount_minor, "
+        "amount_base_minor, fx_rate, ref_doc_type, ref_doc_id, user_id, "
+        "uuid, created_at, updated_at, is_deleted) "
+        "VALUES (?, ?, ?, ?, ?, 'bank_reconciliation', ?, NULL, ?, ?, ?, 0)",
+        [
+          box.id,
+          isShortage ? 'out' : 'in',
+          totalDoc,
+          totalBase,
+          draft.fxRate,
+          bankReconId,
+          const Uuid().v4(),
+          now,
+          now,
+        ],
+      );
+    }
 
     await db.customStatement(
       "UPDATE bank_reconciliations SET state = 'posted', number = ?, "
@@ -2130,22 +2217,29 @@ Future<Map<String, Object?>?> v_bankReconRowTx(DiqqahDatabase db, int id) async 
   return rows.isEmpty ? null : rows.first.data;
 }
 
-  /// س236: رصيد الصندوق الدفتري بعملة كشفه — من رصيد الأساس الموحد
-  /// (معادلة الصندوق ذاتها: الافتتاحي + الداخل − الخارج) بقسمة لقطة
-  /// السعر بدالة التقريب ذاتها (F-122) — فالأساس مصدر الحقيقة الوحيد
-  /// وعملة الأساس (fxRate = 10^6) تعيد الرصيد ذاته بالضبط.
-Future<int> v_cashBoxBalanceDocTx(DiqqahDatabase db, int boxId, int fxRate) async {
-  final balanceBase = await v_cashBoxBalanceTx(db, boxId);
+  /// س236 + ن-36 (س324): رصيد الصندوق الدفتري بعملة كشفه — من رصيد
+  /// الأساس الموحد (معادلة الصندوق ذاتها: الافتتاحي + الداخل − الخارج)
+  /// بقسمة لقطة السعر بدالة التقريب ذاتها (F-122) — وبتاريخ الكشف
+  /// فلترةً (لا رصيد اليوم)، فالأساس مصدر الحقيقة الوحيد وعملة الأساس
+  /// (fxRate = 10^6) تعيد الرصيد ذاته بالضبط.
+Future<int> v_cashBoxBalanceDocTx(DiqqahDatabase db, int boxId, int fxRate,
+    {String? asOfText}) async {
+  final balanceBase =
+      await v_cashBoxBalanceTx(db, boxId, asOfText: asOfText);
   return roundHalfAwayFromZeroRatio(balanceBase * fxRateScale, fxRate);
 }
 
-  /// س236: الرصيد الدفتري بعملة الكشف — علني لواجهة التسوية البنكية
-  /// (لقطة السعر بقيمة المستند أو لقطة الأساس لعملته — حرس D-082).
-Future<int> vBankBoxBookBalanceDocMinor(DiqqahDatabase db, int boxId, {int? fxRate}) async {
-  return v_cashBoxBalanceDocTx(db, boxId, fxRate ?? baseCurrencyFxRate);
+  /// س236 + ن-36 (س324): الرصيد الدفتري بعملة الكشف — علني لواجهة
+  /// التسوية البنكية (لقطة السعر بقيمة المستند أو لقطة الأساس لعملته
+  /// — حرس D-082) وبتاريخ الكشف (لا رصيد اليوم).
+Future<int> vBankBoxBookBalanceDocMinor(DiqqahDatabase db, int boxId,
+    {int? fxRate, String? asOfText}) async {
+  return v_cashBoxBalanceDocTx(db, boxId, fxRate ?? baseCurrencyFxRate,
+      asOfText: asOfText);
 }
 
-  /// س236: قائمة تسويات صندوق بنكي بترتيب أحدثها أولاً.
+  /// س236 + ن-36 (س324): قائمة تسويات صندوق بنكي بترتيب أحدثها أولاً
+  /// — وعدد البنود المعلقة لكل تسوية (ما فُسّر بالبنود لا يُقيد).
 Future<List<BankReconciliationListRow>> vBankReconciliationsOf(DiqqahDatabase db, 
     {int? cashBoxId}) async {
   final where = cashBoxId == null
@@ -2158,6 +2252,8 @@ Future<List<BankReconciliationListRow>> vBankReconciliationsOf(DiqqahDatabase db
     'SELECT r.id AS id, r.number AS number, r.reconciliation_date AS date, '
     'r.direction AS direction, r.statement_balance_doc_minor AS stmt, '
     'r.book_balance_doc_minor AS book, r.amount_doc_minor AS amount, '
+    '(SELECT COUNT(*) FROM bank_recon_pending_items p '
+    'WHERE p.bank_recon_id = r.id AND p.is_deleted = 0) AS pending, '
     'r.reason AS reason, r.state AS state, b.name AS box_name, '
     'c.code AS currency_code '
     'FROM bank_reconciliations r '
@@ -2178,6 +2274,7 @@ Future<List<BankReconciliationListRow>> vBankReconciliationsOf(DiqqahDatabase db
         statementBalanceDocMinor: r.data['stmt'] as int,
         bookBalanceDocMinor: r.data['book'] as int,
         amountDocMinor: r.data['amount'] as int,
+        pendingItemsCount: r.data['pending'] as int? ?? 0,
         reason: r.data['reason'] as String? ?? '',
         state: r.data['state'] as String,
         currencyCode: r.data['currency_code'] as String,

@@ -520,6 +520,8 @@ abstract final class S {
   static String get openInvoices => _code == 'en' ? SEn.openInvoices : SAr.openInvoices;
   static String overdueDays(Object? p1) => _code == 'en' ? SEn.overdueDays(p1) : SAr.overdueDays(p1);
   static String partyOf(Object? p1) => _code == 'en' ? SEn.partyOf(p1) : SAr.partyOf(p1);
+  static String get payableDueBase => _code == 'en' ? SEn.payableDueBase : SAr.payableDueBase;
+  static String get payableDueCurrency => _code == 'en' ? SEn.payableDueCurrency : SAr.payableDueCurrency;
   static String get payableFromPurchases => _code == 'en' ? SEn.payableFromPurchases : SAr.payableFromPurchases;
   static String get payableLabel => _code == 'en' ? SEn.payableLabel : SAr.payableLabel;
   static String get payableTypeSide => _code == 'en' ? SEn.payableTypeSide : SAr.payableTypeSide;
@@ -535,10 +537,10 @@ abstract final class S {
   static String get receivableLabel => _code == 'en' ? SEn.receivableLabel : SAr.receivableLabel;
   static String get receivableTypeSide => _code == 'en' ? SEn.receivableTypeSide : SAr.receivableTypeSide;
   static String get receivablesPayablesDesc => _code == 'en' ? SEn.receivablesPayablesDesc : SAr.receivablesPayablesDesc;
+  static String get receivableDueBase => _code == 'en' ? SEn.receivableDueBase : SAr.receivableDueBase;
+  static String get receivableDueCurrency => _code == 'en' ? SEn.receivableDueCurrency : SAr.receivableDueCurrency;
   static String get receivablesPayablesTitle => _code == 'en' ? SEn.receivablesPayablesTitle : SAr.receivablesPayablesTitle;
   static String get receivablesSide => _code == 'en' ? SEn.receivablesSide : SAr.receivablesSide;
-  static String get remainingBaseCurrency => _code == 'en' ? SEn.remainingBaseCurrency : SAr.remainingBaseCurrency;
-  static String get remainingInvoiceCurrency => _code == 'en' ? SEn.remainingInvoiceCurrency : SAr.remainingInvoiceCurrency;
   static String salesOf(Object? p1) => _code == 'en' ? SEn.salesOf(p1) : SAr.salesOf(p1);
   static String salesReturnsDetail(Object? p1, Object? p2, Object? p3, Object? p4) => _code == 'en' ? SEn.salesReturnsDetail(p1, p2, p3, p4) : SAr.salesReturnsDetail(p1, p2, p3, p4);
   static String get semicolonSpace => _code == 'en' ? SEn.semicolonSpace : SAr.semicolonSpace;
@@ -559,7 +561,6 @@ abstract final class S {
   static String get totalCredit => _code == 'en' ? SEn.totalCredit : SAr.totalCredit;
   static String get totalDebit => _code == 'en' ? SEn.totalDebit : SAr.totalDebit;
   static String get totalEquity => _code == 'en' ? SEn.totalEquity : SAr.totalEquity;
-  static String get totalEquivalentBase => _code == 'en' ? SEn.totalEquivalentBase : SAr.totalEquivalentBase;
   static String get totalExpenses => _code == 'en' ? SEn.totalExpenses : SAr.totalExpenses;
   static String get totalLiabilities => _code == 'en' ? SEn.totalLiabilities : SAr.totalLiabilities;
   static String totalOf(Object? p1) => _code == 'en' ? SEn.totalOf(p1) : SAr.totalOf(p1);
@@ -622,6 +623,17 @@ abstract final class S {
   static String get reconNoDifference => _code == 'en' ? SEn.reconNoDifference : SAr.reconNoDifference;
   static String get reconReasonLabel => _code == 'en' ? SEn.reconReasonLabel : SAr.reconReasonLabel;
   static String get statementBalanceLabel => _code == 'en' ? SEn.statementBalanceLabel : SAr.statementBalanceLabel;
+  static String get reconPendingTitle => _code == 'en' ? SEn.reconPendingTitle : SAr.reconPendingTitle;
+  static String get reconPendingKindLabel => _code == 'en' ? SEn.reconPendingKindLabel : SAr.reconPendingKindLabel;
+  static String get reconPendingDeposit => _code == 'en' ? SEn.reconPendingDeposit : SAr.reconPendingDeposit;
+  static String get reconPendingOutstanding => _code == 'en' ? SEn.reconPendingOutstanding : SAr.reconPendingOutstanding;
+  static String get reconPendingLabelHint => _code == 'en' ? SEn.reconPendingLabelHint : SAr.reconPendingLabelHint;
+  static String get reconPendingAmountLabel => _code == 'en' ? SEn.reconPendingAmountLabel : SAr.reconPendingAmountLabel;
+  static String get reconPendingAdd => _code == 'en' ? SEn.reconPendingAdd : SAr.reconPendingAdd;
+  static String get reconPendingRemove => _code == 'en' ? SEn.reconPendingRemove : SAr.reconPendingRemove;
+  static String reconPendingCount(Object? n) => _code == 'en' ? SEn.reconPendingCount(n) : SAr.reconPendingCount(n);
+  static String get reconPendingExplained => _code == 'en' ? SEn.reconPendingExplained : SAr.reconPendingExplained;
+  static String get reconForeignNoRate => _code == 'en' ? SEn.reconForeignNoRate : SAr.reconForeignNoRate;
   static String get gateTitle => _code == 'en' ? SEn.gateTitle : SAr.gateTitle;
   static String get gateLoginRequired => _code == 'en' ? SEn.gateLoginRequired : SAr.gateLoginRequired;
   static String get gatePasswordRequired => _code == 'en' ? SEn.gatePasswordRequired : SAr.gatePasswordRequired;

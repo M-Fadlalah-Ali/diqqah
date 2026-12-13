@@ -192,7 +192,11 @@ List<CurrencyValidationError> validateExchangeRateRecord({
 
 /// سطر إدخال مركز عملة كما يخرج من التخزين — قيم مخزنة حقيقة لا
 /// حساب جديد: رصيد الصندوق بالأساسية (من الدفتر) والمتبقي المفتوح
-/// بعملة الفاتورة وبأساسها المخزن بلقطة الفاتورة ذاتها.
+/// بعملة الفاتورة وبأساسها المخزن بلقطة الفاتورة ذاتها — **مفكّكاً
+/// باتجاه الذمة (ن-37 — س324 — كلود 23/CU-1)**: المدين (مستحق لك:
+/// بيع ومردوده يخصمه) والدائن (مستحق عليك: شراء ومردوده يخصمه)
+/// رقماً منفصلين — فالمدين والدائن لا يُجمعان في رقم واحد موجب مع
+/// النقد أبداً (الرقم الواحد المجموع لم يكن له معنى محاسبي).
 class CurrencyPositionInput {
   final int currencyId;
   final String code;
@@ -200,9 +204,20 @@ class CurrencyPositionInput {
   final bool isBase;
   final int boxesCount;
   final int boxesBaseMinor;
+
+  /// عدد الفواتير المفتوحة بالاتجاهين معاً.
   final int openInvoicesCount;
-  final int openRemainderDocMinor;
-  final int openRemainderBaseMinor;
+
+  /// المستحق لك — بيع متبقٍ مطروحاً منه مردود البيع (بعملة الفاتورة
+  /// وبأساسه المخزن بلقطته).
+  final int openReceivableDocMinor;
+  final int openReceivableBaseMinor;
+
+  /// المستحق عليك — شراء متبقٍ مطروحاً منه مردود الشراء (بعملة
+  /// الفاتورة وبأساسه المخزن بلقطته).
+  final int openPayableDocMinor;
+  final int openPayableBaseMinor;
+
   final int? latestRateToBase;
   final String? latestRateDate;
 
@@ -214,15 +229,19 @@ class CurrencyPositionInput {
     required this.boxesCount,
     required this.boxesBaseMinor,
     required this.openInvoicesCount,
-    required this.openRemainderDocMinor,
-    required this.openRemainderBaseMinor,
+    required this.openReceivableDocMinor,
+    required this.openReceivableBaseMinor,
+    required this.openPayableDocMinor,
+    required this.openPayableBaseMinor,
     this.latestRateToBase,
     this.latestRateDate,
   });
 }
 
-/// سطر مركز عملة معروض — المكافئ الأساسي مجموع القيم المخزنة
-/// (صناديق الدفتر + متبقيات الفواتير بلقطاتها) بلا أي تحويل جديد.
+/// سطر مركز عملة معروض — **ثلاثة أرقام صادقة (ن-37 — س324)**: النقد
+/// والمستحق لك والمستحق عليك، لا «مكافئاً إجمالياً» واحداً يجمع النقد
+/// مع مدين دائنين معاً — القيم المخزنة حصراً بلا أي تحويل جديد
+/// (F-124: القيم المخزنة — والإصلاح باتجاه التجميع لا بمبدأ القيم).
 class CurrencyPositionRow {
   final int currencyId;
   final String code;
@@ -231,9 +250,10 @@ class CurrencyPositionRow {
   final int boxesCount;
   final int boxesBaseMinor;
   final int openInvoicesCount;
-  final int openRemainderDocMinor;
-  final int openRemainderBaseMinor;
-  final int totalBaseMinor;
+  final int openReceivableDocMinor;
+  final int openReceivableBaseMinor;
+  final int openPayableDocMinor;
+  final int openPayableBaseMinor;
   final int? latestRateToBase;
   final String? latestRateDate;
 
@@ -245,17 +265,19 @@ class CurrencyPositionRow {
     required this.boxesCount,
     required this.boxesBaseMinor,
     required this.openInvoicesCount,
-    required this.openRemainderDocMinor,
-    required this.openRemainderBaseMinor,
-    required this.totalBaseMinor,
+    required this.openReceivableDocMinor,
+    required this.openReceivableBaseMinor,
+    required this.openPayableDocMinor,
+    required this.openPayableBaseMinor,
     this.latestRateToBase,
     this.latestRateDate,
   });
 }
 
 /// حساب مراكز العملات (F-124) — دالة نقية تختبر بلا قاعدة ولا قنوات:
-/// لكل عملة صفها بمكافئها الأساسي المجموع، والأرقام السالبة المرتّبة
-/// من الدفتر تمر كما هي (رصيد صندوق سالب واقع موثق بتقرير الصناديق).
+/// لكل عملة صفها بأرقامه الثلاثة (نقد ومدين ودائن — ن-37)، والأرقام
+/// السالبة المرتّبة من الدفتر تمر كما هي (رصيد صندوق سالب واقع موثق
+/// بتقرير الصناديق) — وبلا رقم إجمالي مجموع: ما يُجمع يُعرض بوجهيه.
 List<CurrencyPositionRow> currencyPositionsCompute(
   List<CurrencyPositionInput> inputs,
 ) {
@@ -269,9 +291,10 @@ List<CurrencyPositionRow> currencyPositionsCompute(
         boxesCount: i.boxesCount,
         boxesBaseMinor: i.boxesBaseMinor,
         openInvoicesCount: i.openInvoicesCount,
-        openRemainderDocMinor: i.openRemainderDocMinor,
-        openRemainderBaseMinor: i.openRemainderBaseMinor,
-        totalBaseMinor: i.boxesBaseMinor + i.openRemainderBaseMinor,
+        openReceivableDocMinor: i.openReceivableDocMinor,
+        openReceivableBaseMinor: i.openReceivableBaseMinor,
+        openPayableDocMinor: i.openPayableDocMinor,
+        openPayableBaseMinor: i.openPayableBaseMinor,
         latestRateToBase: i.latestRateToBase,
         latestRateDate: i.latestRateDate,
       ),

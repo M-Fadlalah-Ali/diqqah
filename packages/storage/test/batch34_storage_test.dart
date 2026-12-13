@@ -304,16 +304,21 @@ void main() {
       expect(usd.boxesCount, 1,
           reason: 'صندوق الدولار الجديد بعملته');
       expect(usd.openInvoicesCount, 1);
-      expect(usd.openRemainderDocMinor, 10000,
-          reason: 'المتبقي بعملة الفاتورة من المخزن (100.00 دولار)');
-      expect(usd.openRemainderBaseMinor, 150000000,
-          reason: 'المكافئ الأساسي بلقطة الفاتورة ذاتها (1.5 مليون ليرة)');
+      // ن-37 (س324): البيع المفتوح مستحق لك (بعملة الفاتورة وبأساسه
+      // المخزن بلقطته) — والدائن صفر لا أحد شرى بالدولار بعد.
+      expect(usd.openReceivableDocMinor, 10000,
+          reason: 'المستحق لك بعملة الفاتورة من المخزن (100.00 دولار)');
+      expect(usd.openReceivableBaseMinor, 150000000,
+          reason: 'الأساس بلقطة الفاتورة ذاتها (1.5 مليون ليرة)');
+      expect(usd.openPayableDocMinor, 0,
+          reason: 'لا مستحقاً عليك بالدولار');
       expect(usd.latestRateToBase, 15000000000);
       expect(usd.latestRateDate, '2026-11-05');
 
-      // والحساب النقي يجمع القيم المخزنة حصراً.
+      // والحساب النقي يحمل القيم المخزنة حصراً بأوجهها الثلاثة.
       final rows = currencyPositionsCompute(positions);
-      expect(rows.last.totalBaseMinor, 150000000);
+      expect(rows.last.openReceivableBaseMinor, 150000000);
+      expect(rows.last.openPayableBaseMinor, 0);
     });
 
     test('العملة المعطلة تختفي من المراكز والمستخدمة تظل', () async {

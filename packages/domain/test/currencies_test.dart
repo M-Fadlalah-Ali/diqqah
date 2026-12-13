@@ -173,8 +173,8 @@ void main() {
     });
   });
 
-  group('مراكز العملات بالحساب النقي (currencyPositionsCompute)', () {
-    test('المكافئ الإجمالي مجموع القيم المخزنة حصراً — صناديق ومتبقيات',
+  group('مراكز العملات بالحساب النقي (currencyPositionsCompute — ن-37)', () {
+    test('ثلاثة أرقام صادقة: نقد ومستحق لك ومستحق عليك — لا إجمالياً مجموعاً',
         () {
       final rows = currencyPositionsCompute([
         const CurrencyPositionInput(
@@ -185,8 +185,10 @@ void main() {
           boxesCount: 1,
           boxesBaseMinor: 25000000,
           openInvoicesCount: 0,
-          openRemainderDocMinor: 0,
-          openRemainderBaseMinor: 0,
+          openReceivableDocMinor: 0,
+          openReceivableBaseMinor: 0,
+          openPayableDocMinor: 0,
+          openPayableBaseMinor: 0,
         ),
         CurrencyPositionInput(
           currencyId: 2,
@@ -195,19 +197,25 @@ void main() {
           isBase: false,
           boxesCount: 1,
           boxesBaseMinor: 37000000,
-          openInvoicesCount: 2,
-          openRemainderDocMinor: 350 * 100,
-          openRemainderBaseMinor: 5250000 + 1500000,
+          openInvoicesCount: 3,
+          openReceivableDocMinor: 350 * 100,
+          openReceivableBaseMinor: 5250000 + 1500000,
+          openPayableDocMinor: 200 * 100,
+          openPayableBaseMinor: 3000000,
           latestRateToBase: 15000000000,
           latestRateDate: '2026-11-05',
         ),
       ]);
       expect(rows.length, 2);
-      expect(rows[0].totalBaseMinor, 25000000);
+      expect(rows[0].boxesBaseMinor, 25000000);
       expect(rows[0].latestRateToBase, isNull);
-      // المكافئ = الصناديق + المتبقيات المخزنة — لا تحويل جديد.
-      expect(rows[1].totalBaseMinor, 37000000 + 5250000 + 1500000);
-      expect(rows[1].openRemainderDocMinor, 35000);
+      // ن-37 (س324): القيم المخزنة حصراً بلا أي تحويل جديد وبلا جمع
+      // المدين مع الدائن مع النقد — كل رقم بوجهيه كما دخل من التخزين.
+      expect(rows[1].boxesBaseMinor, 37000000);
+      expect(rows[1].openReceivableDocMinor, 35000);
+      expect(rows[1].openReceivableBaseMinor, 6750000);
+      expect(rows[1].openPayableDocMinor, 20000);
+      expect(rows[1].openPayableBaseMinor, 3000000);
       expect(rows[1].latestRateDate, '2026-11-05');
     });
   });

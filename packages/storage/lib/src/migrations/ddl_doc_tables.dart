@@ -506,6 +506,20 @@ Future<void> createVoucherTables(DatabaseConnectionUser db) async {
         '"created_at" INTEGER NOT NULL DEFAULT 0, '
         '"updated_at" INTEGER NOT NULL DEFAULT 0, '
         '"is_deleted" INTEGER NOT NULL DEFAULT 0)',
+    // ن-36 (س324 — ج): بنود التسوية المعلقة — ما دفترناه ولم يظهر
+    // بالكشف بعد (إيداع في الطريق/شيك لم يُصرف) فما فسّرته البنود لا
+    // يُقيد على 57 — بلا مُشغّلات ولا حواجز (ملحق مستند عرض لا يمس
+    // رصيداً بنفسه).
+    'CREATE TABLE IF NOT EXISTS "bank_recon_pending_items" ('
+        '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
+        '"bank_recon_id" INTEGER NOT NULL REFERENCES bank_reconciliations(id), '
+        '"kind" TEXT NOT NULL, '
+        '"label" TEXT NOT NULL, '
+        '"amount_doc_minor" INTEGER NOT NULL, '
+        '"uuid" TEXT NOT NULL, '
+        '"created_at" INTEGER NOT NULL DEFAULT 0, '
+        '"updated_at" INTEGER NOT NULL DEFAULT 0, '
+        '"is_deleted" INTEGER NOT NULL DEFAULT 0)',
   ];
   for (final sql in statements) {
     await db.customStatement(sql);
@@ -531,6 +545,28 @@ Future<void> createVoucherTables(DatabaseConnectionUser db) async {
       '"reason" TEXT NOT NULL DEFAULT \'\', '
       '"state" TEXT NOT NULL DEFAULT \'draft\', '
       '"move_id" INTEGER NULL REFERENCES moves(id), '
+      '"uuid" TEXT NOT NULL, '
+      '"created_at" INTEGER NOT NULL DEFAULT 0, '
+      '"updated_at" INTEGER NOT NULL DEFAULT 0, '
+      '"is_deleted" INTEGER NOT NULL DEFAULT 0)',
+    );
+    // ن-36 (س324 — ج): بنود التسوية المعلقة مع جدول تسوياته (الإنشاء
+    // والترقية معاً — آمن التكرار بIF NOT EXISTS).
+    await createBankReconPendingItemsTableTx(db);
+  }
+
+  /// ن-36 (س324 — ج): جدول بنود التسوية المعلقة (إيداع في الطريق /
+  /// شيك معلق) — ملحق مستند العرض للتسوية البنكية: ما فسّرته البنود
+  /// من الفرق لا يُقيد على 57 (ترحيلة v48).
+  Future<void> createBankReconPendingItemsTableTx(
+      DatabaseConnectionUser db) async {
+    await db.customStatement(
+      'CREATE TABLE IF NOT EXISTS "bank_recon_pending_items" ('
+      '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
+      '"bank_recon_id" INTEGER NOT NULL REFERENCES bank_reconciliations(id), '
+      '"kind" TEXT NOT NULL, '
+      '"label" TEXT NOT NULL, '
+      '"amount_doc_minor" INTEGER NOT NULL, '
       '"uuid" TEXT NOT NULL, '
       '"created_at" INTEGER NOT NULL DEFAULT 0, '
       '"updated_at" INTEGER NOT NULL DEFAULT 0, '

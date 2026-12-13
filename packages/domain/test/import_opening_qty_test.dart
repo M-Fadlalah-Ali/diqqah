@@ -210,11 +210,13 @@ void main() {
       expect(p.receiptValueBaseMinor, 150000000);
     });
 
-    test('الباقي بالقسمة رفض صريح — لا تقريب صامت', () {
+    test('ن-49 (س324): الكسر يقرب نصف بعيداً عن الصفر عين الفواتير', () {
+      // كانت القيمة الكسرية تُرفض «غير تامة» بينما الفاتورة تقبل السعر
+      // ذاته — وحدّدت الوحدة (س7): 100.01 × 15,000.5 = 150,020,000.5
+      // → 150,020,001.
       final p = plan(['SKU1,صنف أول,10,100.01,كرتون,USD,15000.5']);
-      expect(p.isApprovable, isFalse);
-      expect(p.errors.single.dqCode, dqImportRowInvalid);
-      expect(p.errors.single.description, contains('غير تام'));
+      expect(p.isApprovable, isTrue, reason: p.errors.toString());
+      expect(p.inventoryLines.single.valueBaseMinor, 150020001);
     });
 
     test('حرس الطفح: قيمة تبلغ حد الأعداد رفض بلا رياضة تلف', () {

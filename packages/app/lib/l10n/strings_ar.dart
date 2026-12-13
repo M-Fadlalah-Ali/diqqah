@@ -523,6 +523,10 @@ abstract final class SAr {
   static const String openInvoices = 'فواتير مفتوحة';
   static String overdueDays(Object? p1) => 'متأخر ${p1} يوماً';
   static String partyOf(Object? p1) => 'الطرف: ${p1}';
+  // ن-37 (س324): مراكز العملات بثلاثة أرقام صادقة — نقد ومدين ودائن
+  // لا رقماً واحداً يجمع المستحق لك مع المستحق عليك بالنقد.
+  static const String payableDueBase = 'مستحق عليك (بالأساس)';
+  static const String payableDueCurrency = 'مستحق عليك (بعملة الفاتورة)';
   static const String payableFromPurchases = 'الدائنة — فواتير الشراء';
   static const String payableLabel = 'الدائنة';
   static const String payableTypeSide = 'الدائنة — نحن مدينون لهم';
@@ -538,10 +542,10 @@ abstract final class SAr {
   static const String receivableLabel = 'المدينة';
   static const String receivableTypeSide = 'المدينة — هم يدينون لنا';
   static const String receivablesPayablesDesc = 'صافي كل طرف — هم يدينون لنا / نحن مدينون لهم';
+  static const String receivableDueBase = 'مستحق لك (بالأساس)';
+  static const String receivableDueCurrency = 'مستحق لك (بعملة الفاتورة)';
   static const String receivablesPayablesTitle = 'الذمم المدينة والدائنة';
   static const String receivablesSide = 'الذمم المدينة (هم يدينون لنا)';
-  static const String remainingBaseCurrency = 'المتبقي بالأساسية';
-  static const String remainingInvoiceCurrency = 'المتبقي بعملة الفاتورة';
   static String salesOf(Object? p1) => 'مبيعات ${p1}';
   static String salesReturnsDetail(Object? p1, Object? p2, Object? p3, Object? p4) => 'بيع ${p1} × ${p2} · مردود ${p3} × ${p4}';
   static const String semicolonSpace = '؛ ';
@@ -562,7 +566,6 @@ abstract final class SAr {
   static const String totalCredit = 'مجموع الدائن';
   static const String totalDebit = 'مجموع المدين';
   static const String totalEquity = 'إجمالي حقوق الملكية';
-  static const String totalEquivalentBase = 'المكافئ الإجمالي بالأساسية';
   static const String totalExpenses = 'إجمالي المصروفات';
   static const String totalLiabilities = 'إجمالي الخصوم';
   static String totalOf(Object? p1) => 'الإجمالي ${p1}';
@@ -634,6 +637,20 @@ abstract final class SAr {
   static const String reconNoDifference = 'لا فرق — الصندوقان متطابقان';
   static const String reconReasonLabel = 'سبب الفرق (إلزامي)';
   static const String statementBalanceLabel = 'رصيد كشف البنك (بوحدة صغرى)';
+  // ن-36 (س324 — ج): بنود التسوية المعلقة — ما دفترناه ولم يظهر
+  // بالكشف بعد فما فسّرته البنود لا يُقيد على 57.
+  static const String reconPendingTitle = 'بنود معلقة تفسّر الفرق الزمني';
+  static const String reconPendingKindLabel = 'النوع';
+  static const String reconPendingDeposit = 'إيداع في الطريق';
+  static const String reconPendingOutstanding = 'شيك/سحب معلق';
+  static const String reconPendingLabelHint = 'وصف البند';
+  static const String reconPendingAmountLabel = 'مبلغ البند (بوحدة صغرى)';
+  static const String reconPendingAdd = 'إضافة بند معلق';
+  static const String reconPendingRemove = 'حذف البند';
+  static String reconPendingCount(Object? n) => 'بنود معلقة: ${n}';
+  static const String reconPendingExplained = 'الفرق بعد البنود — ما يُقيد على 57';
+  static const String reconForeignNoRate =
+      'صندوق بعملة أجنبية بلا سعر صرف مسجل — سجّل سعرها من شاشة العملات أولاً فتُقارن أرصدتها بمقياسها';
 
   // ===== بوابة الجهاز (س238 — استخراج شاشة الدخول إلى الصفر) =====
   static const String gateTitle = 'بوابة الجهاز';

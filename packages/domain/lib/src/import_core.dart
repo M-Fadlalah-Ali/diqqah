@@ -42,6 +42,7 @@ import 'dart:convert' show utf8;
 import 'csv_export.dart';
 import 'currencies.dart'
     show displayRateToBase, fxRateScaleConst, normalizeCurrencyCode;
+import 'invoice.dart' show roundHalfAwayFromZeroRatioProduct;
 import 'item.dart';
 import 'journal.dart'
     show PeriodInfo, findPeriodForDate, isValidIsoDate;
@@ -717,16 +718,22 @@ String importPolicyLabel(ImportExistingPolicy policy) =>
         : 'تحديث الموجود';
 
 /// مرجع عملة محقون من التخزين — بالمعرّف ودقة الوحدة الصغرى، كي يتحول
-/// البشري إلى minor بدقة العملة نفسها لا بدقة افتراضية.
+/// البشري إلى minor بدقة العملة نفسها لا بدقة افتراضية — و**بأساسيّتها
+/// (ن-39 — س324)**: الأساسية تمر القيمة كما هي والأجنبية تُحوّل
+/// بآخر سعر مسجل.
 class ImportCurrencyRef {
   final int id;
   final String code;
   final int minorUnits;
 
+  /// هل هي عملة الأساس؟ (ن-39 — س324 — كلود 21/IC-2)
+  final bool isBase;
+
   const ImportCurrencyRef({
     required this.id,
     required this.code,
     required this.minorUnits,
+    this.isBase = false,
   });
 }
 
@@ -1036,11 +1043,18 @@ class PartyImportSkip {
 ///
 /// [currencies] مرجع العملات المزروعة بمكوّداتها المقلمة؛ [existing]
 /// فهرس تفرد الأطراف القائمة بنمط D-063/D-065.
+/// [latestRateByCurrency] آخر سعر مسجل مكبَّراً لكل عملة أجنبية —
+/// به يُحوّل حد الائتمان إلى الأساسية (ن-39 — س324 — كلود 21/IC-2):
+/// الواجهة تخزن الرقم بوحدة الصغرى الأساسية والاستيراد كان يخزنه
+/// بوحدة عملة الطرف فاختلف المقياسان (طرف بالدولار بحد «5000» كان
+/// 500,000 بالاستيراد و5000 بالواجهة — مئة ضعف) — فتوحّد المقياس:
+/// الأساسية كما هي والأجنبية بآخر سعر مسجل أو رفض صريح بلا سعر.
 PartiesImportPlan planPartiesImport(
   PartiesFileParse parse, {
   required Map<String, ImportCurrencyRef> currencies,
   required PartyUniquenessIndex existing,
   required ImportExistingPolicy policy,
+  Map<String, int> latestRateByCurrency = const {},
 }) {
   final errors = List<ImportError>.of(parse.errors);
   final creates = <PartyImportCreate>[];
@@ -1100,7 +1114,11 @@ PartiesImportPlan planPartiesImport(
     }
 
     // تحويل حد الائتمان بدقة العملة — والفراغ «بلا سقف» مشروع (س-34).
-    int? creditMinor;
+    // ن-39 (س324 — كلود 21/IC-2): الحقل اسمه «بالأساسية» فصار أساسياً
+    // حقاً — الأساسية تمر كما هي والأجنبية بآخر سعر مسجل (التقريب نصف
+    // بعيداً عن الصفر عين الفواتير — ن-49 ذاته)، وبلا سعر مسجل رفض
+    // صريح بسانه ن-36 ب لا مقياسين لواحد.
+    int? creditBaseMinor;
     final creditRaw = row.creditLimitRaw;
     if (creditRaw != null) {
       final parts = parseHumanDecimal(creditRaw)!;
@@ -1120,7 +1138,39 @@ PartiesImportPlan planPartiesImport(
         ));
         continue;
       }
-      creditMinor = minor;
+      if (currency.isBase) {
+        creditBaseMinor = minor;
+      } else {
+        final rate =
+            latestRateByCurrency[normalizeCurrencyCode(currency.code)];
+        if (rate == null) {
+          errors.add(ImportError(
+            row: row.row,
+            column: 5,
+            value: creditRaw,
+            dqCode: dqImportRowInvalid,
+            description: 'حد الائتمان بعملة أجنبية (${currency.code}) بلا '
+                'سعر صرف مسجل — لا يُخزن بعملة الطرف بعد (ن-39: المقياس '
+                'واحد بالأساسية).',
+            suggestedAction: 'سجّل سعر ${currency.code} من شاشة العملات '
+                'أولاً ثم أعد الاستيراد، أو اترك الحد فارغاً «بلا سقف».',
+          ));
+          continue;
+        }
+        final converted = convertDocMinorToBaseOpening(minor, rate);
+        if (converted == null) {
+          errors.add(ImportError(
+            row: row.row,
+            column: 5,
+            value: creditRaw,
+            dqCode: dqImportRowInvalid,
+            description: 'حد الائتمان بسعره يبلغ حد الأعداد — رفض صريح.',
+            suggestedAction: 'عدّل الحد أو السعر لقيمة أصغر.',
+          ));
+          continue;
+        }
+        creditBaseMinor = converted;
+      }
     }
 
     final holderByNumber = existing.byNumberKey(row.code);
@@ -1190,7 +1240,7 @@ PartiesImportPlan planPartiesImport(
       name: row.name,
       kindStorage: row.kindStorage,
       currencyId: currency.id,
-      creditLimitBaseMinor: creditMinor,
+      creditLimitBaseMinor: creditBaseMinor,
     ));
   }
 
@@ -1986,17 +2036,23 @@ int? _parseFxRateScaled(String raw) {
   return scaled;
 }
 
-/// تحويل مبلغ بعملة المستند إلى الأساسية بلقطة سعره — بدقة تامة لا
-/// تقريب صامت: أي باقٍ قسمةً رفضٌ صريح (خانة لا تمثل بالأساسية لا
-/// يقدّرها المحرك)، وطفح ضرب الأعداد الصحيحة حرسٌ قبل الرياضة
-/// (64-بت). يعيد null عند الرفضين.
-int? convertDocMinorToBaseExact(int docMinor, int rateToBase) {
+/// تحويل مبلغ بعملة المستند إلى الأساسية بلقطة سعره — **بالتقريب
+/// نصف بعيداً عن الصفر عين الفواتير (ن-49 — س324 — كلود 26/IC-5)**:
+/// الأسعار الواقعية كـ13,456.78 مع مبلغ بالسنتات لا تمثل بالأساسية
+/// تمثيلاً تاماً فكان الافتتاحي يرفضها بينما الفاتورة تقبلها — وحدة
+/// التقريب واحدة للمصدر الواحد (س7 — بالضرب المحروس ن-32 ذاته)،
+/// وطفح النتيجة عن سقف الأعداد رفضٌ صريح لا التفاف. يعيد null عند
+/// الطفح حصراً.
+int? convertDocMinorToBaseOpening(int docMinor, int rateToBase) {
   if (docMinor < 0 || rateToBase <= 0) return null;
   const int64Max = 0x7FFFFFFFFFFFFFFF;
-  if (docMinor > 0 && rateToBase > int64Max ~/ docMinor) return null;
-  final product = docMinor * rateToBase;
-  if (product % importFxRateScale != 0) return null;
-  return product ~/ importFxRateScale;
+  // حرس النتيجة قبل الرياضية: الحاصل فوق السقف رفضٌ لا استثناء خام.
+  if (BigInt.from(docMinor) * BigInt.from(rateToBase) >
+      BigInt.from(int64Max) * BigInt.from(importFxRateScale)) {
+    return null;
+  }
+  return roundHalfAwayFromZeroRatioProduct(
+      docMinor, rateToBase, importFxRateScale);
 }
 
 // ── سياق تاريخ الافتتاحي المشترك (د-6) ─────────────────────────
@@ -2387,10 +2443,12 @@ class PartyBalancesImportPlan {
 }
 
 /// تخطيط أرصدة الذمم — طبقة الدفعة النقية: التكرار الداخلي، مرجع
-/// العملة والسعر، التحويل التام، إرفاق الطرف القائم أو إنشاؤه، وفحص
+/// العملة والسعر، التحويل، إرفاق الطرف القائم أو إنشاؤه، وفحص
 /// التاريخ الافتتاحي (د-6). [existingKindByNumberKey] أنواع الأطراف
 /// القائمة بمفتاح رقمها — لفرق عرض إساءة مطابقة النوع (لا تحديث ولا
 /// رفض). [latestRateByCurrency] آخر سعر مسجل مكبَّراً — لتحذير الانحراف.
+/// ن-41 (س324 — كلود 25/IC-4): الكود الواحد بصفَّي عميل ومورد طرفٌ
+/// واحد «عميل ومورد معاً» برصيدين — لا طرفين بكودين مختلفين.
 PartyBalancesImportPlan planPartyBalancesImport(
   PartyBalancesFileParse parse, {
   required Map<String, ImportCurrencyRef> currencies,
@@ -2406,26 +2464,38 @@ PartyBalancesImportPlan planPartyBalancesImport(
   final differences = <ImportDifference>[];
   final warnings = <String>[];
 
-  // التكرار الداخلي — فادح رفض كلي: بالكود (D-063) وبالاسم للمنشآت.
+  // التكرار الداخلي — فادح رفض كلي: بالكود (D-063) وبالاسم للمنشآت
+  // (D-065) — **إلا طرفاً واحداً بوجهين (ن-41 — س324 — كلود 25/IC-4)**:
+  // الكود الواحد بصفَّي عميل ومورد مشروع — طرفٌ واحد «عميل ومورد
+  // معاً» برصيدين على جهتيه، والاسم الواحد للكود الواحد عينه لا
+  // مكررَ طرفٍ آخر — والصف الثالث للكود ذاته بنوعه ذاته هو
+  // التكرار الفادح الذي بقي.
   final seenCodes = <String, int>{};
+  final seenCodeKinds = <String, Set<String>>{};
+  final codesToCreate = <String>{};
   final seenNames = <String, int>{};
+  final nameToCodeKey = <String, String>{};
   for (final row in parse.rows) {
     final codeKey = partyNumberKey(row.code);
-    if (seenCodes.containsKey(codeKey)) {
+    final kinds = seenCodeKinds.putIfAbsent(codeKey, () => <String>{});
+    final kind = row.kindStorage;
+    if (kinds.contains(kind)) {
       errors.add(ImportError(
         row: row.row,
         column: 1,
         value: row.code,
         dqCode: dqImportInternalDuplicate,
-        description: 'الكود مكرر داخل الملف نفسه (صف ${seenCodes[codeKey]}) '
-            '— التكرار الداخلي خطأ فادح.',
+        description: 'الكود مكرر داخل الملف نفسه بنوعه نفسه (صف '
+            '${seenCodes[codeKey]}) — التكرار الداخلي خطأ فادح.',
         suggestedAction: 'وحّد صفَّي الكود أو احذف الزائد ثم أعد '
             'الاستيراد.',
       ));
     } else {
-      seenCodes[codeKey] = row.row;
+      kinds.add(kind);
     }
-    if (seenNames.containsKey(row.name)) {
+    seenCodes.putIfAbsent(codeKey, () => row.row);
+    if (seenNames.containsKey(row.name) &&
+        nameToCodeKey[row.name] != codeKey) {
       errors.add(ImportError(
         row: row.row,
         column: 2,
@@ -2436,7 +2506,8 @@ PartyBalancesImportPlan planPartyBalancesImport(
         suggestedAction: 'وحّد صفَّي الاسم أو ميّزهما ثم أعد الاستيراد.',
       ));
     } else {
-      seenNames[row.name] = row.row;
+      seenNames.putIfAbsent(row.name, () => row.row);
+      nameToCodeKey.putIfAbsent(row.name, () => codeKey);
     }
   }
 
@@ -2495,18 +2566,17 @@ PartyBalancesImportPlan planPartyBalancesImport(
       ));
       continue;
     }
-    final baseMinor = convertDocMinorToBaseExact(docMinor, fxRate);
+    final baseMinor = convertDocMinorToBaseOpening(docMinor, fxRate);
     if (baseMinor == null) {
       errors.add(ImportError(
         row: row.row,
         column: 4,
         value: row.balanceRaw,
         dqCode: dqImportRowInvalid,
-        description: 'تحويل الرصيد إلى الأساسية غير تام بهذا السعر — '
-            'خانة لا تمثل بلا تقريب أو قيمة تبلغ حد الأعداد — رفض '
-            'صريح لا صمت.',
-        suggestedAction: 'عدّل الرصيد أو السعر بما يمثل بالأساسية '
-            'تمثيلاً تاماً (بلا باقٍ قسمة).',
+        description: 'الرصيد بسعره يبلغ حد الأعداد — رفض صريح لا التفاف '
+            '(ن-49: التقريب نصف بعيداً عن الصفر عين الفواتير وما يبقى '
+            'فوق السقف يُرفض).',
+        suggestedAction: 'عدّل الرصيد أو السعر لقيمة أصغر.',
       ));
       continue;
     }
@@ -2571,14 +2641,20 @@ PartyBalancesImportPlan planPartyBalancesImport(
       continue;
     }
 
-    partyCreates.add(PartyImportCreate(
-      row: row.row,
-      number: row.code,
-      name: row.name,
-      kindStorage: row.kindStorage,
-      currencyId: currency.id,
-      creditLimitBaseMinor: null,
-    ));
+    // ن-41 (س324): إنشاء واحد للكود الواحد — وبوجهين صار «عميلاً
+    // ومورداً معاً» (الصف الثاني بذاك الكود يُرفق به لا يكرره).
+    if (codesToCreate.add(partyNumberKey(row.code))) {
+      partyCreates.add(PartyImportCreate(
+        row: row.row,
+        number: row.code,
+        name: row.name,
+        kindStorage: seenCodeKinds[partyNumberKey(row.code)]!.length > 1
+            ? 'both'
+            : row.kindStorage,
+        currencyId: currency.id,
+        creditLimitBaseMinor: null,
+      ));
+    }
     lines.add(OpeningPartyLine(
       row: row.row,
       partyId: null,
@@ -3187,9 +3263,15 @@ OpeningFullImportPlan planOpeningFullImport(
   final warnings = <String>[];
 
   // التكرار الداخلي — فادح رفض كلي: طرف بكوده، صنف بكوده، نقد بعملته،
-  // والاسم الحرفي لمنشآت الذمم والأصناف (D-065/D-074).
+  // والاسم الحرفي لمنشآت الذمم والأصناف (D-065/D-074) — **إلا طرفاً
+  // واحداً بوجهين (ن-41 — س324 — كلود 25/IC-4)**: الكود الواحد بصفَّي
+  // عميل ومورد مشروع — طرفٌ واحد «عميل ومورد معاً» برصيدين، والاسم
+  // الواحد للكود الواحد عينه — والنوع نفسه مرتين هو الفادح الباقي.
   final seenPartyCodes = <String, int>{};
+  final seenPartyCodeKinds = <String, Set<String>>{};
+  final partyCodesToCreate = <String>{};
   final seenPartyNames = <String, int>{};
+  final partyNameToCodeKey = <String, String>{};
   final seenSkus = <String, int>{};
   final seenItemNames = <String, int>{};
   final seenCashCurrencies = <String, int>{};
@@ -3197,20 +3279,25 @@ OpeningFullImportPlan planOpeningFullImport(
     switch (row.section) {
       case 'parties':
         final codeKey = partyNumberKey(row.code);
-        if (seenPartyCodes.containsKey(codeKey)) {
+        final kind = row.kindStorage ?? '';
+        final kinds =
+            seenPartyCodeKinds.putIfAbsent(codeKey, () => <String>{});
+        if (kinds.contains(kind)) {
           errors.add(ImportError(
             row: row.row,
             column: 2,
             value: row.code,
             dqCode: dqImportInternalDuplicate,
-            description: 'كود الطرف مكرر داخل الملف (صف '
+            description: 'كود الطرف مكرر داخل الملف بنوعه نفسه (صف '
                 '${seenPartyCodes[codeKey]}) — التكرار الداخلي خطأ فادح.',
             suggestedAction: 'وحّد صفَّي الكود أو احذف الزائد.',
           ));
         } else {
-          seenPartyCodes[codeKey] = row.row;
+          kinds.add(kind);
         }
-        if (seenPartyNames.containsKey(row.name)) {
+        seenPartyCodes.putIfAbsent(codeKey, () => row.row);
+        if (seenPartyNames.containsKey(row.name) &&
+            partyNameToCodeKey[row.name] != codeKey) {
           errors.add(ImportError(
             row: row.row,
             column: 3,
@@ -3221,7 +3308,8 @@ OpeningFullImportPlan planOpeningFullImport(
             suggestedAction: 'وحّد صفَّي الاسم أو ميّزهما.',
           ));
         } else {
-          seenPartyNames[row.name] = row.row;
+          seenPartyNames.putIfAbsent(row.name, () => row.row);
+          partyNameToCodeKey.putIfAbsent(row.name, () => codeKey);
         }
       case 'inventory':
         if (seenSkus.containsKey(row.code)) {
@@ -3340,17 +3428,16 @@ OpeningFullImportPlan planOpeningFullImport(
         ));
         continue;
       }
-      final baseMinor = convertDocMinorToBaseExact(docMinor, fxRate);
+      final baseMinor = convertDocMinorToBaseOpening(docMinor, fxRate);
       if (baseMinor == null) {
         errors.add(ImportError(
           row: row.row,
           column: 6,
           value: row.valueRaw,
           dqCode: dqImportRowInvalid,
-          description: 'تحويل الرصيد إلى الأساسية غير تام بهذا السعر — '
-              'رفض صريح لا تقريب صامت.',
-          suggestedAction: 'عدّل الرصيد أو السعر بما يمثل بالأساسية '
-              'تمثيلاً تاماً.',
+          description: 'الرصيد بسعره يبلغ حد الأعداد — رفض صريح '
+              '(ن-49: التقريب نصف بعيداً عن الصفر عين الفواتير).',
+          suggestedAction: 'عدّل الرصيد أو السعر لقيمة أصغر.',
         ));
         continue;
       }
@@ -3408,14 +3495,21 @@ OpeningFullImportPlan planOpeningFullImport(
         ));
         continue;
       }
-      partyCreates.add(PartyImportCreate(
-        row: row.row,
-        number: row.code,
-        name: row.name,
-        kindStorage: row.kindStorage!,
-        currencyId: currency.id,
-        creditLimitBaseMinor: null,
-      ));
+      // ن-41 (س324): إنشاء واحد للكود الواحد — وبوجهين «عميل ومورد
+      // معاً» (الصف الثاني بذاك الكود يُرفق به).
+      if (partyCodesToCreate.add(partyNumberKey(row.code))) {
+        partyCreates.add(PartyImportCreate(
+          row: row.row,
+          number: row.code,
+          name: row.name,
+          kindStorage:
+              seenPartyCodeKinds[partyNumberKey(row.code)]!.length > 1
+                  ? 'both'
+                  : row.kindStorage!,
+          currencyId: currency.id,
+          creditLimitBaseMinor: null,
+        ));
+      }
       partyLines.add(OpeningPartyLine(
         row: row.row,
         partyId: null,
@@ -3452,17 +3546,16 @@ OpeningFullImportPlan planOpeningFullImport(
         ));
         continue;
       }
-      final baseMinor = convertDocMinorToBaseExact(docMinor, fxRate);
+      final baseMinor = convertDocMinorToBaseOpening(docMinor, fxRate);
       if (baseMinor == null) {
         errors.add(ImportError(
           row: row.row,
           column: 6,
           value: row.valueRaw,
           dqCode: dqImportRowInvalid,
-          description: 'تحويل القيمة إلى الأساسية غير تام بهذا السعر — '
-              'رفض صريح لا تقريب صامت.',
-          suggestedAction: 'عدّل القيمة أو السعر بما يمثل بالأساسية '
-              'تمثيلاً تاماً.',
+          description: 'القيمة بسعرها تبلغ حد الأعداد — رفض صريح '
+              '(ن-49: التقريب نصف بعيداً عن الصفر عين الفواتير).',
+          suggestedAction: 'عدّل القيمة أو السعر لقيمة أصغر.',
         ));
         continue;
       }
@@ -3548,17 +3641,16 @@ OpeningFullImportPlan planOpeningFullImport(
       ));
       continue;
     }
-    final baseMinor = convertDocMinorToBaseExact(docMinor, fxRate);
+    final baseMinor = convertDocMinorToBaseOpening(docMinor, fxRate);
     if (baseMinor == null) {
       errors.add(ImportError(
         row: row.row,
         column: 6,
         value: row.valueRaw,
         dqCode: dqImportRowInvalid,
-        description: 'تحويل المبلغ إلى الأساسية غير تام بهذا السعر — '
-            'رفض صريح لا تقريب صامت.',
-        suggestedAction: 'عدّل المبلغ أو السعر بما يمثل بالأساسية '
-            'تمثيلاً تاماً.',
+        description: 'المبلغ بسعره يبلغ حد الأعداد — رفض صريح '
+            '(ن-49: التقريب نصف بعيداً عن الصفر عين الفواتير).',
+        suggestedAction: 'عدّل المبلغ أو السعر لقيمة أصغر.',
       ));
       continue;
     }
@@ -3929,18 +4021,17 @@ OpeningQtyImportPlan planOpeningQtyImport(
       ));
       continue;
     }
-    final baseMinor = convertDocMinorToBaseExact(docMinor, fxRate);
+    final baseMinor = convertDocMinorToBaseOpening(docMinor, fxRate);
     if (baseMinor == null) {
       errors.add(ImportError(
         row: row.row,
         column: 4,
         value: row.valueRaw,
         dqCode: dqImportRowInvalid,
-        description: 'تحويل القيمة إلى الأساسية غير تام بهذا السعر — '
-            'خانة لا تمثل بلا تقريب أو قيمة تبلغ حد الأعداد — رفض '
-            'صريح لا صمت.',
-        suggestedAction: 'عدّل القيمة أو السعر بما يمثل بالأساسية '
-            'تمثيلاً تاماً (بلا باقٍ قسمة).',
+        description: 'القيمة بسعرها تبلغ حد الأعداد — رفض صريح لا التفاف '
+            '(ن-49: التقريب نصف بعيداً عن الصفر عين الفواتير وما يبقى '
+            'فوق السقف يُرفض).',
+        suggestedAction: 'عدّل القيمة أو السعر لقيمة أصغر.',
       ));
       continue;
     }

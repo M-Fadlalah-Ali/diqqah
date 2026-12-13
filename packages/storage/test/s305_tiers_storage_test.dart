@@ -39,7 +39,7 @@ void main() {
           .toSet();
       expect(invCols, contains('price_tier_id'),
           reason: 'D-308: سجلُّ المستند أيَّ شريحة سعّرته');
-      expect(DiqqahDatabase.schemaVersionValue, 47);
+      expect(DiqqahDatabase.schemaVersionValue, 48);
       final tierCols = (await db.customSelect(
               "SELECT name FROM pragma_table_info('price_tiers')")
           .get())

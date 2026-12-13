@@ -189,11 +189,14 @@ void main() {
       expect(line.debit, isTrue, reason: 'عميل موجب مدين (112)');
     });
 
-    test('الباقي بالقسمة رفض صريح — لا تقريب صامت', () {
+    test('ن-49 (س324): الكسر يقرب نصف بعيداً عن الصفر عين الفواتير', () {
+      // 0.01 دولار بسعر 15,000.5 = 150.005 ليرة = 15,000.5 وحدة صغرى
+      // أساسية → 15,001 (كانت تُرفض «غير تامة» بينما الفاتورة تقبل
+      // السعر ذاته).
       final p = plan(['C001,علي,عميل,0.01,USD,15000.5']);
-      expect(p.isApprovable, isFalse);
-      expect(p.errors.single.dqCode, dqImportRowInvalid);
-      expect(p.errors.single.description, contains('غير تام'));
+      expect(p.isApprovable, isTrue, reason: p.errors.toString());
+      expect(p.lines.single.docMinor, 1);
+      expect(p.lines.single.baseMinor, 15001);
     });
 
     test('حرس الطفح: قيمة تبلغ حد الأعداد رفض بلا رياضة تلف', () {

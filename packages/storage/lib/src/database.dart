@@ -771,7 +771,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   /// والتطبيق الحي بـPRAGMA foreign_keys=ON عند beforeOpen (عرف
   /// درِفت) — والأحداث وsequences وapp_meta لم تُمس (المزامنة أحداث
   /// مرتبة لا تتغير).
-  static const int schemaVersionValue = 47;
+  static const int schemaVersionValue = 48;
 
   @override
   int get schemaVersion => schemaVersionValue;
@@ -2009,6 +2009,15 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     await createInvoiceTriggers(this);
   }
 
+  /// ترحيلة v48 — ن-36 (س324 — ج): جدول بنود التسوية البنكية المعلقة
+  // (إيداع في الطريق/شيك لم يُصرف بعد) — جدول جديد خالص بلا أعمدة
+  // تُمس ولا بذر بيانات: القاعدة القائمة تكسبه عند إعادة الفتح، والجديد
+  // يولده onCreate بمسار createMovementDocTables ذاته — آمن التكرار
+  // بIF NOT EXISTS (عرف v15+).
+  Future<void> _migrateV48(Migrator m) async {
+    await createBankReconPendingItemsTableTx(this);
+  }
+
   /// جدول الترحيلات — خريطة الفهرس ← الترحيلة المسماة (س228/تحويل
   /// 2026-12-07): الفهرس غائب فلا خطوة — عقد سلسلة if القائمة
   /// نفسها حرفاً، وبلا فهرس مكرر قطعاً (بنية الخريطة ترفضه بنائها).
@@ -2059,6 +2068,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         45: _migrateV45,
         46: _migrateV46,
         47: _migrateV47,
+        48: _migrateV48,
       };
 
   /// F-015: `device_id` يتولد مرة واحدة ويعود ثابتاً في كل الاستدعاءات
@@ -5745,13 +5755,14 @@ Future<int?> itemTierPriceMinor({
       roundMode: (t['round_mode'] as int?) ?? 0);
 }
 
-/// مراكز العملات (F-124/D-194) — لكل عملة حية: صناديقها بعددها
-/// ومجموع أرصدتها بالأساسية من الدفتر (نمط تقرير الصناديق ذاته)،
-/// وفواتيرها المفتوحة المرحّلة المتبقية بعملة الفاتورة وبأساسها
-/// المخزن بلقطة الفاتورة ذاتها (لا حساب صرف جديد — القيم المخزنة
-/// حصراً؛ الصندوق الدولاري رصيده الدفتري بالأساسية)، وآخر سعر
-/// مسجل بتاريخه. التجميع النهائي بالمجال النقي
-/// (currencyPositionsCompute).
+/// مراكز العملات (F-124/D-194 + ن-37 س324): لكل عملة حية: صناديقها
+/// بعددها ومجموع أرصدتها بالأساسية من الدفتر (نمط تقرير الصناديق ذاته)،
+/// وفواتيرها المفتوحة المرحّلة **مفكّكة باتجاه الذمة**: المستحق لك
+/// (بيع متبقٍ يخصم منه مردود البيع) والمستحق عليك (شراء متبقٍ يخصم منه
+/// مردود الشراء) — كلٌّ بعملة الفاتورة وبأساسه المخزن بلقطة الفاتورة
+/// ذاتها (لا حساب صرف جديد — القيم المخزنة حصراً؛ الصندوق الدولاري
+/// رصيده الدفتري بالأساسية)، وآخر سعر مسجل بتاريخه. التجميع النهائي
+/// بالمجال النقي (currencyPositionsCompute) بثلاثته الصادقة.
 Future<List<CurrencyPositionInput>> currencyPositions() async {
   final currencies = await customSelect(
     'SELECT id, code, name, is_base FROM currencies '
@@ -5769,12 +5780,28 @@ Future<List<CurrencyPositionInput>> currencyPositions() async {
     for (final b in boxes) {
       boxesBase += await _cashBoxBalanceTx(b.data['id'] as int);
     }
+    // ن-37 (س324 — كلود 23/CU-1): لا جمع المدين مع الدائن مع النقد —
+    // الاستعلام يفكّ المفتوح باتجاهه: البيع ومردوده للمستحق لك (مطروداً
+    // منه) والشراء ومردوده للمستحق عليك (مطروداً منه) — فالمردود يخصم
+    // لا يضاف (كان يُضاف بإشارة موجبة مع الجميع فسد الرقم).
     final open = await customSelect(
       'SELECT COUNT(*) AS cnt, '
-      'COALESCE(SUM(i.total_doc_minor - COALESCE(a.applied, 0)), 0) '
-      'AS rem_doc, '
-      'COALESCE(SUM(i.total_base_minor - COALESCE(a.applied_base, 0)), 0) '
-      'AS rem_base '
+      "COALESCE(SUM(CASE i.kind WHEN 'sale' THEN "
+      '(i.total_doc_minor - COALESCE(a.applied, 0)) '
+      "WHEN 'sale_return' THEN -(i.total_doc_minor - "
+      'COALESCE(a.applied, 0)) ELSE 0 END), 0) AS rec_doc, '
+      "COALESCE(SUM(CASE i.kind WHEN 'sale' THEN "
+      '(i.total_base_minor - COALESCE(a.applied_base, 0)) '
+      "WHEN 'sale_return' THEN -(i.total_base_minor - "
+      'COALESCE(a.applied_base, 0)) ELSE 0 END), 0) AS rec_base, '
+      "COALESCE(SUM(CASE i.kind WHEN 'purchase' THEN "
+      '(i.total_doc_minor - COALESCE(a.applied, 0)) '
+      "WHEN 'purchase_return' THEN -(i.total_doc_minor - "
+      'COALESCE(a.applied, 0)) ELSE 0 END), 0) AS pay_doc, '
+      "COALESCE(SUM(CASE i.kind WHEN 'purchase' THEN "
+      '(i.total_base_minor - COALESCE(a.applied_base, 0)) '
+      "WHEN 'purchase_return' THEN -(i.total_base_minor - "
+      'COALESCE(a.applied_base, 0)) ELSE 0 END), 0) AS pay_base '
       'FROM invoices i '
       'LEFT JOIN (SELECT invoice_id, SUM(applied_doc_minor) AS applied, '
       'SUM(applied_base_minor) AS applied_base FROM voucher_allocations '
@@ -5793,8 +5820,10 @@ Future<List<CurrencyPositionInput>> currencyPositions() async {
       boxesCount: boxes.length,
       boxesBaseMinor: boxesBase,
       openInvoicesCount: open.data['cnt'] as int,
-      openRemainderDocMinor: open.data['rem_doc'] as int,
-      openRemainderBaseMinor: open.data['rem_base'] as int,
+      openReceivableDocMinor: open.data['rec_doc'] as int,
+      openReceivableBaseMinor: open.data['rec_base'] as int,
+      openPayableDocMinor: open.data['pay_doc'] as int,
+      openPayableBaseMinor: open.data['pay_base'] as int,
       latestRateToBase: rate?.rateToBase,
       latestRateDate: rate?.date,
     ));
@@ -6435,6 +6464,9 @@ Future<Map<String, ImportCurrencyRef>> importCurrencyIndex() async {
       id: r.id,
       code: r.code,
       minorUnits: r.minorUnits,
+      // ن-39 (س324): أساسيّتها تُحمل معها فيتحوّل حد الائتمان
+      // للمقياس الصحيح (الأساسية كما هي والأجنبية بآخر سعر).
+      isBase: r.isBase,
     );
   }
   return index;
@@ -6464,6 +6496,9 @@ Future<PartiesImportPlan> planPartiesImportFromDb(
     currencies: await importCurrencyIndex(),
     existing: index,
     policy: policy,
+    // ن-39 (س324): آخر أسعار الأجنبية — بها يتحوّل حد الائتمان
+    // إلى المقياس الأساسي الواحد.
+    latestRateByCurrency: await latestImportRatesByCurrency(),
   );
 }
 
@@ -6960,6 +6995,12 @@ Future<ImportOpeningResult> executePartyBalancesImport(
     var debitTotal = 0;
     var creditTotal = 0;
     final fxSnapshots = <({int currencyId, int rateToBase})>{};
+    // ن-41 (س324 — كلود 25/IC-4): الأطراف المنشأة بهذه المعاملة بمفتاح
+    // كودها — فالسطر الثاني بذاك الكود (وجهه الآخر: عميل ومورد معاً)
+    // يُرفق بها ولا يكرر إنشاءها ولا يصطدم بفرادة الرقم — ونوعها
+    // يُرقّى إلى «both» عند وجهيه معاً.
+    final createdPartyIdByCode = <String, int>{};
+    final createdPartyKindsByCode = <String, Set<String>>{};
     for (final line in plan.lines) {
       if (currenciesById[line.currencyId] == null) {
         throw ImportExecutionException('العملة (المعرف ${line.currencyId}) '
@@ -6975,24 +7016,42 @@ Future<ImportOpeningResult> executePartyBalancesImport(
         }
         partyId = line.partyId!;
       } else {
-        final byNumber = liveIndex.byNumberKey(line.code);
-        if (byNumber != null) {
-          throw ImportExecutionException('الكود ${line.code} مستخدم '
-              'للطرف: ${byNumber.displayLabel} — القاعدة تغيرت بين '
-              'المعاينة والاعتماد.');
+        final codeKey = partyNumberKey(line.code);
+        final created = createdPartyIdByCode[codeKey];
+        if (created != null) {
+          // ن-41 (س324): الوجه الثاني للطرف ذاته — إرفاق لا تكرار
+          // (ورقيّة النوع إلى «both» إن اختلف وجهاه).
+          final kinds = createdPartyKindsByCode[codeKey]!;
+          if (kinds.add(line.kindStorage) && kinds.length > 1) {
+            await customStatement(
+              "UPDATE parties SET kind = 'both', updated_at = ? "
+              'WHERE id = ?',
+              [DateTime.now().millisecondsSinceEpoch, created],
+            );
+          }
+          partyId = created;
+        } else {
+          final byNumber = liveIndex.byNumberKey(line.code);
+          if (byNumber != null) {
+            throw ImportExecutionException('الكود ${line.code} مستخدم '
+                'للطرف: ${byNumber.displayLabel} — القاعدة تغيرت بين '
+                'المعاينة والاعتماد.');
+          }
+          final byName = liveIndex.byLiteralName(line.name);
+          if (byName != null) {
+            throw ImportExecutionException('الاسم «${line.name}» مستخدم '
+                'للطرف: ${byName.displayLabel}.');
+          }
+          partyId = await insertParty(
+            number: line.code,
+            name: line.name,
+            kind: line.kindStorage,
+            defaultCurrencyId: line.currencyId,
+          );
+          createdPartyIdByCode[codeKey] = partyId;
+          createdPartyKindsByCode[codeKey] = {line.kindStorage};
+          partiesCreated++;
         }
-        final byName = liveIndex.byLiteralName(line.name);
-        if (byName != null) {
-          throw ImportExecutionException('الاسم «${line.name}» مستخدم '
-              'للطرف: ${byName.displayLabel}.');
-        }
-        partyId = await insertParty(
-          number: line.code,
-          name: line.name,
-          kind: line.kindStorage,
-          defaultCurrencyId: line.currencyId,
-        );
-        partiesCreated++;
       }
       moveLines.add(MoveLineDraft(
         accountId: line.debit ? acc112 : acc211,
@@ -8178,7 +8237,10 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   Future<int> postBankReconciliation(int bankReconId) async => vPostBankReconciliation(this, bankReconId);
 
-  Future<int> bankBoxBookBalanceDocMinor(int boxId, {int? fxRate}) async => vBankBoxBookBalanceDocMinor(this, boxId, fxRate: fxRate);
+  Future<int> bankBoxBookBalanceDocMinor(int boxId,
+          {int? fxRate, String? asOfText}) async =>
+      vBankBoxBookBalanceDocMinor(this, boxId,
+          fxRate: fxRate, asOfText: asOfText);
 
   Future<List<BankReconciliationListRow>> bankReconciliationsOf( {int? cashBoxId}) async => vBankReconciliationsOf(this, cashBoxId: cashBoxId);
 
@@ -9173,7 +9235,8 @@ class BundleRecipeRow {
 }
 
 /// صف قائمة تسويات الصناديق للتصفح (س-17) — والسبب نصي إلزامي ظاهر.
-/// س236 (د10): صف قائمة تسوية بنكية — لسان قائمة الصندوق البنكي.
+/// س236 (د10): صف قائمة تسوية بنكية — لسان قائمة الصندوق البنكي —
+/// وعدد بنوده المعلقة (ن-36 — ج: ما فسّره البنود لا يُقيد على 57).
 class BankReconciliationListRow {
   final int id;
   final String number;
@@ -9183,6 +9246,7 @@ class BankReconciliationListRow {
   final int statementBalanceDocMinor;
   final int bookBalanceDocMinor;
   final int amountDocMinor;
+  final int pendingItemsCount;
   final String reason;
   final String state;
   final String currencyCode;
@@ -9196,6 +9260,7 @@ class BankReconciliationListRow {
     required this.statementBalanceDocMinor,
     required this.bookBalanceDocMinor,
     required this.amountDocMinor,
+    this.pendingItemsCount = 0,
     required this.reason,
     required this.state,
     required this.currencyCode,

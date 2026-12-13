@@ -1791,12 +1791,13 @@ class _IncomeStatementViewState extends State<IncomeStatementView> {
   }
 }
 
-/// مراكز العملات (الدفعة 34 — F-124، D-194): كل عملة حية بصناديقها
-/// بعددها ومجموع أرصدتها بالأساسية من الدفتر، وفواتيرها المفتوحة
-/// المرحّلة المتبقية بعملة الفاتورة وبأساسها المخزن بلقطة الفاتورة
-/// ذاتها، ومكافئها الأساسي المجموع — القيم المخزنة حصراً لا حساب
-/// صرف جديد — وآخر سعر مسجل بتاريخه. والتصدير والطباعة بصفوف
-/// العرض ذاتها (F-166: لا تقرير بلا زر CSV).
+/// مراكز العملات (الدفعة 34 — F-124، D-194 + ن-37 س324): كل عملة حية
+/// بصناديقها بعددها ومجموع أرصدتها بالأساسية من الدفتر، وفواتيرها
+/// المفتوحة المرحّلة مفكّكة باتجاه الذمة — **ثلاثة أرقام صادقة: النقد
+/// والمستحق لك والمستحق عليك** لا «مكافئاً إجمالياً» واحداً يجمع النقد
+/// مع المدين والدائن معاً — القيم المخزنة حصراً لا حساب صرف جديد، وآخر
+/// سعر مسجل بتاريخه. والتصدير والطباعة بصفوف العرض ذاتها (F-166: لا
+/// تقرير بلا زر CSV).
 class _CurrencyPositionsView extends StatelessWidget {
   final DiqqahDatabase db;
 
@@ -1816,9 +1817,10 @@ class _CurrencyPositionsView extends StatelessWidget {
             S.boxesTitle,
             S.boxesBalanceBase,
             S.openInvoices,
-            S.remainingInvoiceCurrency,
-            S.remainingBaseCurrency,
-            S.totalEquivalentBase,
+            S.receivableDueCurrency,
+            S.receivableDueBase,
+            S.payableDueCurrency,
+            S.payableDueBase,
             S.lastRateRecorded,
             S.itsDate,
           ];
@@ -1829,9 +1831,10 @@ class _CurrencyPositionsView extends StatelessWidget {
                 '${r.boxesCount}',
                 formatMinorAmount(r.boxesBaseMinor),
                 '${r.openInvoicesCount}',
-                formatMinorAmount(r.openRemainderDocMinor),
-                formatMinorAmount(r.openRemainderBaseMinor),
-                formatMinorAmount(r.totalBaseMinor),
+                formatMinorAmount(r.openReceivableDocMinor),
+                formatMinorAmount(r.openReceivableBaseMinor),
+                formatMinorAmount(r.openPayableDocMinor),
+                formatMinorAmount(r.openPayableBaseMinor),
                 r.latestRateToBase == null
                     ? '—'
                     : displayRateToBase(r.latestRateToBase),
@@ -1849,9 +1852,10 @@ class _CurrencyPositionsView extends StatelessWidget {
                   rows: docRows,
                 ),
               ),
-              // م07 (س205): مراكز العملات أعمدةً بتسعة أعمدتها كما
-              // تُطبع وتُصدَّر (عرف F-166) — والعملة بلسانها الكامل
-              // بعمودها الأول كما كان عنوان الصف.
+              // م07 (س205) + ن-37 (س324): مراكز العملات أعمدةً بعشرة
+              // أعمدتها الصادقة — النقد والمستحق لك والمستحق عليك كلٌّ
+              // بوجهيه (عملة الفاتورة والأساس) كما تُطبع وتُصدَّر (عرف
+              // F-166) — والعملة بلسانها الكامل بعمودها الأول.
               Expanded(
                 child: ListView(
                   padding: EdgeInsets.symmetric(
@@ -1867,16 +1871,17 @@ class _CurrencyPositionsView extends StatelessWidget {
                             '${r.boxesCount}',
                             formatMinorAmount(r.boxesBaseMinor),
                             '${r.openInvoicesCount}',
-                            formatMinorAmount(r.openRemainderDocMinor),
-                            formatMinorAmount(r.openRemainderBaseMinor),
-                            formatMinorAmount(r.totalBaseMinor),
+                            formatMinorAmount(r.openReceivableDocMinor),
+                            formatMinorAmount(r.openReceivableBaseMinor),
+                            formatMinorAmount(r.openPayableDocMinor),
+                            formatMinorAmount(r.openPayableBaseMinor),
                             r.latestRateToBase == null
                                 ? '—'
                                 : displayRateToBase(r.latestRateToBase),
                             r.latestRateDate ?? '—',
                           ],
                       ],
-                      numericColumns: const {1, 2, 3, 4, 5, 6},
+                      numericColumns: const {1, 2, 3, 4, 5, 6, 7},
                     ),
                   ],
                 ),

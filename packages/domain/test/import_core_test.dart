@@ -30,7 +30,7 @@ void main() {
       parseItemsFile(bytesOf(['dq-import:items,1', itemsLabels, ...rows]));
 
   ImportCurrencyRef sypRef() => const ImportCurrencyRef(
-      id: 1, code: 'SYP', minorUnits: 2);
+      id: 1, code: 'SYP', minorUnits: 2, isBase: true);
 
   PartyUniquenessIndex emptyParties() => PartyUniquenessIndex.build(const []);
 
@@ -346,15 +346,19 @@ void main() {
       expect(plan.differences.single.updated, isTrue);
     });
 
-    test('حد الائتمان يتحول بدقة عملة الطرف بلا كسور عائمة', () {
+    test('ن-39 (س324): الحد بالمقياس الأساسي — أجنبي بآخر سعر مسجل', () {
+      // كان يخزن 1,000,050 (سنتات دولار باسم أساس) — والواجهة تخزن
+      // بوحدة الصغرى الأساسية — فتوحّد المقياس: 10000.50 دولار بسعر
+      // 15,000 = 1,000,050 × 15,000 = 15,000,750,000 أساساً.
       final plan = planPartiesImport(
         parseParties(['C005,دولاري,عميل,USD,10000.5']),
         currencies: currencyIndex(),
         existing: emptyParties(),
         policy: ImportExistingPolicy.addNew,
+        latestRateByCurrency: {'USD': 15000 * 1000000},
       );
       expect(plan.isApprovable, isTrue, reason: '${plan.errors}');
-      expect(plan.creates.single.creditLimitBaseMinor, 1000050);
+      expect(plan.creates.single.creditLimitBaseMinor, 15000750000);
       expect(plan.creates.single.currencyId, 2);
     });
 

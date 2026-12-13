@@ -516,6 +516,10 @@ abstract final class SEn {
   static const String openInvoices = 'Open invoices';
   static String overdueDays(Object? p1) => '${p1} days overdue';
   static String partyOf(Object? p1) => 'Party: ${p1}';
+  // ن-37 (س324): مراكز العملات بثلاثة أرقام صادقة — نقد ومدين ودائن
+  // لا رقماً واحداً يجمع المستحق لك مع المستحق عليك بالنقد.
+  static const String payableDueBase = 'Due by you (in base)';
+  static const String payableDueCurrency = 'Due by you (invoice currency)';
   static const String payableFromPurchases = 'Payable — purchase invoices';
   static const String payableLabel = 'Payable';
   static const String payableTypeSide = 'Payable — we owe them';
@@ -531,10 +535,10 @@ abstract final class SEn {
   static const String receivableLabel = 'Receivable';
   static const String receivableTypeSide = 'Receivable — they owe us';
   static const String receivablesPayablesDesc = 'Net of each party — they owe us / we owe them';
+  static const String receivableDueBase = 'Due to you (in base)';
+  static const String receivableDueCurrency = 'Due to you (invoice currency)';
   static const String receivablesPayablesTitle = 'Receivables and payables';
   static const String receivablesSide = 'Receivables (they owe us)';
-  static const String remainingBaseCurrency = 'Remaining in base';
-  static const String remainingInvoiceCurrency = 'Remaining in invoice currency';
   static String salesOf(Object? p1) => 'Sales ${p1}';
   static String salesReturnsDetail(Object? p1, Object? p2, Object? p3, Object? p4) => 'Sales ${p1} × ${p2} · Returns ${p3} × ${p4}';
   static const String semicolonSpace = '; ';
@@ -555,7 +559,6 @@ abstract final class SEn {
   static const String totalCredit = 'Total credit';
   static const String totalDebit = 'Total debit';
   static const String totalEquity = 'Total equity';
-  static const String totalEquivalentBase = 'Total equivalent in base';
   static const String totalExpenses = 'Total expenses';
   static const String totalLiabilities = 'Total liabilities';
   static String totalOf(Object? p1) => 'Total ${p1}';
@@ -627,6 +630,18 @@ abstract final class SEn {
   static const String reconNoDifference = 'No difference — the two balances match';
   static const String reconReasonLabel = 'Difference reason (required)';
   static const String statementBalanceLabel = 'Bank statement balance (in minor units)';
+  static const String reconPendingTitle = 'Pending items explaining the timing gap';
+  static const String reconPendingKindLabel = 'Type';
+  static const String reconPendingDeposit = 'Deposit in transit';
+  static const String reconPendingOutstanding = 'Outstanding check/withdrawal';
+  static const String reconPendingLabelHint = 'Item description';
+  static const String reconPendingAmountLabel = 'Item amount (in minor units)';
+  static const String reconPendingAdd = 'Add a pending item';
+  static const String reconPendingRemove = 'Remove the item';
+  static String reconPendingCount(Object? n) => 'Pending items: ${n}';
+  static const String reconPendingExplained = 'Difference after pending items — what gets posted to 57';
+  static const String reconForeignNoRate =
+      'Box in a foreign currency with no recorded exchange rate — record its rate from the currencies screen first so its balances compare on their own scale';
 
   // ===== بوابة الجهاز (س238 — استخراج شاشة الدخول إلى الصفر) =====
   static const String gateTitle = 'Device gate';

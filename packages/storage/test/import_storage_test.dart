@@ -95,6 +95,10 @@ void main() {
 
   group('تنفيذ الأطراف — معاملة واحدة وحدث الاستيراد', () {
     test('إنشاء أطراف بعدادات حقيقية وحدث بنفس المعاملة', () async {
+      // ن-39 (س324): حد الأجنبي بآخر سعر مسجل — فالسعر شرط المقياس
+      // الواحد (بوابة: بدونه يُرفض الصف صريحاً).
+      await db.exchangeRateRecord(
+          currencyId: 2, date: '2026-01-05', rateToBase: 15000000000);
       final plan = await db.planPartiesImportFromDb(
         parsePartiesFile(partiesBytes([
           'C001,علي,عميل,,',
@@ -103,6 +107,7 @@ void main() {
         ])),
         policy: ImportExistingPolicy.addNew,
       );
+      expect(plan.isApprovable, isTrue, reason: '${plan.errors}');
       final result = await db.executePartiesImport(
         plan,
         eventBackupName: 'event-20261114-120000.diqqah',
@@ -119,8 +124,9 @@ void main() {
           (r) => r.data['number'] == 'C002');
       expect(usd.data['default_currency_id'], 2,
           reason: 'عملة الطرف الدولار');
-      expect(usd.data['credit_limit_base_minor'], 1000050,
-          reason: 'التحويل بدقة العملة 10000.5 ← 1000050');
+      expect(usd.data['credit_limit_base_minor'], 15000750000,
+          reason: 'ن-39: 10000.50 دولار × 15,000 = 15,000,750,000 '
+              'أساساً — لا 1000050 سنتات باسم أساس');
 
       final events = await db.customSelect(
           "SELECT action, payload FROM events WHERE action = "
