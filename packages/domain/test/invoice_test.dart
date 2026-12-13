@@ -219,16 +219,34 @@ void main() {
       );
     });
     test('العملة واللقطة: الأساسية 1,000,000 دائماً والدولار موجبة', () {
+      // س-أ1 (س323 — قرار المالك): الفوترة فُتحت لكل عملات الجدول
+      // (F-120/D-194) فحصر D-070 القديم (1/2 حرفياً) نُسخ — البنية
+      // ترفض غير الموجب حصراً وفحص الوجود بالجدول شأن المحرك.
+      expect(
+        validateInvoiceDraftStructure(InvoiceDraft(
+            kind: InvoiceKind.sale,
+            dateText: '2026-03-15',
+            partyId: 1,
+            currencyId: 0,
+            lines: const [
+              InvoiceLineDraft(itemId: 1, unitId: 1, qtyBase: 1, unitPriceMinor: 100),
+            ])),
+        contains(isA<InvoiceCurrencyInvalid>()),
+        reason: 'المعرف غير الموجب خطأ بنيوي خالد',
+      );
       expect(
         validateInvoiceDraftStructure(InvoiceDraft(
             kind: InvoiceKind.sale,
             dateText: '2026-03-15',
             partyId: 1,
             currencyId: 3,
+            fxRate: 15000 * fxRateScale,
             lines: const [
               InvoiceLineDraft(itemId: 1, unitId: 1, qtyBase: 1, unitPriceMinor: 100),
             ])),
-        contains(isA<InvoiceCurrencyInvalid>()),
+        isEmpty,
+        reason: 'عملة ثالثة موجبة بنيةً سليمة — وجودها بالجدول شأن '
+            'المحرك (س-أ1: فتح الفوترة لكل عملات الجدول)',
       );
       expect(
         validateInvoiceDraftStructure(InvoiceDraft(

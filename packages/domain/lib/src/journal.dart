@@ -667,17 +667,35 @@ String describeMoveValidationError(MoveValidationError error) {
 }
 
 /// صورة سطر مرحّل للقراءة والحساب — بلا اعتماد تخزين.
+///
+/// ن-29 (س323): حقول الطرف والعملة اختيارية للتوافق مع الأسطر اليدوية
+/// القديمة — لكن مستدعي العكس والتخزين يمررها كاملة فلا يفقد سطر
+/// العكس طرف ذمته ولا عملته بلقطة سعرها (كلود 1: buildReversalMoveDraft
+/// كان يسقطها بيده فتنحرف M3 ويخطئ كشف الطرف وأعمار الذمم).
 class LedgerLine {
   final int moveId;
   final int accountId;
   final int debitMinor;
   final int creditMinor;
 
+  /// طرف الذمة إن كان السطر على حساب سيطرة (112/211 — اصطلاح م-14).
+  final int? partyId;
+
+  /// بنية العملات الجاهزة (F-174): عملة السطر ومبلغه بعملة المستند
+  /// ولقطة السعر — كما خُزنت في الصف الأصلي.
+  final int? currencyId;
+  final int? amountMinor;
+  final int? fxRate;
+
   const LedgerLine({
     required this.moveId,
     required this.accountId,
     required this.debitMinor,
     required this.creditMinor,
+    this.partyId,
+    this.currencyId,
+    this.amountMinor,
+    this.fxRate,
   });
 }
 
@@ -695,9 +713,14 @@ MoveDraft buildReversalMoveDraft({
   final lines = originalLines
       .map((line) => MoveLineDraft(
             accountId: line.accountId,
-            partyId: null,
+            // ن-29 (س323): العكس يقلب الجانب ويحفظ الطرف والعملة
+            // والمبلغ ولقطة السعر — فلا يفقد أثر الذمة بالعكس.
+            partyId: line.partyId,
             debitMinor: line.creditMinor,
             creditMinor: line.debitMinor,
+            currencyId: line.currencyId,
+            amountMinor: line.amountMinor,
+            fxRate: line.fxRate,
           ))
       .toList();
   return MoveDraft(

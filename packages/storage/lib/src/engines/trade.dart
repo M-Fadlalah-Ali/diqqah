@@ -93,8 +93,10 @@ Future<Map<String, Object?>?> t_itemByIdTx(DiqqahDatabase db, int id) async {
   final rows = await db.customSelect(
     // س-10 (الدفعة 30): unit_group_id مع القراءة — مدقق مستوى التعبئة
     // يفحص انتماء المستوى لمجموعة الصنف من هذه القراءة ذاتها.
+    // ن-50 (س323): price_currency_id كذلك — تقييم الرصيد الصفري بعملة
+    // سعر الصنف محوَّلاً بآخر سعر معروف.
     'SELECT id, sku, name, kind, base_unit_id, is_active, '
-    'purchase_price_minor, unit_group_id FROM items '
+    'purchase_price_minor, price_currency_id, unit_group_id FROM items '
     'WHERE id = ? AND is_deleted = 0',
     variables: [Variable.withInt(id)],
   ).get();
@@ -833,6 +835,20 @@ Future<List<InvoiceValidationError>> t_collectInvoiceErrors(DiqqahDatabase db,
 }) async {
   final errors = validateInvoiceDraftStructure(draft);
   if (errors.isNotEmpty) return errors;
+
+  // س-أ1 (س323 — قرار المالك بفتح الفوترة لكل عملات الجدول): فحص
+  // الوجود بجدول العملات شأن المحرك حصراً — البنية لا تعرف الجدول،
+  // والغائب عنه يُرفض برسالة صريحة لا بكسر قيد غامض عند الكتابة.
+  {
+    final currencyRow = await db.customSelect(
+      'SELECT id FROM currencies WHERE id = ? AND is_deleted = 0',
+      variables: [Variable.withInt(draft.currencyId)],
+    ).get();
+    if (currencyRow.isEmpty) {
+      errors.add(InvoiceCurrencyInvalid(draft.currencyId));
+      return errors;
+    }
+  }
 
   if (forPosting) {
     final period = findPeriodForDate(await db.ledgerPeriods(), draft.dateText);
@@ -3094,6 +3110,57 @@ Future<Map<int, int>> tHeldSaleReservationsByItem(DiqqahDatabase db, {
   };
 }
 
+/// ن-35 (س323): المتاح الموحد — الرصيد الخام ناقص محجوز مسودات البيع
+/// (س102 بالإعداد المعتمد heldInvoicesReserveQty) — يُخصم اليوم في كل
+/// مسار خروج لا البيع حده (كلود 30/SD-1/ST-1/AS-1/FU-3): إذن الإخراج
+/// والتحويل وسحب مكونات التجميع، فبضاعة محجوزة لمسودة بيع لا
+/// يُتاح ابتلاعها بمستند يفشل فاتورتها لاحقاً بنقص. والمتاح المعلن
+/// لا يكون سالباً (عرف س165: الإفراط حجزٌ لا بيع).
+Future<(int availableQty, int onHandQty)> t_availableQtyTx(
+  DiqqahDatabase db, {
+  required int itemId,
+  required int warehouseId,
+
+  /// خريطة الحجز المقروءة مسبقاً لمستند كامل (تفادي N+1) — وnull
+  /// يقرأها هنا من القاعدة بالإعداد الحاكم.
+  Map<int, int>? reservations,
+}) async {
+  final (qty, _) = await t_stockBalanceTx(db, itemId, warehouseId);
+  var reservedOut = reservations?[itemId] ?? 0;
+  if (reservations == null && await db.heldInvoicesReserveQty()) {
+    final map =
+        await tHeldSaleReservationsByItem(db, warehouseId: warehouseId);
+    reservedOut = map[itemId] ?? 0;
+  }
+  final available = qty - reservedOut;
+  return (available < 0 ? 0 : available, qty);
+}
+
+/// ن-35 (س323): خريطة الحجز لمستند كامل — تُقرأ مرة واحدة فيصدق
+/// الفحص المتسلسل كله عليها (نمط س102 نفسه بمساراته الجديدة).
+Future<Map<int, int>> tHeldSaleReservationsMapFor(DiqqahDatabase db,
+    {required int warehouseId}) async {
+  if (!await db.heldInvoicesReserveQty()) return const {};
+  return tHeldSaleReservationsByItem(db, warehouseId: warehouseId);
+}
+
+/// ن-50 (س323 — مؤكد تشغيلياً بم0): كلفة الوحدة بلا متوسط (رصيد
+/// صفري) = سعر الشراء المسجل بعملة سعر الصنف محوَّلاً بالوحدة
+/// الأساسية بآخر سعر صرف معروف للعملة — لا خاماً بوحدتها الصغرى
+/// (10.50 دولار كانت تُقيَّم 1050 ليرةً فيتلوث المتوسط المرجح
+/// اللاحق — كلود 32/SD-4/SC-3). والعملة الأجنبية بلا سعر معروف
+/// لا تُقيَّن خاماً — صفر صادق لا تلف صامت.
+Future<int> t_zeroBalanceUnitCostBaseTx(
+    DiqqahDatabase db, Map<String, Object?>? item) async {
+  final purchase = (item?['purchase_price_minor'] as int?) ?? 0;
+  if (purchase <= 0) return 0;
+  final priceCurrencyId = (item?['price_currency_id'] as int?) ?? 1;
+  if (priceCurrencyId == 1) return purchase;
+  final rate = await db.latestExchangeRate(priceCurrencyId);
+  if (rate == null) return 0;
+  return convertToBaseMinor(purchase, rate.rateToBase);
+}
+
 /// س-137/D-131: تحديد/إزالة تحديد مربع «مستلم» على سطر — يحفظ فوراً
 /// بقاعدة البيانات على المرحّلة كما على المسودة، والسطر الغائب
 /// برسالته (لا صمت على معرف فاسد).
@@ -3491,6 +3558,10 @@ Future<List<StockTransferValidationError>> t_collectStockTransferErrors(DiqqahDa
   } else if (!to.isActive) {
     errors.add(StockTransferWarehouseInactive(to.name));
   }
+  // ن-35 (س323): حجز مسودات البيع يُقرأ مرة للمستند كله (نمط س102).
+  final transferReservations =
+      await tHeldSaleReservationsMapFor(db,
+          warehouseId: draft.fromWarehouseId);
   for (var i = 0; i < draft.lines.length; i++) {
     final line = draft.lines[i];
     final item = await t_itemByIdTx(db, line.itemId);
@@ -3536,12 +3607,16 @@ Future<List<StockTransferValidationError>> t_collectStockTransferErrors(DiqqahDa
         errors.add(StockTransferLevelInvalid(i, label));
       }
     }
-    final (qty, _) =
-        await t_stockBalanceTx(db, line.itemId, draft.fromWarehouseId);
-    if (line.qtyBase > qty) {
+    // ن-35 (س323): التحويل يفحص المتاح بعد الحجز لا الرصيد الخام
+    // (كان البيع وحده يخصم الحجز فتحوّل بضاعة معلّقة فاتورتها).
+    final (available, onHand) = await t_availableQtyTx(db,
+        itemId: line.itemId,
+        warehouseId: draft.fromWarehouseId,
+        reservations: transferReservations);
+    if (line.qtyBase > available) {
       errors.add(StockTransferStockInsufficient(
         itemLabel: label,
-        onHandQty: qty,
+        onHandQty: available,
         requestedQty: line.qtyBase,
         lineIndex: i,
       ));
@@ -3689,13 +3764,22 @@ Future<int> tStockCountStart(DiqqahDatabase db, StockCountStartDraft draft) asyn
       ],
     ).get();
     for (final row in seed) {
+      // ن-34 (س323 — مؤكد تشغيلياً بم0): لقطة الرصيد لحظة فتح الجلسة —
+      // الفرق عند الترحيل يُحسب على هذه اللقطة لا على الرصيد الآني،
+      // فحركة مشروعة أثناء الجلسة المفتوحة (بيع/إدخال) لا تصنع
+      // فائضاً/عجزاً وهمياً. القيمة تبقى بالمتوسط الجاري لحظة الترحيل
+      // (لقطة القيمة تحتاج عموداً وترحيلة — تُطلب عند حاجتها).
+      final (seedQty, _) = await t_stockBalanceTx(
+          db, row.data['item_id'] as int, draft.warehouseId);
       await db.customStatement(
         'INSERT INTO stock_count_lines (count_id, item_id, counted_qty_base, '
+        'system_qty_base, '
         'uuid, created_at, updated_at, is_deleted) '
-        'VALUES (?, ?, NULL, ?, ?, ?, 0)',
+        'VALUES (?, ?, NULL, ?, ?, ?, ?, 0)',
         [
           sessionId,
           row.data['item_id'] as int,
+          seedQty,
           const Uuid().v4(),
           now,
           now,
@@ -3895,11 +3979,16 @@ Future<void> tStockCountAddFoundItem(DiqqahDatabase db,
       throw StockCountValidationException(errors);
     }
     final now = DateTime.now().millisecondsSinceEpoch;
+    // ن-34 (س323): لقطة الرصيد لحظة إضافة الصنف المكتشف — عين لقطة
+    // الأسطر المزروعة بفتح الجلسة.
+    final (foundQty, _) =
+        await t_stockBalanceTx(db, line.itemId, session['warehouse_id'] as int);
     await db.customStatement(
       'INSERT INTO stock_count_lines (count_id, item_id, counted_qty_base, '
       'unit_level_id, qty_doc, factor_at_entry, '
+      'system_qty_base, '
       'uuid, created_at, updated_at, is_deleted) '
-      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)',
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)',
       [
         sessionId,
         line.itemId,
@@ -3907,6 +3996,7 @@ Future<void> tStockCountAddFoundItem(DiqqahDatabase db,
         line.unitLevelId,
         line.qtyDoc,
         line.factorAtEntry,
+        foundQty,
         const Uuid().v4(),
         now,
         now,
@@ -3983,8 +4073,9 @@ Future<void> tStockCountPost(DiqqahDatabase db, int sessionId) async {
           [StockCountWarehouseInactive(warehouse.name)]);
     }
     final lineRows = await db.customSelect(
-      'SELECT l.id, l.item_id, l.counted_qty_base, i.name, i.sku, '
-      'i.kind, i.is_active, i.category, i.purchase_price_minor '
+      'SELECT l.id, l.item_id, l.counted_qty_base, l.system_qty_base, '
+      'i.name, i.sku, i.kind, i.is_active, i.category, '
+      'i.purchase_price_minor, i.price_currency_id '
       'FROM stock_count_lines l JOIN items i ON i.id = l.item_id '
       'WHERE l.count_id = ? AND l.is_deleted = 0 ORDER BY l.id',
       variables: [Variable.withInt(sessionId)],
@@ -4024,8 +4115,13 @@ Future<void> tStockCountPost(DiqqahDatabase db, int sessionId) async {
       final d = row.data;
       final itemId = d['item_id'] as int;
       final counted = d['counted_qty_base'] as int;
-      final (systemQty, systemValue) =
+      final (currentQty, systemValue) =
           await t_stockBalanceTx(db, itemId, warehouseId);
+      // ن-34 (س323): الفرق على لقطة الرصيد لحظة فتح الجلسة — لا على
+      // الرصيد الآني — فحركة أثناء الجلسة لا تصنع فائضاً/عجزاً وهمياً.
+      // القيمة بالمتوسط الجاري (البيع لا يغير المتوسط، والإدخال يدخله
+      // بقيمته الحقيقية فلا يشوه القياس).
+      final systemQty = (d['system_qty_base'] as int?) ?? currentQty;
       final diff = counted - systemQty;
       if (diff == 0) {
         // فرق صفري: لقطة اتجاهها none بلا حركة ولا قيد
@@ -4040,7 +4136,7 @@ Future<void> tStockCountPost(DiqqahDatabase db, int sessionId) async {
       if (diff < 0) {
         // عجز — الخروج بالامتصاص (D-067)
         final qtyOut = -diff;
-        final exitValue = wacExitValue(systemValue, systemQty, qtyOut);
+        final exitValue = wacExitValue(systemValue, currentQty, qtyOut);
         await db.customStatement(
           "INSERT INTO stock_moves (item_id, qty_base, from_warehouse_id, "
           "to_warehouse_id, value_base_minor, unit_cost_base_minor, state, "
@@ -4104,14 +4200,15 @@ Future<void> tStockCountPost(DiqqahDatabase db, int sessionId) async {
         final qtyIn = diff;
         final int valueIn;
         final int unitCost;
-        if (systemQty > 0) {
-          valueIn = roundHalfAwayFromZeroRatio(systemValue * qtyIn, systemQty);
+        if (currentQty > 0) {
+          valueIn =
+              roundHalfAwayFromZeroRatio(systemValue * qtyIn, currentQty);
           unitCost = roundHalfAwayFromZeroRatio(valueIn, qtyIn);
         } else {
-          final purchase =
-              (d['purchase_price_minor'] as int?) ?? 0;
-          valueIn = purchase * qtyIn;
-          unitCost = purchase;
+          // ن-50 (س323): بلا متوسط — كلفة الوحدة بعملة سعر الصنف
+          // محوَّلة بآخر سعر معروف لا خاماً بوحدتها الصغرى.
+          unitCost = await t_zeroBalanceUnitCostBaseTx(db, d);
+          valueIn = unitCost * qtyIn;
         }
         await db.customStatement(
           "INSERT INTO stock_moves (item_id, qty_base, from_warehouse_id, "
@@ -4348,10 +4445,11 @@ Future<int> t_stockReceiptPostWithinTx(DiqqahDatabase db, StockReceiptDraft draf
             systemValue * line.qtyBase, systemQty);
         unitCost = roundHalfAwayFromZeroRatio(valueIn, line.qtyBase);
       } else {
-        final purchase =
-            (item?['purchase_price_minor'] as int?) ?? 0;
-        valueIn = purchase * line.qtyBase;
-        unitCost = purchase;
+        // ن-50 (س323): بلا متوسط — كلفة الوحدة بعملة سعر الصنف
+        // محوَّلة بآخر سعر معروف لا خاماً بوحدتها الصغرى (صنف دولار
+        // كان يُقيَّم بالسنتات ليرةً فيتلوث المتوسط اللاحق).
+        unitCost = await t_zeroBalanceUnitCostBaseTx(db, item);
+        valueIn = unitCost * line.qtyBase;
       }
       await db.customStatement(
         'INSERT INTO stock_receipt_lines (doc_id, item_id, qty_base, '
@@ -4625,6 +4723,11 @@ Future<List<StockDocValidationError>> t_collectStockDocErrors(DiqqahDatabase db,
   required String direction,
 }) async {
   final errors = <StockDocValidationError>[];
+  // ن-35 (س323): حجز مسودات البيع يُقرأ مرة للمستند كله — الإخراج
+  // يفحص المتاح بعد الحجز لا الرصيد الخام (نمط س102 بمساره الجديد).
+  final issueReservations = direction == 'issue'
+      ? await tHeldSaleReservationsMapFor(db, warehouseId: warehouseId)
+      : const <int, int>{};
   final warehouse = await t_warehouseByIdTx(db, warehouseId);
   if (warehouse == null) {
     errors.add(StockDocWarehouseMissing(warehouseId, direction: direction));
@@ -4691,11 +4794,15 @@ Future<List<StockDocValidationError>> t_collectStockDocErrors(DiqqahDatabase db,
       }
     }
     if (direction == 'issue') {
-      final (qty, _) = await t_stockBalanceTx(db, line.itemId, warehouseId);
-      if (line.qtyBase > qty) {
+      // ن-35 (س323): المتاح بعد الحجز — فلا يخرج محجوز مسودة بيع.
+      final (available, _) = await t_availableQtyTx(db,
+          itemId: line.itemId,
+          warehouseId: warehouseId,
+          reservations: issueReservations);
+      if (line.qtyBase > available) {
         errors.add(StockDocStockInsufficient(
           itemLabel: label,
-          onHandQty: qty,
+          onHandQty: available,
           requestedQty: line.qtyBase,
           lineIndex: i,
           direction: direction,
@@ -4884,21 +4991,24 @@ Future<AssemblyPreviewResult> tAssemblyPreview(DiqqahDatabase db, {
       final needed = (r['qty_base'] as int) * qtyBundles;
       final (qty, value) = await t_stockBalanceTx(db, compId, warehouseId);
       final estimate = wacExitValue(value, qty, needed);
+      // ن-35 (س323): المعاينة تعلن المتاح بعد الحجز لا الرصيد الخام.
+      final (previewAvailable, _) = await t_availableQtyTx(db,
+          itemId: compId, warehouseId: warehouseId);
       lines.add(AssemblyPreviewLine(
         itemId: compId,
         label: label,
         isService: false,
         qtyNeeded: needed,
-        qtyAvailable: qty,
+        qtyAvailable: previewAvailable,
         valueMinor: estimate,
       ));
       totalValue += estimate;
-      if (needed > qty) {
+      if (needed > previewAvailable) {
         errors.add(AssemblyComponentInsufficient(
           index: i,
           componentLabel: label,
           neededQty: needed,
-          onHandQty: qty,
+          onHandQty: previewAvailable,
         ));
       }
     }
@@ -5119,14 +5229,17 @@ Future<List<AssemblyValidationError>> t_collectAssemblyErrors(DiqqahDatabase db,
     }
     if (kind == 'service') continue; // F-212 — بلا مخزون ولا قيمة
     final needed = (r['qty_base'] as int) * draft.qtyBundles;
-    final (qty, _) = await t_stockBalanceTx(db, 
-        r['component_item_id'] as int, draft.warehouseId);
-    if (needed > qty) {
+    // ن-35 (س323): سحب المكونات يفحص المتاح بعد الحجز لا الرصيد
+    // الخام — فلا يُفكك محجوز مسودة بيع (كلود AS-1).
+    final (componentAvailable, _) = await t_availableQtyTx(db,
+        itemId: r['component_item_id'] as int,
+        warehouseId: draft.warehouseId);
+    if (needed > componentAvailable) {
       errors.add(AssemblyComponentInsufficient(
         index: i,
         componentLabel: label,
         neededQty: needed,
-        onHandQty: qty,
+        onHandQty: componentAvailable,
       ));
     }
   }

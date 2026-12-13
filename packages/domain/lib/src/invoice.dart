@@ -372,7 +372,9 @@ class InvoiceDraft {
   /// مستودع البضاعة — المستودع الواحد في م1 (05 §3.3).
   final int? warehouseId;
 
-  /// عملة المستند — 1 الأساسية (اصطلاح D-066/D-017) و2 الدولار (D-070).
+  /// عملة المستند — أي عملة بجدول العملات (س-أ1/س323: الفوترة مفتوحة
+  /// لكل عملات الجدول بقرار المالك على تقاطع F-120/D-194 مع إلغاء حصر
+  /// D-070 القديم)؛ الاصطلاح D-066/D-017: 1 الأساسية.
   final int currencyId;
 
   /// لقطة السعر لحظة العملية (F-122/D-082) — الأساسية 1,000,000 دائماً.
@@ -1151,7 +1153,11 @@ List<InvoiceValidationError> validateInvoiceDraftStructure(
   if (draft.cashBoxId == null && draft.partyId == null) {
     errors.add(const InvoiceMissingPaymentSide());
   }
-  if (draft.currencyId != 1 && draft.currencyId != 2) {
+  // س-أ1 (س323 — قرار المالك): الفوترة مفتوحة لكل عملات الجدول
+  // (F-120/D-194) — البنية تفحص الموجب حصراً، وفحص الوجود بجدول
+  // العملات شأن المحرك بالقاعدة (D-070 القديم الذي حصرها بالعملتين
+  // 1 و2 مُلغى بتقاطع القرارين وبكلمته).
+  if (draft.currencyId <= 0) {
     errors.add(InvoiceCurrencyInvalid(draft.currencyId));
   }
   if (draft.fxRate <= 0 ||
@@ -1242,7 +1248,9 @@ String describeInvoiceValidationError(InvoiceValidationError error) {
     case InvoiceMissingPaymentSide():
       return 'لا صندوق ولا طرف — النقدي يطلب صندوقاً والآجل يطلب طرفاً';
     case InvoiceCurrencyInvalid(:final currencyId):
-      return 'عملة غير معرفة (المعرف $currencyId) — المعروفة الأساسية والدولار';
+      // س-أ1 (س323): الرسالة بلسان الجدول المفتوح لا العملتين.
+      return 'عملة غير معرفة بجدول العملات (المعرف $currencyId) — '
+          'أضفها من شاشة العملات أو اختر عملة قائمة';
     case InvoiceFxRateInvalid(:final fxRate):
       return 'لقطة السعر «$fxRate» غير صالحة — موجبة، ولعملة الأساسية 1,000,000 دائماً';
     case InvoiceNoLines():

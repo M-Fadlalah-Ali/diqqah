@@ -1696,6 +1696,27 @@ ItemsImportPlan planItemsImport(
       // سياسة التحديث — الوصفيّات القابلة (د-2): الاسم والسعران.
       final details = existingDetails[holderBySku.id];
       final unitName = details?.unitName ?? '';
+      // ن-38 (س323 — تلف صامت مؤكد تشغيلياً بم0): تحديث سعر صنف قائم
+      // بعملة صف تخالف عملة سعره كان يكتب الرقم خاماً بدقة عملة الصف
+      // (صف USD «10.50» لصنف بالليرة يكتب 1050 ليرةً — فرق سعر الصرف
+      // لا خانتين) — الرفض الصريح بلا تحويل صامت بلا سعر.
+      if (details != null &&
+          details.priceCurrencyId != currency.id &&
+          (purchaseMinor != null || saleMinor != null)) {
+        errors.add(ImportError(
+          row: row.row,
+          column: 4,
+          value: row.priceCurrencyCode,
+          dqCode: dqImportRowInvalid,
+          description: 'عملة الصف ${currency.code} تخالف عملة السعر '
+              'القائم للصنف «${holderBySku.name}» — التحديث السعري '
+              'بلا تحويل يكتب الرقم بمقياس عملة أخرى صامتاً.',
+          suggestedAction: 'وحّد عملة الصف مع عملة سعر الصنف (عمودها '
+              'برأس الملف) أو اترك السعرين فارغين.',
+        ));
+        rowFatal = true;
+      }
+      if (rowFatal) continue;
       if (unitName.isNotEmpty && unitName != row.unit) {
         differences.add(ImportDifference(
           row: row.row,

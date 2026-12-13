@@ -4542,12 +4542,18 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     final reversal = buildReversalMoveDraft(
       journalId: original.journalId,
       originalLines: [
+        // ن-29 (س323): الصف الأصلي يُمرَّر كاملاً — الطرف والعملة
+        // والمبلغ ولقطة السعر — فلا يسقطها العكس بعد اليوم.
         for (final l in lineRows)
           LedgerLine(
             moveId: l.moveId,
             accountId: l.accountId,
             debitMinor: l.debitMinor,
             creditMinor: l.creditMinor,
+            partyId: l.partyId,
+            currencyId: l.currencyId,
+            amountMinor: l.amountMinor,
+            fxRate: l.fxRate,
           )
       ],
       originalLabel: original.number,
@@ -6024,6 +6030,60 @@ Future<List<YearCloseAccountBalance>> _yearCloseBalancesUntil(
   ];
 }
 
+/// ن-30 (س323): أرصدة الأطراف على حسابات السيطرة حتى تاريخ الإقفال —
+/// مجمّعةً من المرحّل الصافي حصراً (عرف ن-01 نفسه) بالتجميع المركّب
+/// (حساب، طرف، عملة): الأساسي بجانبيه وصافي عملة السطر الموقَّع
+/// (موجب مدين وسالب دائن). المجموعة بلا طرف (party_id IS NULL) تحمل
+/// البقايا فلا يضيع متبقٍ على حساب السيطرة، وتُفتح سطراً مجملًا.
+Future<List<YearClosePartyBalance>> _yearClosePartyBalancesUntil(
+    String endDateText) async {
+  final rows = await customSelect(
+    'SELECT l.account_id AS account_id, l.party_id AS party_id, '
+    'l.currency_id AS currency_id, '
+    'SUM(l.debit_minor) AS debit_minor, '
+    'SUM(l.credit_minor) AS credit_minor, '
+    'SUM(CASE WHEN l.debit_minor > 0 THEN 1 ELSE -1 END * '
+    'COALESCE(l.amount_minor, l.debit_minor + l.credit_minor)) '
+    'AS doc_net_minor '
+    'FROM move_lines l '
+    'JOIN moves m ON m.id = l.move_id '
+    "WHERE m.state = 'posted' AND m.is_deleted = 0 "
+    'AND l.is_deleted = 0 AND m.date_text <= ?1 '
+    'AND l.party_id IS NOT NULL '
+    'AND l.account_id IN (SELECT id FROM accounts WHERE code IN '
+    "('112', '211')) "
+    'GROUP BY l.account_id, l.party_id, l.currency_id '
+    'UNION ALL '
+    'SELECT l.account_id AS account_id, NULL AS party_id, '
+    'l.currency_id AS currency_id, '
+    'SUM(l.debit_minor) AS debit_minor, '
+    'SUM(l.credit_minor) AS credit_minor, '
+    'SUM(CASE WHEN l.debit_minor > 0 THEN 1 ELSE -1 END * '
+    'COALESCE(l.amount_minor, l.debit_minor + l.credit_minor)) '
+    'AS doc_net_minor '
+    'FROM move_lines l '
+    'JOIN moves m ON m.id = l.move_id '
+    "WHERE m.state = 'posted' AND m.is_deleted = 0 "
+    'AND l.is_deleted = 0 AND m.date_text <= ?1 '
+    'AND l.party_id IS NULL '
+    'AND l.account_id IN (SELECT id FROM accounts WHERE code IN '
+    "('112', '211')) "
+    'GROUP BY l.account_id, l.currency_id',
+    variables: [Variable.withString(endDateText)],
+  ).get();
+  return [
+    for (final r in rows)
+      YearClosePartyBalance(
+        accountId: r.data['account_id'] as int,
+        partyId: r.data['party_id'] as int?,
+        currencyId: r.data['currency_id'] as int,
+        baseDebitMinor: r.data['debit_minor'] as int,
+        baseCreditMinor: r.data['credit_minor'] as int,
+        docNetMinor: r.data['doc_net_minor'] as int,
+      ),
+  ];
+}
+
 /// جمع أخطاء الإقفال السنوي — مشترك بين المعاينة والتنفيذ فلا يُرى
 /// ما لا يُنفذ ولا يُنفذ ما لم يُرَ (نمط المعاينة D-183).
 Future<(List<YearCloseValidationError>, FiscalYear, List<Period>)>
@@ -6078,6 +6138,11 @@ Future<YearClosePreview> fiscalYearClosePreview(int fiscalYearId) async {
     balances: balances,
     resultAccountId: index.byCode('332')!.id,
     retainedAccountId: index.byCode('331')!.id,
+    // ن-48 (س-أ2): المسحوبات تُقفل سنوياً إلى 331 (لا رصيداً دائراً).
+    drawingsAccountId: index.byCode('321')?.id,
+    // ن-30: أسطر الأطراف بعملاتها بدل السطر المجمل على 112/211.
+    partyBalances:
+        await _yearClosePartyBalancesUntil(year.endDateText),
   );
   return YearClosePreview(
     yearName: year.name,
@@ -6112,6 +6177,11 @@ Future<YearCloseResult> fiscalYearClose(int fiscalYearId) {
       balances: await _yearCloseBalancesUntil(year.endDateText),
       resultAccountId: resultAccount.id,
       retainedAccountId: retainedAccount.id,
+      // ن-48 (س-أ2): المسحوبات تُقفل سنوياً إلى 331 (لا رصيداً دائراً).
+      drawingsAccountId: index.byCode('321')?.id,
+      // ن-30: أسطر الأطراف بعملاتها بدل السطر المجمل على 112/211.
+      partyBalances:
+          await _yearClosePartyBalancesUntil(year.endDateText),
     );
     final generalRows = await (select(journals)
           ..where((t) => t.code.equals('general')))
@@ -6130,12 +6200,18 @@ Future<YearCloseResult> fiscalYearClose(int fiscalYearId) {
       bool bypass = false,
       String refType = 'fiscal_year',
     }) async {
+      // ن-30 (س323): أسطر التفصيل تحمل طرفها وعملتها ومبلغها بلقطة
+      // سعرها الفعّالة — فتنتقل ذمم الأطراف إلى السنة الجديدة قائمة.
       final lines = <MoveLineDraft>[
         for (final l in accountLines)
           MoveLineDraft(
             accountId: l.accountId,
             debitMinor: l.debitMinor,
             creditMinor: l.creditMinor,
+            partyId: l.partyId,
+            currencyId: l.currencyId,
+            amountMinor: l.amountMinor,
+            fxRate: l.fxRate,
           ),
         if (resultLine != null)
           MoveLineDraft(
@@ -6228,6 +6304,27 @@ Future<YearCloseResult> fiscalYearClose(int fiscalYearId) {
       );
     }
 
+    // (3-ب) ن-48 (س-أ2 — قرار المالك): إقفال المسحوبات إلى الأرباح
+    // المحتجزة — رصيد المسحوبات يُصفَّر دائناً و331 مدينٌ مقابله، فلا
+    // تدخل الافتتاحية رصيداً دائراً ولا يُقفل شططاً في رأس المال
+    // (ترجيحه المحاسبي المعروض عليه: الإقفال السنوي العرف في 331).
+    int? drawingsMoveId;
+    if (plan.drawingsLines.isNotEmpty) {
+      final drawingsLine = plan.drawingsLines.single;
+      final amount = plan.drawingsTotalMinor.abs();
+      drawingsMoveId = await postEngineMove(
+        dateText: year.endDateText,
+        narration: 'إقفال مسحوبات سنة ${year.name} إلى الأرباح المحتجزة',
+        accountLines: [drawingsLine],
+        resultLine: plan.drawingsTotalMinor > 0
+            ? YearCloseLine(
+                accountId: retainedAccount.id, debitMinor: amount)
+            : YearCloseLine(
+                accountId: retainedAccount.id, creditMinor: amount),
+        bypass: true,
+      );
+    }
+
     // (4) بذر السنة التالية بفتراتها الشهرية المفتوحة (D-068).
     final nextYear = int.parse(year.name) + 1;
     final nextYearId = await into(fiscalYears).insert(
@@ -6296,6 +6393,7 @@ Future<YearCloseResult> fiscalYearClose(int fiscalYearId) {
           'income_move_id': incomeMoveId,
           'expense_move_id': expenseMoveId,
           'net_move_id': netMoveId,
+          'drawings_move_id': drawingsMoveId,
           'opening_move_id': openingMoveId,
           'next_year_id': nextYearId,
           'periods_closed': yearPeriods.length,
@@ -6310,6 +6408,8 @@ Future<YearCloseResult> fiscalYearClose(int fiscalYearId) {
         if (incomeMoveId != null) incomeMoveId,
         if (expenseMoveId != null) expenseMoveId,
         if (netMoveId != null) netMoveId,
+        // ن-48 (س-أ2): قيد إقفال المسحوبات رابع قيود الإغلاق.
+        if (drawingsMoveId != null) drawingsMoveId,
       ],
       openingMoveId: openingMoveId,
       netResultMinor: plan.netResultMinor,
@@ -7669,19 +7769,37 @@ static const int dailyFollowUpsRowLimit = 200;
 /// الأصناف التي انخفضت عن الحد الأدنى المحدد عليها (س74/D-184 بلفظ
 /// المالك حرفاً): السلع حصراً (الخدمات بلا مخزون أصلاً) بحد أدنى
 /// موجب مخزّن، والمتاح مجموع المخزون الحي عبر المستودعات كلها —
+/// ون-35 (س323): بالإعداد المعتمد يُخصم محجوز مسودات البيع (بكل
+/// مستودعاته) فالتنبيه على المتاح الصادق لا الرصيد الخام —
 /// والترتيب بالنقص الأشد ثم الاسم.
 Future<List<BelowMinimumItemRow>> itemsBelowMinimum() async {
+  // ن-35: خريطة الحجز (كل المستودعات) بالإعداد الحاكم حصراً.
+  final reserveOn = await heldInvoicesReserveQty();
+  final reservedJoin = reserveOn
+      ? 'LEFT JOIN (SELECT il.item_id AS item_id, SUM(il.qty_base) AS qty '
+          'FROM invoice_lines il '
+          'JOIN invoices inv ON inv.id = il.invoice_id '
+          'JOIN items it2 ON it2.id = il.item_id '
+          "WHERE inv.kind = 'sale' AND inv.state = 'draft' "
+          'AND inv.is_deleted = 0 AND il.is_deleted = 0 '
+          "AND it2.kind <> 'service' "
+          'GROUP BY il.item_id) rv ON rv.item_id = i.id '
+      : '';
+  final reservedExpr = reserveOn ? ' - COALESCE(rv.qty, 0)' : '';
   final rows = await customSelect(
     'SELECT i.id AS item_id, i.sku AS sku, i.name AS name, '
-    'i.min_qty AS min_qty, COALESCE(sb.qty, 0) AS available '
+    'i.min_qty AS min_qty, '
+    '(COALESCE(sb.qty, 0)$reservedExpr) AS available '
     'FROM items i '
     'LEFT JOIN (SELECT item_id, SUM(qty_base) AS qty '
     'FROM stock_balances WHERE is_deleted = 0 '
     'GROUP BY item_id) sb ON sb.item_id = i.id '
+    '$reservedJoin'
     'WHERE i.is_deleted = 0 AND i.kind = \'good\' '
     'AND i.min_qty IS NOT NULL '
-    'AND COALESCE(sb.qty, 0) < i.min_qty '
-    'ORDER BY (COALESCE(sb.qty, 0) - i.min_qty) ASC, i.name ASC '
+    'AND (COALESCE(sb.qty, 0)$reservedExpr) < i.min_qty '
+    'ORDER BY ((COALESCE(sb.qty, 0)$reservedExpr) - i.min_qty) ASC, '
+    'i.name ASC '
     'LIMIT ?1',
     variables: [Variable.withInt(dailyFollowUpsRowLimit)],
   ).get();

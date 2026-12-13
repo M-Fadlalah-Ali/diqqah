@@ -125,15 +125,57 @@ class YearCloseException implements Exception {
 }
 
 /// سطر خطة إقفال — جهة واحدة على حساب واحد (سطر القيد جهة واحدة).
+///
+/// ن-30 (س323): حقول الطرف والعملة اختيارية — أسطر تفصيل الأطراف
+/// (112/211) تحملها فتبدأ السنة الجديدة بأرصدة الأطراف قائمة لا
+/// صفراً (كلود 2: الافتتاحية كانت مجملة بلا توزيع على الأطراف).
 class YearCloseLine {
   final int accountId;
   final int debitMinor;
   final int creditMinor;
 
+  /// طرف الذمة لأسطر التفصيل على حسابات السيطرة — null للأسطر المجملة.
+  final int? partyId;
+
+  /// بنية العملات (F-174): عملة الذمة ومبلغها بعملتها ولقطة سعرها
+  /// الفعّالة — ملء أسطر التفصيل حصراً.
+  final int? currencyId;
+  final int? amountMinor;
+  final int? fxRate;
+
   const YearCloseLine({
     required this.accountId,
     this.debitMinor = 0,
     this.creditMinor = 0,
+    this.partyId,
+    this.currencyId,
+    this.amountMinor,
+    this.fxRate,
+  });
+}
+
+/// رصيد تفصيل طرف على حساب سيطرة حتى تاريخ الإقفال (ن-30) — مصدره
+/// قراءة التخزين المجمّعة من المرحّل الصافي حصراً، والصياغة للمجال:
+/// أسطر الافتتاحية تُبنى من هذه الأرصدة لا من مجمل الحساب.
+class YearClosePartyBalance {
+  final int accountId;
+
+  /// null للمتبقي بلا طرف على الحساب (بقايا لا تضيع — سطر مجمل).
+  final int? partyId;
+  final int currencyId;
+  final int baseDebitMinor;
+  final int baseCreditMinor;
+
+  /// صافي الرصيد بعملة السطر — موجب مدين وسالب دائن (بالدولار مثلاً).
+  final int docNetMinor;
+
+  const YearClosePartyBalance({
+    required this.accountId,
+    required this.partyId,
+    required this.currencyId,
+    required this.baseDebitMinor,
+    required this.baseCreditMinor,
+    required this.docNetMinor,
   });
 }
 
@@ -149,6 +191,16 @@ class YearClosePlan {
   /// أسطر الافتتاحية للحسابات الميزانية (بدون 332 — صفر بعد الصافي).
   final List<YearCloseLine> openingLines;
 
+  /// ن-48 (س-أ2 بترجيحه المحاسبي المعروض على المالك: لا إقفال مباشراً
+  /// في رأس المال): أسطر إقفال المسحوبات السنوية إلى الأرباح المحتجزة
+  /// — تصفير حساب المسحوبات برصيده (دائناً إن كان مديناً كعادته)
+  /// والقيد المقابل على 331. قائمة بلا حساب مسحوبات معروف (السلوك
+  /// التراثي: رصيد دائر في الافتتاحية).
+  final List<YearCloseLine> drawingsLines;
+
+  /// صافي رصيد المسحوبات المُقفل (موجب بمقدار السحب المتراكم).
+  final int drawingsTotalMinor;
+
   /// صافي السنة: موجب ربح وسالب خسارة والصفر لا قيد صافٍ (س-21).
   final int netResultMinor;
 
@@ -162,6 +214,8 @@ class YearClosePlan {
     required this.incomeLines,
     required this.expenseLines,
     required this.openingLines,
+    this.drawingsLines = const [],
+    this.drawingsTotalMinor = 0,
     required this.netResultMinor,
     required this.incomeTotalMinor,
     required this.expenseTotalMinor,
@@ -186,12 +240,27 @@ class YearClosePlan {
 ///   يُدائن والعكسية 53 تُدين).
 /// - 332 يحمل ما قوبل به التصفير: دائنٌ بالإيرادات ومدينٌ بالمصروفات.
 /// - الصافي إلى 331: ربح 332 مدين/331 دائن، خسارة بالعكس، صفر بلا سطر.
+/// - ن-48 (س-أ2): المسحوبات (حسابها ب[drawingsAccountId]) تُقفل سنوياً
+///   إلى 331 — قيدها رابع قيود الإقفال ولا تدخل الافتتاحية رصيداً
+///   دائراً بعد اليوم (وبلا حساب معروف يبقى السلوك التراثي حرفاً).
 /// - الافتتاحية: أرصدة الحسابات الميزانية الورقية (أصول/خصوم/حقوق)
-///   باتجاهها الطبيعي — و331 بعد إدخال صافي السنة، و332 مستبعدة (صفر).
+///   باتجاهها الطبيعي — و331 بعد إدخال صافي السنة وخصم المسحوبات،
+///   و332 مستبعدة (صفر). ون-30: حساب السيطرة ذو الأطراف ([partyBalances])
+///   يفتتح بأسرّ أطرافه بعملاتها ولقطاتها الفعّالة لا بسطر مجمل —
+///   فكشوف الأطراف وأعمار الذمم للسنة الجديدة تنطلق بأرصدتها القائمة.
 YearClosePlan buildYearClosePlan({
   required List<YearCloseAccountBalance> balances,
   required int resultAccountId,
   required int retainedAccountId,
+
+  /// ن-48 (س-أ2): حساب المسحوبات الذي يُقفل سنوياً إلى 331 (321
+  /// بالدليل الافتراضي) — وnull يبقي السلوك التراثي (رصيد دائر).
+  int? drawingsAccountId,
+
+  /// ن-30: أرصدة الأطراف على حسابات السيطرة حتى تاريخ الإقفال —
+  /// تُبنى منها أسطر الافتتاحية المفصلة، والبقايا بلا طرف سطرها
+  /// المجمل باقٍ. قائمة فارغة = السلوك التراثي (أسطر مجملة).
+  List<YearClosePartyBalance> partyBalances = const [],
 }) {
   YearCloseLine zeroLine(YearCloseAccountBalance account) {
     // التصفير معاكسٌ لجانب الرصيد الفعلي لا لعينة النوع: رصيدٌ مدين
@@ -253,6 +322,28 @@ YearClosePlan buildYearClosePlan({
   final expenseTotalMinor = expenseDebit - expenseCredit;
   final netResultMinor = incomeTotalMinor - expenseTotalMinor;
 
+  // ن-48 (س-أ2): إقفال المسحوبات السنوي إلى الأرباح المحتجزة —
+  // تصفير الحساب برصيده الطبيعي والمقابل على 331 (لا إقفال مباشراً
+  // في رأس المال بكلمة المالك).
+  var drawingsTotalMinor = 0;
+  final drawingsLines = <YearCloseLine>[];
+  YearCloseAccountBalance? drawingsAccount;
+  for (final a in balances) {
+    if (a.accountId == drawingsAccountId && a.isLeaf) {
+      drawingsAccount = a;
+      break;
+    }
+  }
+  if (drawingsAccount != null && drawingsAccount.naturalBalanceMinor != 0) {
+    drawingsTotalMinor = drawingsAccount.naturalBalanceMinor;
+    final amount = drawingsTotalMinor.abs();
+    drawingsLines.add(drawingsTotalMinor > 0
+        ? YearCloseLine(
+            accountId: drawingsAccount.accountId, creditMinor: amount)
+        : YearCloseLine(
+            accountId: drawingsAccount.accountId, debitMinor: amount));
+  }
+
   final openingLines = <YearCloseLine>[];
   for (final account in balances) {
     if (!account.isLeaf) continue;
@@ -268,9 +359,49 @@ YearClosePlan buildYearClosePlan({
         break;
     }
     if (account.accountId == resultAccountId) continue;
+    // ن-48: المسحوبات صُفرت بقيد إقفالها — لا مكان لها بالافتتاحية.
+    if (drawingsAccountId != null && account.accountId == drawingsAccountId) {
+      continue;
+    }
     var natural = account.naturalBalanceMinor;
     if (account.accountId == retainedAccountId) {
-      natural += netResultMinor;
+      // و331 تحمل «صافي السنة − المسحوبات المقفلة فيها» (س-أ2).
+      natural += netResultMinor - drawingsTotalMinor;
+    }
+    // ن-30: حساب السيطرة ذو الأطراف يفتتح بأسرّ أطرافه بعملاتها —
+    // لا بسطر مجمل يحيل أرصدتها إلى الصفر بالسنة الجديدة. والبقايا
+    // بلا طرف (مجموعة partyId=null من قراءة التخزين) سطرها المجمل
+    // باقٍ فلا يضيع متبقٍ.
+    final accountPartyRows = partyBalances
+        .where((p) => p.accountId == account.accountId)
+        .toList(growable: false);
+    if (accountPartyRows.isNotEmpty) {
+      final hasPartyDetail =
+          accountPartyRows.any((p) => p.partyId != null);
+      if (hasPartyDetail) {
+        for (final p in accountPartyRows) {
+          final baseNet = p.baseDebitMinor - p.baseCreditMinor;
+          if (baseNet == 0 && p.docNetMinor == 0) continue;
+          final docAbs = p.docNetMinor.abs();
+          final baseAbs = baseNet.abs();
+          // لقطة السعر الفعّالة: الأساسي × 10⁶ ÷ عملة السطر — بالتقريب
+          // نصف بعيداً (نفس اصطلاح fxRateScale) وبلا لقطة إن عدم
+          // التكافؤ المثالي (رصيد أساسي بعملة صافيها صفر).
+          final fx = docAbs > 0
+              ? (baseAbs * 1000000 + docAbs ~/ 2) ~/ docAbs
+              : null;
+          openingLines.add(YearCloseLine(
+            accountId: account.accountId,
+            partyId: p.partyId,
+            debitMinor: baseNet > 0 ? baseAbs : 0,
+            creditMinor: baseNet > 0 ? 0 : baseAbs,
+            currencyId: p.currencyId,
+            amountMinor: docAbs,
+            fxRate: fx,
+          ));
+        }
+        continue;
+      }
     }
     if (natural == 0) continue;
     // الافتتاحية بجانب الرصيد المعدل فعله: الرصيد الطبيعي موجبٌ على
@@ -298,6 +429,8 @@ YearClosePlan buildYearClosePlan({
     incomeLines: incomeLines,
     expenseLines: expenseLines,
     openingLines: openingLines,
+    drawingsLines: drawingsLines,
+    drawingsTotalMinor: drawingsTotalMinor,
     netResultMinor: netResultMinor,
     incomeTotalMinor: incomeTotalMinor,
     expenseTotalMinor: expenseTotalMinor,
