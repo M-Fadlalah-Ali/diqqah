@@ -142,13 +142,27 @@ void main() {
   });
 
   test('T1 — قيد مرحّل غير متوازن مكسور بالطعن المباشر يُكشف', () async {
+    // ن-10 (س322): الطبقة أقوى من الفحص — الطعن المباشر بالحالة
+    // المرحّلة يُرفض من أصل الباب (DQ-0108) فلا يُبنى القيد المكسور
+    // أصلاً على قاعدة v47.
+    await db.customStatement('PRAGMA foreign_keys = OFF');
+    await expectLater(
+      db.customStatement(
+        "INSERT INTO moves (id, journal_id, date_text, state, number, uuid) "
+        "VALUES (900001, 1, '2026-03-15', 'posted', 'قيد عام 2026/900001', 'mv-t1')",
+      ),
+      throwsA(isA<Exception>().having(
+          (e) => e.toString(), 'message', contains('DQ-0108'))),
+    );
     // الطعن تحت الحواجز: السطر يُدرج أولاً بلا قيد أم (حالته ليست
     // مرحّلة فيسمح الإدراج) ثم القيد المرحّل يُبنى بعده بمعرف معلوم —
     // فلا انتقال حالة يمر بحرس التوازن أصلاً.
     // G-10 (v43): الطاعن خارجي بصلاحية قاعدة خام — والتحقق الحي
     // بالمفاتيح قرار عميل SQLite (PRAGMA) فيطفئه الطاعن — والتقاط
     // الخرق يبقى للفحص الدوري (عين فلسفته: الطبقة الأخيرة لا الوحيدة).
-    await db.customStatement('PRAGMA foreign_keys = OFF');
+    // ومسار التراث: قاعدة ما قبل v47 (حاجزها مُسقط) تحمل الخرق —
+    // والفحص الدوري يبقى صائدها.
+    await db.customStatement('DROP TRIGGER trg_moves_no_direct_posted_insert');
     await db.customStatement(
       "INSERT INTO move_lines (move_id, account_id, debit_minor, credit_minor, uuid) "
       "VALUES (900001, ${await accountIdByCode('1111')}, 1000, 0, 'tl-t1')",
@@ -166,16 +180,27 @@ void main() {
   });
 
   test('T2 — رصيد مخزون سالب مكسور بالإدراج المباشر يُكشف', () async {
-    // حاجز السالب على UPDATE حصراً — الإدراج المباشر السالب يمرّ وهو
-    // عين الخرق الذي يصطاده الفحص (طعن خارجي لا مسار محرك).
-    // مستودع غير موجود كي لا يصطدم قيد UNIQUE (item، warehouse) برصيد
-    // الدورة القائم — والفحص يقرأ السجل بلا انضمام فيمسكه.
+    // ن-08 (س322): الحاجز صار على الإدراج الأول كالتحديث (DQ-0201) —
+    // الطعن المباشر السالب يُرفض من أصل الباب على قاعدة v47.
     final itemRow = await db.customSelect(
       "SELECT id FROM items WHERE sku = 'OIL-1'",
     ).get();
-    // G-10 (v43): نفس عرف T1 — الطاعن يطفئ مفاتيح العميل ليمرر مستودعاً
-    // وهمياً سالباً، والفحص الدوري يصطاده (الطبقة الأخيرة).
     await db.customStatement('PRAGMA foreign_keys = OFF');
+    await expectLater(
+      db.customStatement(
+        "INSERT INTO stock_balances (item_id, warehouse_id, qty_base, "
+        "total_value_minor, uuid) VALUES (${itemRow.first.data['id']}, "
+        "999999, -5, -50000, 'sb-t2')",
+      ),
+      throwsA(isA<Exception>().having(
+          (e) => e.toString(), 'message', contains('DQ-0201'))),
+    );
+    // والفحص الدوري يبقى الطبقة الأخيرة للقواعد التراثية (ما قبل
+    // v47): يُسقط الحاجز ليبني حالة التراث ثم يُعاد — والفحص يصطادها.
+    // مستودع غير موجود كي لا يصطدم قيد UNIQUE (item، warehouse) برصيد
+    // الدورة القائم — والفحص يقرأ السجل بلا انضمام فيمسكه.
+    await db
+        .customStatement('DROP TRIGGER trg_stock_balances_no_negative_insert');
     await db.customStatement(
       "INSERT INTO stock_balances (item_id, warehouse_id, qty_base, "
       "total_value_minor, uuid) VALUES (${itemRow.first.data['id']}, "
@@ -239,9 +264,18 @@ void main() {
     // سطر مدين على 112 بلا طرف (party_id NULL) مع نظيره دائن على
     // الصندوق — القيد متوازن فلا يتحسس T1، والمطابقة الثالثة هي
     // التي تكشف التفكيك بين الدفتر والأطراف (D-067 عينها).
-    // G-10 (v43): عرف T1 عينه — طاعن خارجي يطفئ مفاتيح العميل ليخط
-    // القيد اليتيم، والفحص الدوري يظهر وجهي الخرق (عقد M-067 الثالثة).
+    // ن-10 (س322): الطعن المباشر بالمرحّلة يُرفض من أصل الباب — ثم
+    // يُبنى خرق التراث (حاجز مُسقط) لإثبات صيد الفحص الدوري له.
     await db.customStatement('PRAGMA foreign_keys = OFF');
+    await expectLater(
+      db.customStatement(
+        "INSERT INTO moves (id, journal_id, date_text, state, number, uuid) "
+        "VALUES (900002, 1, '2026-03-15', 'posted', 'قيد عام 2026/900002', 'mv-m3')",
+      ),
+      throwsA(isA<Exception>().having(
+          (e) => e.toString(), 'message', contains('DQ-0108'))),
+    );
+    await db.customStatement('DROP TRIGGER trg_moves_no_direct_posted_insert');
     await db.customStatement(
       "INSERT INTO move_lines (move_id, account_id, debit_minor, party_id, uuid) "
       "VALUES (900002, ${await accountIdByCode('112')}, 300, NULL, 'tl-m3a')",

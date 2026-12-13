@@ -300,6 +300,16 @@ Future<RestoreCandidate> prepareRestore(
     if (integrity.isEmpty || integrity.first.values.first != 'ok') {
       throw const CorruptBackupException('فحص سلامة الملف فشل — الملف تالف');
     }
+    // ن-11 (س322): سلامة المراجع كذلك قبل أي لمس للقاعدة الحية —
+    // integrity_check يفحص بنية B-Tree لا اليتامى، فنسخة عُدّلت بأداة
+    // خارجية سليمة البنية وصفوف يتيمة كانت تُستعاد صمتاً ثم يقف
+    // PRAGMA foreign_keys=ON عند أول كتابة تمس المرجع (روح F-013
+    // المعلنة في ترويسة الملف نفسه: الرفض قبل الاستبدال).
+    final fkViolations = sqlite.select('PRAGMA foreign_key_check');
+    if (fkViolations.isNotEmpty) {
+      throw const CorruptBackupException(
+          'فحص سلامة المراجع فشل — صفوف يتيمة في النسخة (F-013)');
+    }
     final version =
         sqlite.select('PRAGMA user_version').first.values.first as int;
     if (version > appSchemaVersion) {

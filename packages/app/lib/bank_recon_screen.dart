@@ -144,7 +144,7 @@ class _BankReconScreenState extends State<BankReconScreen> {
 
   /// د6 (س315): أعمدة سجل التسويات وصفوفه — صورة عرض بطاقة السابقة
   /// ذاتها (عرف F-166) — والتاريخ بالعرض الميلادي المعروض.
-  static final List<String> _reconLogColumns = [
+  static List<String> get _reconLogColumns => [
     S.numberLabel,
     S.dateLabel,
     S.directionLabel,

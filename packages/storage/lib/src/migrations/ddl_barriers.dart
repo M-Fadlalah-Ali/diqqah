@@ -23,6 +23,7 @@ part of 'ddl.dart';
       'DROP TRIGGER IF EXISTS trg_moves_post_balance',
       'DROP TRIGGER IF EXISTS trg_moves_posted_frozen',
       'DROP TRIGGER IF EXISTS trg_moves_no_delete_posted',
+      'DROP TRIGGER IF EXISTS trg_moves_no_direct_posted_insert',
       'DROP TRIGGER IF EXISTS trg_move_lines_frozen_insert',
       'DROP TRIGGER IF EXISTS trg_move_lines_frozen_update',
       'DROP TRIGGER IF EXISTS trg_move_lines_frozen_delete',
@@ -60,6 +61,18 @@ part of 'ddl.dart';
           "WHEN OLD.state = 'posted' "
           "BEGIN "
           "SELECT RAISE(ABORT, 'القيد المرحّل لا يحذف — التصحيح بقيد عكس (DQ-0104)'); "
+          "END",
+      // ن-10 (س322 — حاجزا الإدراج): الإدراج المباشر بحالة مرحّلة
+      // يتجاوز فحصي التوازن والأسطر معاً (DQ-0101/0102 على UPDATE
+      // حصراً) فيبقى قيداً فارغاً «متوازناً» يمر من T1 الدوري أيضاً —
+      // والمحرك لا يكتب هكذا أبداً (الحالة تتبدل عبر _postMoveWithinTx
+      // وحده) فالباب محصور بالطعن الخارجي وهو عين سيناريو الحواجز
+      // المعلن («الدفاع عتاداً»).
+      "CREATE TRIGGER trg_moves_no_direct_posted_insert "
+          "BEFORE INSERT ON moves FOR EACH ROW "
+          "WHEN NEW.state = 'posted' "
+          "BEGIN "
+          "SELECT RAISE(ABORT, 'قيد مرحّل لا يُدرج مباشرة — الترحيل عبر المحرك وحده (DQ-0108)'); "
           "END",
       "CREATE TRIGGER trg_move_lines_frozen_insert "
           "BEFORE INSERT ON move_lines FOR EACH ROW "
@@ -182,6 +195,7 @@ Future<void> createInvoiceTriggers(DatabaseConnectionUser db) async {
     // س107: إعادة تعريف موثقة (درس v9/v21/v22) — DROP قبل CREATE
     // لتحديث نصوص الحواجز المرقّمة DQ على أي مسار.
     'DROP TRIGGER IF EXISTS trg_stock_balances_no_negative',
+    'DROP TRIGGER IF EXISTS trg_stock_balances_no_negative_insert',
     'DROP TRIGGER IF EXISTS trg_stock_moves_frozen_update',
     'DROP TRIGGER IF EXISTS trg_stock_moves_no_delete',
     'DROP TRIGGER IF EXISTS trg_cash_no_negative',
@@ -194,6 +208,28 @@ Future<void> createInvoiceTriggers(DatabaseConnectionUser db) async {
     "CREATE TRIGGER trg_stock_balances_no_negative "
         "BEFORE UPDATE ON stock_balances FOR EACH ROW "
         "WHEN NEW.qty_base < 0 OR NEW.total_value_minor < 0 "
+        "BEGIN "
+        "SELECT RAISE(ABORT, 'رصيد مخزون سالب مرفوض — منع السالب (DQ-0201)'); "
+        "END",
+    // ن-08 (س322 — حاجزا الإدراج): مسار الإدراج الأول لصف رصيد كان
+    // بلا أي حاجز (المحرك يكتب INSERT .. ON CONFLICT DO UPDATE فمحفز
+    // التحديث يحرس المسار المتصادم وحده) — إدراج خام سالب كان ينجح
+    // كتابةً ولا يكشفه إلا T2 الدوري. بالنص ذاته عينه (عرف الدفاع
+    // عتاداً).
+    //
+    // درس البوابة (اختبار ن-07 تشغيلياً): SQLite يُفعّل BEFORE INSERT
+    // **قبل** فحص التصادم — فصيغة WHEN الحرفية بالسالب وحدها كانت
+    // سترفض كل بيع (المحرك يكتب الفرق سالباً بالتصميم: بيع 4 = سطر
+    // إدراج -4 يتصادم مع الرصيد القائم فيمر إلى DO UPDATE المحروس).
+    // الحارس الصحيح: الرفض حين يكون السالب رصيدَ الصف الجديد نفسه
+    // (لا صف قائماً يتصادم معه) — والفارق المتصادم يبقى على عهدة
+    // محفز UPDATE بفحص الرصيد النهائي.
+    "CREATE TRIGGER trg_stock_balances_no_negative_insert "
+        "BEFORE INSERT ON stock_balances FOR EACH ROW "
+        "WHEN (NEW.qty_base < 0 OR NEW.total_value_minor < 0) "
+        "AND NOT EXISTS (SELECT 1 FROM stock_balances "
+        "WHERE item_id = NEW.item_id "
+        "AND warehouse_id = NEW.warehouse_id) "
         "BEGIN "
         "SELECT RAISE(ABORT, 'رصيد مخزون سالب مرفوض — منع السالب (DQ-0201)'); "
         "END",

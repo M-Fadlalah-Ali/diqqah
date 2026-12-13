@@ -1,7 +1,36 @@
 import 'dart:convert';
+import 'dart:typed_data' show Uint8List;
 
+import 'package:cryptography/cryptography.dart'
+    show AesGcm, SecretKeyData;
 import 'package:test/test.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
+
+/// B-2 (س322): بناء عينة جيل أول v1 ببنية التنسيق الموثقة (أيام
+/// D-050): بطاقة DIQQENC + بايتة 1 + ملح 16 + نونس 12 + نص مشفر +
+/// وسم GCM 16 — الكاتب الأصلي حُذف من الصنف (شيفرة ميتة بلا مستدعٍ
+/// إنتاجي: الإنتاج يكتب v2/v3/v4 حصراً) فالعينات تُبنى هنا بمعرفة
+/// القارئ ذاته (نمط PasswordHasher.pbkdf2Bytes نفسه).
+Future<List<int>> buildV1BackupFixture(List<int> plain, String password,
+    {int iterations = 100000}) async {
+  final salt = List<int>.generate(16, (i) => (i * 7 + 3) & 0xFF);
+  final nonce = List<int>.generate(12, (i) => (i * 5 + 1) & 0xFF);
+  final keyBytes = PasswordHasher.pbkdf2Bytes(
+      utf8.encode(password), salt, iterations, 32);
+  final box = await AesGcm.with256bits().encrypt(
+    plain,
+    secretKey: SecretKeyData(Uint8List.fromList(keyBytes)),
+    nonce: Uint8List.fromList(nonce),
+  );
+  return [
+    ...BackupCipher.magic,
+    BackupCipher.legacyFormatVersion,
+    ...salt,
+    ...box.nonce,
+    ...box.cipherText,
+    ...box.mac.bytes,
+  ];
+}
 
 void main() {
   // تكرارات اشتقاق الجيل القديم v1 منخفضة لسرعة الاختبار — الرياضيات
@@ -59,7 +88,8 @@ void main() {
   test('الجيل القديم v1 يبقى مقروءاً بكلمته — التزام القراءة الدائم (D-060)',
       () async {
     final plain = utf8.encode('نسخة بكلمة مرور من أيام D-050');
-    final blob = await cipher.encryptWithPassword(plain, 'كلمة-القديمة');
+    final blob =
+        await buildV1BackupFixture(plain, 'كلمة-القديمة', iterations: 500);
     expect(BackupCipher.encryptedVersion(blob),
         BackupCipher.legacyFormatVersion);
     final back = await cipher.decryptWithPassword(blob, 'كلمة-القديمة');
@@ -77,8 +107,8 @@ void main() {
       () => cipher.decryptWithPassword(v2, 'أي-كلمة'),
       throwsA(isA<BackupCipherException>()),
     );
-    final v1 =
-        await cipher.encryptWithPassword(utf8.encode('جيل قديم'), 'كلمة');
+    final v1 = await buildV1BackupFixture(
+        utf8.encode('جيل قديم'), 'كلمة', iterations: 500);
     expect(
       () => cipher.decrypt(v1),
       throwsA(isA<BackupCipherException>()),
@@ -88,7 +118,8 @@ void main() {
   test('توافق الجيل الأسبق: ترويسة «HESEBENC» تُميّز وتُفك بكلمتها (D-053)',
       () async {
     final plain = utf8.encode('نسخة من جيل حسيب');
-    final blob = await cipher.encryptWithPassword(plain, 'كلمة-السر');
+    final blob =
+        await buildV1BackupFixture(plain, 'كلمة-السر', iterations: 500);
     // بنية الجيل السابق حرفاً (كود ما قبل إعادة التسمية): ترويسة بثمانية
     // بايتات ثم بايتة الإصدار ثم الملح — فما بعد الترويسة الجديدة (7)
     // يحفظ بايتة الإصدار والملح والبقية كما هي.
@@ -216,8 +247,8 @@ void main() {
   test('needsUnlock يفرق الأجيال الثلاثة بلا أي فك', () async {
     final v2 = await cipher.encrypt(utf8.encode('جيل مفتوح'));
     expect(BackupCipher.needsUnlock(v2), isFalse);
-    final v1 = await cipher.encryptWithPassword(
-        utf8.encode('جيل قديم'), 'كلمة');
+    final v1 = await buildV1BackupFixture(
+        utf8.encode('جيل قديم'), 'كلمة', iterations: 500);
     expect(BackupCipher.needsUnlock(v1), isFalse);
     final v3 = await cipher.encryptLocked(
         utf8.encode('جيل مقفل'), password: 'كلمة-طويلة', recoveryCode: 'ABCD-EFGH-JK2M-NP4Q');

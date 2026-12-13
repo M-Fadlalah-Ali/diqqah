@@ -7,6 +7,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'app_theme.dart' show diqqahLanesOf;
 import 'empty_state.dart';
+import 'form_guard.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'adaptive.dart';
 import 'context_menu.dart';
@@ -255,6 +256,30 @@ class _BoxEditScreenState extends State<BoxEditScreen> {
   /// بوابة التحميل — نمط initialValue الموثق.
   bool _loaded = false;
 
+  /// ن-17/د7 (س322 — D-280): لقطة النقاوة — صورة محتوى النموذج
+  /// القابل للتحرير (نمط unit_groups_screen نفسه: النموذج الموصول
+  /// كان خارج حرس س316 فمغادرته بمحتوى غير محفوظ كانت تفقده صمتاً).
+  String? _pristineSnapshot;
+
+  /// ن-17: صورة المحتوى القابل للتحرير — الاسم والنوع والعملة وبيتا
+  /// الجاري (اسم البنك ورقم الحساب).
+  String _serializeFormState() => [
+        _name.text,
+        _kind,
+        _currencyId,
+        _bankName.text,
+        _accountNumber.text,
+      ].join('¶');
+
+  void _capturePristineFormState() =>
+      _pristineSnapshot = _serializeFormState();
+
+  /// ن-17: هل في النموذج محتوى غير محفوظ؟ — ما تغير عن اللقطة.
+  bool get _hasUnsavedEdits {
+    final pristine = _pristineSnapshot;
+    return pristine != null && _serializeFormState() != pristine;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -270,6 +295,8 @@ class _BoxEditScreenState extends State<BoxEditScreen> {
       _currencyId = base.isEmpty ? 1 : base.first.id;
       _loaded = true;
     });
+    // ن-17 (س322 — D-280): لقطة وضع الإنشاء عقب اكتمال التحميل.
+    _capturePristineFormState();
   }
 
   @override
@@ -320,7 +347,20 @@ class _BoxEditScreenState extends State<BoxEditScreen> {
         body: Center(child: CircularProgressIndicator()),
       );
     }
-    return Scaffold(
+    // ن-17 (س322 — D-280): حماية الفقدان — مغادرة النموذج بمحتوى غير
+    // محفوظ تُوقف على نافذة القرار — والحفظ الناجح يغلق بمساره
+    // المباشر (pop) فلا يمر بالبوابة (عقد س316 نفسه).
+    return PopScope<Object?>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (!_hasUnsavedEdits) {
+          Navigator.of(context).pop();
+          return;
+        }
+        confirmDiscardDraftForm(context);
+      },
+      child: Scaffold(
       appBar: AppBar(title:       Text(S.boxesNewTitle)),
       body: _busy
           ? const Center(child: CircularProgressIndicator())
@@ -391,6 +431,7 @@ class _BoxEditScreenState extends State<BoxEditScreen> {
                 ),
               ],
             ),
+      ),
     );
   }
 }

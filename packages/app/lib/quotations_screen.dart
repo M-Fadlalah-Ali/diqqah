@@ -507,7 +507,7 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
   /// كاملة أو كل السجلات) فالوجهة — وصورة السجل صورة عرض القائمة
   /// ذاتها (النوع والرقم والتاريخ والصلاحية والطرف والحالة وعدد
   /// الأسطر والإجمال بعملة كل عرض).
-  static final List<String> _archiveColumns = [
+  static List<String> get _archiveColumns => [
     S.typeLabel,
     S.numberLabel,
     S.quotationsDateLabel,
@@ -581,6 +581,9 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
         return buildCsvSnapshot(
           title: S.quotationsLog,
           columns: _archiveColumns,
+          // ن-45 (س322): الطرف (4) عمود اسم حر.
+          textColumns:
+              const [false, false, false, false, true, false, false, false],
           rows: _archiveRows(scoped),
           footer: [(S.quotationsCount, '${scoped.length}')],
         );
@@ -2365,6 +2368,8 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
         S.ordersRefPriceLabel,
         S.ordersLineValue,
       ],
+      // ن-45 (س322): الصنف (1) والوحدة (2) نصان حران.
+      textColumns: const [false, true, true, false, false, false],
       rows: quotationPdfRows(
         lines: _lines,
         unitNames: _unitNames,

@@ -1253,17 +1253,19 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
     return digits.contains(q);
   }
 
-  /// الدفعة 21 (F-168): أعمدة أرشيف الفواتير وصفوفه تجميعاً واحداً —
-  /// المطبوع والمصدّر صورة العرض ذاتها فلا انحراف (عرف F-166 الموثق).
-  static final  List<String> _archiveColumns = [
-    S.typeLabel,
-    S.numberLabel,
-    S.dateLabel,
-    S.partyOrBoxLabel,
-    S.statusLabel,
-    S.receiptLabel,
-    S.amountLabel,
-  ];
+  /// د7 (س316 — D-280)… ن-20 (س322): أعمدة أرشيف الفواتير — getter
+  /// حي لا حقل مأسور: النصوص المبنية عند الإقلاع كانت تبقى بلغة
+  /// الإقلاع بعد تبديل اللغة زمن التشغيل (س238) — والgetter يُبنى
+  /// عند كل قراءة فيتبدل معها.
+  static List<String> get _archiveColumns => [
+        S.typeLabel,
+        S.numberLabel,
+        S.dateLabel,
+        S.partyOrBoxLabel,
+        S.statusLabel,
+        S.receiptLabel,
+        S.amountLabel,
+      ];
 
   static List<List<String>> _archiveRows(List<InvoiceListRow> rows) => [
         for (final row in rows)
@@ -1339,6 +1341,8 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
         return buildCsvSnapshot(
           title: S.invoicesLog,
           columns: _archiveColumns,
+          // ن-45 (س322): الطرف/الصندوق (3) عمود اسم حر.
+          textColumns: const [false, false, false, true, false, false, false],
           rows: _archiveRows(scoped),
           footer: [(S.invoicesCount, '${scoped.length}')],
         );
@@ -4768,6 +4772,8 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
         S.discountLabel,
         S.netLabel,
       ],
+      // ن-45 (س322): الصنف/الوصف الحر (0) والوحدة (1) نصان حران.
+      textColumns: const [true, true, false, false, false, false],
       rows: await _invoiceLineGrid(invoice),
       footer: [
         // س304 (D-314): ضريبة المستند بجملته فوق الإجمالي — وبلا

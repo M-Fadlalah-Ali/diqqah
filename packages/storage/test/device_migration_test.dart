@@ -306,6 +306,9 @@ void main() {
       // ج) الحاجز حي فعلاً فوق بيانات الجهاز: فترة تُقفل ثم إدراج خام
       //    مرحّل داخلها يُحبط بلسان الحاجز (نمط القلب الموثق — إدراج
       //    متجاوز للمحرك عمداً).
+      //    ن-10 (س322): حاجز الإدراج المباشر بالمرحّلة (DQ-0108) يسبق
+      //    المسببات الآن — يُسقط لحظة الفحص كي يُسمَع لسان حاجز الفترة
+      //    عينه، ثم يُعاد ويُثبت حياً هو أيضاً فوق مسار الجهاز.
       final journalId = (await db
               .customSelect('SELECT id FROM journals ORDER BY id LIMIT 1')
               .getSingle())
@@ -322,6 +325,8 @@ void main() {
         'UPDATE periods SET state = ? WHERE id = ?',
         ['closed', periodId],
       );
+      await db.customStatement(
+          'DROP TRIGGER trg_moves_no_direct_posted_insert');
       var blocked = '';
       try {
         await db.customStatement(
@@ -336,6 +341,28 @@ void main() {
       expect(blocked, contains('فترة مقفلة'));
       // وس107: الحاجز المرمي مرقّم — الرمز DQ-0601 نصاً بلسان الجهاز.
       expect(blocked, contains('DQ-0601'));
+      // ن-10 (س322): إعادة حاجز الإدراج المباشر — وحياً هو الآخر فوق
+      // مسار الجهاز (الإدراج الخام بفترة مفتوحة يظل مرفوضاً به).
+      await db.customStatement(
+        "CREATE TRIGGER trg_moves_no_direct_posted_insert "
+            "BEFORE INSERT ON moves FOR EACH ROW "
+            "WHEN NEW.state = 'posted' "
+            "BEGIN "
+            "SELECT RAISE(ABORT, 'قيد مرحّل لا يُدرج مباشرة — الترحيل عبر المحرك وحده (DQ-0108)'); "
+            "END",
+      );
+      var blockedDirect = '';
+      try {
+        await db.customStatement(
+          "INSERT INTO moves (journal_id, date_text, state, number, uuid) "
+          "VALUES (?, ?, 'posted', '', 'uuid-barrier-fire-2')",
+          [journalId, periodStart],
+        );
+        fail('حاجز الإدراج المباشر لم يُحبط الخام المرحّل');
+      } on Exception catch (e) {
+        blockedDirect = e.toString();
+      }
+      expect(blockedDirect, contains('DQ-0108'));
 
       // هـ) س107: جدول error_log وُلد بمسار الجهاز والتسجيل يعمل فوقه
       //    والحواجز المعاد تعريفها حاملة رموزها الجديدة نصاً.

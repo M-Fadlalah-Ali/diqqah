@@ -296,6 +296,9 @@ Future<void> _shareReportDoc(
   required String title,
   required List<String> columns,
   required List<List<String>> rows,
+  // ن-45 (س322): مواضع الأعمدة النصية الحرة — تعطيل بادئات المعادلات
+  // في CSV حصراً (أسماء الحسابات والأطراف والصناديق والصنوف حرة).
+  List<bool>? textColumns,
   List<(String, String)> footer = const [],
   List<(String, String)> headerPairs = const [],
 
@@ -332,6 +335,7 @@ Future<void> _shareReportDoc(
     buildCsv: (_) => Future.value(buildCsvSnapshot(
       title: title,
       columns: columns,
+      textColumns: textColumns,
       rows: rows,
       footer: footer,
     )),
@@ -448,6 +452,8 @@ class _TrialBalanceView extends StatelessWidget {
                         title: S.trialBalanceTitle,
                         columns: docColumns,
                         rows: docRows,
+                        // ن-45 (س322): الحساب (0) نص حر.
+                        textColumns: const [true, false, false, false],
                         footer: docFooter,
                       ),
                     ),
@@ -530,6 +536,8 @@ class _CashBoxesView extends StatelessWidget {
                   title: S.boxesReportTitle,
                   columns: docColumns,
                   rows: docRows,
+                  // ن-45 (س322): اسم الصندوق (0) نص حر.
+                  textColumns: const [true, false, false, false, false],
                 ),
               ),
               // م07 (س205): صفوف الصناديق أعمدةً — وخلاياها سلاسل
@@ -615,6 +623,8 @@ class _ReceivablesPayablesViewState extends State<_ReceivablesPayablesView> {
       buildCsv: (scope) => Future.value(buildCsvSnapshot(
         title: _scopedTitle(scope),
         columns: _docColumns,
+        // ن-45 (س322): الطرف (0) عمود اسم حر.
+        textColumns: const [true, false, false],
         rows: _scopedDocRows(scope, all),
       )),
       buildExcel: (scope) => Future.value(buildXlsxSnapshot(
@@ -626,7 +636,7 @@ class _ReceivablesPayablesViewState extends State<_ReceivablesPayablesView> {
   }
 
   /// أعمدة المستند الموحدة للنطاقين — عين أعمدة العرض القائمة.
-  static final List<String> _docColumns = [
+  static List<String> get _docColumns => [
     S.partyLabel,
     S.directionLabel,
     S.amountLabel,
@@ -918,6 +928,12 @@ class _AgingViewState extends State<_AgingView> {
         return buildCsvSnapshot(
           title: _scopedTitle(scope),
           columns: _agingColumns(scoped),
+          // ن-45 (س322): الطرف (0) حر والبقية اتجاه وفوهج ومجاميع.
+          textColumns: [
+            true,
+            false,
+            ...List<bool>.filled(scoped.thresholds.length + 1, false),
+          ],
           rows: _agingRows(scoped),
           footer: [
             (S.agingPeriods, agingPresetLabel(scoped.thresholds)),
@@ -1181,7 +1197,7 @@ class _JournalBookViewState extends State<_JournalBookView> {
   }
 
   /// أجزاء المستند مشتركة بين الطباعة والتصدير (F-166 — الدفعة 20).
-  static final  _journalColumns = [
+  static List<String> get _journalColumns => [
     S.dateLabel,
     S.entryLabel,
     S.bookLabel,
@@ -1252,6 +1268,9 @@ class _JournalBookViewState extends State<_JournalBookView> {
         return buildCsvSnapshot(
           title: S.journalBookTitle,
           columns: _journalColumns,
+          // ن-45 (س322): الدفتر (2) والحساب (3) والطرف (4) أسماء.
+          textColumns:
+              const [false, false, true, true, true, false, false],
           rows: _journalRows(scoped),
           footer: _journalFooter(scoped),
         );
@@ -1473,6 +1492,8 @@ class LedgerReconView extends StatelessWidget {
                   title: S.stockLedgerMatchTitle,
                   columns: docColumns,
                   rows: docRows,
+                  // ن-45 (س322): الصنف (0) نص حر.
+                  textColumns: const [true, false, false, false],
                   footer: footer,
                 ),
               ),
@@ -1627,6 +1648,8 @@ class _IncomeStatementViewState extends State<IncomeStatementView> {
         return buildCsvSnapshot(
           title: S.incomeStatementTitle,
           columns: _docColumns,
+          // ن-45 (س322): اسم الحساب (1) نص.
+          textColumns: const [false, true, false],
           rows: _scopedDocRows(scoped),
           footer: _scopedFooter(scoped),
         );
@@ -1658,7 +1681,7 @@ class _IncomeStatementViewState extends State<IncomeStatementView> {
   }
 
   /// أعمدة المستند — عين أعمدة العرض القائمة.
-  static final List<String> _docColumns = [
+  static List<String> get _docColumns => [
     S.accountLabel,
     S.descriptionLabel,
     S.amountLabel,
@@ -1964,6 +1987,8 @@ class _BalanceSheetViewState extends State<BalanceSheetView> {
         return buildCsvSnapshot(
           title: S.balanceSheetTitle,
           columns: _docColumns,
+          // ن-45 (س322): اسم الحساب (1) نص.
+          textColumns: const [false, true, false, false],
           rows: _scopedDocRows(scoped),
           footer: _scopedFooter(scoped),
         );
@@ -1994,7 +2019,7 @@ class _BalanceSheetViewState extends State<BalanceSheetView> {
   }
 
   /// أعمدة المستند — عين أعمدة العرض القائمة.
-  static final List<String> _docColumns = [
+  static List<String> get _docColumns => [
     S.accountLabel,
     S.descriptionLabel,
     S.sideLabel,
@@ -2234,6 +2259,8 @@ class _InventoryViewState extends State<InventoryView> {
                       : S.balanceInStock(widget.isolatedItemName ?? ''),
                   columns: docColumns,
                   rows: docRows,
+                  // ن-45 (س322): الصنف (0) والمستودع (1) نصان حران.
+                  textColumns: const [true, true, false, false, false],
                   // س-128/D-123: الصور تُقرأ حصراً حين يُختار PDF
                   // وبمفتاح مفعّل — والافتراضي معطل فلا قراءة ملفات
                   // بلا سبب (عين كسل الطباعة القائم حرفاً).
@@ -2342,8 +2369,11 @@ class _MovementViewState extends State<MovementView> {
   String? _error;
   List<_MovementDisplay>? _rows;
 
-  /// أجزاء المستند مشتركة بين الطباعة والتصدير (F-166 — الدفعة 20).
-  static final  _movementColumns = [S.itemLabel, S.detailLabel, S.netLabel];
+  /// ن-20 (س322): أجزاء المستند مشتركة بين الطباعة والتصدير (F-166 —
+  /// الدفعة 20) — getter حي لا حقل مأسور: يتبدل مع تبديل اللغة زمن
+  /// التشغيل (س238) بدل البقاء بلغة الإقلاع.
+  static List<String> get _movementColumns =>
+      [S.itemLabel, S.detailLabel, S.netLabel];
 
   /// صفوف العرض ذاتها للمشاركة — تجميع واحد فلا انحراف (عرف F-166).
   List<List<String>> _movementDocRows(List<_MovementDisplay> rows) => [
@@ -2506,6 +2536,8 @@ class _MovementViewState extends State<MovementView> {
         return buildCsvSnapshot(
           title: title,
           columns: _movementColumns,
+          // ن-45 (س322): عنوان الصف (الصنف) وتفصيله نصان حران.
+          textColumns: const [true, true, false],
           rows: _movementDocRows(scoped),
         );
       },

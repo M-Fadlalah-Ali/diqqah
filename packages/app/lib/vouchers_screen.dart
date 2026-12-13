@@ -72,6 +72,9 @@ Future<void> _shareVoucherDoc(
     buildCsv: (scope) async => buildCsvSnapshot(
       title: title,
       columns: [S.descriptionLabel, S.valueLabel],
+      // ن-45 (س322): عمود القيمة حر (اسم الطرف/البيان) — عمود
+      // المعادلات يُعطَّل فيه لا في الأرقام.
+      textColumns: const [false, true],
       rows: [
         for (final pair in headerPairs) [pair.$1, pair.$2],
       ],
@@ -119,6 +122,9 @@ Future<void> _shareVoucherArchive<T>({
   required String countLabel,
   required List<String> columns,
   required List<List<String>> Function(List<T>) rowGrid,
+  // ن-45 (س322): مواضع الأعمدة النصية الحرة لكل تبويب — تعطيل
+  // بادئات المعادلات في CSV حصراً (الأكسل خزائن مكتوبة فلا حقن فيه).
+  required List<bool> textColumns,
   required Future<List<T>> Function(DiqqahShareScope) scopeRows,
   required String logContext,
 }) async {
@@ -147,6 +153,7 @@ Future<void> _shareVoucherArchive<T>({
       return buildCsvSnapshot(
         title: logTitle,
         columns: columns,
+        textColumns: textColumns,
         rows: rowGrid(scoped),
         footer: [(countLabel, '${scoped.length}')],
       );
@@ -794,6 +801,8 @@ class _VouchersTabState extends State<_VouchersTab>
       countLabel: S.vouchersCount,
       columns: _vouchersLogColumns,
       rowGrid: _vouchersLogRows,
+      // ن-45: الطرف (3) والصندوق (4) أعمدة أسماء حرة.
+      textColumns: const [false, false, false, true, true, false, false],
       scopeRows: _shareScopeRows,
       logContext: 'vouchers.archive_share',
     );
@@ -801,7 +810,7 @@ class _VouchersTabState extends State<_VouchersTab>
 
   /// د6 (س315): أعمدة سجل السندات — صورة عرض القائمة ذاتها
   /// (عرف F-166: العنوان ففراغ فترويسة فصفوف فتذييل زوجاً).
-  static final List<String> _vouchersLogColumns = [
+  static List<String> get _vouchersLogColumns => [
     S.vouchersTypeLabel,
     S.numberLabel,
     S.dateLabel,
@@ -1299,13 +1308,15 @@ class _TransfersTabState extends State<_TransfersTab>
       countLabel: S.vouchersTransfersCount,
       columns: _transfersLogColumns,
       rowGrid: _transfersLogRows,
+      // ن-45: صندوقا المصدر والوجهة (2، 3) أسماء حرة.
+      textColumns: const [false, false, true, true, false, false],
       scopeRows: _shareScopeRows,
       logContext: 'vouchers.transfers_share',
     );
   }
 
   /// د6 (س315): أعمدة سجل التحويلات — صورة عرض القائمة ذاتها (F-166).
-  static final List<String> _transfersLogColumns = [
+  static List<String> get _transfersLogColumns => [
     S.numberLabel,
     S.dateLabel,
     S.vouchersFromCashbox,
@@ -1576,13 +1587,15 @@ class _AdjustmentsTabState extends State<_AdjustmentsTab>
       countLabel: S.vouchersAdjustmentsCount,
       columns: _adjustmentsLogColumns,
       rowGrid: _adjustmentsLogRows,
+      // ن-45: الصندوق (3) والسبب (4) نصوص حرة.
+      textColumns: const [false, false, false, true, true, false, false],
       scopeRows: _shareScopeRows,
       logContext: 'vouchers.adjustments_share',
     );
   }
 
   /// د6 (س315): أعمدة سجل التسويات — صورة عرض القائمة ذاتها (F-166).
-  static final List<String> _adjustmentsLogColumns = [
+  static List<String> get _adjustmentsLogColumns => [
     S.numberLabel,
     S.dateLabel,
     S.directionLabel,

@@ -48,7 +48,7 @@ void main() {
           .toSet();
       expect(cols, containsAll(['round_step_minor', 'round_mode']),
           reason: 'د4: عمودا التقريب نافذان بعد v46');
-      expect(DiqqahDatabase.schemaVersionValue, 46);
+      expect(DiqqahDatabase.schemaVersionValue, 47);
     });
 
     test('شريحة قائمة قبل v46 تبقى بلا تقريب كما كانت حرفاً', () async {

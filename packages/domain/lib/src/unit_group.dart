@@ -95,12 +95,18 @@ class UnitGroupFactorDuplicate extends UnitGroupValidationError {
 /// قراءة عامل من نص نموذج — عدد صحيح ≥2 حصراً بلا فواصل ولا كسور
 /// (أعداد صحيحة حصراً في المال والكمية — روح س7). يعود null لكل ما
 /// ليس عاملاً صحيحاً.
+///
+/// ن-52 (س322): المحلل لا يرمي أبداً — لصق 25 خانة كان يرمي
+/// FormatException خاماً من داخل build (شاشة حمراء في الترقية
+/// والوحدات). سقف الخانات حارس الفائض قبل التحويل، وint.tryParse
+/// حارس ثانٍ (الأصل: int.parse يرمي عند تجاوز المدى).
 int? parseUnitGroupFactor(String raw) {
   final text = raw.trim();
   if (text.isEmpty) return null;
   if (!RegExp(r'^\d+$').hasMatch(text)) return null;
-  final value = int.parse(text);
-  if (value < 2) return null;
+  if (text.length > 15) return null;
+  final value = int.tryParse(text);
+  if (value == null || value < 2) return null;
   return value;
 }
 

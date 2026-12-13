@@ -47,13 +47,15 @@ class RecordContextAction {
 }
 
 /// لسان فعالية نسخ المعرّف — الوحيدة المشتركة بالمكوّن.
-      String kCopyIdLabel = S.contextCopyId;
+/// ن-20 (س322): getter حي لا حقلاً مأسوراً — النصوص المبنية عند
+/// الإقلاع كانت تبقى بلغة الإقلاع بعد تبديل اللغة زمن التشغيل (س238).
+String get kCopyIdLabel => S.contextCopyId;
 
 /// أيقونة نسخ المعرّف.
-      IconData kCopyIdIcon = Icons.copy_outlined;
+const IconData kCopyIdIcon = Icons.copy_outlined;
 
 /// بشّارة التأكيد بعد النسخ — لسان موحد بكل الشاشات.
-      String kCopiedSnack = S.contextCopyIdDone;
+String get kCopiedSnack => S.contextCopyIdDone;
 
 /// فعالية جاهزة: نسخ معرّف السجل إلى الحافظة — واجهة نقية
 /// (حافظة + بشّارة) بلا مساس بالمجال والتخزين حرفاً.

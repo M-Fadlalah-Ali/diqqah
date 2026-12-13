@@ -176,11 +176,19 @@ Future<BalanceSheet> r_balanceSheetReport(DiqqahDatabase db, {required String as
       'SUM(l.debit_minor) AS debit_minor, '
       'SUM(l.credit_minor) AS credit_minor '
       'FROM move_lines l JOIN moves m ON m.id = l.move_id '
-      "WHERE m.state = 'posted' AND m.date_text > ?1 "
+      // ن-06 (س322): دلتا ما بعد الافتتاحية تشمل يوم الافتتاح نفسه
+      // — فأي قيد مرحّل آخر بتاريخ 1/1 (فاتورة أول يوم من السنة، وهو
+      // تاريخ شائع) ليس في الافتتاحية ولا في الدلتا فيختفي من
+      // الميزانية مع بقاؤه في الدخل وميزان المراجعة (تناقض تقارير
+      // صامت). الاستثناء بالمعرّف لا بالتاريخ: الافتتاحية وحدها
+      // قاعدةُ الأسطر فلا تُجمع مرتين (الأصل: `>` يُسقط اليوم كله).
+      "WHERE m.state = 'posted' AND m.date_text >= ?1 "
+      'AND m.id <> ?3 '
       'AND m.date_text <= ?2 GROUP BY l.account_id',
       variables: [
         Variable.withString(openingDate),
         Variable.withString(asOfText),
+        Variable.withInt(openingId),
       ],
     ).get();
     for (final row in deltaRows) {
@@ -650,7 +658,10 @@ Future<AgingReport> r_agingReport(DiqqahDatabase db, {
   // آخر فوهة — بطول n+2 دائماً.
   final n = clean.length;
   int bucketIndex(int daysOver) {
-    if (daysOver < 0) return 0;
+    // ن-07 (س322): قرار D-149 (portal-b15 §24): «ومن استحقاقه اليوم أو
+    // بعده فوهة «غير مستحق»» — فالمستحق اليوم (daysOver==0) غير متأخر
+    // بعد (الأصل: `< 0` يضعه في أول فوهة متأخرة — إزاحة تصنيف يوم).
+    if (daysOver <= 0) return 0;
     for (var i = 0; i < n; i++) {
       if (daysOver <= clean[i]) return i + 1;
     }

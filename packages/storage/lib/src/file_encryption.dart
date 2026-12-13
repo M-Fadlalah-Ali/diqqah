@@ -104,6 +104,16 @@ class ImageFileCipher {
     if (!isEncryptedImage(blob)) {
       throw const ImageCipherException('الملف ليس صورة مشفرة بجيل البرنامج');
     }
+    // ن-16 (س322): بايت الإصدار يُفحص لا يُقفز فوقه — الترويسة خارج
+    // وسم GCM (B-4 موثقة منفصلة) فملف بجيل مغاير كان يُفسَّر ببنية
+    // الجيل الحالي صامتاً (فك ينجح أو يرفض برسالة تلف لا تقول الحقيقة)
+    // — الجيل المستقبلي يُرفض ببنية معلنة فيعطل التطور بصراحة لا صمتاً.
+    if (blob.length <= magic.length ||
+        blob[magic.length] != formatVersion) {
+      throw const ImageCipherException(
+          'إصدار تنسيق ملف الصور غير معروف — الجيل الحالي غير قادر '
+          'على فكه بأمان');
+    }
     final base = magic.length + 1;
     if (blob.length <
         base + _saltLen + _nonceLen + _macLen + _dekLen + _nonceLen + _macLen) {

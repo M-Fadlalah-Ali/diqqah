@@ -74,17 +74,26 @@ BulkPriceOutcome bulkPriceOutcome({
 /// (درس المال: لا كسور عائمة إطلاقاً). يقبل إشارة وعشرياً بخانتين
 /// كحد أقصى: «2.5» ← 250، «-3» ← −300، «2.55» ← 255، «2.555» رفض.
 /// يعود فارغاً لكل ما ليس نسبة في مجالها (−100, +10000].
+///
+/// ن-52 (س322): المحلل لا يرمي أبداً — لصق 25 خانة كان يرمي
+/// FormatException خاماً من داخل build (شاشة حمراء في الترقية
+/// الجماعية). سقف خانات الصحيح قبل التحويل (خارج المجال أصلاً)
+/// وint.tryParse حارس ثانٍ.
 int? parsePercentToBps(String raw) {
   final text = raw.trim();
   if (text.isEmpty) return null;
   final m = RegExp(r'^([+-]?)(\d+)(?:\.(\d{1,2}))?$').firstMatch(text);
   if (m == null) return null;
+  // ن-52: 7 خانات تكفي أعلى المجال (+10000% = 1,000,000 bps) —
+  // ما تجاوزها خارج المجال يقيناً فلا يُحوَّل أصلاً (كان يرمي).
+  if (m.group(2)!.length > 7) return null;
   final sign = m.group(1) == '-' ? -1 : 1;
-  final whole = int.parse(m.group(2)!);
+  final whole = int.tryParse(m.group(2)!);
+  if (whole == null) return null;
   final fracText = m.group(3) ?? '';
   final frac = fracText.isEmpty
       ? 0
-      : int.parse(fracText.padRight(2, '0'));
+      : int.tryParse(fracText.padRight(2, '0')) ?? 0;
   final bps = sign * (whole * 100 + frac);
   if (bps <= -10000 || bps > 1000000) return null;
   return bps;

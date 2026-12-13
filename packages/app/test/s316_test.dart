@@ -258,9 +258,10 @@ void main() {
         landing: find.text('إضافة مجموعة'));
   });
 
-  test('د7: حرس المصدر — النماذج العشر بملفاتها الثمانية تحرس مغادرتها '
+  test('د7: حرس المصدر — النماذج العشرة بملفاتها التسعة تحرس مغادرتها '
       'بعقد واحد (D-280 — والحفظ الناجح والترحيل الناجح مسارها pop '
-      'المباشر فلا يمر بالبوابة)', () {
+      'المباشر فلا يمر بالبوابة — ن-17/س322: نموذج الصناديق تاسعها '
+      'كان خارج الحرس فمغادرته تفقده صمتاً)', () {
     final root = _repoRoot().path;
     for (final f in [
       'vouchers_screen.dart',
@@ -271,6 +272,7 @@ void main() {
       'items_screen.dart',
       'price_update_screen.dart',
       'unit_groups_screen.dart',
+      'boxes_screen.dart',
     ]) {
       final src = File('$root/packages/app/lib/$f').readAsStringSync();
       expect(src.contains('PopScope<Object?>('), isTrue,

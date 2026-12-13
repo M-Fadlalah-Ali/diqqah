@@ -236,6 +236,13 @@ class BackupCipher {
 
   /// الجيل القديم v1 (PBKDF2 بكلمة مرور): للقراءة حصراً بعد D-060.
   /// نسخة v2 تُرفض بتوجيه معاكس — تُفتح بلا كلمة أصلاً.
+  ///
+  /// B-2 (س322): كاتب v1 (`encryptWithPassword`) حُذف من هذا الصنف —
+  /// كان شيفرة ميتة بلا مستدعٍ إنتاجي واحد (الإنتاج يكتب v2/v3/v4
+  /// حصراً بقُطعها الموثقة أعلاه)، وبقاؤه بابُ انحدار صامت إن استُدعي
+  /// يوماً فتُولَد نسخ v1 جديدة بعد قرار D-060. عينات v1 بالاختبارات
+  /// (backup_cipher_test وbackup_vault_test وbackup_test بالتخزين)
+  /// تُبنى ببنية التنسيق الموثقة محلياً — القارئ هو الإنتاج وحده.
   Future<List<int>> decryptWithPassword(List<int> blob, String password) async {
     if (identify(blob) != BackupKind.encrypted) {
       throw const BackupCipherException('الملف ليس نسخة مشفرة أصلاً');
@@ -251,27 +258,6 @@ class BackupCipher {
       await _deriveKey(password, _saltOf(blob)),
       'كلمة المرور خاطئة أو الملف تالف',
     );
-  }
-
-  /// توليد ملفات الجيل القديم v1 بكلمة مرور — للاختبارات والتوافق فقط؛
-  /// المنتج لا يكتب v1 بعد D-060.
-  Future<List<int>> encryptWithPassword(
-      List<int> plain, String password) async {
-    final salt = _random(_saltLen);
-    final nonce = _aes.newNonce();
-    final box = await _aes.encrypt(
-      plain,
-      secretKey: await _deriveKey(password, salt),
-      nonce: nonce,
-    );
-    final out = BytesBuilder();
-    out.add(magic);
-    out.addByte(legacyFormatVersion);
-    out.add(salt);
-    out.add(box.nonce);
-    out.add(box.cipherText);
-    out.add(box.mac.bytes);
-    return out.toBytes();
   }
 
   // ═══════════════════════════════════════════════════════════════

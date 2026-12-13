@@ -771,7 +771,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   /// والتطبيق الحي بـPRAGMA foreign_keys=ON عند beforeOpen (عرف
   /// درِفت) — والأحداث وsequences وapp_meta لم تُمس (المزامنة أحداث
   /// مرتبة لا تتغير).
-  static const int schemaVersionValue = 46;
+  static const int schemaVersionValue = 47;
 
   @override
   int get schemaVersion => schemaVersionValue;
@@ -1996,6 +1996,19 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     }
   }
 
+  /// ترحيلة v47 — ن-08/ن-10 (س322 — حاجزا الإدراج): سد فجوة الدفاع
+  /// في مساري الإدراج الأول: رصيد مخزون سالب يُدرج خاماً (كان محرساً
+  /// على UPDATE حصراً فمسار الصف الأول بلا أي حاجز — عرف «الدفاع
+  /// عتاداً» المعلن)، وقيد يُدرج مباشرة بحالة مرحّلة (يتجاوز فحصي
+  /// التوازن والأسطر معاً فيبقى فارغاً «متوازناً» يمر من T1 كذلك).
+  /// إعادة تعريف عائلتَي حواجز الدفتر والفواتير DROP+CREATE (عرف
+  /// س107/v24) فتُحدَّث نصوصها على أي قاعدة قائمة — بلا جداول ولا
+  /// أعمدة ولا مساس للبيانات.
+  Future<void> _migrateV47(Migrator m) async {
+    await createLedgerTriggers(this);
+    await createInvoiceTriggers(this);
+  }
+
   /// جدول الترحيلات — خريطة الفهرس ← الترحيلة المسماة (س228/تحويل
   /// 2026-12-07): الفهرس غائب فلا خطوة — عقد سلسلة if القائمة
   /// نفسها حرفاً، وبلا فهرس مكرر قطعاً (بنية الخريطة ترفضه بنائها).
@@ -2045,6 +2058,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         44: _migrateV44,
         45: _migrateV45,
         46: _migrateV46,
+        47: _migrateV47,
       };
 
   /// F-015: `device_id` يتولد مرة واحدة ويعود ثابتاً في كل الاستدعاءات
@@ -3444,8 +3458,11 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         number: number,
         name: sanitizeFreeName(name),
         kind: kind,
-        phone: Value(_nullIfBlank(phone)),
-        address: Value(_nullIfBlank(address)),
+        // ن-42 (س322): الهاتف والعنوان يمران بالتنقية كالاسم — العلامات
+        // غير المرئية (ومنها معزولات U+2066-2069) لا تخفى في حقول
+        // الاتصال ما تخفيه في الأسماء (البحث والمطابقة).
+        phone: Value(_nullIfBlank(sanitizeFreeName(phone ?? ''))),
+        address: Value(_nullIfBlank(sanitizeFreeName(address ?? ''))),
         defaultCurrencyId: defaultCurrencyId,
         creditLimitBaseMinor: Value(creditLimitBaseMinor),
         paymentTermDays: Value(_positiveOrNull(paymentTermDays)),
@@ -3482,8 +3499,8 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         number: Value(number),
         name: Value(sanitizeFreeName(name)),
         kind: Value(kind),
-        phone: Value(_nullIfBlank(phone)),
-        address: Value(_nullIfBlank(address)),
+        phone: Value(_nullIfBlank(sanitizeFreeName(phone ?? ''))),
+        address: Value(_nullIfBlank(sanitizeFreeName(address ?? ''))),
         defaultCurrencyId: Value(defaultCurrencyId),
         creditLimitBaseMinor: Value(creditLimitBaseMinor),
         paymentTermDays: Value(_positiveOrNull(paymentTermDays)),

@@ -11,7 +11,8 @@
 /// وهذا الملف يرتب النتائج المصفاة وحده.
 library;
 
-import 'party.dart' show normalizeArabicForSearch;
+import 'party.dart'
+    show comparePartyNumbers, normalizeArabicForSearch;
 
 /// خيارات الترتيب الثلاثة — المخزن مفتاحه النصي (app_meta) والقيمة
 /// الافتراضية «الأقرب مطابقة» (ترشيح س272 المعتمد بكلمة المالك
@@ -83,18 +84,12 @@ List<T> orderSearchResults<T>({
   required String Function(T) numberOf,
 }) {
   final list = results.toList(growable: false);
-  int compareNumeric(String a, String b) {
-    final an = int.tryParse(a.trim());
-    final bn = int.tryParse(b.trim());
-    if (an != null && bn != null) return an.compareTo(bn);
-    return a.trim().compareTo(b.trim());
-  }
 
   int compareNames(T a, T b) {
     final c = normalizeArabicForSearch(nameOf(a))
         .compareTo(normalizeArabicForSearch(nameOf(b)));
     if (c != 0) return c;
-    return compareNumeric(numberOf(a), numberOf(b));
+    return comparePartyNumbers(numberOf(a), numberOf(b));
   }
 
   switch (order) {
@@ -103,7 +98,7 @@ List<T> orderSearchResults<T>({
       return list;
     case SearchResultOrder.number:
       list.sort((a, b) {
-        final c = compareNumeric(numberOf(a), numberOf(b));
+        final c = comparePartyNumbers(numberOf(a), numberOf(b));
         if (c != 0) return c;
         return normalizeArabicForSearch(nameOf(a))
             .compareTo(normalizeArabicForSearch(nameOf(b)));

@@ -2592,14 +2592,22 @@ Future<int> tPostInvoice(DiqqahDatabase db, int invoiceId) async {
     if (draft.kind == InvoiceKind.purchase) {
       for (var k = 0; k < plan.length; k++) {
         final p = plan[k];
-        moveLines.add(MoveLineDraft(
-          accountId: acc113,
-          debitMinor: p.stockValueMinor,
-          currencyId: docCur,
-          amountMinor: totals.lines[p.lineIndex].netDocMinor,
-          fxRate: fx,
-          refStockMoveId: stockMoveIds[k],
-        ));
+        // ن-09 (س322): سطر 113 بشرط موجب كأخواته في البيع (2706)
+        // والمردودين (2759/2835) — المدقق يجيز السعر صفر صراحة («والصفر
+        // مشروع»)، فسطر هدية صافيه صفر كان يمر إنشاءً ثم يُرفض ترحيله
+        // برسالة قيد غريبة (بلا جانب) تراجع الفاتورة كاملة. السلوك
+        // الصحيح: الكمية تدخل المخزون بلا مقابل مالي — السطر القيدي
+        // يُسقط لا الفاتورة.
+        if (p.stockValueMinor > 0) {
+          moveLines.add(MoveLineDraft(
+            accountId: acc113,
+            debitMinor: p.stockValueMinor,
+            currencyId: docCur,
+            amountMinor: totals.lines[p.lineIndex].netDocMinor,
+            fxRate: fx,
+            refStockMoveId: stockMoveIds[k],
+          ));
+        }
       }
       moveLines.add(MoveLineDraft(
         accountId: box != null ? box.accountId : acc211,

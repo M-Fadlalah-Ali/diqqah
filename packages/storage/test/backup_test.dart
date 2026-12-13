@@ -1,6 +1,9 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data' show Uint8List;
 
+import 'package:cryptography/cryptography.dart'
+    show AesGcm, SecretKeyData;
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart' as sql;
 import 'package:test/test.dart';
@@ -14,6 +17,33 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 /// بالسبب الجذري مهما كان الغلاف.
 Object rootCauseOf(Object e) =>
     e is DriftRemoteException ? e.remoteCause : e;
+
+/// B-2 (س322): بناء عينة جيل أول v1 ببنية التنسيق الموثقة (أيام
+/// D-050): بطاقة DIQQENC + بايتة 1 + ملح 16 + نونس 12 + نص مشفر +
+/// وسم GCM 16 — الكاتب الأصلي حُذف من الصنف (شيفرة ميتة بلا مستدعٍ
+/// إنتاجي: الإنتاج يكتب v2/v3/v4 حصراً) فالعينات تُبنى هنا بمعرفة
+/// القارئ ذاته (نمط PasswordHasher.pbkdf2Bytes نفسه، بالتكرارات
+/// الإنتاجية 100000 — عين القارئ الإنتاجي عينه).
+Future<List<int>> buildV1BackupFixture(List<int> plain, String password,
+    {int iterations = 100000}) async {
+  final salt = List<int>.generate(16, (i) => (i * 7 + 3) & 0xFF);
+  final nonce = List<int>.generate(12, (i) => (i * 5 + 1) & 0xFF);
+  final keyBytes = PasswordHasher.pbkdf2Bytes(
+      utf8.encode(password), salt, iterations, 32);
+  final box = await AesGcm.with256bits().encrypt(
+    plain,
+    secretKey: SecretKeyData(Uint8List.fromList(keyBytes)),
+    nonce: Uint8List.fromList(nonce),
+  );
+  return [
+    ...BackupCipher.magic,
+    BackupCipher.legacyFormatVersion,
+    ...salt,
+    ...box.nonce,
+    ...box.cipherText,
+    ...box.mac.bytes,
+  ];
+}
 
 void main() {
   late Directory tempDir;
@@ -108,7 +138,7 @@ void main() {
     await backupTo(db, rawPath, encrypted: false);
     final rawBytes = await File(rawPath).readAsBytes();
     final legacyBlob =
-        await BackupCipher().encryptWithPassword(rawBytes, 'كلمة-القديمة');
+        await buildV1BackupFixture(rawBytes, 'كلمة-القديمة');
     final legacyPath = p.join(tempDir.path, 'legacy-v1.db');
     await File(legacyPath).writeAsBytes(legacyBlob, flush: true);
     expect(BackupCipher.encryptedVersion(legacyBlob), 1);

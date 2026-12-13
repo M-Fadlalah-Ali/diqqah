@@ -259,6 +259,10 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
         return buildCsvSnapshot(
           title: S.deliveryTitle,
           columns: _deliveryShareColumns,
+          // ن-45 (س322): الصنف (0) والطرف (4) والمورد (5) والملاحظة (6)
+          // نصوص حرة.
+          textColumns:
+              const [true, false, false, false, true, true, true],
           rows: _deliveryShareRows(scoped),
           footer: _deliveryShareFooter(scoped),
         );
@@ -294,7 +298,7 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
 
   /// د6 (س315): أعمدة المشاركة وصفوفها وذيلها — عين أعمدة المطبوع
   /// القائم حرفاً (عرف F-166: الثلاث صورٌ واحدة لعرضٍ واحد).
-  static final List<String> _deliveryShareColumns = [
+  static List<String> get _deliveryShareColumns => [
     S.printItemCol,
     S.printQtyCol,
     S.deliveryInvoiceCol,

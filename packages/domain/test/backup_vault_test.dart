@@ -4,9 +4,36 @@
 // أي جهاز» (N-005) يلتئم بالرمز بلا كسر، ومفتاح البرنامج المضمّن
 // يبقى قارئاً حصراً لنسخ v2 القديمة (التزام دائم).
 import 'dart:convert';
+import 'dart:typed_data' show Uint8List;
 
+import 'package:cryptography/cryptography.dart'
+    show AesGcm, SecretKeyData;
 import 'package:test/test.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
+
+/// B-2 (س322): بناء عينة جيل أول v1 ببنية التنسيق الموثقة (أيام
+/// D-050) — الكاتب الأصلي حُذف من الصنف (شيفرة ميتة بلا مستدعٍ
+/// إنتاجي) فالعينات تُبنى بمعرفة القارئ ذاته.
+Future<List<int>> buildV1BackupFixture(List<int> plain, String password,
+    {int iterations = 100000}) async {
+  final salt = List<int>.generate(16, (i) => (i * 7 + 3) & 0xFF);
+  final nonce = List<int>.generate(12, (i) => (i * 5 + 1) & 0xFF);
+  final keyBytes = PasswordHasher.pbkdf2Bytes(
+      utf8.encode(password), salt, iterations, 32);
+  final box = await AesGcm.with256bits().encrypt(
+    plain,
+    secretKey: SecretKeyData(Uint8List.fromList(keyBytes)),
+    nonce: Uint8List.fromList(nonce),
+  );
+  return [
+    ...BackupCipher.magic,
+    BackupCipher.legacyFormatVersion,
+    ...salt,
+    ...box.nonce,
+    ...box.cipherText,
+    ...box.mac.bytes,
+  ];
+}
 
 void main() {
   // تكرارات منخفضة لسرعة الاختبار (نمط backup_cipher_test) — جيل v4
@@ -363,8 +390,8 @@ void main() {
 
   test('س230: القارئ الموحد decryptAny — الأجيال الستة كلها بموادها '
       'والجذر يسافر بالأجيال الحاملة فقط', () async {
-    final v1 = await cipher
-        .encryptWithPassword(utf8.encode('جيل أول'), 'كلمة-v1-قديمة');
+    final v1 = await buildV1BackupFixture(
+        utf8.encode('جيل أول'), 'كلمة-v1-قديمة', iterations: 500);
     final v2 = await cipher.encrypt(utf8.encode('جيل ثانٍ'));
     final v3 = await cipher.encryptLocked(
       utf8.encode('جيل ثالث'),

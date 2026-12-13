@@ -522,7 +522,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
   /// (PDF أو CSV أو أكسل) فالنطاق (المعروض بصفحه أو نتيجة الفلاتر
   /// كاملة أو كل السجلات) فالوجهة — وصورة السجل صورة عرض القائمة
   /// ذاتها (النوع والرقم والتاريخ والطرف والحالة وعدد الأسطر).
-  static final List<String> _archiveColumns = [
+  static List<String> get _archiveColumns => [
     S.typeLabel,
     S.numberLabel,
     S.dateLabel,
@@ -588,6 +588,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
         return buildCsvSnapshot(
           title: S.ordersLog,
           columns: _archiveColumns,
+          // ن-45 (س322): الطرف (3) عمود اسم حر — تعطيل بادئات المعادلات.
+          textColumns: const [false, false, false, true, false, false],
           rows: _archiveRows(scoped),
           footer: [(S.ordersCount, '${scoped.length}')],
         );
@@ -2387,6 +2389,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         S.ordersRefPriceLabel,
         S.ordersLineValue,
       ],
+      // ن-45 (س322): الصنف (1) والوحدة (2) نصان حران.
+      textColumns: const [false, true, true, false, false, false],
       rows: orderPdfRows(
         lines: _lines,
         unitNames: _unitNames,
