@@ -160,21 +160,30 @@ void main() {
     expect(active.data['is_active'], 1);
   });
 
-  testWidgets('س208-4 (بُدّل حكمه بس299/D-255): م06 على قائمة السندات '
-      'يتوسّط بهامش نصف الفائض 400 — والطلبات المهاجرة سقط توسيطها '
-      'فسكنت عمود الشل بهامشها الأساسي', (tester) async {
+  testWidgets('س208-4 (بُدّل حكمه بس299/D-255 ثم بس327): قائمة السندات '
+      'المهاجرة سقط توسيطها فسكنت عمود الشل بهامشها الأساسي — '
+      'والطلبات كذلك منذ س299', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
     await seedKnownCycle(db);
 
-    // (أ) قائمة السندات على العريض — بطاقة الصف تبدأ من 400
+    // (أ) قائمة السندات على العريض — س327 (مسار التجربة الموحد): هجرة
+    // سجل السندات بتبويباته الثلاثة إلى شل العمودين أسقطت التوسيط عنه
+    // كما الطلبات بس299 بنص القرار ذاته («الغلاف والتوسيط يزولان عن
+    // الشاشات المهاجرة» — العرض الواسع يُستثمر عمودين لا يُحصر عموداً)
+    // — فالقائمة تسكن عمودها الأول بهامشها الأساسي لا بهامش نصف الفائض.
     _bigView(tester);
     await tester.pumpWidget(MaterialApp(home: VouchersScreen(db: db)));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(tester.getRect(find.byType(RecordContextMenu).first).left, 400);
+    expect(find.byType(DiqqahDesktopShell), findsOneWidget,
+        reason: 'س327: سجل السندات مهاجر إلى شل العمودين');
+    expect(
+        tester.getRect(find.byType(RecordContextMenu).first).left,
+        kDiqqahAdaptiveBaseMargin,
+        reason: 'س327: التوسيط سقط — هامش أساسي لا نصف فائض 400');
 
     // (ب) الطلبات — D-255 (الموجة 5 س299): هجرة سجل الطلبات إلى شل
     // سطح المكتب المزدوج أسقطت التوسيط عنه بنص القرار («الغلاف

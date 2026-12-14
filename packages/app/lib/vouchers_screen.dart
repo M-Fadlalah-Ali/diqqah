@@ -4,7 +4,11 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'print_service.dart';
+// س327 (مسار التجربة الموحد): شريط المستند الموحد لشاشات التفاصيل.
+import 'doc_bar.dart';
 import 'adaptive.dart';
+// س327 (مسار التجربة الموحد): شل سطح المكتب المزدوج لسجل السندات.
+import 'desktop_shell.dart';
 import 'context_menu.dart';
 import 'form_guard.dart';
 // س318 (د8 — D-321): ورقة الفلاتر الموحدة — المدى والفلاتر رقائق
@@ -200,6 +204,58 @@ class _VouchersScreenState extends State<VouchersScreen>
   final GlobalKey<_AdjustmentsTabState> _adjustmentsTabKey =
       GlobalKey<_AdjustmentsTabState>();
 
+  /// س327 (مسار التجربة الموحد — الالتحاق بالقالب): اختيار اللوحة
+  /// المضمّنة للعائلة الثلاثية — واحد لا غير (اختيار سند يُسقط تحويل
+  /// التسوية والعكس) — والبيانات بصف القائمة ذاته فشاشات التفاصيل
+  /// قراءة خالصة بلا جلب ولا حالة (لقطة كالقسيمة: ما تراه الورقة
+  /// تراه الشاشة).
+  VoucherListRow? _pickedVoucher;
+  BoxTransferListRow? _pickedTransfer;
+  CashAdjustmentListRow? _pickedAdjustment;
+
+  void _pickVoucher(VoucherListRow row) => setState(() {
+        _pickedVoucher = row;
+        _pickedTransfer = null;
+        _pickedAdjustment = null;
+      });
+
+  void _pickTransfer(BoxTransferListRow row) => setState(() {
+        _pickedVoucher = null;
+        _pickedTransfer = row;
+        _pickedAdjustment = null;
+      });
+
+  void _pickAdjustment(CashAdjustmentListRow row) => setState(() {
+        _pickedVoucher = null;
+        _pickedTransfer = null;
+        _pickedAdjustment = row;
+      });
+
+  /// س327: جسم لوحة التفاصيل — الفراغ بلسانه قبل أول اختيار، وشاشة
+  /// تفاصيل المستند المختار بعده (عقد الفواتير والطلبات والعروض:
+  /// اللوحة المضمّنة بلا رجوع — الشل يملك التنقل).
+  Widget _desktopDetailBody() {
+    final voucher = _pickedVoucher;
+    if (voucher != null) {
+      return VoucherDetailScreen(
+          db: widget.db, row: voucher, embedded: true);
+    }
+    final transfer = _pickedTransfer;
+    if (transfer != null) {
+      return TransferDetailScreen(
+          db: widget.db, row: transfer, embedded: true);
+    }
+    final adjustment = _pickedAdjustment;
+    if (adjustment != null) {
+      return AdjustmentDetailScreen(
+          db: widget.db, row: adjustment, embedded: true);
+    }
+    return DiqqahEmptyState(
+      icon: Icons.payments_outlined,
+      message: S.desktopShellPickVoucher,
+    );
+  }
+
   /// د6 (س315): متانة صفوف كل تبويب — يغذيها التبويب عند انقلابها
   /// بإطار تالٍ مرة واحدة (عرف درس س301: تمكين زر مشاركة الأرشيف
   /// بالشريط العلوي يقيّم لحظة بناء الشريط وهو خارج بناء
@@ -293,6 +349,38 @@ class _VouchersScreenState extends State<VouchersScreen>
 
   @override
   Widget build(BuildContext context) {
+    // س327 (مسار التجربة الموحد): فوق حد م06 يسكن سجل السندات شلّ
+    // سطح المكتب — التبويبات الثلاثة بعمود القائمة الرئيسية ولوحة
+    // التفاصيل للسجل المختار عموداً ثانياً («الشل يهجر الشاشةَ الشاشة»
+    // docs/20 §1.5 — بعد الفواتير والطلبات والعروض) — وعنده وأدنه
+    // البنية القائمة كما هي حرفاً فلا موضع مختبر قائم يتحرك.
+    final desktopShell = diqqahDesktopShellActive(context);
+    final tabsBody = TabBarView(
+      controller: _tabs,
+      children: [
+        _VouchersTab(
+            key: _voucherTabKey,
+            db: widget.db,
+            search: _search,
+            onPick: _pickVoucher,
+            onFiltersChanged: (c) => _onTabFilters(0, c),
+            onRowsChanged: (v) => _onTabRows(0, v)),
+        _TransfersTab(
+            key: _transfersTabKey,
+            db: widget.db,
+            search: _search,
+            onPick: _pickTransfer,
+            onFiltersChanged: (c) => _onTabFilters(1, c),
+            onRowsChanged: (v) => _onTabRows(1, v)),
+        _AdjustmentsTab(
+            key: _adjustmentsTabKey,
+            db: widget.db,
+            search: _search,
+            onPick: _pickAdjustment,
+            onFiltersChanged: (c) => _onTabFilters(2, c),
+            onRowsChanged: (v) => _onTabRows(2, v)),
+      ],
+    );
     return Scaffold(
       appBar: AppBar(
         // س318 (د8 — D-321): العدسة تفتح البحث مكان العنوان (الإغلاق
@@ -376,29 +464,18 @@ class _VouchersScreenState extends State<VouchersScreen>
           }),
         ),
       ),
-      body: TabBarView(
-        controller: _tabs,
-        children: [
-          _VouchersTab(
-              key: _voucherTabKey,
-              db: widget.db,
-              search: _search,
-              onFiltersChanged: (c) => _onTabFilters(0, c),
-              onRowsChanged: (v) => _onTabRows(0, v)),
-          _TransfersTab(
-              key: _transfersTabKey,
-              db: widget.db,
-              search: _search,
-              onFiltersChanged: (c) => _onTabFilters(1, c),
-              onRowsChanged: (v) => _onTabRows(1, v)),
-          _AdjustmentsTab(
-              key: _adjustmentsTabKey,
-              db: widget.db,
-              search: _search,
-              onFiltersChanged: (c) => _onTabFilters(2, c),
-              onRowsChanged: (v) => _onTabRows(2, v)),
-        ],
-      ),
+      // س327 (عقد السجلات الكبرى): على العريض زر الإنشاء يقيم جهة
+      // البداية فوق عمود القائمة (اليمين بالعربية) لا فوق لوحة
+      // التفاصيل — وعلى الضيّق موضعه القائم حرفاً.
+      floatingActionButtonLocation: desktopShell
+          ? FloatingActionButtonLocation.startFloat
+          : null,
+      body: desktopShell
+          ? DiqqahDesktopShell(
+              master: tabsBody,
+              detail: _desktopDetailBody(),
+            )
+          : tabsBody,
     );
   }
 }
@@ -469,9 +546,14 @@ Widget _tabList<T>(BuildContext context, AsyncSnapshot<List<T>> snapshot,
   // كاملاً كما كانت — الحد للشاشة لا للورقة.
   final shown = listDisplayPage(data, limit: displayLimit);
   final remaining = data.length - shown.length;
+  // س327 (مسار التجربة الموحد): فوق الحد تسكن القائمة عمودها
+  // الأول بهامشها الأساسي (عقد الفواتير والطلبات والعروض) — وعنده
+  // وأدنه هامش م06 التكيفي القائم حرفاً.
+  final horizontal = diqqahDesktopShellActive(context)
+      ? kDiqqahAdaptiveBaseMargin
+      : diqqahAdaptiveHorizontalMargin(context);
   return ListView.builder(
-    padding: EdgeInsets.fromLTRB(diqqahAdaptiveHorizontalMargin(context), 8,
-        diqqahAdaptiveHorizontalMargin(context), 88),
+    padding: EdgeInsets.fromLTRB(horizontal, 8, horizontal, 88),
     itemCount: shown.length + (remaining > 0 ? 1 : 0),
     itemBuilder: (context, i) => i >= shown.length
         ? listDisplayExpandButton(
@@ -496,12 +578,17 @@ class _VouchersTab extends StatefulWidget {
   /// س318 (د8): إعلام الأم بعدّاد الفلاتر النشطة — خدمة كتف القُمع.
   final ValueChanged<int>? onFiltersChanged;
 
+  /// س327 (مسار التجربة الموحد): ترفع البطاقةُ صفّها للأم فوق الحد
+  /// فتُبنى لوحة الشل منه — وعنده وأدنه يدفع التبويب شاشة كاملة.
+  final ValueChanged<VoucherListRow>? onPick;
+
   const _VouchersTab({
     super.key,
     required this.db,
     this.onRowsChanged,
     this.search,
     this.onFiltersChanged,
+    this.onPick,
   });
 
   @override
@@ -751,6 +838,19 @@ class _VouchersTabState extends State<_VouchersTab>
       _displayLimit = kListDisplayPageSize;
       _custodyTick++;
     });
+  }
+
+  /// س327 (مسار التجربة الموحد): النقرة تعرض التفاصيل — عقد سجلات
+  /// المستندات القائم (D-246: الافتراضي نقر البطاقة عرض التفاصيل):
+  /// فوق الحد لوحة الشل المضمّنة (ترفع الصف للأم)، وعنده وأدنه شاشة
+  /// كاملة كما كان سادس السجلات.
+  void _openDetail(VoucherListRow row) {
+    if (diqqahDesktopShellActive(context)) {
+      widget.onPick?.call(row);
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => VoucherDetailScreen(db: widget.db, row: row)));
   }
 
   /// س162: القائمة بفلتر الحالة من القاعدة — والقصر «تحصيلاتي» طبقة
@@ -1083,6 +1183,7 @@ class _VouchersTabState extends State<_VouchersTab>
                             '${row.currencyCode}',
                       );
                   return Card(
+                    key: ValueKey('voucher_row_${row.id}'),
                     margin: const EdgeInsets.symmetric(vertical: 4),
                     child: RecordContextMenu(
                       actions: [
@@ -1094,6 +1195,7 @@ class _VouchersTabState extends State<_VouchersTab>
                         copyIdAction(context, row.id),
                       ],
                       child: ListTile(
+                        onTap: () => _openDetail(row),
                         leading: Icon(VoucherKind.fromStorage(row.kind) ==
                                 VoucherKind.receipt
                             ? Icons.south_west_outlined
@@ -1165,12 +1267,17 @@ class _TransfersTab extends StatefulWidget {
   /// س318 (د8): إعلام الأم بعدّاد الفلاتر النشطة — خدمة كتف القُمع.
   final ValueChanged<int>? onFiltersChanged;
 
+  /// س327 (مسار التجربة الموحد): ترفع البطاقةُ صفّها للأم فوق الحد
+  /// فتُبنى لوحة الشل منه — وعنده وأدنه يدفع التبويب شاشة كاملة.
+  final ValueChanged<BoxTransferListRow>? onPick;
+
   const _TransfersTab({
     super.key,
     required this.db,
     this.onRowsChanged,
     this.search,
     this.onFiltersChanged,
+    this.onPick,
   });
 
   @override
@@ -1275,6 +1382,18 @@ class _TransfersTabState extends State<_TransfersTab>
       _rows = widget.db.boxTransfersListReport(
           fromText: _from.text.trim(), toText: _to.text.trim());
     });
+  }
+
+  /// س327 (مسار التجربة الموحد): النقرة تعرض التفاصيل — عقد سجلات
+  /// المستندات القائم (D-246): فوق الحد لوحة الشل المضمّنة (ترفع
+  /// الصف للأم)، وعنده وأدنه شاشة كاملة.
+  void _openDetail(BoxTransferListRow row) {
+    if (diqqahDesktopShellActive(context)) {
+      widget.onPick?.call(row);
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => TransferDetailScreen(db: widget.db, row: row)));
   }
 
   /// د6 (س315): بناءات النطاق الثلاثة لمشاركة أرشيف التبويب —
@@ -1388,6 +1507,7 @@ class _TransfersTabState extends State<_TransfersTab>
                             '${row.currencyCode}',
                       );
                   return Card(
+                    key: ValueKey('cash_transfer_row_${row.id}'),
                     margin: const EdgeInsets.symmetric(vertical: 4),
                     child: RecordContextMenu(
                       actions: [
@@ -1399,6 +1519,7 @@ class _TransfersTabState extends State<_TransfersTab>
                         copyIdAction(context, row.id),
                       ],
                       child: ListTile(
+                        onTap: () => _openDetail(row),
                         leading: const Icon(Icons.swap_horiz_outlined),
                         title: Text(row.displayLabel),
                         subtitle: Text(
@@ -1443,12 +1564,17 @@ class _AdjustmentsTab extends StatefulWidget {
   /// س318 (د8): إعلام الأم بعدّاد الفلاتر النشطة — خدمة كتف القُمع.
   final ValueChanged<int>? onFiltersChanged;
 
+  /// س327 (مسار التجربة الموحد): ترفع البطاقةُ صفّها للأم فوق الحد
+  /// فتُبنى لوحة الشل منه — وعنده وأدنه يدفع التبويب شاشة كاملة.
+  final ValueChanged<CashAdjustmentListRow>? onPick;
+
   const _AdjustmentsTab({
     super.key,
     required this.db,
     this.onRowsChanged,
     this.search,
     this.onFiltersChanged,
+    this.onPick,
   });
 
   @override
@@ -1554,6 +1680,18 @@ class _AdjustmentsTabState extends State<_AdjustmentsTab>
       _rows = widget.db.cashAdjustmentsListReport(
           fromText: _from.text.trim(), toText: _to.text.trim());
     });
+  }
+
+  /// س327 (مسار التجربة الموحد): النقرة تعرض التفاصيل — عقد سجلات
+  /// المستندات القائم (D-246): فوق الحد لوحة الشل المضمّنة (ترفع
+  /// الصف للأم)، وعنده وأدنه شاشة كاملة.
+  void _openDetail(CashAdjustmentListRow row) {
+    if (diqqahDesktopShellActive(context)) {
+      widget.onPick?.call(row);
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => AdjustmentDetailScreen(db: widget.db, row: row)));
   }
 
   /// د6 (س315): بناءات النطاق الثلاثة لمشاركة أرشيف التبويب —
@@ -1671,6 +1809,7 @@ class _AdjustmentsTabState extends State<_AdjustmentsTab>
                             '${row.currencyCode}',
                       );
                   return Card(
+                    key: ValueKey('cash_adjustment_row_${row.id}'),
                     margin: const EdgeInsets.symmetric(vertical: 4),
                     child: RecordContextMenu(
                       actions: [
@@ -1682,6 +1821,7 @@ class _AdjustmentsTabState extends State<_AdjustmentsTab>
                         copyIdAction(context, row.id),
                       ],
                       child: ListTile(
+                        onTap: () => _openDetail(row),
                         leading: const Icon(Icons.balance_outlined),
                         title: Text(row.displayLabel),
                         subtitle: Text(
@@ -1711,6 +1851,234 @@ class _AdjustmentsTabState extends State<_AdjustmentsTab>
           ),
         ),
       ],
+    );
+  }
+}
+
+/// ═══ س327 (مسار التجربة الموحد) — شاشات تفاصيل العائلة الثلاثية ═══
+///
+/// قراءة خالصة ببيانات صف القائمة ذاته (لقطة عرض كالقسيمة: ما تراه
+/// الورقة تراه الشاشة — لا جلب ولا حساب جديد ولا مساس قيد): البيانات
+/// بالباني فلا حالة ولا initState أصلاً — فعيب اللوحة الجامدة (س326)
+/// لا سبيل إليه هنا البتة، والنقرة تفتحها لوحةً مضمّنة فوق الحد (بلا
+/// رجوع — الشل يملك التنقل) أو شاشة كاملة عنده وأدنه — وشارك القسيمة
+/// أيقونة الشريط ذاتها (د6/س315 القائم).
+
+/// سطر معلومات موحد بشاشات العائلة — تسمية بعرض ثابت وقيمة تتمدد
+/// (نمط سطر معلومات التفاصيل القائم بسجلات المستندات).
+Widget _voucherFamilyInfoRow(
+    BuildContext context, String label, String value) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 120,
+          child:
+              Text(label, style: Theme.of(context).textTheme.bodySmall),
+        ),
+        Expanded(child: Text(value)),
+      ],
+    ),
+  );
+}
+
+/// سطر المبلغ — رقم جدولي بفواصل الآلاف بجرأة (عرف بطاقات العائلة).
+Widget _voucherFamilyAmountRow(String amountText) => Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Text(
+        amountText,
+        style: const TextStyle(
+          fontWeight: FontWeight.bold,
+          fontFeatures: [FontFeature.tabularFigures()],
+        ),
+      ),
+    );
+
+/// تفاصيل سند القبض/الدفع — أزواج القسيمة ذاتها على الشاشة.
+class VoucherDetailScreen extends StatelessWidget {
+  final DiqqahDatabase db;
+  final VoucherListRow row;
+
+  /// س327: اللوحة المضمّنة بلا رجوع — والشاشة الكاملة برجوعها القائم.
+  final bool embedded;
+
+  const VoucherDetailScreen({
+    super.key,
+    required this.db,
+    required this.row,
+    this.embedded = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final amountLabel =
+        '${formatMinorAmount(row.amountDocMinor)} ${row.currencyCode}';
+    return Scaffold(
+      appBar: diqqahDocTopBar(
+        label: row.displayLabel,
+        onShare: () => _shareVoucherDoc(
+          context,
+          db: db,
+          title: row.displayLabel,
+          headerPairs: _headerPairs,
+          amountLabel: amountLabel,
+        ),
+        embedded: embedded,
+      ),
+      body: ListView(
+        padding: EdgeInsets.symmetric(
+            horizontal: diqqahAdaptiveHorizontalMargin(context),
+            vertical: 12),
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final (label, value) in _headerPairs)
+                    _voucherFamilyInfoRow(context, label, value),
+                  _voucherFamilyAmountRow(amountLabel),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// أزواج القسيمة القائمة ذاتها — مصدر واحد للورقة والشاشة (F-166:
+  /// الثلاث صورٌ واحدة لعرضٍ واحد).
+  List<(String, String)> get _headerPairs => [
+        (S.dateLabel, row.voucherDate),
+        (S.vouchersTypeLabel,
+            VoucherKind.fromStorage(row.kind).label),
+        (S.vouchersStatusLabel, row.stateLabel),
+        (S.vouchersPartyLabel, row.counterpartLabel),
+        (S.vouchersCashboxLabel, row.boxName),
+        if (row.narration != null && row.narration!.isNotEmpty)
+          (S.vouchersDescriptionLabel, row.narration!),
+      ];
+}
+
+/// تفاصيل التحويل بين صندوقين — الطرفان والمبلغ كما بالقسيمة.
+class TransferDetailScreen extends StatelessWidget {
+  final DiqqahDatabase db;
+  final BoxTransferListRow row;
+  final bool embedded;
+
+  const TransferDetailScreen({
+    super.key,
+    required this.db,
+    required this.row,
+    this.embedded = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final amountLabel =
+        '${formatMinorAmount(row.amountDocMinor)} ${row.currencyCode}';
+    final headerPairs = <(String, String)>[
+      (S.dateLabel, row.transferDate),
+      (S.vouchersStatusLabel, row.stateLabel),
+      (S.vouchersFromCashbox, row.fromBoxName),
+      (S.vouchersToCashbox, row.toBoxName),
+    ];
+    return Scaffold(
+      appBar: diqqahDocTopBar(
+        label: row.displayLabel,
+        onShare: () => _shareVoucherDoc(
+          context,
+          db: db,
+          title: row.displayLabel,
+          headerPairs: headerPairs,
+          amountLabel: amountLabel,
+        ),
+        embedded: embedded,
+      ),
+      body: ListView(
+        padding: EdgeInsets.symmetric(
+            horizontal: diqqahAdaptiveHorizontalMargin(context),
+            vertical: 12),
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final (label, value) in headerPairs)
+                    _voucherFamilyInfoRow(context, label, value),
+                  _voucherFamilyAmountRow(amountLabel),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// تفاصيل تسوية الصندوق — الاتجاه والسبب والمبلغ كما بالقسيمة.
+class AdjustmentDetailScreen extends StatelessWidget {
+  final DiqqahDatabase db;
+  final CashAdjustmentListRow row;
+  final bool embedded;
+
+  const AdjustmentDetailScreen({
+    super.key,
+    required this.db,
+    required this.row,
+    this.embedded = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final amountLabel =
+        '${formatMinorAmount(row.amountDocMinor)} ${row.currencyCode}';
+    final headerPairs = <(String, String)>[
+      (S.dateLabel, row.adjustmentDate),
+      (S.vouchersStatusLabel, row.stateLabel),
+      (S.vouchersCashboxLabel, row.boxName),
+      (S.printOrientation, row.directionLabel),
+      (S.vouchersReasonLabel, row.reason),
+    ];
+    return Scaffold(
+      appBar: diqqahDocTopBar(
+        label: row.displayLabel,
+        onShare: () => _shareVoucherDoc(
+          context,
+          db: db,
+          title: row.displayLabel,
+          headerPairs: headerPairs,
+          amountLabel: amountLabel,
+        ),
+        embedded: embedded,
+      ),
+      body: ListView(
+        padding: EdgeInsets.symmetric(
+            horizontal: diqqahAdaptiveHorizontalMargin(context),
+            vertical: 12),
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final (label, value) in headerPairs)
+                    _voucherFamilyInfoRow(context, label, value),
+                  _voucherFamilyAmountRow(amountLabel),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
