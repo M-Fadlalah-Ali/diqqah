@@ -1565,7 +1565,9 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
         message: S.desktopShellPickInvoice,
       );
     }
-    return InvoiceDetailScreen(db: widget.db, invoiceId: id);
+    // س326: اللوحة المضمّنة بلا رجوع — شريط المستند embedded حصراً.
+    return InvoiceDetailScreen(
+        db: widget.db, invoiceId: id, embedded: true);
   }
 }
 
@@ -4498,10 +4500,17 @@ class InvoiceDetailScreen extends StatefulWidget {
   final DiqqahDatabase db;
   final int invoiceId;
 
+  /// س326 (مسار التجربة الموحد): هل الشاشة مضمّنة بلوحة شل سطح المكتب
+  /// المزدوج؟ — اللوحة المضمّنة بلا زر رجوع (الشل يملك التنقل: القائمة
+  /// بجوار اللوحة أبداً لا تختفي)، والشاشة الكاملة على الضيّق برجوعها
+  /// القائم حرفاً (الجوال لا يُمس).
+  final bool embedded;
+
   const InvoiceDetailScreen({
     super.key,
     required this.db,
     required this.invoiceId,
+    this.embedded = false,
   });
 
   @override
@@ -4557,6 +4566,17 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  /// س326 (مسار التجربة الموحد — عيب اللوحة الجامدة): لوحة الشل تضمّن
+  /// الشاشة ذاتها ويتبدّل معرفها بتبدّل الاختيار — فبدون هذه البوابة
+  /// كانت القراءة عند الإنشاء حصراً فتتجمد اللوحة على أول فاتورة مهما
+  /// تبدّل الاختيار بعدها. تغيّر المعرف يعيد القراءة، والمحتوى القائم
+  /// يبقى ظاهراً حتى يصل الجديد (لا وميض انتظار بين اختيارين).
+  @override
+  void didUpdateWidget(covariant InvoiceDetailScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.invoiceId != widget.invoiceId) _load();
   }
 
   /// التحميل الأول — كل بيانات الشاشة دفعة واحدة (درس السرد الكسول:
@@ -4858,20 +4878,28 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
   Widget build(BuildContext context) {
     if (!_loaded) {
       return Scaffold(
-        appBar: AppBar(title:  Text(S.invoiceDetailsTitle)),
+        // س326: اللوحة المضمّنة بلا رجوع بحالاتها الثلاث كذلك —
+        // انتظاراً كانت أم خطأً أم غياباً.
+        appBar: AppBar(
+            title:  Text(S.invoiceDetailsTitle),
+            automaticallyImplyLeading: !widget.embedded),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_error != null) {
       return Scaffold(
-        appBar: AppBar(title:  Text(S.invoiceDetailsTitle)),
+        appBar: AppBar(
+            title:  Text(S.invoiceDetailsTitle),
+            automaticallyImplyLeading: !widget.embedded),
         body: Center(child: Text(_error!)),
       );
     }
     final invoice = _invoice;
     if (invoice == null) {
       return Scaffold(
-        appBar: AppBar(title:  Text(S.invoiceDetailsTitle)),
+        appBar: AppBar(
+            title:  Text(S.invoiceDetailsTitle),
+            automaticallyImplyLeading: !widget.embedded),
         body:  Center(child: Text(S.noInvoiceWithId)),
       );
     }
@@ -4885,6 +4913,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
         onPrint: _print,
         onShare: _share,
         busy: _busy,
+        embedded: widget.embedded,
       ),
       // م06 التكيفي لويندوز (س205): العريض يتوسّط بعرضه الأقصى.
       body: ListView(

@@ -1928,6 +1928,8 @@ abstract final class SEn {
       'Select an invoice from the list to show its details in the shell panel';
   static const String desktopShellPickOrder =
       'Select an order from the list to show its details in the shell panel';
+  static const String desktopShellPickQuotation =
+      'Select a quotation from the list to show its details in the shell panel';
 
   // ===== س303 — الموجة 6 الدفعة 3: آلية الكلفة المشتقة (D-310/D-312) =====
   static const String costMechanismCardTitle =

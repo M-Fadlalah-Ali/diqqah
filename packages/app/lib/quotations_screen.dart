@@ -9,6 +9,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'dq_log.dart';
 import 'app_theme.dart';
 import 'adaptive.dart';
+import 'desktop_shell.dart';
 import 'delivery_summary.dart';
 import 'doc_bar.dart';
 import 'input_formatters.dart';
@@ -304,6 +305,11 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
 
   /// س223: الحد المتدرج لسجل العروض بنمط list_display.dart.
   int _displayLimit = kListDisplayPageSize;
+
+  /// س326 (مسار التجربة الموحد): معرّف العرض المختار بلوحة شل سطح
+  /// المكتب — فوق الحد يفتح الاختيار تفاصيله باللوحة لا بشاشة منبثقة
+  /// (عقد الفواتير والطلبات القائم D-255).
+  int? _desktopDetailId;
 
   /// س246 (D-261): حقلا المدى — يملآن «اليوم» عند الافتتاح.
   final TextEditingController _from = TextEditingController();
@@ -652,6 +658,16 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
   }
 
   Future<void> _openDetail(int quotationId) async {
+    // س326 (مسار التجربة الموحد — الالتحاق بشل العمودين): فوق حد م06
+    // تفتح البطاقة تفاصيلها بلوحة الشل لا بشاشة منبثقة — عقد الفواتير
+    // والطلبات القائم (D-255: «الاختيار من القائمة يفتح التفاصيل في
+    // اللوحة لا بشاشة منبثقة») — وعنده وأدنه الدفع بشاشة كاملة ثم
+    // إنعاش القائمة كما كان حرفاً فلا موضع مختبر قائم يتحرك.
+    if (diqqahDesktopShellActive(context)) {
+      if (_desktopDetailId == quotationId) return;
+      setState(() => _desktopDetailId = quotationId);
+      return;
+    }
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
           builder: (_) =>
@@ -664,6 +680,13 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // س326 (مسار التجربة الموحد): فوق حد م06 يسكن سجل العروض شلَّ سطح
+    // المكتب — قائمة البطاقات عموداً أول ولوحة تفاصيل العرض المختار
+    // ثانياً («الشل يهجر الشاشةَ الشاشة» docs/20 §1.5 — العروض آخر
+    // السجلات الثلاثة الكبرى التحاقاً) — وعنده وأدنه البنية القائمة
+    // كما هي حرفاً فلا موضع مختبر قائم يتحرك.
+    final desktopShell = diqqahDesktopShellActive(context);
+    final listBody = _quotationsListBody(desktopShell);
     return Scaffold(
       // D-273 (س250 — السجل توأم سجلّي الفواتير والطلبات بعقد الشريط
       // العلوي ذاته: توحيد D-257): العدسة تقيم حقل البحث مكان العنوان
@@ -721,7 +744,27 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
         icon: const Icon(Icons.add),
         label: Text(S.quotationsNewAction),
       ),
-      body: FutureBuilder<List<QuotationListRow>>(
+      // س326 (عقد الفواتير والطلبات): على العريض زر الإنشاء يقيم جهة
+      // البداية فوق عمود القائمة (اليمين بالعربية) لا فوق لوحة
+      // التفاصيل — وعلى الضيّق موضعه القائم حرفاً (endFloat الافتراضي
+      // بلا مساس).
+      floatingActionButtonLocation: desktopShell
+          ? FloatingActionButtonLocation.startFloat
+          : null,
+      body: desktopShell
+          ? DiqqahDesktopShell(
+              master: listBody,
+              detail: _desktopDetailBody(),
+            )
+          : listBody,
+    );
+  }
+
+  /// س326 (مسار التجربة الموحد): جسم القائمة — الـFutureBuilder القائم
+  /// بعينه (بادئه وأخطاؤه وفراغه وقائمته) — يُستعمل جسماً مفرداً على
+  /// الضيّق وعمودَ القائمة الرئيسية على العريض (نمط التوأمين حرفاً).
+  Widget _quotationsListBody(bool desktopShell) {
+    return FutureBuilder<List<QuotationListRow>>(
               future: _rows,
               builder: (context, snap) {
                 if (snap.connectionState != ConnectionState.done) {
@@ -775,8 +818,14 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
                 final remaining = rows.length - shown.length;
                 return ListView.builder(
                   padding: EdgeInsets.fromLTRB(
-                      diqqahAdaptiveHorizontalMargin(context), 4,
-                      diqqahAdaptiveHorizontalMargin(context), 88),
+                      desktopShell
+                          ? kDiqqahAdaptiveBaseMargin
+                          : diqqahAdaptiveHorizontalMargin(context),
+                      4,
+                      desktopShell
+                          ? kDiqqahAdaptiveBaseMargin
+                          : diqqahAdaptiveHorizontalMargin(context),
+                      88),
                   itemCount:
                       shown.length + (remaining > 0 ? 1 : 0),
                   itemBuilder: (context, i) {
@@ -793,8 +842,23 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
                   },
                 );
               },
-      ),
     );
+  }
+
+  /// س326 (مسار التجربة الموحد): جسم لوحة التفاصيل — الفراغ بلسانه قبل
+  /// أول اختيار، وشاشة تفاصيل العرض القائمة بعينها بعده (تضمين لا تعديل
+  /// — عقد الفواتير والطلبات: أزرارها وأفعالها القائمة حرفاً) — والشريط
+  /// المضمّن بلا رجوع والقراءة تتبع الاختيار (سليم من أول يوم).
+  Widget _desktopDetailBody() {
+    final id = _desktopDetailId;
+    if (id == null) {
+      return DiqqahEmptyState(
+        icon: Icons.price_check_outlined,
+        message: S.desktopShellPickQuotation,
+      );
+    }
+    return QuotationDetailScreen(
+        db: widget.db, quotationId: id, embedded: true);
   }
 
   /// بطاقة سجل العرض (D-246/D-251/D-260/D-262): شريط العائلة الرفيع
@@ -1752,10 +1816,16 @@ class QuotationDetailScreen extends StatefulWidget {
   final DiqqahDatabase db;
   final int quotationId;
 
+  /// س326 (مسار التجربة الموحد): هل الشاشة مضمّنة بلوحة شل سطح المكتب
+  /// المزدوج؟ — اللوحة المضمّنة بلا زر رجوع (الشل يملك التنقل)، والشاشة
+  /// الكاملة على الضيّق برجوعها القائم حرفاً (الجوال لا يُمس).
+  final bool embedded;
+
   const QuotationDetailScreen({
     super.key,
     required this.db,
     required this.quotationId,
+    this.embedded = false,
   });
 
   @override
@@ -1783,9 +1853,23 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
     _reload();
   }
 
-  Future<void> _reload() async {
+  /// س326 (مسار التجربة الموحد): تبديل الاختيار في لوحة الشل يبدّل
+  /// معرف الشاشة المضمّنة — فبدون هذه البوابة تتجمد اللوحة على أول
+  /// عرض. تغيّر المعرف يعيد القراءة بلا وميص انتظار (المحتوى القائم
+  /// يبقى حتى يصل الجديد — نمط لوحتي الفواتير والطلبات ذاته).
+  @override
+  void didUpdateWidget(covariant QuotationDetailScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.quotationId != widget.quotationId) {
+      _reload(showLoading: false);
+    }
+  }
+
+  /// [showLoading] — الافتراضي (الإقلاع) يظهر شاشة الانتظار؛ وتبديل
+  /// الاختيار بلوحة الشل (س326) يعيد القراءة هادئة بلا وميص.
+  Future<void> _reload({bool showLoading = true}) async {
     setState(() {
-      _loading = true;
+      if (showLoading) _loading = true;
       _error = null;
     });
     try {
@@ -2400,14 +2484,19 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
   Widget build(BuildContext context) {
     if (_loading) {
       return Scaffold(
-        appBar: AppBar(title: Text(S.quotationsWord)),
+        // س326: اللوحة المضمّنة بلا رجوع بحالاتها كذلك.
+        appBar: AppBar(
+            title: Text(S.quotationsWord),
+            automaticallyImplyLeading: !widget.embedded),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     final head = _head;
     if (head == null) {
       return Scaffold(
-        appBar: AppBar(title: Text(S.quotationsWord)),
+        appBar: AppBar(
+            title: Text(S.quotationsWord),
+            automaticallyImplyLeading: !widget.embedded),
         body: Center(child: Text(_error ?? S.quotationsGone)),
       );
     }
@@ -2428,6 +2517,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
         onPrint: _print,
         onShare: _share,
         busy: _busy,
+        embedded: widget.embedded,
       ),
       body: _busy
           ? const Center(child: CircularProgressIndicator())

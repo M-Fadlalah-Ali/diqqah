@@ -866,7 +866,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
         message: S.desktopShellPickOrder,
       );
     }
-    return OrderDetailScreen(db: widget.db, orderId: id);
+    return OrderDetailScreen(
+        db: widget.db, orderId: id, embedded: true);
   }
 
   /// بطاقة سجل الأمر (D-251 + D-252): شريط العائلة الرفيع (4px) بلون
@@ -1845,10 +1846,16 @@ class OrderDetailScreen extends StatefulWidget {
   final DiqqahDatabase db;
   final int orderId;
 
+  /// س326 (مسار التجربة الموحد): هل الشاشة مضمّنة بلوحة شل سطح المكتب
+  /// المزدوج؟ — اللوحة المضمّنة بلا زر رجوع (الشل يملك التنقل)، والشاشة
+  /// الكاملة على الضيّق برجوعها القائم حرفاً (الجوال لا يُمس).
+  final bool embedded;
+
   const OrderDetailScreen({
     super.key,
     required this.db,
     required this.orderId,
+    this.embedded = false,
   });
 
   @override
@@ -1880,9 +1887,24 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     _reload();
   }
 
-  Future<void> _reload() async {
+  /// س326 (مسار التجربة الموحد — عيب اللوحة الجامدة): تبديل الاختيار
+  /// في لوحة الشل يبدّل معرف الشاشة المضمّنة — فبدون هذه البوابة كانت
+  /// القراءة عند الإنشاء حصراً فتتجمد اللوحة على أول أمر. تغيّر المعرف
+  /// يعيد القراءة بلا وميض انتظار: المحتوى القائم يبقى حتى يصل الجديد
+  /// (نمط لوحة الفواتير ذاته).
+  @override
+  void didUpdateWidget(covariant OrderDetailScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.orderId != widget.orderId) {
+      _reload(showLoading: false);
+    }
+  }
+
+  /// [showLoading] — الافتراضي (الإقلاع) يظهر شاشة الانتظار؛ وتبديل
+  /// الاختيار بلوحة الشل (س326) يعيد القراءة هادئة بلا وميض.
+  Future<void> _reload({bool showLoading = true}) async {
     setState(() {
-      _loading = true;
+      if (showLoading) _loading = true;
       _error = null;
     });
     try {
@@ -2421,14 +2443,19 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Widget build(BuildContext context) {
     if (_loading) {
       return Scaffold(
-        appBar: AppBar(title:       Text(S.ordersWord)),
+        // س326: اللوحة المضمّنة بلا رجوع بحالاتها كذلك.
+        appBar: AppBar(
+            title:       Text(S.ordersWord),
+            automaticallyImplyLeading: !widget.embedded),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     final head = _head;
     if (head == null) {
       return Scaffold(
-        appBar: AppBar(title:       Text(S.ordersWord)),
+        appBar: AppBar(
+            title:       Text(S.ordersWord),
+            automaticallyImplyLeading: !widget.embedded),
         body: Center(child: Text(_error ?? S.ordersGone)),
       );
     }
@@ -2448,6 +2475,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         onPrint: _print,
         onShare: _share,
         busy: _busy,
+        embedded: widget.embedded,
       ),
       body: _busy
           ? const Center(child: CircularProgressIndicator())

@@ -16,12 +16,20 @@ import 'l10n/app_strings.dart';
 ///
 /// [busy] يوقف الأيقونتين عنده — فالطباعة والمشاركة تعملان على
 /// المستند الحي فلا تُطلقان مرتين.
+///
+/// س326 (مسار التجربة الموحد): [embedded] للشريط المضمّن بلوحة الشل
+/// المزدوج — فالرجوع التلقائيّ الذي يرسمه الشريط للشاشة الكاملة يجد
+/// داخل اللوحة المستكشفَ الأعلى فيرسم سهم رجوع يخرج من السجل كله
+/// مكرراً رجوع السجل القائم — فاللوحة المضمّنة بلا رجوع حصراً (الشل
+/// يملك التنقل: القائمة بجوار اللوحة أبداً لا تختفي)، والشاشة الكاملة
+/// على الضيّق برجوعها القائم حرفاً (الجوال لا يُمس).
 AppBar diqqahDocTopBar({
   Key? key,
   required String label,
   VoidCallback? onPrint,
   VoidCallback? onShare,
   bool busy = false,
+  bool embedded = false,
 }) {
   final actions = <Widget>[
     if (onPrint != null)
@@ -40,6 +48,8 @@ AppBar diqqahDocTopBar({
   return AppBar(
     key: key,
     title: Text(label),
+    // س326: اللوحة المضمّنة بلا رجوع — والشاشة الكاملة برجوعها القائم.
+    automaticallyImplyLeading: !embedded,
     actions: actions.isEmpty ? null : actions,
   );
 }

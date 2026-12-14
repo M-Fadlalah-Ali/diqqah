@@ -1938,6 +1938,8 @@ abstract final class SAr {
       'اختر فاتورة من القائمة لتُعرض تفاصيلها في لوحة الشل';
   static const String desktopShellPickOrder =
       'اختر أمراً من القائمة ليُعرض تفاصيله في لوحة الشل';
+  static const String desktopShellPickQuotation =
+      'اختر عرضاً من القائمة ليُعرض تفاصيله في لوحة الشل';
 
   // ===== س303 — الموجة 6 الدفعة 3: آلية الكلفة المشتقة (D-310/D-312) =====
   static const String costMechanismCardTitle = 'الكلفة المشتقة وآليتها';
