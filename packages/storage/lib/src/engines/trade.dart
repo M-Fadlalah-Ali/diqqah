@@ -744,14 +744,17 @@ Future<List<_StockLinePlan>> t_planStockLines(DiqqahDatabase db,
       // بالمتاح بعد الحجز لا بالرصيد الخام (F-042 بلسان الواقع).
       final (qty, value) = await sim.of(line.itemId);
       final reservedOut = reservedOf(line.itemId);
-      if (line.qtyBase > qty - reservedOut) {
-        // س165: المتاح المعلن لا يكون سالباً — الحجز الفوقي (الإفراط
-        // حجزٌ لا بيع) يصفّر الإعلان فيقول الخطأ صادقاً بصفر المتاح
-        // بعد الحجز لا برقم سالب، والرفضُ بذاته باقٍ حرفاً فالحاكم
-        // لحظة الترحيل «من رحّل أولاً غلب».
-        final announced = qty - reservedOut;
-        errors.add(InvoiceStockInsufficient(
-            i, label, announced < 0 ? 0 : announced));
+      // سادساً (س325): قرار كفاية المخزون النقي — س165 (المتاح المعلن
+      // لا يكون سالباً) وF-042 (الفحص بالمتاح بعد الحجز) عقد واحد
+      // بالقشرة كان محسوباً هنا بيدٍ.
+      final sufficiency = decideStockSufficiency(
+        requestedQty: line.qtyBase,
+        availableQty:
+            declaredAvailableQty(onHandQty: qty, reservedQty: reservedOut),
+      );
+      if (!sufficiency.sufficient) {
+        errors.add(
+            InvoiceStockInsufficient(i, label, sufficiency.availableQty));
         continue;
       }
       final exit = wacExitValue(value, qty, line.qtyBase);
@@ -3132,8 +3135,11 @@ Future<(int availableQty, int onHandQty)> t_availableQtyTx(
         await tHeldSaleReservationsByItem(db, warehouseId: warehouseId);
     reservedOut = map[itemId] ?? 0;
   }
-  final available = qty - reservedOut;
-  return (available < 0 ? 0 : available, qty);
+  // سادساً (س325): تصفية س165 (المتاح المعلن لا يكون سالباً) بالعقد
+  // النقي — كانت باليد هنا.
+  final available =
+      declaredAvailableQty(onHandQty: qty, reservedQty: reservedOut);
+  return (available, qty);
 }
 
 /// ن-35 (س323): خريطة الحجز لمستند كامل — تُقرأ مرة واحدة فيصدق
@@ -3613,10 +3619,13 @@ Future<List<StockTransferValidationError>> t_collectStockTransferErrors(DiqqahDa
         itemId: line.itemId,
         warehouseId: draft.fromWarehouseId,
         reservations: transferReservations);
-    if (line.qtyBase > available) {
+    // سادساً (س325): القرار النقي الموحد (F-042).
+    final transferSufficiency =
+        decideStockSufficiency(requestedQty: line.qtyBase, availableQty: available);
+    if (!transferSufficiency.sufficient) {
       errors.add(StockTransferStockInsufficient(
         itemLabel: label,
-        onHandQty: available,
+        onHandQty: transferSufficiency.availableQty,
         requestedQty: line.qtyBase,
         lineIndex: i,
       ));
@@ -4799,10 +4808,13 @@ Future<List<StockDocValidationError>> t_collectStockDocErrors(DiqqahDatabase db,
           itemId: line.itemId,
           warehouseId: warehouseId,
           reservations: issueReservations);
-      if (line.qtyBase > available) {
+      // سادساً (س325): القرار النقي الموحد (F-042).
+      final issueSufficiency =
+          decideStockSufficiency(requestedQty: line.qtyBase, availableQty: available);
+      if (!issueSufficiency.sufficient) {
         errors.add(StockDocStockInsufficient(
           itemLabel: label,
-          onHandQty: available,
+          onHandQty: issueSufficiency.availableQty,
           requestedQty: line.qtyBase,
           lineIndex: i,
           direction: direction,
@@ -5003,7 +5015,10 @@ Future<AssemblyPreviewResult> tAssemblyPreview(DiqqahDatabase db, {
         valueMinor: estimate,
       ));
       totalValue += estimate;
-      if (needed > previewAvailable) {
+      // سادساً (س325): القرار النقي الموحد (F-042).
+      final previewSufficiency =
+          decideStockSufficiency(requestedQty: needed, availableQty: previewAvailable);
+      if (!previewSufficiency.sufficient) {
         errors.add(AssemblyComponentInsufficient(
           index: i,
           componentLabel: label,

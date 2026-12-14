@@ -238,6 +238,10 @@ dependencies:
     path: ../domain
 
 dev_dependencies:
+  # س325 (ن-82/SK-1): بذور العينة الثقيلة لاختبار الأحمال الكبير
+  # (integration_test/large_data) — أثاث اختبار مشترك نقي.
+  diqqah_shock:
+    path: ../diqqah_shock
   # س227 (د1): تصريح تبعية الاختبارات — الاستيراد المباشر لsqlite3
   # قائم باختباري التشفير والمسبار (depend_on_referenced_packages).
   sqlite3: ^3.0.0

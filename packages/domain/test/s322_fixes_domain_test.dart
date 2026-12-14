@@ -151,7 +151,8 @@ void main() {
   group('B-2: كاتب v1 الميت يُحذف من صنف الإنتاج', () {
     test('حرس المصدر — كاتب v1 لم يعد موجوداً بالإنتاج (القارئ وحده '
         'باقٍ)', () {
-      final src = File('lib/src/backup.dart').readAsStringSync();
+      // س325: الملف انتقل بموجة التنظيم إلى backup/ (مقترح كلود — ملحق أ §م).
+      final src = File('lib/src/backup/backup.dart').readAsStringSync();
       expect(
           src.contains('Future<List<int>> encryptWithPassword'), isFalse,
           reason: 'B-2: كاتب v1 محذوف من الصنف — الإنتاج يكتب '

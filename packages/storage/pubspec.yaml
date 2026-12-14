@@ -16,6 +16,10 @@ dependencies:
     path: ../domain
 
 dev_dependencies:
+  # س325 (ن-82/SK-1): بذور العينة الثقيلة وبناة التلف — أثاث اختبار
+  # مشترك نقي (اختبار الصدمة d0 وشوك هنا).
+  diqqah_shock:
+    path: ../diqqah_shock
   lints: ^5.0.0
   drift_dev: ^2.35.2
   build_runner: ^2.17.1

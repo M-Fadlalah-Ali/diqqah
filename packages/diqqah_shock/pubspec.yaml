@@ -1,0 +1,10 @@
+name: diqqah_shock
+description: حافظة الصدمة المشتركة — بذور العينة الثقيلة وبناة التلف البايتي (D-211) — بيانات اختبار حصراً لا شيفرة إنتاج، س325/ن-82 (SK-1).
+publish_to: none
+version: 0.0.1
+
+environment:
+  sdk: ^3.5.0
+
+dev_dependencies:
+  lints: ^5.0.0

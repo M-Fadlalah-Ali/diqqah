@@ -23,6 +23,7 @@ import 'package:sqlite3/sqlite3.dart' as sql;
 import 'package:test/test.dart';
 
 import 'package:diqqah_domain/diqqah_domain.dart';
+import 'package:diqqah_shock/diqqah_shock.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 void main() {

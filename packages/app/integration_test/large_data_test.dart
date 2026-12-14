@@ -32,7 +32,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path/path.dart' as p;
 
-import 'package:diqqah_domain/diqqah_domain.dart';
+// س325 (ن-82/SK-1): بذور الحافظة من حزمتها المشتركة — لم يبقَ لهذا
+// الاختبار من المجال شيء فيسقط استيراده.
+import 'package:diqqah_shock/diqqah_shock.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 const int chunkMoves = 5000;

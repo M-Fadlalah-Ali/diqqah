@@ -10,7 +10,12 @@
 // المرقمة بالصف والعمود والسبب (DQ-10xx) وأي رفض بلا رمز فجوة.
 import 'package:test/test.dart';
 
+import 'package:diqqah_shock/diqqah_shock.dart';
+
 import 'package:diqqah_domain/diqqah_domain.dart';
+
+import 'support/shock_poison.dart';
+import 'support/heavy_domain_helpers.dart';
 
 void main() {
   group('الفئة 6 — حافظة الملفات المسمومة الدائمة (كل قالب استيراد)', () {
@@ -87,12 +92,137 @@ void main() {
       }
     }
 
-    test('الحافظة عشر حالات لكل قالب خمس — خمسون سماً دائماً', () {
+    test('الحافظة إحدى عشرة حالة لكل قالب واثنتا عشرة للأرصدة الكاملة — سماً دائماً', () {
       for (final id in ImportTemplateId.values) {
         final files = buildPoisonedFiles(id);
-        expect(files, hasLength(10),
+        expect(files, hasLength(id == ImportTemplateId.openingFull ? 12 : 11),
             reason: 'حافظة $id ناقصة: ${files.map((f) => f.id)}');
       }
+    });
+  });
+
+
+  group('ن-82: سموم البيانات المقبولة — تُستورد بيانات ويحرسها غيرها', () {
+    const templates = <(ImportTemplateId, String)>[
+      (ImportTemplateId.parties, 'الأطراف'),
+      (ImportTemplateId.items, 'الأصناف'),
+      (ImportTemplateId.partyBalances, 'أرصدة الذمم'),
+      (ImportTemplateId.openingFull, 'الأرصدة الكاملة'),
+      (ImportTemplateId.openingQty, 'كميات المخزون الافتتاحية'),
+    ];
+
+    ({bool isRejected, List<ImportError> errors}) parseBy(
+      ImportTemplateId id,
+      List<int> bytes,
+    ) {
+      switch (id) {
+        case ImportTemplateId.parties:
+          final r = parsePartiesFile(bytes);
+          return (isRejected: r.isRejected, errors: r.errors);
+        case ImportTemplateId.items:
+          final r = parseItemsFile(bytes);
+          return (isRejected: r.isRejected, errors: r.errors);
+        case ImportTemplateId.partyBalances:
+          final r = parsePartyBalancesFile(bytes);
+          return (isRejected: r.isRejected, errors: r.errors);
+        case ImportTemplateId.openingFull:
+          final r = parseOpeningFullFile(bytes);
+          return (isRejected: r.isRejected, errors: r.errors);
+        case ImportTemplateId.openingQty:
+          final r = parseOpeningQtyFile(bytes);
+          return (isRejected: r.isRejected, errors: r.errors);
+      }
+    }
+
+    for (final (id, label) in templates) {
+      for (final ap in buildAcceptedDataPoisons(id)) {
+        test('$label — ${ap.id}: يُقبل بيانات عن قصد لا سهواً (${ap.note})',
+            () {
+          final r = parseBy(id, ap.bytes);
+          expect(r.isRejected, isFalse,
+              reason: '${ap.id} قرار قبول مثبت — تغييره قرار معلن لا رجوع صامت: ${r.errors}');
+          expect(r.errors, isEmpty);
+        });
+
+        if (ap.neutralizedAtExport) {
+          test('$label — ${ap.id}: التصدير يحايد بادئته (ن-45 حارس الحافظة)',
+              () {
+            // بادئة المعادلة في عمود نصي تُسبَق بapostrophe عند التصدير —
+            // حقن الحافظة هو التحقق أن قرار الاستيراد (قبول بيانات)
+            // يقابله قرار التصدير (تحييد) فلا يعود السم بمفعوله.
+            final neutralized = csvNeutralizeText('=SUM(A1)');
+            expect(neutralized, startsWith("'"),
+                reason: 'ن-45: التصدير يحايد بادئة المعادلة القائدة');
+          });
+        }
+      }
+    }
+  });
+
+  group('ن-82: حافظة الخطة — الكود بوجهين وعملة الصنف المخالفة', () {
+    test('الكود الواحد بوجهيه (C910) — طرف واحد both برصيدين (ن-41)', () {
+      final parse = parsePartyBalancesFile(
+          buildBothKindsPartyBalancesFile());
+      const usdRef = ImportCurrencyRef(
+          id: 2, code: 'USD', minorUnits: 2, isBase: false);
+      const sypRef = ImportCurrencyRef(
+          id: 1, code: 'SYP', minorUnits: 2, isBase: true);
+      final plan = planPartyBalancesImport(
+        parse,
+        currencies: const {'SYP': sypRef, 'USD': usdRef},
+        existing: PartyUniquenessIndex.build(const []),
+        dateContext: const OpeningImportDateContext(
+            openingDateText: '2026-01-01',
+            periods: [
+              PeriodInfo(
+                id: 1,
+                fiscalYearId: 1,
+                startDateText: '2026-01-01',
+                endDateText: '2026-12-31',
+                isOpen: true,
+              ),
+            ]),
+      );
+      expect(plan.errors, isEmpty, reason: '${plan.errors}');
+      expect(plan.partyCreates.single.kindStorage, 'both',
+          reason: 'إنشاء واحد للكود الواحد بوجهيه');
+      expect(plan.lines, hasLength(2));
+    });
+
+    test('عملة صف تخالف عملة سعر الصنف القائم — رفض DQ-1020 صريح (ن-38)',
+        () {
+      final parse = parseItemsFile(buildCurrencyMismatchItemsFile());
+      const usdRef = ImportCurrencyRef(
+          id: 2, code: 'USD', minorUnits: 2, isBase: false);
+      const sypRef = ImportCurrencyRef(
+          id: 1, code: 'SYP', minorUnits: 2, isBase: true);
+      final plan = planItemsImport(
+        parse,
+        currencies: const {'SYP': sypRef, 'USD': usdRef},
+        existing: ItemUniquenessIndex.build(const [
+          ExistingItem(id: 7, sku: 'P000001', name: 'صنف رقم 1',
+              isActive: true),
+        ]),
+        units: UnitUniquenessIndex.build(const []),
+        existingDetails: const {
+          7: ExistingItemImportRef(
+            id: 7,
+            sku: 'P000001',
+            name: 'صنف رقم 1',
+            unitName: 'قطعة',
+            purchasePriceMinor: 150000,
+            salePriceMinor: 180000,
+            priceCurrencyId: 1, // مسعّر بالليرة والصف دولاري
+          ),
+        },
+        policy: ImportExistingPolicy.updateExisting,
+      );
+      expect(
+        plan.errors.any((e) => e.dqCode == dqImportRowInvalid),
+        isTrue,
+        reason: 'ن-38: التحديث السعري بعملة مخالفة يُرفض صريحاً: '
+            '${plan.errors.map((e) => e.dqCode)}',
+      );
     });
   });
 

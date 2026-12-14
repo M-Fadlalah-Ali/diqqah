@@ -1,0 +1,217 @@
+part of 'voucher.dart';
+
+/// أخطاء التحقق — أنواع محمولة بيانات لا رسائل جاهزة (نمط الأطراف
+/// والفواتير): الواجهة وحدها تقرر الصياغة المعروضة، و
+/// [describeVoucherValidationError] تخدم الاختبارات وصفوف الفشل حصراً.
+sealed class VoucherValidationError {
+  const VoucherValidationError();
+}
+
+/// تاريخ السند ليس ISO «YYYY-MM-DD» صالحاً (D-077).
+class VoucherDateInvalid extends VoucherValidationError {
+  final String dateText;
+
+  const VoucherDateInvalid(this.dateText);
+}
+
+/// مبلغ السند صفر أو سالب — الصفر لا قيمة له بمستند نقدي.
+class VoucherAmountInvalid extends VoucherValidationError {
+  const VoucherAmountInvalid();
+}
+
+/// لقطة السعر غير موجبة (D-082).
+class VoucherFxRateInvalid extends VoucherValidationError {
+  const VoucherFxRateInvalid();
+}
+
+/// سند بلا طرف وبلا حساب مباشر معاً، أو بالاثنين معاً — أحدهما حصراً
+/// (س-12..س-15).
+class VoucherPartyAndAccountExclusive extends VoucherValidationError {
+  const VoucherPartyAndAccountExclusive();
+}
+
+/// المطابقات على سند بغير طرف — المطابقة صفة الطرفي حصراً.
+class VoucherAllocationWithDirectAccount extends VoucherValidationError {
+  const VoucherAllocationWithDirectAccount();
+}
+
+/// صف مطابقة بمبلغ صفر أو سالب.
+class VoucherAllocationAmountInvalid extends VoucherValidationError {
+  final int invoiceId;
+
+  const VoucherAllocationAmountInvalid(this.invoiceId);
+}
+
+/// فاتورة واحدة في صفين بمطابقات السند — الصف الواحد لكل فاتورة.
+class VoucherAllocationDuplicated extends VoucherValidationError {
+  final int invoiceId;
+
+  const VoucherAllocationDuplicated(this.invoiceId);
+}
+
+/// مجموع المطابقات تجاوز مبلغ السند — الفائض نتيجة السند لا المطابقة.
+class VoucherAllocationsExceedAmount extends VoucherValidationError {
+  final int appliedDocMinor;
+  final int amountDocMinor;
+
+  const VoucherAllocationsExceedAmount(this.appliedDocMinor, this.amountDocMinor);
+}
+
+/// ─── الأنواع المحركية — تفحصها معاملة التخزين على ما خُزّن (نمط الفواتير) ───
+
+/// لا فترة حاضنة للتاريخ (07 §1.5).
+class VoucherNoPeriod extends VoucherValidationError {
+  final String dateText;
+
+  const VoucherNoPeriod(this.dateText);
+}
+
+/// الفترة الحاضنة مقفلة — الترحيل فيها مجمد.
+class VoucherClosedPeriod extends VoucherValidationError {
+  final String dateText;
+
+  const VoucherClosedPeriod(this.dateText);
+}
+
+/// صندوق السند غير معروف (س-03: «صندوق غير معرف»).
+class VoucherBoxMissing extends VoucherValidationError {
+  const VoucherBoxMissing();
+}
+
+/// حساب الصندوق معطل (03 §6-3) — يختفي من الاختيار ولا يقيد عليه.
+class VoucherBoxInactive extends VoucherValidationError {
+  final String boxLabel;
+
+  const VoucherBoxInactive(this.boxLabel);
+}
+
+/// عملة السند تخالف عملة صندوقه — سند كل صندوق بعملته (D-086 معروض).
+class VoucherBoxCurrencyMismatch extends VoucherValidationError {
+  const VoucherBoxCurrencyMismatch();
+}
+
+/// الحساب المباشر غير موجود أو غير ورقي أو معطل (03 §1-2/§1-3).
+class VoucherDirectAccountNotLedgerable extends VoucherValidationError {
+  final String accountLabel;
+
+  const VoucherDirectAccountNotLedgerable(this.accountLabel);
+}
+
+/// الحساب المباشر حساب صندوق — تحويل الصناديق مستنده لا سند (س-16).
+class VoucherDirectAccountIsBox extends VoucherValidationError {
+  final String accountLabel;
+
+  const VoucherDirectAccountIsBox(this.accountLabel);
+}
+
+/// مطابقة على فاتورة غير موجودة.
+class VoucherAllocationInvoiceUnknown extends VoucherValidationError {
+  final int invoiceId;
+
+  const VoucherAllocationInvoiceUnknown(this.invoiceId);
+}
+
+/// مطابقة على فاتورة مسودة — المطابقة للمرحّلة حصراً.
+class VoucherAllocationInvoiceNotCommitted extends VoucherValidationError {
+  final int invoiceId;
+  final String stateLabel;
+
+  const VoucherAllocationInvoiceNotCommitted(this.invoiceId, this.stateLabel);
+}
+
+/// مطابقة على فاتورة مغطاة كلياً — مدفوعة أصلاً (F-063).
+class VoucherAllocationInvoicePaid extends VoucherValidationError {
+  final int invoiceId;
+
+  const VoucherAllocationInvoicePaid(this.invoiceId);
+}
+
+/// مطابقة على فاتورة لطرف آخر.
+class VoucherAllocationWrongParty extends VoucherValidationError {
+  final int invoiceId;
+
+  const VoucherAllocationWrongParty(this.invoiceId);
+}
+
+/// مطابقة خاطئة الاتجاه: قبض على شراء أو دفع على بيع (س-12/س-14).
+class VoucherAllocationWrongKind extends VoucherValidationError {
+  final int invoiceId;
+
+  const VoucherAllocationWrongKind(this.invoiceId);
+}
+
+/// مطابقة على فاتورة بعملة تخالف عملة السند (D-084 معروض).
+class VoucherAllocationCurrencyMismatch extends VoucherValidationError {
+  final int invoiceId;
+
+  const VoucherAllocationCurrencyMismatch(this.invoiceId);
+}
+
+/// المطبَّق تجاوز متبقي الفاتورة بعد مطابقات السندات المرحّلة.
+class VoucherAllocationExceedsRemaining extends VoucherValidationError {
+  final int invoiceId;
+  final String invoiceLabel;
+  final int remainingDocMinor;
+
+  const VoucherAllocationExceedsRemaining(
+      this.invoiceId, this.invoiceLabel, this.remainingDocMinor);
+}
+
+/// السند مرحّل أصلاً — الآلة مسودة ← مرحّل بلا رجوع (07 §1.2).
+class VoucherStateNotDraft extends VoucherValidationError {
+  final String stateLabel;
+
+  const VoucherStateNotDraft(this.stateLabel);
+}
+
+// ═════════════════════════════════════════════════════════════════
+// س104: أخطاء القبض المعلق بحساب الطريق — كلمة المالك: «ابدأ بدفعة
+// المندوب 3» — أنواع محمولة بيانات لا رسائل (عرف المدقق) والوصف العربي
+// في describeVoucherValidationError كما أخواتها.
+// ═════════════════════════════════════════════════════════════════
+
+/// تعليق غير القبض — قبض المندوب المعلق قبضٌ حصراً: سند الدفع خروج نقد
+/// من صندوق المنشأة وليس من عهدة المندوب فلا يُعلَّق بيده أصلاً.
+class VoucherHoldKindInvalid extends VoucherValidationError {
+  final String kindLabel;
+
+  const VoucherHoldKindInvalid(this.kindLabel);
+}
+
+/// تعليق قبض بغير طرف — التحصيل من عميل (ذمة تصفو بوقوع القبض) فلا
+/// معنى لحساب مباشر على حساب الطريق، والقبض بغير طرف يبقى بيد أصحاب
+/// الصلاحية بمسارهم المباشر حصراً.
+class VoucherHoldRequiresParty extends VoucherValidationError {
+  const VoucherHoldRequiresParty();
+}
+
+/// العملية على سند ليس معلقاً — الاعتماد والرفض على المعلق حصراً
+/// (المرحّل لا يُعاد والمسودة تُرحَّل بمسارها العادي).
+class VoucherStateNotHeld extends VoucherValidationError {
+  final String stateLabel;
+
+  const VoucherStateNotHeld(this.stateLabel);
+}
+
+/// تجاوز سقف العهدة (س105 — دفعة المندوب الرابعة) — إعداد منشأة
+/// «سقف ما يحمله المندوب الواحد من تحصيلات معلقة»: عهدة المانِح
+/// الحالية زائد التحصيل الجديد (بالوحدات الصغرى من العملة الأساسية)
+/// تجاوزت السقف فرُفض التحصيل قبل أي كتابة — فلا يتراكم نقد المنشأة
+/// بيد مندوبٍ بلا حدّ يعرفه المالك، والخلاص تسليم المعلَّق (اعتماد
+/// صاحب الصلاحية أو رفضه).
+class VoucherCustodyCapExceeded extends VoucherValidationError {
+  /// عهدة المانِح الحالية (مجموع قبعاته المعلقة بالعملة الأساسية).
+  final int custodyBaseMinor;
+
+  /// السقف المفروض بالمنشأة (بالوحدات الصغرى من العملة الأساسية).
+  final int capBaseMinor;
+
+  /// التحصيل الجديد المرفوض محوَّلاً إلى العملة الأساسية.
+  final int incomingBaseMinor;
+
+  const VoucherCustodyCapExceeded({
+    required this.custodyBaseMinor,
+    required this.capBaseMinor,
+    required this.incomingBaseMinor,
+  });
+}
