@@ -1587,6 +1587,7 @@ abstract final class S {
   static String get stockDocsFromWarehouse => _code == 'en' ? SEn.stockDocsFromWarehouse : SAr.stockDocsFromWarehouse;
   static String get stockDocsInCounterAccount => _code == 'en' ? SEn.stockDocsInCounterAccount : SAr.stockDocsInCounterAccount;
   static String get stockDocsInPermit => _code == 'en' ? SEn.stockDocsInPermit : SAr.stockDocsInPermit;
+  static String stockDocsInPermitOf(Object? p1) => _code == 'en' ? SEn.stockDocsInPermitOf(p1) : SAr.stockDocsInPermitOf(p1);
   static String get stockDocsItemDuplicated => _code == 'en' ? SEn.stockDocsItemDuplicated : SAr.stockDocsItemDuplicated;
   static String stockDocsItemNumber(Object? p1) => _code == 'en' ? SEn.stockDocsItemNumber(p1) : SAr.stockDocsItemNumber(p1);
   static String get stockDocsLastInPermits => _code == 'en' ? SEn.stockDocsLastInPermits : SAr.stockDocsLastInPermits;
@@ -1595,6 +1596,7 @@ abstract final class S {
   static String get stockDocsNoPermits => _code == 'en' ? SEn.stockDocsNoPermits : SAr.stockDocsNoPermits;
   static String get stockDocsOutCounterAccount => _code == 'en' ? SEn.stockDocsOutCounterAccount : SAr.stockDocsOutCounterAccount;
   static String get stockDocsOutPermit => _code == 'en' ? SEn.stockDocsOutPermit : SAr.stockDocsOutPermit;
+  static String stockDocsOutPermitOf(Object? p1) => _code == 'en' ? SEn.stockDocsOutPermitOf(p1) : SAr.stockDocsOutPermitOf(p1);
   static String stockDocsPermitSummary(Object? p1, Object? p2, Object? p3, Object? p4, Object? p5) => _code == 'en' ? SEn.stockDocsPermitSummary(p1, p2, p3, p4, p5) : SAr.stockDocsPermitSummary(p1, p2, p3, p4, p5);
   static String stockDocsPostedIn(Object? p1, Object? p2) => _code == 'en' ? SEn.stockDocsPostedIn(p1, p2) : SAr.stockDocsPostedIn(p1, p2);
   static String stockDocsPostedOut(Object? p1, Object? p2) => _code == 'en' ? SEn.stockDocsPostedOut(p1, p2) : SAr.stockDocsPostedOut(p1, p2);

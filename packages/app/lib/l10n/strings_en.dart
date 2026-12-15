@@ -1611,6 +1611,7 @@ abstract final class SEn {
   static const String stockDocsFromWarehouse = 'From warehouse';
   static const String stockDocsInCounterAccount = 'Counter account (defaults to 43 other revenues)';
   static const String stockDocsInPermit = 'Stock-in permit';
+  static String stockDocsInPermitOf(Object? p1) => 'Stock-in permit No. ${p1}';
   static const String stockDocsItemDuplicated = 'The item is repeated — one item per line, so combine the two quantities';
   static String stockDocsItemNumber(Object? p1) => 'Item #${p1}';
   static const String stockDocsLastInPermits = 'Latest stock-in permits';
@@ -1619,6 +1620,7 @@ abstract final class SEn {
   static const String stockDocsNoPermits = 'No permits yet — the first appears here after "Save and post"';
   static const String stockDocsOutCounterAccount = 'Counter account (defaults to 596 damage and loss)';
   static const String stockDocsOutPermit = 'Stock-out permit';
+  static String stockDocsOutPermitOf(Object? p1) => 'Stock-out permit No. ${p1}';
   static String stockDocsPermitSummary(Object? p1, Object? p2, Object? p3, Object? p4, Object? p5) => '${p1} — ${p2} item(s) — quantity ${p3} — value ${p4} — reason: ${p5}';
   static String stockDocsPostedIn(Object? p1, Object? p2) => '${p1} ${p2} posted — balance and entry recorded immediately';
   static String stockDocsPostedOut(Object? p1, Object? p2) => '${p1} ${p2} posted — the balance decreased and the entry was recorded immediately';

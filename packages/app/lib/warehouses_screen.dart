@@ -5,6 +5,9 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'app_theme.dart' show diqqahLanesOf;
 import 'reports_screen.dart' show formatMinorAmount;
+// س328: نافذة تفصيل التحويل المرحّل — مصدرها الموحد هنا لا نسخة
+// خاصة بعد أن انضمت إليها قائمة «آخر التحويلات» بنموذج التحويل.
+import 'stock_doc_details.dart';
 import 'adaptive.dart';
 import 'context_menu.dart';
 import 'assembly_screen.dart';
@@ -183,42 +186,9 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
     }
   }
 
-  Future<void> _openTransferDetails(StockTransferListRow transfer) async {
-    final lines = await widget.db.stockTransferLinesOf(transfer.id);
-    if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(S.warehousesTransferOf(transfer.number)),
-        content: SizedBox(
-          width: 320,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                  '${transfer.fromName ?? S.stockCountQuestionAlone} ← ${transfer.toName ?? S.stockCountQuestionAlone}'
-                  ' — ${transfer.transferDate}'),
-              const SizedBox(height: 8),
-              ...[
-                for (final line in lines)
-                  ListTile(
-                    dense: true,
-                    title: Text(itemDisplayLabel(
-                        line.itemName ?? S.stockCountQuestionAlone, line.sku ?? '')),
-                    subtitle: Text(S.warehousesQtyValueLine(line.qtyBase, formatMinorAmount(line.valueBaseMinor))),
-                  ),
-              ],
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child:       Text(S.homeCloseAction)),
-        ],
-      ),
-    );
-  }
+  // س328: تفاصيل التحويل المرحّل انتقلت لمصدرها الموحد
+  // stock_doc_details.dart — القارئ والنافذة واحدة لسجل المستودعات
+  // وقائمة «آخر التحويلات» معاً.
 
   @override
   Widget build(BuildContext context) {
@@ -392,13 +362,13 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
                             label: S.warehousesTransferDetails,
                             icon: Icons.description_outlined,
                             onSelected: () =>
-                                _openTransferDetails(transfer),
+                                showStockTransferDetails(context, widget.db, transfer),
                           ),
                           copyIdAction(context, transfer.id),
                         ],
                         child: ListTile(
                           onTap: () =>
-                              _openTransferDetails(transfer),
+                              showStockTransferDetails(context, widget.db, transfer),
                           leading: const Icon(Icons.swap_horiz),
                           title: Text(
                               '${transfer.number} — '

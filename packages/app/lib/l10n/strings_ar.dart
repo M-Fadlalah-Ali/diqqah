@@ -1621,6 +1621,7 @@ abstract final class SAr {
   static const String stockDocsFromWarehouse = 'من مستودع';
   static const String stockDocsInCounterAccount = 'الحساب المقابل (افتراضه 43 إيرادات أخرى)';
   static const String stockDocsInPermit = 'إذن إدخال المخزون';
+  static String stockDocsInPermitOf(Object? p1) => 'إذن إدخال رقم ${p1}';
   static const String stockDocsItemDuplicated = 'الصنف مكرر — الصنف الواحد سطراً واحداً فاجمع الكميتين';
   static String stockDocsItemNumber(Object? p1) => 'صنف #${p1}';
   static const String stockDocsLastInPermits = 'آخر إذون الإدخال';
@@ -1629,6 +1630,7 @@ abstract final class SAr {
   static const String stockDocsNoPermits = 'لا إذون بعد — أول إذن يظهر هنا بعد «حفظ وترحيل»';
   static const String stockDocsOutCounterAccount = 'الحساب المقابل (افتراضه 596 خسائر التلف والأضرار)';
   static const String stockDocsOutPermit = 'إذن إخراج المخزون';
+  static String stockDocsOutPermitOf(Object? p1) => 'إذن إخراج رقم ${p1}';
   static String stockDocsPermitSummary(Object? p1, Object? p2, Object? p3, Object? p4, Object? p5) => '${p1} — ${p2} صنف — الكمية ${p3} — القيمة ${p4} — السبب: ${p5}';
   static String stockDocsPostedIn(Object? p1, Object? p2) => 'رُحّل ${p1} ${p2} — والرصيد والقيد قيّدا فوراً';
   static String stockDocsPostedOut(Object? p1, Object? p2) => 'رُحّل ${p1} ${p2} — والرصيد نقص والقيد قيّد فوراً';

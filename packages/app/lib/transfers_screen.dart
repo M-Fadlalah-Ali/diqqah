@@ -7,6 +7,8 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'adaptive.dart';
 // س223: الحد المتدرج الموحد لقوائم المستندات (المتبقي من د5).
 import 'list_display.dart';
+// س328: نافذة تفصيل التحويل المرحّل — المصدر الموحد بسجل المستودعات.
+import 'stock_doc_details.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'dq_log.dart';
 import 'date_picker.dart';
@@ -408,9 +410,13 @@ class _TransfersScreenState extends State<TransfersScreen> {
             // س223 (المتبقي من د5): الحد المتدرج الموحد بدل السقف الصلب
             // take(10) — القراءة كاملة والحد بناء واجهة حصراً فالأقدم
             // متاح بالتوسع بدل حجبه نهائياً.
+            // س328 (سؤال المالك «كيف سأستعرضها؟»): قائمة «آخر
+            // التحويلات» بنمذج التحويل تلتحق بنقرة التفاصيل — النافذة
+            // ذاتها التي بسجل المستودعات (مصدر موحد لا نسخة ثانية).
             for (final transfer
                 in listDisplayPage(_transfers, limit: _displayLimit))
               ListTile(
+                key: ValueKey('stock_transfer_row_${transfer.id}'),
                 dense: true,
                 leading: const Icon(Icons.swap_horiz),
                 title: Text(
@@ -420,6 +426,8 @@ class _TransfersScreenState extends State<TransfersScreen> {
                     transfer.transferDate,
                     transfer.lineCount,
                     formatMinorAmount(transfer.totalValueMinor))),
+                onTap: () => showStockTransferDetails(
+                    context, widget.db, transfer),
               ),
             if (_transfers.length > _displayLimit)
               listDisplayExpandButton(

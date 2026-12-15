@@ -8,6 +8,8 @@ import 'adaptive.dart';
 // س223: الحد المتدرج الموحد لقوائم المستندات (المتبقي من د5).
 import 'list_display.dart';
 import 'empty_state.dart';
+// س328: نافذة تفصيل الإذن المرحّل — القراءة الخالصة لأسطره القائمة.
+import 'stock_doc_details.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'dq_log.dart';
 import 'date_picker.dart';
@@ -479,8 +481,13 @@ class _StockDocScreenState extends State<StockDocScreen> {
             // س223 (المتبقي من د5): الحد المتدرج الموحد بدل السقف الصلب
             // take(10) — القراءة كاملة والحد بناء واجهة حصراً فالأقدم
             // متاح بالتوسع بدل حجبه نهائياً.
+            // س328 (سؤال المالك «كيف سأستعرضها؟» — الخيار المؤجل بس27
+            // يفتح بكلمته): نقرة صف الإذن المرحّل تفتح تفاصيله بأسطره
+            // (عقد D-246: الافتراضي نقر البطاقة عرض التفاصيل — نمط
+            // نافذتي التحويل والجلسة القائمتين).
             for (final doc in listDisplayPage(_docs, limit: _displayLimit))
               ListTile(
+                key: ValueKey('stock_doc_row_${doc.id}'),
                 dense: true,
                 leading: Icon(_isReceipt
                     ? Icons.archive_outlined
@@ -493,6 +500,8 @@ class _StockDocScreenState extends State<StockDocScreen> {
                     doc.totalQtyBase,
                     formatMinorAmount(doc.totalValueMinor),
                     doc.reason)),
+                onTap: () => showStockPermitDetails(context, widget.db,
+                    isReceipt: _isReceipt, doc: doc),
               ),
             if (_docs.length > _displayLimit)
               listDisplayExpandButton(
