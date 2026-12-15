@@ -21,6 +21,11 @@ import 'l10n/app_strings.dart';
 // القائمون لا ينكسرون)، وجسم كشف الطرف وجسم حركة المادة استُخرجا من
 // شاشتيهما القائمتين حرفاً — الشاشتان غلافا Scaffold بذاتهما حول
 // الجسمين فالفتح القديم والجديد مصدر واحد.
+//
+// س339 (بأمر المالك «لننه خطوة الذمم وأعمارها»): جسم أعمار ذمة
+// الطرف هنا ثالث أجسام البيت — تعرضه لوحة شل تبويب الأعمار حصراً
+// (قراءة فوق صف التقرير حصراً — لا قارئة جديدة) بوجه الفواتير القائم
+// بورقة التقارير ذاته (عرف F-166: مصدر واحد).
 // ═══════════════════════════════════════════════════════════════════
 
 /// شريط زر الطباعة الموحد لشاشات الدفعة — ظاهر دائماً لا يختفي
@@ -335,6 +340,106 @@ class _ItemStockMovesBodyState extends State<ItemStockMovesBody> {
           ],
         );
       },
+    );
+  }
+}
+
+// ─── جسم أعمار ذمة الطرف (س339 — لوحة شل تبويب الأعمار) ───
+
+/// جسم أعمار ذمة الطرف — توزيعها على فوهج التقرير بلسانه وفواتيرها
+/// المفتوحة بيوم استحقاقها وتأخرها (قراءة فوق صف التقرير حصراً —
+/// لا قارئة جديدة: [AgingPartyRow] يحمل فواتيره أصلاً).
+///
+/// جسم بلا Scaffold: تعرضه لوحة شل تبويب الأعمار حصراً (س339) — لا
+/// شاشة كاملة له فعند الحد وأدنه لا نقرة أصلاً كما كان (لا موضع
+/// مختبر قائم يتحرك) — ووجه الفواتير بالصيغة القائمة بورقة التقارير
+/// ذاتها (س-135/D-135 — عرف F-166: مصدر واحد).
+class AgingPartyDetailBody extends StatelessWidget {
+  final AgingPartyRow party;
+
+  /// لسان الفوهج من التقرير المختار منه الطرف — يمر معه فلا تُبنى
+  /// الفوهج من مصدر ثانٍ (عقد D-149: القيمة تطابق بالهوية).
+  final List<String> bucketLabels;
+
+  const AgingPartyDetailBody({
+    super.key,
+    required this.party,
+    required this.bucketLabels,
+  });
+
+  /// حالة استحقاق الفاتورة — الصيغة القائمة بورقة التقارير حرفاً:
+  /// سالب غير مستحق، وصفر استحقاق اليوم، وما عدادهما متأخر بأيامه.
+  String _dueState(AgingInvoiceRow inv) => inv.daysOver < 0
+      ? S.notDue
+      : inv.daysOver == 0
+          ? S.dueToday
+          : S.overdueDays(inv.daysOver);
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      children: [
+        Card(
+          margin: const EdgeInsets.all(12),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              children: [
+                Text(party.partyName,
+                    style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 4),
+                Text(party.theyOweUs
+                    ? S.theyOweUsOpen
+                    : S.weOweThemOpen),
+                const SizedBox(height: 4),
+                Text(
+                  S.agingDetailTotalOf(
+                      formatMinorAmount(party.totalMinor)),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+          ),
+        ),
+        ListTile(
+          dense: true,
+          title: Text(S.agingDetailBucketsLabel,
+              style: const TextStyle(fontWeight: FontWeight.bold)),
+        ),
+        // الفوهج بطول الصف القائم بعينه (طول الفوهج + 2 دائماً) —
+        // والتسمية من لسان التقرير المار مع الاختيار.
+        for (var i = 0;
+            i < party.bucketMinor.length && i < bucketLabels.length;
+            i++)
+          ListTile(
+            dense: true,
+            key: ValueKey('aging_detail_bucket_$i'),
+            title: Text(bucketLabels[i]),
+            trailing: Text(
+              formatMinorAmount(party.bucketMinor[i]),
+              style: TextStyle(
+                fontWeight: party.bucketMinor[i] > 0
+                    ? FontWeight.bold
+                    : FontWeight.normal,
+              ),
+            ),
+          ),
+        const Divider(height: 1),
+        ListTile(
+          dense: true,
+          title: Text(S.agingDetailInvoicesLabel,
+              style: const TextStyle(fontWeight: FontWeight.bold)),
+        ),
+        for (final inv in party.invoices)
+          ListTile(
+            dense: true,
+            key: ValueKey('aging_detail_invoice_${inv.invoiceId}'),
+            title: Text(S.invoiceNumber(inv.number)),
+            subtitle: Text(S.dueDateWith(
+                inv.dueDate ?? inv.invoiceDate, _dueState(inv))),
+            trailing: Text(formatMinorAmount(inv.remainingBaseMinor)),
+          ),
+      ],
     );
   }
 }

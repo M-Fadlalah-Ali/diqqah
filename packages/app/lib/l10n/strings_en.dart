@@ -2065,4 +2065,14 @@ abstract final class SEn {
       'Items with stock: ${p1}';
   static String warehouseStatementCountDoc(Object? p1) => 'Count no. ${p1}';
   static String warehouseStatementAssemblyDoc(Object? p1) => 'Assembly ${p1}';
+
+  // ===== س339 — الذمم وأعمارها بلوحتي الشل (بأمر المالك «لننه خطوة الذمم وأعمارها») =====
+  static const String desktopShellPickBalance =
+      'Pick a party from the balances list to view its statement in the shell pane';
+  static const String desktopShellPickAging =
+      'Pick a party from the aging list to view its dues and open invoices in the shell pane';
+  static String agingDetailTotalOf(Object? p1) => 'Open dues: ${p1}';
+  static const String agingDetailBucketsLabel =
+      'Distribution across aging buckets';
+  static const String agingDetailInvoicesLabel = 'Open invoices';
 }

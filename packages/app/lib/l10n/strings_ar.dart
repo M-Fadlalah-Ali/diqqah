@@ -2072,4 +2072,13 @@ abstract final class SAr {
       'أصناف لها رصيد: ${p1}';
   static String warehouseStatementCountDoc(Object? p1) => 'جرد رقم ${p1}';
   static String warehouseStatementAssemblyDoc(Object? p1) => 'تجميع ${p1}';
+
+  // ===== س339 — الذمم وأعمارها بلوحتي الشل (بأمر المالك «لننه خطوة الذمم وأعمارها») =====
+  static const String desktopShellPickBalance =
+      'اختر طرفاً من قائمة الأرصدة ليُعرض كشف حسابه في لوحة الشل';
+  static const String desktopShellPickAging =
+      'اختر طرفاً من قائمة الأعمار لتُعرض ذمته بفواتيرها المفتوحة في لوحة الشل';
+  static String agingDetailTotalOf(Object? p1) => 'ذمته المفتوحة: ${p1}';
+  static const String agingDetailBucketsLabel = 'التوزيع على فوهج الأعمار';
+  static const String agingDetailInvoicesLabel = 'الفواتير المفتوحة';
 }

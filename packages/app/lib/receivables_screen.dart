@@ -20,6 +20,15 @@
 /// الحدود الصادقة (الإصدار 1): لا تسويات من هنا — التصحيح سند
 /// أو مردود بمساره القائم — ولا إرسال ولا طباعة دفعة هذه، والحدود
 /// الائتمانية ببطاقة الطرف الموجودة لا هنا.
+///
+/// س339 (بأمر المالك «لننه خطوة الذمم وأعمارها» — تتمة مسار التجربة
+/// الموحد س326..س331): فوق حد م06 تسكن الشاشة شل سطح المكتب —
+/// التبويبان بعمود القائمة الرئيسية ولوحة التفاصيل للمختار عموداً
+/// ثانياً: الأرصدة كشفُ حساب مختارها المضمّن بلا رجوع (الشاشة
+/// القائمة بعينها — عرف F-166) والأعمار أعمارُ ذمة مختارها بفوهجها
+/// وفواتيرها المفتوحة (قراءة فوق صف التقرير حصراً) — وعنده وأدنه
+/// البنية القائمة كما هي حرفاً (الأرصدة تدفع الكشف شاشة كاملة
+/// والأعمار بلا نقرة أصلاً) — ولا موضع مختبر قائم يتحرك.
 library;
 
 import 'package:flutter/material.dart';
@@ -39,6 +48,10 @@ import 'reports_screen.dart' show formatMinorAmount;
 import 'app_theme.dart';
 import 'l10n/app_strings.dart';
 
+// س339: الشل المزدوج وجسم أعمار الذمة من بيت الأجسام الموحد.
+import 'desktop_shell.dart';
+import 'statement_views.dart' show AgingPartyDetailBody;
+
 /// س318 (د8 — D-321): الشاشة صارت Stateful — عدسة البحث وTabController
 /// والمفتاح العام لتبويب الأرصدة لخدمة القُمع من الشريط العلوي للأم
 /// (نمط شاشة السندات ذاته).
@@ -57,6 +70,17 @@ class _ReceivablesScreenState extends State<ReceivablesScreen>
 
   final GlobalKey<_BalancesTabState> _balancesTabKey =
       GlobalKey<_BalancesTabState>();
+
+  // س339 (لوحتا الشل): لكل عائلة اختيارها المستقل — درس س338 المسطر
+  // (اختيار الأرصدة لا يمس اختيار الأعمار وكلٌ بانتظار عودته بتبويبه
+  // فلا يضيع بالتنقل ولا يتسرب جسم لعائلة أخرى).
+  ReceivablesPayablesRow? _panelBalance;
+  AgingPartyRow? _panelAging;
+
+  /// س339: لسان فوهج التقرير المختار منه طرف الأعمار — يمر مع
+  /// الاختيار فلا تُبنى الفوهج من مصدر ثانٍ (عقد D-149: القيمة
+  /// تطابق بالهوية).
+  List<String> _panelAgingLabels = const [];
 
   /// س318 (د8 — D-321): عدسة البحث — تخص تبويب الأرصدة (الأرشيف) لا
   /// تبويب الأعمار — والإغلاق يمسح الكلمة فلا يبقى شرط تصفية خفي
@@ -84,8 +108,67 @@ class _ReceivablesScreenState extends State<ReceivablesScreen>
     await _balancesTabKey.currentState?.openFilterSheet();
   }
 
+  /// س339: تبدّل فوهج الأعمار يبدأ عرضها من فراغ صادق — فأرقام
+  /// الفوهة القديمة لا تبقى بلوحة العرض بعد تبدّل عدستها.
+  void _onAgingPresetChanged() {
+    if (!mounted || _panelAging == null) return;
+    setState(() => _panelAging = null);
+  }
+
+  /// س339: اختيارا اللوحة — كل عائلة ترفع مختارها إلى الأم فتبنى به
+  /// لوحة الشل (نمط السندات س327/س338 ذاته).
+  void _pickBalance(ReceivablesPayablesRow row) =>
+      setState(() => _panelBalance = row);
+
+  void _pickAging(AgingPartyRow row, List<String> labels) => setState(() {
+        _panelAging = row;
+        _panelAgingLabels = labels;
+      });
+
+  /// س339: جسم لوحة الشل — بلسان التبويب النشط حصراً (درس س338):
+  /// تبويب الأرصدة كشفُ مختاره أو لسان فراغه، وتبويب الأعمار أعمارُ
+  /// مختاره أو لسانه — فلا يبقى باللوحة محتوى عائلة غير نشطة.
+  Widget _desktopDetailBody() {
+    switch (_tabs.index) {
+      case 0:
+        final balance = _panelBalance;
+        if (balance != null) {
+          return PartyStatementPage(
+            db: widget.db,
+            partyId: balance.partyId,
+            partyName: balance.partyName,
+            embedded: true,
+          );
+        }
+        return DiqqahEmptyState(
+          icon: Icons.account_balance_wallet_outlined,
+          message: S.desktopShellPickBalance,
+        );
+      default:
+        final aging = _panelAging;
+        if (aging != null) {
+          return AgingPartyDetailBody(
+            party: aging,
+            bucketLabels: _panelAgingLabels,
+          );
+        }
+        return DiqqahEmptyState(
+          icon: Icons.schedule_outlined,
+          message: S.desktopShellPickAging,
+        );
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // س339: مستمع تبدّل الفوهج (أعلاه).
+    agingPresetIndex.addListener(_onAgingPresetChanged);
+  }
+
   @override
   void dispose() {
+    agingPresetIndex.removeListener(_onAgingPresetChanged);
     _tabs.dispose();
     _search.dispose();
     super.dispose();
@@ -93,11 +176,26 @@ class _ReceivablesScreenState extends State<ReceivablesScreen>
 
   @override
   Widget build(BuildContext context) {
+    // س339 (مسار التجربة الموحد — تتمة س326..س331): فوق حد م06 تسكن
+    // شاشة الذمم شلّ سطح المكتب — التبويبان بعمود القائمة الرئيسية
+    // ولوحة التفاصيل للمختار عموداً ثانياً («الشل يهجر الشاشةَ الشاشة»
+    // docs/20 §1.5) — وعنده وأدنه البنية القائمة كما هي حرفاً فلا
+    // موضع مختبر قائم يتحرك.
+    final desktopShell = diqqahDesktopShellActive(context);
+    final tabsBody = TabBarView(
+      controller: _tabs,
+      children: [
+        _BalancesTab(
+            key: _balancesTabKey,
+            db: widget.db,
+            search: _search,
+            onPick: _pickBalance,
+            onFiltersChanged: _onBalancesFilters),
+        _AgingTab(db: widget.db, onPick: _pickAging),
+      ],
+    );
     return Scaffold(
       appBar: AppBar(
-        // س318 (د8 — D-321): العدسة والقُمع لتبويب الأرصدة (الأرشيف)
-        // حصراً — تبويب الأعمار عدسة فوهجه بجسمه وبلا فلاتر قُمع فلا
-        // زر لهما عنده (لا خيارات كاذبة — عرف س301 ذاته).
         title: AnimatedBuilder(
           animation: _tabs,
           builder: (context, _) => (_tabs.index == 0 && _searchOpen)
@@ -155,17 +253,21 @@ class _ReceivablesScreenState extends State<ReceivablesScreen>
           ],
         ),
       ),
-      body: DiqqahAdaptiveCenter(child: TabBarView(
-        controller: _tabs,
-        children: [
-          _BalancesTab(
-              key: _balancesTabKey,
-              db: widget.db,
-              search: _search,
-              onFiltersChanged: _onBalancesFilters),
-          _AgingTab(db: widget.db),
-        ],
-      )),
+      // س339: فوق الحد الشل المزدوج — القائمة عموداً ولوحة المختار
+      // عموداً — وعنده وأدنه توسيط م06 القائم حرفاً.
+      body: desktopShell
+          ? DiqqahDesktopShell(
+              master: tabsBody,
+              // س338: اللوحة تُبنى بلسان التبويب النشط لحظياً —
+              // AnimatedBuilder على واجهة التبويب فيتجدد جسم اللوحة
+              // مع كل تبدل تبويب (نقرة ترويسة أو سحب الصفحات) فلا
+              // يبقى فيها محتوى عائلة غير نشطة.
+              detail: AnimatedBuilder(
+                animation: _tabs,
+                builder: (context, _) => _desktopDetailBody(),
+              ),
+            )
+          : DiqqahAdaptiveCenter(child: tabsBody),
     );
   }
 }
@@ -181,8 +283,12 @@ class _BalancesTab extends StatefulWidget {
   /// س318 (د8): إعلام الأم بعدّاد الفلاتر النشطة — خدمة كتف القُمع.
   final ValueChanged<int>? onFiltersChanged;
 
+  /// س339 (لوحة الشل): رفع المختار إلى الأم — فوق الحد تبنى به لوحة
+  /// التفاصيل (نمط السندات س327 ذاته).
+  final ValueChanged<ReceivablesPayablesRow>? onPick;
+
   const _BalancesTab(
-      {super.key, required this.db, this.search, this.onFiltersChanged});
+      {super.key, required this.db, this.search, this.onPick, this.onFiltersChanged});
 
   @override
   State<_BalancesTab> createState() => _BalancesTabState();
@@ -301,6 +407,25 @@ class _BalancesTabState extends State<_BalancesTab>
       ? S.receivablesDebitNote
       : S.receivablesCreditNote;
 
+  /// س339 (مسار التجربة الموحد): النقرة تعرض الكشف — فوق الحد لوحة
+  /// الشل المضمّنة (ترفع الصف للأم)، وعنده وأدنه شاشة كاملة كما كانت
+  /// حرفاً (عقد D-246: الافتراضي نقر البطاقة عرض التفاصيل).
+  void _openStatement(ReceivablesPayablesRow row) {
+    if (diqqahDesktopShellActive(context)) {
+      widget.onPick?.call(row);
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PartyStatementPage(
+          db: widget.db,
+          partyId: row.partyId,
+          partyName: row.partyName,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
@@ -373,10 +498,21 @@ class _BalancesTabState extends State<_BalancesTab>
                       final shown = listDisplayPage(rows,
                           limit: _displayLimit);
                       final remaining = rows.length - shown.length;
+                      // س339: فوق الحد تسكن القائمة عمودها الأول
+                      // بهامشها الأساسي (عقد الفواتير — درس س330) — وعنده
+                      // وأدنه بلا هامش كما كانت حرفاً.
+                      final horizontal =
+                          diqqahDesktopShellActive(context)
+                              ? kDiqqahAdaptiveBaseMargin
+                              : 0.0;
                       return ListView(
+                        padding: EdgeInsets.symmetric(
+                            horizontal: horizontal),
                         children: [
                           for (final r in shown)
                             ListTile(
+                              key: ValueKey(
+                                  'receivable_row_${r.partyId}'),
                               leading: Icon(
                                 r.direction == PartyBalanceDirection.theyOweUs
                                     ? Icons.call_received
@@ -393,16 +529,7 @@ class _BalancesTabState extends State<_BalancesTab>
                                 style: const TextStyle(
                                     fontWeight: FontWeight.bold),
                               ),
-                              onTap: () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => PartyStatementPage(
-                                    db: widget.db,
-                                    partyId: r.partyId,
-                                    partyName: r.partyName,
-                                  ),
-                                ),
-                              ),
+                              onTap: () => _openStatement(r),
                             ),
                           if (remaining > 0)
                             listDisplayExpandButton(
@@ -424,17 +551,46 @@ class _BalancesTabState extends State<_BalancesTab>
 
 /// كشف حساب الطرف — partyStatementReport: أسطر القيود المرحّلة
 /// المجمدة لا يعاد حسابها (07 §2) بخلاصته بصيغة الذمم (مدين − دائن).
-class PartyStatementPage extends StatelessWidget {
+///
+/// س339: صارت Stateful — المستقبل مرة واحدة لعمر الحالة (درس السرد
+/// الكسول: لا Future داخل build — فلوحة الشل تُبنى بكل تبدل تبويب)
+/// ويعاد عند تبدّل الطرف المختار بdidUpdateWidget (نمط تفاصيل الفاتورة
+/// س326 ذاته).
+class PartyStatementPage extends StatefulWidget {
   final DiqqahDatabase db;
   final int partyId;
   final String partyName;
+
+  /// س339: المضمّنة بلا رجوع (لوحة الشل تملك التنقل — القائمة بجوارها
+  /// أبداً لا تختفي) والكاملة برجوعها القائم — عرف F-166: الفتحان
+  /// مصدر واحد.
+  final bool embedded;
 
   const PartyStatementPage({
     super.key,
     required this.db,
     required this.partyId,
     required this.partyName,
+    this.embedded = false,
   });
+
+  @override
+  State<PartyStatementPage> createState() => _PartyStatementPageState();
+}
+
+class _PartyStatementPageState extends State<PartyStatementPage> {
+  /// س339: المستقبل مرة واحدة لعمر الحالة — ويعاد عند تبدّل الطرف
+  /// المختار باللوحة (لو بدّل المستخدم طرفه فوق العريض).
+  late Future<PartyStatementReport> _data =
+      widget.db.partyStatementReport(widget.partyId);
+
+  @override
+  void didUpdateWidget(covariant PartyStatementPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.partyId != widget.partyId) {
+      _data = widget.db.partyStatementReport(widget.partyId);
+    }
+  }
 
   String _closingLabel(int net) {
     if (net > 0) return S.receivablesNetTheyOwe(formatMinorAmount(net));
@@ -447,7 +603,11 @@ class PartyStatementPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(S.receivablesStatementOf(partyName))),
+      appBar: AppBar(
+        // س339: المضمّنة بلا رجوع — الشل يملك التنقل.
+        automaticallyImplyLeading: !widget.embedded,
+        title: Text(S.receivablesStatementOf(widget.partyName)),
+      ),
       floatingActionButton: FloatingActionButton.extended(
         // س203: «+» كشف حساب الطرف — سند جديد بطرف الكشف معبّأً
         // من أول لحظة (عميل يفتح القبض ومورد الصرف) بضغطة أقل،
@@ -455,8 +615,8 @@ class PartyStatementPage extends StatelessWidget {
         onPressed: () => Navigator.of(context).push(
           MaterialPageRoute<void>(
             builder: (_) => VoucherEditScreen(
-              db: db,
-              initialPartyId: partyId,
+              db: widget.db,
+              initialPartyId: widget.partyId,
             ),
           ),
         ),
@@ -464,7 +624,7 @@ class PartyStatementPage extends StatelessWidget {
         label:       Text(S.receivablesNewVoucher),
       ),
       body: DiqqahAdaptiveCenter(child: FutureBuilder<PartyStatementReport>(
-        future: db.partyStatementReport(partyId),
+        future: _data,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return Center(child: Text('${snapshot.error}'));
@@ -533,7 +693,12 @@ class PartyStatementPage extends StatelessWidget {
 class _AgingTab extends StatelessWidget {
   final DiqqahDatabase db;
 
-  const _AgingTab({required this.db});
+  /// س339 (لوحة الشل): رفع مختار الأعمار إلى الأم مع لسان فوهج
+  /// تقريره — فوق الحد تبنى به لوحة التفاصيل (لا شاشة كاملة له
+  /// فعنده وأدنه لا نقرة أصلاً كما كانت — لا موضع مختبر قائم يتحرك).
+  final void Function(AgingPartyRow party, List<String> bucketLabels)? onPick;
+
+  const _AgingTab({required this.db, this.onPick});
 
   @override
   Widget build(BuildContext context) {
@@ -588,7 +753,17 @@ class _AgingTab extends StatelessWidget {
                   child: r.parties.isEmpty
                       ?       Center(
                           child: Text(S.receivablesNoAging))
-                      : ListView(
+                      : Builder(builder: (context) {
+                          // س339: فوق الحد تسكن القائمة عمودها الأول
+                          // بهامشها الأساسي (عقد الفواتير — درس س330)
+                          // — وعنده وأدنه بلا هامش كما كانت حرفاً.
+                          final horizontal =
+                              diqqahDesktopShellActive(context)
+                                  ? kDiqqahAdaptiveBaseMargin
+                                  : 0.0;
+                          return ListView(
+                          padding: EdgeInsets.symmetric(
+                              horizontal: horizontal),
                           children: [
                             // ترويسة الفوهج — بطول الفوهج + 2 دائماً
                             // (الفوهج + تجاوز آخر فوهة + الإجمالي).
@@ -606,6 +781,14 @@ class _AgingTab extends StatelessWidget {
                             for (final p in r.parties)
                               ListTile(
                                 dense: true,
+                                key: ValueKey('aging_row_${p.partyId}'),
+                                // س339: النقرة ترفع الطرف إلى لوحة الشل
+                                // حصراً — وعند الحد وأدنه لا نقرة أصلاً
+                                // كما كانت (لا تمويج كاذب بنقر بلا أثر).
+                                onTap: diqqahDesktopShellActive(context)
+                                    ? () => onPick?.call(
+                                        p, r.bucketLabels)
+                                    : null,
                                 title: Text(p.partyName),
                                 subtitle: Text(
                                   p.theyOweUs ? S.receivablesDebitBadge : S.receivablesCreditBadge,
@@ -632,7 +815,8 @@ class _AgingTab extends StatelessWidget {
                               ),
                             ),
                           ],
-                        ),
+                        );
+                        }),
                 ),
               ],
             );

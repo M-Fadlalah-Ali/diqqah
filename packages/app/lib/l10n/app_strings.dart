@@ -1992,4 +1992,9 @@ abstract final class S {
   static String warehouseStatementItemsWithStock(Object? p1) => _code == 'en' ? SEn.warehouseStatementItemsWithStock(p1) : SAr.warehouseStatementItemsWithStock(p1);
   static String warehouseStatementCountDoc(Object? p1) => _code == 'en' ? SEn.warehouseStatementCountDoc(p1) : SAr.warehouseStatementCountDoc(p1);
   static String warehouseStatementAssemblyDoc(Object? p1) => _code == 'en' ? SEn.warehouseStatementAssemblyDoc(p1) : SAr.warehouseStatementAssemblyDoc(p1);
+  static String get desktopShellPickBalance => _code == 'en' ? SEn.desktopShellPickBalance : SAr.desktopShellPickBalance;
+  static String get desktopShellPickAging => _code == 'en' ? SEn.desktopShellPickAging : SAr.desktopShellPickAging;
+  static String agingDetailTotalOf(Object? p1) => _code == 'en' ? SEn.agingDetailTotalOf(p1) : SAr.agingDetailTotalOf(p1);
+  static String get agingDetailBucketsLabel => _code == 'en' ? SEn.agingDetailBucketsLabel : SAr.agingDetailBucketsLabel;
+  static String get agingDetailInvoicesLabel => _code == 'en' ? SEn.agingDetailInvoicesLabel : SAr.agingDetailInvoicesLabel;
 }
