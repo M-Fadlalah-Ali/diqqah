@@ -742,9 +742,21 @@ class _AgingTab extends StatelessWidget {
                         },
                       ),
                       const Spacer(),
-                      Text(
-                        S.receivablesTotalOf(formatMinorAmount(r.totalMinor)),
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      // س339: الخلاصة تتقلص لا تفيض — ترويسة الأعمار صارت
+                      // تسكن عمود الشل الأول (أضيق من الشاشة كاملة فما
+                      // كان يتسع يتجاوز) فتُضغط للأسفل حصراً وقت الضيق:
+                      // لا شي مخفي ولا التفاف يبدّل بنية العرض حين يتسع
+                      // (الخطوة الأولى من الجولة الحمراء الموثقة).
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            S.receivablesTotalOf(
+                                formatMinorAmount(r.totalMinor)),
+                            style: const TextStyle(
+                                fontWeight: FontWeight.bold),
+                          ),
+                        ),
                       ),
                     ],
                   ),

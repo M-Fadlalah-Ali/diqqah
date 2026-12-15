@@ -220,6 +220,9 @@ void main() {
 
     expect(find.byType(DiqqahDesktopShell), findsNothing,
         reason: 'عند الحد وأدنه البنية القائمة حرفاً');
+    // مسار الافتتاح نفسه دفعة عند المراقب — يُصفَّر قبل النقرة كي
+    // يقيس العدّاد نقرة الطرف وحدها (نمط س331 ذاته).
+    recorder.pushes = 0;
 
     await tester
         .tap(find.byKey(ValueKey('receivable_row_${seed.customerId}')));
