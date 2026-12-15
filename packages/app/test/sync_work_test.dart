@@ -154,16 +154,31 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
+    // نموذج الانضمام بس334 دفع بطاقة الأجهزة تحت الطية والقائمة كسولة
+    // فالتمرير حتى الظهور قبل التوكيد والنقر.
+    await tester.scrollUntilVisible(
+        find.text('SELLER-01'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     expect(find.text('SELLER-01'), findsOneWidget);
     expect(find.text('SELLER-02'), findsOneWidget);
 
-    // إبطال الأول بحوار السبب.
+    // إبطال الأول بحوار السبب — ونموذج الانضمام بس334 دفع بطاقة
+    // الأجهزة أسفل الشاشة فالإظهار قبل النقر.
+    await tester.ensureVisible(
+        find.byKey(const ValueKey('sync_revoke_SELLER-01')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('sync_revoke_SELLER-01')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('إبطال الجهاز «SELLER-01»'), findsOneWidget);
+    // حقل السبب بحوار الإبطال حصراً — فحقول نموذج الانضمام بس334 صارت
+    // على الشاشة قبله ف«الأول» لم يعد حقل الحوار.
     await tester.enterText(
-        find.byType(TextField).first, 'فقد الغائب — جهاز مفقود');
+        find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(TextField)),
+        'فقد الغائب — جهاز مفقود');
     await tester.tap(find.text('إبطال').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -211,12 +226,22 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
+    await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('sync_wipe_LOST-01')), 300,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+        find.byKey(const ValueKey('sync_wipe_LOST-01')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('sync_wipe_LOST-01')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.textContaining('مسح عند أول اتصال مفعّل'), findsOneWidget);
 
     // إعادة الثقة تنطفئ معها العلم القديم نص m-33.
+    await tester.ensureVisible(
+        find.byKey(const ValueKey('sync_retrust_LOST-01')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('sync_retrust_LOST-01')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -283,5 +308,165 @@ void main() {
     expect(find.text('أصناف المخزون'), findsOneWidget);
     expect(find.text('كشوف الأطراف'), findsOneWidget);
     expect(find.text('أعمار الذمم'), findsOneWidget);
+  });
+
+  testWidgets('س334/ن-65: حلقة الانضمام موصولة — المدير يسجل جهازاً '
+      'برمز فيُستهلك الرمز وينضم الجهاز ببادئته والحدث موثق بذيل '
+      'الرمز حصراً (م-32/م-33)', (tester) async {
+    final db = DiqqahDatabase.inMemorySyncClose();
+    addTearDown(db.close);
+    final userId = await db.createManager(
+        name: 'المالك', login: 'owner', passwordHash: 's:h');
+    await db.setCurrentUserId(userId);
+
+    await tester.pumpWidget(
+        MaterialApp(home: SyncWorkScreen(db: db)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // الإصدار أولاً — الرمز من القاعدة لا من العرض (عرف الحتمية).
+    await tester.tap(find.byKey(const ValueKey('sync_issue_code')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    // تصريف رسالة الرمز الجديد (5 ثوانٍ) فلا تغطي زر الانضمام أسفل
+    // الشاشة عند النقر.
+    await tester.pump(const Duration(seconds: 6));
+    final book0 = JoinCodeBook.fromJson((await db.joinCodeBookText())!);
+    final code = book0.records.single.code;
+
+    // فتح لوحة المفاتيح لا يلزم — الحقول تُملأ مباشرة.
+    await tester.enterText(
+        find.byKey(const ValueKey('sync_join_code_field')), code);
+    await tester.enterText(find
+            .byKey(const ValueKey('sync_join_device_field')),
+        'TABLET-07');
+    await tester.ensureVisible(
+        find.byKey(const ValueKey('sync_join_button')));
+    // تمرير ensureVisible متحرك (100ms) — الاستقرار قبل النقر.
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sync_join_button')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // الرسالة: انضم ببادئته — س-24 أول بادئة حرة.
+    expect(find.textContaining('انضم الجهاز «TABLET-07»'), findsOneWidget);
+    expect(find.textContaining('بادئة الترقيم ج1'), findsOneWidget);
+
+    // الكتاب: الرمز مستهلك بيد الجهاز المنضم — استهلاك موصول.
+    final book = JoinCodeBook.fromJson((await db.joinCodeBookText())!);
+    expect(book.records.single.isConsumed, isTrue);
+    expect(book.records.single.consumedByDeviceId, 'TABLET-07');
+
+    // السجل: الجهاز نشط ببادئته.
+    final registry =
+        SyncDeviceRegistry.fromJson((await db.deviceRegistryText())!);
+    final row = registry.byId('TABLET-07')!;
+    expect(row.status, SyncDeviceStatus.active);
+    expect(row.prefix, 'ج1');
+
+    // والحدث بذيل الرمز حصراً — لا سرّ كامل بالنص.
+    final events = await db.customSelect(
+        "SELECT payload FROM events WHERE action = 'join_code_consumed'")
+        .get();
+    expect(events, hasLength(1));
+    final payload = jsonDecode(
+            await db.openLogText(events.single.data['payload'] as String))
+        as Map<String, Object?>;
+    expect(payload['device'], 'TABLET-07');
+    expect(payload['code_tail'], code.substring(code.length - 4));
+    expect(payload['prefix'], 'ج1');
+    expect(payload.containsKey('code'), isFalse);
+  });
+
+  testWidgets('س334/ن-65: رمز فاسد الشكل — رسالة الرفض المفهرسة تصل '
+      'الشاشة ولا يُستهلك شيء ولا ينضم جهاز', (tester) async {
+    final db = DiqqahDatabase.inMemorySyncClose();
+    addTearDown(db.close);
+    final userId = await db.createManager(
+        name: 'المالك', login: 'owner', passwordHash: 's:h');
+    await db.setCurrentUserId(userId);
+
+    await tester.pumpWidget(
+        MaterialApp(home: SyncWorkScreen(db: db)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.byKey(const ValueKey('sync_issue_code')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(seconds: 6));
+
+    await tester.enterText(
+        find.byKey(const ValueKey('sync_join_code_field')), 'صغير');
+    await tester.enterText(find
+            .byKey(const ValueKey('sync_join_device_field')),
+        'GHOST-01');
+    await tester.ensureVisible(
+        find.byKey(const ValueKey('sync_join_button')));
+    // تمرير ensureVisible متحرك (100ms) — الاستقرار قبل النقر.
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sync_join_button')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.textContaining('DQ-1116'), findsOneWidget,
+        reason: 'رسالة الرفض المفهرسة تصل المستخدم حرفياً');
+    final book = JoinCodeBook.fromJson((await db.joinCodeBookText())!);
+    expect(book.records.single.isConsumed, isFalse);
+    expect(await db.deviceRegistryText(), isNull);
+  });
+
+  testWidgets('س334/ن-65: جهاز مبطل يطلب الانضمام برمز — DQ-1117 '
+      'والذرية تحرس: الرمز لا يُستهلك', (tester) async {
+    final db = DiqqahDatabase.inMemorySyncClose();
+    addTearDown(db.close);
+    final userId = await db.createManager(
+        name: 'المالك', login: 'owner', passwordHash: 's:h');
+    await db.setCurrentUserId(userId);
+
+    await tester.pumpWidget(
+        MaterialApp(home: SyncWorkScreen(db: db)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.byKey(const ValueKey('sync_issue_code')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(seconds: 6));
+    final code =
+        JoinCodeBook.fromJson((await db.joinCodeBookText())!)
+            .records
+            .single
+            .code;
+
+    // جهاز مبطل مسبقاً بالسجل.
+    final registry = SyncDeviceRegistry();
+    registry.register(deviceId: 'ROGUE-02', atUtc: DateTime.now().toUtc());
+    registry.revoke(
+        deviceId: 'ROGUE-02',
+        atUtc: DateTime.now().toUtc(),
+        reason: 'سُرق');
+    await db.saveDeviceRegistryText(registry.toJson());
+
+    await tester.enterText(
+        find.byKey(const ValueKey('sync_join_code_field')), code);
+    await tester.enterText(find
+            .byKey(const ValueKey('sync_join_device_field')),
+        'ROGUE-02');
+    await tester.ensureVisible(
+        find.byKey(const ValueKey('sync_join_button')));
+    // تمرير ensureVisible متحرك (100ms) — الاستقرار قبل النقر.
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sync_join_button')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.textContaining('DQ-1117'), findsOneWidget);
+    // الذرية: الرمز بانتظار جهاز أهل — لا استهلاك بلا انضمام.
+    final book = JoinCodeBook.fromJson((await db.joinCodeBookText())!);
+    expect(book.records.single.isConsumed, isFalse);
+    final after =
+        SyncDeviceRegistry.fromJson((await db.deviceRegistryText())!);
+    expect(after.byId('ROGUE-02')!.status, SyncDeviceStatus.revoked);
   });
 }

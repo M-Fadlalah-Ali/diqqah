@@ -188,6 +188,10 @@ class _SyncWorkScreenState extends State<SyncWorkScreen> {
   SyncWorkSnapshot? _snapshot;
   bool _busy = false;
 
+  /// س334/ن-65: حقلا حلقة الانضمام — الرمز ومعرف الجهاز المنضم.
+  final _joinCodeCtrl = TextEditingController();
+  final _joinDeviceCtrl = TextEditingController();
+
   @override
   void initState() {
     super.initState();
@@ -196,6 +200,8 @@ class _SyncWorkScreenState extends State<SyncWorkScreen> {
 
   @override
   void dispose() {
+    _joinCodeCtrl.dispose();
+    _joinDeviceCtrl.dispose();
     super.dispose();
   }
 
@@ -247,6 +253,75 @@ class _SyncWorkScreenState extends State<SyncWorkScreen> {
             content: Text(S.syncNewCode(formatJoinCode(record.code))),
             duration: const Duration(seconds: 5),
           ));
+      }
+    });
+  }
+
+  /// حلقة الانضمام س334/ن-65 (SM-3/SM-4) — الاستهلاك الموصول: الرمز
+  /// يُستهلك والجهاز ينضم بحركة واحدة ذرية بالمحرك النقي [joinWithCode]
+  /// — وكل رفض مفهرس يصل المستخدم برسالة رفضه الحرفية لا صمتاً.
+  Future<void> _joinDevice() async {
+    final snap = _snapshot;
+    if (snap == null || !snap.isManager) return;
+    await _mutate(() async {
+      try {
+        final bookText = await widget.db.joinCodeBookText();
+        final registryText = await widget.db.deviceRegistryText();
+        final book = bookText == null
+            ? JoinCodeBook()
+            : JoinCodeBook.fromJson(bookText);
+        final registry = registryText == null
+            ? SyncDeviceRegistry()
+            : SyncDeviceRegistry.fromJson(registryText);
+        // س-24: أول بادئة حرة متصلة — حتمية قابلة للاختبار.
+        final taken = <String>{
+          for (final d in registry.devices)
+            if (d.prefix != null) d.prefix!,
+        };
+        final result = joinWithCode(
+          book: book,
+          registry: registry,
+          code: _joinCodeCtrl.text,
+          joiningDeviceId: _joinDeviceCtrl.text,
+          nowUtc: DateTime.now().toUtc(),
+          prefix: nextDevicePrefix(taken),
+        );
+        await widget.db.saveJoinCodeBookText(book.toJson());
+        await widget.db.saveDeviceRegistryText(registry.toJson());
+        // القرار موثق كحدث — ذيل الرمز حصراً فلا سرّ كامل بالنص
+        // (نمط حدث الإصدار ذاته).
+        await widget.db.recordSystemEvent('join_code_consumed',
+            userId: snap.userId,
+            payload: {
+              'device': result.device.deviceId,
+              'code_tail':
+                  result.code.code.substring(result.code.code.length - 4),
+              if (result.device.prefix != null)
+                'prefix': result.device.prefix,
+            });
+        if (mounted) {
+          _joinCodeCtrl.clear();
+          _joinDeviceCtrl.clear();
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(
+              content: Text(result.device.prefix == null
+                  ? S.syncJoinDone(result.device.deviceId)
+                  : S.syncJoinDoneWithPrefix(
+                      result.device.deviceId, result.device.prefix!)),
+              duration: const Duration(seconds: 5),
+            ));
+        }
+      } catch (e) {
+        // رفض الحلقة المفهرس يصل حرفياً — لا صمت ولا شاشة حمراء.
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(
+              content: Text('$e'),
+              duration: const Duration(seconds: 5),
+            ));
+        }
       }
     });
   }
@@ -441,6 +516,33 @@ class _SyncWorkScreenState extends State<SyncWorkScreen> {
                             : S.syncAwaitingUse),
                   ),
                 ),
+            // س334/ن-65: حلقة الانضمام موصولة — الرمز يُصدر فيُستهلك:
+            // نموذج التسجيل بذيل بطاقة الرموز (المدير حصراً عرف م-32).
+            if (snap.isManager) ...[
+              const Divider(height: 24),
+              TextField(
+                key: const ValueKey('sync_join_code_field'),
+                controller: _joinCodeCtrl,
+                decoration: InputDecoration(
+                    labelText: S.syncJoinCodeField),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                key: const ValueKey('sync_join_device_field'),
+                controller: _joinDeviceCtrl,
+                decoration: InputDecoration(
+                    labelText: S.syncJoinDeviceField),
+              ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: FilledButton(
+                  key: const ValueKey('sync_join_button'),
+                  onPressed: _busy ? null : _joinDevice,
+                  child: Text(S.syncJoinAction),
+                ),
+              ),
+            ],
           ],
         ),
       ),

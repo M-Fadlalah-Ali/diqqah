@@ -243,6 +243,13 @@ void main() {
             'لا شاشة ثانية');
     expect(find.text('هذا الجهاز'), findsOneWidget);
     expect(find.text('رمز الانضمام'), findsOneWidget);
+    // سجل الأجهزة أسفل البطاقة — ونموذج الانضمام بس334 دفعه تحت
+    // الطية فالقائمة الكسولة لا تبنيه حتى التمرير إليه.
+    await tester.scrollUntilVisible(
+      find.text('سجل الأجهزة'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('سجل الأجهزة'), findsOneWidget);
   });
 

@@ -1678,6 +1678,11 @@ abstract final class SEn {
   static const String syncIssueCode = 'Issue code';
   static const String syncIssueCodeNote = 'The manager generates it from a trusted device — single use and 24-hour validity in XXXX-XXXX form with no confusables (no 0/O and no 1/I/L).';
   static String syncIssuedExpires(Object? p1, Object? p2) => 'Issued ${p1} — expires ${p2}';
+  static const String syncJoinAction = 'Register device';
+  static const String syncJoinCodeField = 'Code';
+  static const String syncJoinDeviceField = 'Joining device ID';
+  static String syncJoinDone(Object? p1) => 'Device "${p1}" joined';
+  static String syncJoinDoneWithPrefix(Object? p1, Object? p2) => 'Device "${p1}" joined with numbering prefix ${p2}';
   static const String syncJoinCodeSection = 'Join code';
   static String syncJoinedAt(Object? p1) => 'joined ${p1}';
   static String syncLastAttemptOf(Object? p1) => 'Last attempt: ${p1}';

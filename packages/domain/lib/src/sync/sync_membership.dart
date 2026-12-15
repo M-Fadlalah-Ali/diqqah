@@ -27,6 +27,8 @@ library;
 import 'dart:convert';
 import 'dart:math';
 
+import 'sync_devices.dart';
+
 /// صلاحية رمز الانضمام نص م-32 حرفاً: 24 ساعة.
 const Duration joinCodeValidity = Duration(hours: 24);
 
@@ -293,9 +295,15 @@ enum SyncDeviceStatus { active, revoked }
 
 extension SyncDeviceStatusWire on SyncDeviceStatus {
   String get wire => this == SyncDeviceStatus.active ? 'active' : 'revoked';
-  static SyncDeviceStatus fromWire(String s) => s == 'revoked'
-      ? SyncDeviceStatus.revoked
-      : SyncDeviceStatus.active;
+
+  /// س334/ن-46/SM-1: الحالة المجهولة null لا «نشطة» — حرف كبير أو غائب
+  /// أو حالة مستقبلية كلها مجهولة: الإبطال حماية فقراءة السجل تفشل
+  /// مقفلةً لا تخمّن أماناً لصالح النشاط.
+  static SyncDeviceStatus? fromWire(String? s) => switch (s) {
+        'active' => SyncDeviceStatus.active,
+        'revoked' => SyncDeviceStatus.revoked,
+        _ => null,
+      };
 }
 
 /// حكم أول اتصال بجهاز — فرض العضوية بوجهتَيها (المحلي والخادم
@@ -324,6 +332,10 @@ class SyncDeviceRecord {
 
   /// لحظة الإبطال الأولى — رتابة: لا تتراجع بإعادة إبطال.
   final DateTime? revokedAtUtc;
+
+  /// لحظة إعادة الثقة الصريحة — س334/ن-65/SM-6: قرار المدير موثق
+  /// بالسجل بجانب أثر الإبطال لا ممحواً مكانه.
+  final DateTime? retrustedAtUtc;
   final bool wipeOnFirstContact;
 
   /// بادئة الترقيم (د3 «جN») إن حُجزت — عرضاً بالسجل لا حاكماً هنا.
@@ -337,6 +349,7 @@ class SyncDeviceRecord {
     required this.status,
     this.joinedAtUtc,
     this.revokedAtUtc,
+    this.retrustedAtUtc,
     this.wipeOnFirstContact = false,
     this.prefix,
     this.revokeReason,
@@ -346,6 +359,7 @@ class SyncDeviceRecord {
     SyncDeviceStatus? status,
     DateTime? joinedAtUtc,
     DateTime? revokedAtUtc,
+    DateTime? retrustedAtUtc,
     bool? wipeOnFirstContact,
     String? prefix,
     String? revokeReason,
@@ -355,6 +369,7 @@ class SyncDeviceRecord {
         status: status ?? this.status,
         joinedAtUtc: joinedAtUtc ?? this.joinedAtUtc,
         revokedAtUtc: revokedAtUtc ?? this.revokedAtUtc,
+        retrustedAtUtc: retrustedAtUtc ?? this.retrustedAtUtc,
         wipeOnFirstContact: wipeOnFirstContact ?? this.wipeOnFirstContact,
         prefix: prefix ?? this.prefix,
         revokeReason: revokeReason ?? this.revokeReason,
@@ -368,6 +383,8 @@ class SyncDeviceRecord {
           'joinedAt': joinedAtUtc!.toIso8601String(),
         if (revokedAtUtc != null)
           'revokedAt': revokedAtUtc!.toIso8601String(),
+        if (retrustedAtUtc != null)
+          'retrustedAt': retrustedAtUtc!.toIso8601String(),
         'wipe': wipeOnFirstContact,
         if (prefix != null) 'prefix': prefix,
         if (revokeReason != null) 'reason': revokeReason,
@@ -379,15 +396,23 @@ class SyncDeviceRecord {
     final deviceRaw = json['device'];
     if (deviceRaw is! String || deviceRaw.trim().isEmpty) return null;
     final device = deviceRaw.trim();
-    final status = SyncDeviceStatusWire.fromWire('${json['status']}');
+    // س334/ن-46/SM-1: الحالة المجهولة أو الغائبة رفضٌ للصف كله — لا
+    // قراءة «نشطة» لما لم يُعرف (كان null وغير المعروف يُقرأ نشطاً).
+    final status =
+        SyncDeviceStatusWire.fromWire(json['status'] as String?);
+    if (status == null) return null;
     final joined = json['joinedAt'] == null
         ? null
         : DateTime.tryParse('${json['joinedAt']}');
     final revoked = json['revokedAt'] == null
         ? null
         : DateTime.tryParse('${json['revokedAt']}');
+    final retrusted = json['retrustedAt'] == null
+        ? null
+        : DateTime.tryParse('${json['retrustedAt']}');
     if ((joined != null && !joined.isUtc) ||
-        (revoked != null && !revoked.isUtc)) {
+        (revoked != null && !revoked.isUtc) ||
+        (retrusted != null && !retrusted.isUtc)) {
       return null;
     }
     final prefixRaw = json['prefix'];
@@ -397,6 +422,7 @@ class SyncDeviceRecord {
       status: status,
       joinedAtUtc: joined,
       revokedAtUtc: revoked,
+      retrustedAtUtc: retrusted,
       wipeOnFirstContact: json['wipe'] == true,
       prefix: prefixRaw is String && prefixRaw.isNotEmpty
           ? prefixRaw
@@ -441,6 +467,9 @@ class SyncDeviceRegistry {
   /// - النشط القائم: عودةٌ مطابقة (المكرر بهدوء عرف س-23) بلا صفين.
   /// - **المُبطَل: رفض صوتي DQ-1117** — التسجيل المكرر لا يلغي
   ///   الإبطال أبداً؛ إعادة الثقة قرار مدير صريح بretrust.
+  /// - س334/ن-65/SM-5: **فرادة بادئة الترقيم** — بادئة جهاز لا تُمنح
+  ///   لجهاز آخر (جهازان ببادئة واحدة يولّدان أرقاماً متصادمة عقد
+  ///   د3): الشكل بحارسه القائم والفرادة رفض صوتي يسمي صاحبها القائم.
   SyncDeviceRecord register({
     required String deviceId,
     required DateTime atUtc,
@@ -452,6 +481,16 @@ class SyncDeviceRegistry {
     }
     final existing = byId(id);
     if (existing == null) {
+      if (prefix != null && prefix.isNotEmpty) {
+        validateDevicePrefix(prefix);
+        for (final d in devices) {
+          if (d.prefix == prefix) {
+            throw FormatException('بادئة الترقيم "$prefix" محجوزة '
+                'لجهاز آخر (${d.deviceId}) — جهازان ببادئة واحدة يولّدان '
+                'أرقاماً متصادمة');
+          }
+        }
+      }
       final record = SyncDeviceRecord(
         deviceId: id,
         status: SyncDeviceStatus.active,
@@ -518,7 +557,9 @@ class SyncDeviceRegistry {
 
   /// إعادة الثقة الصريحة (قرار مدير موثق كحدث عند المنفذ): المُبطَل
   /// يعود نشطاً وعلمُ المسح القديم ينطفئ معها فلا أمر قديم يبقى
-  /// ناصباً على جهاز وُثِق من جديد.
+  /// ناصباً على جهاز وُثِق من جديد — **وأثر الإبطال باقٍ لا يُمحى**
+  /// (س334/ن-65/SM-6: لحظة الإبطال وسببه ولحظة إعادة الثقة كلها
+  /// بالسجل — «لا حذف تاريخ» نص م-33 تعمّه):
   SyncDeviceRecord retrust({
     required String deviceId,
     required DateTime atUtc,
@@ -535,7 +576,10 @@ class SyncDeviceRegistry {
       deviceId: existing.deviceId,
       status: SyncDeviceStatus.active,
       joinedAtUtc: existing.joinedAtUtc,
+      revokedAtUtc: existing.revokedAtUtc,
+      retrustedAtUtc: atUtc,
       prefix: existing.prefix,
+      revokeReason: existing.revokeReason,
     );
     devices[idx] = trusted;
     return trusted;
@@ -581,6 +625,7 @@ class SyncDeviceRegistry {
           '— لا تشغيل بلا سجل إبطال سليم (DQ-1117)');
     }
     final devices = <SyncDeviceRecord>[];
+    final seenIds = <String>{};
     for (final r in raw) {
       if (r is! Map<String, Object?>) {
         throw const SyncDeviceRevokedException('صف جهاز فاسد بالسجل — '
@@ -591,8 +636,101 @@ class SyncDeviceRegistry {
         throw const SyncDeviceRevokedException('صف جهاز فاسد بالسجل — '
             'لا تشغيل بلا سجل إبطال سليم (DQ-1117)');
       }
+      // س334/ن-46/SM-2: تكرار معرف الجهاز فسادٌ يُفشل السجل مقفلاً —
+      // لا يُرى الأول (النشط) ويختفي المبطل خلفه: المعرف فرادة كيان.
+      if (!seenIds.add(record.deviceId)) {
+        throw SyncDeviceRevokedException('صفان بمعرف جهاز واحد '
+            '(${record.deviceId}) بالسجل — لا تشغيل بسجل مكرر (DQ-1117)');
+      }
       devices.add(record);
     }
     return SyncDeviceRegistry(devices: devices);
   }
+}
+
+/// نتيجة حلقة الانضمام — الرمز المستهلك وصف الجهاز المنضم معاً.
+/// س334/ن-65/SM-3: الحلقة موصولة فالرمز الذي يُصدر يُستهلك فعلاً.
+class JoinOutcome {
+  final JoinCodeRecord code;
+  final SyncDeviceRecord device;
+
+  const JoinOutcome({required this.code, required this.device});
+}
+
+/// **حلقة الانضمام س334/ن-65 (SM-3/SM-4) — استهلاك موصول وذريةُ
+/// رمز/تسجيل**: الإصدار وحده كان يعمل (رموز تُصدر ولا يستهلكها شيء)
+/// فتوصل الكتاب والسجل بدالة واحدة: كل الفحوص القرائية أولاً (شكل
+/// الرمز ووجوده وعدم استهلاكه وعدم انتهائه ومعرف الجهاز غير الفارغ
+/// وعدم كونه مُبطلاً — التسجيل المكرر لا يلغي الإبطال)، ثم التحوران
+/// معاً (استهلاك الرمز وتسجيل الجهاز) اللذان لا يفشلان بعد فحوصهما
+/// — فإما الجهاز منضم ورمزه مستهلك معاً، أو لا شيء أُثرَف أصلاً:
+/// لا يُستهلك رمزٌ لجهاز لا ينضم (ولا سيما المُبطَل)، ولا ينضم جهاز
+/// برمز لم يُستهلك.
+///
+/// البادئة اختيارية يقررها المستدعي (س-24: أول رقم حر متصل بموضع
+/// المنفذ) — وفرادتها محروسة بالتسجيل نفسه (SM-5).
+///
+/// **حد صادق**: هذا عقد الحكم المحلي الموازي للخادم (F-136) — وعند
+/// التوصيل الأول تُشغَّل الحلقة ذاتها خادمياً بتصديق مكتوب (س-25).
+JoinOutcome joinWithCode({
+  required JoinCodeBook book,
+  required SyncDeviceRegistry registry,
+  required String code,
+  required String joiningDeviceId,
+  required DateTime nowUtc,
+  String? prefix,
+}) {
+  // الفحوص القرائية كلها قبل أي تحور — عقد الذرية.
+  final deviceId = joiningDeviceId.trim();
+  if (deviceId.isEmpty) {
+    throw const JoinCodeException('الانضمام يتطلب معرف الجهاز المنضم — '
+        'لا تسجيل بلا هوية (DQ-1116)');
+  }
+  final existing = registry.byId(deviceId);
+  if (existing != null && existing.status == SyncDeviceStatus.revoked) {
+    throw SyncDeviceRevokedException('جهاز مُبطَل ($deviceId) لا ينضم '
+        'برمز — إعادة الثقة قرار مدير صريح (DQ-1117)');
+  }
+  // والبادئة كذلك تُفحص قبل التحور (الجهاز الجديد وحده — المعاد
+  // يتجاهلها كما في التسجيل): وإلا استُهلك الرمز ثم فشل التسجيل.
+  if (existing == null && prefix != null && prefix.isNotEmpty) {
+    validateDevicePrefix(prefix);
+    for (final d in registry.devices) {
+      if (d.prefix == prefix) {
+        throw FormatException('بادئة الترقيم "$prefix" محجوزة '
+            'لجهاز آخر (${d.deviceId}) — جهازان ببادئة واحدة يولّدان '
+            'أرقاماً متصادمة');
+      }
+    }
+  }
+  final normalized = normalizeJoinCode(code);
+  if (!isValidJoinCodeShape(normalized)) {
+    throw JoinCodeException('رمز الانضمام غير سليم الشكل — ثمانية '
+        'محارف من الأبجدية الآمنة: "${formatJoinCodeSafe(normalized)}" '
+        '(DQ-1116)');
+  }
+  final idx = book.records.indexWhere((r) => r.code == normalized);
+  if (idx < 0) {
+    throw JoinCodeException('رمز الانضمام مجهول: '
+        '"${formatJoinCodeSafe(normalized)}" (DQ-1116)');
+  }
+  final record = book.records[idx];
+  if (record.isConsumed) {
+    throw JoinCodeException('رمز الانضمام مستهلك من قبل — استهلاك '
+        'واحد نص م-32 (DQ-1116)');
+  }
+  if (nowUtc.isAfter(record.expiresAtUtc)) {
+    throw JoinCodeException('رمز الانضمام انتهت صلاحيته (24 ساعة '
+        'نص م-32) — اطلب رمزاً جديداً (DQ-1116)');
+  }
+  // التحوران معاً — بعد الفحوص لا يفشلان: الرمز يُستهلك والجهاز
+  // ينضم في حركة واحدة صادقة.
+  final consumed =
+      book.consume(code: code, consumingDeviceId: deviceId, nowUtc: nowUtc);
+  final device = registry.register(
+    deviceId: deviceId,
+    atUtc: nowUtc,
+    prefix: prefix,
+  );
+  return JoinOutcome(code: consumed, device: device);
 }

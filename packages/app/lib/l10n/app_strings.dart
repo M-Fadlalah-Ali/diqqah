@@ -1654,6 +1654,11 @@ abstract final class S {
   static String get syncIssueCode => _code == 'en' ? SEn.syncIssueCode : SAr.syncIssueCode;
   static String get syncIssueCodeNote => _code == 'en' ? SEn.syncIssueCodeNote : SAr.syncIssueCodeNote;
   static String syncIssuedExpires(Object? p1, Object? p2) => _code == 'en' ? SEn.syncIssuedExpires(p1, p2) : SAr.syncIssuedExpires(p1, p2);
+  static String get syncJoinAction => _code == 'en' ? SEn.syncJoinAction : SAr.syncJoinAction;
+  static String get syncJoinCodeField => _code == 'en' ? SEn.syncJoinCodeField : SAr.syncJoinCodeField;
+  static String get syncJoinDeviceField => _code == 'en' ? SEn.syncJoinDeviceField : SAr.syncJoinDeviceField;
+  static String syncJoinDone(Object? p1) => _code == 'en' ? SEn.syncJoinDone(p1) : SAr.syncJoinDone(p1);
+  static String syncJoinDoneWithPrefix(Object? p1, Object? p2) => _code == 'en' ? SEn.syncJoinDoneWithPrefix(p1, p2) : SAr.syncJoinDoneWithPrefix(p1, p2);
   static String get syncJoinCodeSection => _code == 'en' ? SEn.syncJoinCodeSection : SAr.syncJoinCodeSection;
   static String syncJoinedAt(Object? p1) => _code == 'en' ? SEn.syncJoinedAt(p1) : SAr.syncJoinedAt(p1);
   static String syncLastAttemptOf(Object? p1) => _code == 'en' ? SEn.syncLastAttemptOf(p1) : SAr.syncLastAttemptOf(p1);

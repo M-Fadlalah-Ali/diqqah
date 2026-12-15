@@ -1688,6 +1688,11 @@ abstract final class SAr {
   static const String syncIssueCode = 'إصدار رمز';
   static const String syncIssueCodeNote = 'المدير يولده من جهاز موثوق — استهلاك واحد وصلاحية 24 ساعة بنمط XXXX-XXXX بلا ملتبس (لا 0/O ولا 1/I/L).';
   static String syncIssuedExpires(Object? p1, Object? p2) => 'أُصدر ${p1} — ينتهي ${p2}';
+  static const String syncJoinAction = 'تسجيل الجهاز';
+  static const String syncJoinCodeField = 'الرمز';
+  static const String syncJoinDeviceField = 'معرف الجهاز المنضم';
+  static String syncJoinDone(Object? p1) => 'انضم الجهاز «${p1}»';
+  static String syncJoinDoneWithPrefix(Object? p1, Object? p2) => 'انضم الجهاز «${p1}» ببادئة الترقيم ${p2}';
   static const String syncJoinCodeSection = 'رمز الانضمام';
   static String syncJoinedAt(Object? p1) => 'انضم ${p1}';
   static String syncLastAttemptOf(Object? p1) => 'آخر محاولة: ${p1}';
