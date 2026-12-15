@@ -31,6 +31,7 @@ import 'dart:math';
 
 import 'sync_bundle.dart';
 import 'sync_devices.dart';
+import 'sync_membership.dart';
 
 /// حد التقسيم التلقائي نص §10 — 50 ميجابايت بايتاً بايتاً.
 const int syncFilePartLimitBytes = 50 * 1024 * 1024;
@@ -138,6 +139,12 @@ Future<List<SyncBundleFile>> exportSyncFileBundles({
       throw SyncBundleStructureException(
           'البناء: حدث بشركة أخرى (${e.companyId}) لا تطابق ترويسة '
           'الإرسال ($companyId) — حزمة الشركة الواحدة لا تحمل غيرها');
+    }
+    // س333/SF-3: التصدير يطابق جهاز الأحداث — ترويسة الإرسال لا تكذب.
+    if (e.deviceId != deviceId) {
+      throw SyncBundleStructureException(
+          'البناء: حدث بجهاز آخر (${e.deviceId}) لا تطابق ترويسة الإرسال '
+          '($deviceId) — إرسال الجهاز الواحد يحمل أحداثه حصراً (DQ-1111)');
     }
     if (e.eventAt < 0) {
       throw SyncBundleStructureException(
@@ -256,9 +263,33 @@ class SyncFilePartsException implements Exception {
 ///   1..N بلا نقص ولا تكرار، وكل جزء يجتاز §10، والترويسات متفقة
 ///   بالشركة والجهاز، والأجزاء تتلو: نهاية كل جزء بداية تالِه − 1.
 ///   أي مخالفة رفض صوتي مفهرس **DQ-1115** قبل أي إلحاق.
+/// س333/SF-1: حزمة الجهاز المُبطَل مرفوضة قبل أي إلحاق — الحكم المحلي
+/// الموازي للخادم عقد F-136 («لا يثق أحد بطرفٍ آخر»)، والإبطال حماية
+/// فلا يمسّها الاستيراد الصامت (DQ-1117).
+void _assertBundleDeviceNotRevoked(
+  SyncBundleContents contents,
+  SyncDeviceRegistry deviceRegistry,
+) {
+  final device = contents.header.deviceId;
+  final record = deviceRegistry.byId(device);
+  if (record != null && record.status == SyncDeviceStatus.revoked) {
+    throw SyncDeviceRevokedException(
+        'حزمة من جهاز مُبطَل ($device) — رفض الاستيراد قبل أي إلحاق '
+        'بأحداثه (DQ-1117)');
+  }
+}
+
 Future<SyncFileImport> importSyncFileParts({
   required List<SyncFilePart> parts,
-  String? expectedCompanyId,
+
+  /// س333/SF-2: إلزامي — لا استيراد بلا إعلان شركة المتلقي (نفس عقد
+  /// فتح الحزمة: المتلقي يعلن شركته فلا إلحاق صامتاً لغيرها).
+  required String expectedCompanyId,
+
+  /// س333/SF-1: سجل أجهزة المتلقي — الحكم المحلي الموازي للخادم
+  /// (F-136): حزمة الجهاز المُبطَل مرفوضة DQ-1117 قبل أي إلحاق،
+  /// والجهاز المجهول ليس مبطلاً فحكمه عند أول اتصال موضع الخادم.
+  required SyncDeviceRegistry deviceRegistry,
 }) async {
   if (parts.isEmpty) {
     throw const SyncBundleStructureException(
@@ -291,6 +322,7 @@ Future<SyncFileImport> importSyncFileParts({
         x.part.bytes,
         expectedCompanyId: expectedCompanyId,
       );
+      _assertBundleDeviceNotRevoked(contents, deviceRegistry);
       all.addAll(contents.events);
       companyId ??= contents.header.companyId;
       deviceId ??= contents.header.deviceId;
@@ -357,10 +389,12 @@ Future<SyncFileImport> importSyncFileParts({
   final ordered = <SyncBundleContents>[];
   for (var i = 1; i <= total; i++) {
     final (part, _) = byIndex[i]!;
-    ordered.add(await openSyncBundle(
+    final opened = await openSyncBundle(
       part.bytes,
       expectedCompanyId: expectedCompanyId,
-    ));
+    );
+    _assertBundleDeviceNotRevoked(opened, deviceRegistry);
+    ordered.add(opened);
   }
   final first = ordered.first.header;
   for (final c in ordered) {

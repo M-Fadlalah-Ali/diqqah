@@ -54,7 +54,7 @@ void main() {
     expect(bundles.single.filename,
         'diqqah-sync-20261119-1435-DESHT-01-6.dsync',
         reason: 'بلا علامة أجزاء — الحزمة الواحدة اسمها القياسي حرفاً');
-    final opened = await openSyncBundle(bundles.single.bytes);
+    final opened = await openSyncBundle(bundles.single.bytes, expectedCompanyId: 'main');
     expect(opened.events.map((e) => e.uuid), genEvents(1, 6).map((e) => e.uuid));
     expect(opened.header.lastSeq, 6);
   });
@@ -79,7 +79,7 @@ void main() {
       expect(bundles[i].filename, contains('-30.'),
           reason: 'الأساس يحمل آخر تسلسل للإرسال كله لا للجزء');
       // كل جزء حزمة كاملة تفتح مستقلة بمحرك د1 — توقيع وغلاف وبنية.
-      final opened = await openSyncBundle(bundles[i].bytes);
+      final opened = await openSyncBundle(bundles[i].bytes, expectedCompanyId: 'main');
       expect(opened.header.companyId, 'main');
       expect(opened.header.deviceId, 'DESHT-01');
       expect(opened.events, isNotEmpty);
@@ -89,7 +89,7 @@ void main() {
       parts: [
         for (final b in bundles) SyncFilePart(filename: b.filename, bytes: b.bytes),
       ],
-    );
+      expectedCompanyId: 'main', deviceRegistry: SyncDeviceRegistry());
     expect(imported.wasSplit, isTrue);
     expect(imported.partCount, n);
     expect(imported.events.map((e) => e.uuid), source.map((e) => e.uuid));
@@ -123,12 +123,14 @@ void main() {
       for (final b in bundles) SyncFilePart(filename: b.filename, bytes: b.bytes),
     ];
     await expectLater(
-      importSyncFileParts(parts: parts.sublist(0, parts.length - 1)),
+      importSyncFileParts(parts: parts.sublist(0, parts.length - 1),
+      expectedCompanyId: 'main', deviceRegistry: SyncDeviceRegistry()),
       throwsA(isA<SyncFilePartsException>()),
     );
     // والرمز المفهرس في السلطة الموحدة DQ-1115.
     try {
-      await importSyncFileParts(parts: parts.sublist(0, parts.length - 1));
+      await importSyncFileParts(parts: parts.sublist(0, parts.length - 1),
+      expectedCompanyId: 'main', deviceRegistry: SyncDeviceRegistry());
       fail('لا بُد من الرفض');
     } on SyncFilePartsException catch (e) {
       expect(dqCodeForDomainError(e), 'DQ-1115');
@@ -153,7 +155,8 @@ void main() {
       bytes: bundles[1 % n].bytes,
     );
     await expectLater(
-      importSyncFileParts(parts: [dup, second]),
+      importSyncFileParts(parts: [dup, second],
+      expectedCompanyId: 'main', deviceRegistry: SyncDeviceRegistry()),
       throwsA(isA<SyncFilePartsException>()),
     );
   });
@@ -169,14 +172,16 @@ void main() {
     final lone = await exportSyncFileBundles(
       companyId: 'main',
       deviceId: 'DESHT-02',
-      events: genEvents(100, 2),
+      // س333/SF-3: أحداث الجهاز ذاته — الترويسة لا تكذب.
+      events: genEvents(100, 2, deviceId: 'DESHT-02'),
       rng: Random(20261119),
     );
     await expectLater(
       importSyncFileParts(parts: [
         SyncFilePart(filename: bundles.first.filename, bytes: bundles.first.bytes),
         SyncFilePart(filename: lone.single.filename, bytes: lone.single.bytes),
-      ]),
+      ],
+      expectedCompanyId: 'main', deviceRegistry: SyncDeviceRegistry()),
       throwsA(isA<SyncFilePartsException>()),
     );
   });
@@ -202,7 +207,8 @@ void main() {
       importSyncFileParts(parts: [
         SyncFilePart(filename: a.first.filename, bytes: a.first.bytes),
         SyncFilePart(filename: b.first.filename, bytes: b.first.bytes),
-      ]),
+      ],
+      expectedCompanyId: 'main', deviceRegistry: SyncDeviceRegistry()),
       throwsA(isA<SyncFilePartsException>()),
     );
   });
@@ -220,7 +226,9 @@ void main() {
     final second = await buildSyncBundle(
       companyId: 'main',
       deviceId: 'DESHT-02',
-      events: genEvents(6, 5),
+      // س333/SF-3: كل حزمة صادقة داخلياً — والتضارب بين الترويستين
+      // هو المختبر (جهازان لا إرسال جهاز واحد).
+      events: genEvents(6, 5, deviceId: 'DESHT-02'),
       exportedAt: DateTime(2026, 11, 19, 9, 5),
       rng: Random(20261119),
     );
@@ -231,7 +239,8 @@ void main() {
             filename: '$base.part1of2.dsync', bytes: first.bytes),
         SyncFilePart(
             filename: '$base.part2of2.dsync', bytes: second.bytes),
-      ]),
+      ],
+      expectedCompanyId: 'main', deviceRegistry: SyncDeviceRegistry()),
       throwsA(isA<SyncFilePartsException>()),
     );
   });
@@ -255,7 +264,8 @@ void main() {
       importSyncFileParts(parts: [
         SyncFilePart(filename: '$base.part1of2.dsync', bytes: first.bytes),
         SyncFilePart(filename: '$base.part2of2.dsync', bytes: second.bytes),
-      ]),
+      ],
+      expectedCompanyId: 'main', deviceRegistry: SyncDeviceRegistry()),
       throwsA(isA<SyncFilePartsException>()),
     );
   });
@@ -274,7 +284,7 @@ void main() {
       importSyncFileParts(
         parts: [SyncFilePart(filename: foreign.filename, bytes: foreign.bytes)],
         expectedCompanyId: 'main',
-      ),
+      deviceRegistry: SyncDeviceRegistry()),
       throwsA(isA<SyncForeignCompanyException>()),
     );
     // وعلى أجزاء مقسمة كذلك — الفحص لكل جزء نص §10.
@@ -299,7 +309,7 @@ void main() {
             SyncFilePart(filename: b.filename, bytes: b.bytes),
         ],
         expectedCompanyId: 'main',
-      ),
+      deviceRegistry: SyncDeviceRegistry()),
       throwsA(isA<SyncForeignCompanyException>()),
     );
   });
@@ -352,7 +362,8 @@ void main() {
     final imported = await importSyncFileParts(parts: [
       SyncFilePart(filename: a.single.filename, bytes: a.single.bytes),
       SyncFilePart(filename: b.single.filename, bytes: b.single.bytes),
-    ]);
+    ],
+      expectedCompanyId: 'main', deviceRegistry: SyncDeviceRegistry());
     expect(imported.wasSplit, isFalse);
     expect(imported.partCount, 2, reason: 'عدد الملفات المستقلة');
     expect(imported.events, hasLength(7));
@@ -377,7 +388,8 @@ void main() {
     ];
 
     // الجهاز ب يستورد أول مرة: الكل فريد يُلحق append-only.
-    final firstImport = await importSyncFileParts(parts: parts);
+    final firstImport = await importSyncFileParts(parts: parts,
+      expectedCompanyId: 'main', deviceRegistry: SyncDeviceRegistry());
     final bKnown = <String>{};
     final firstSplit =
         filterKnownSyncEvents(firstImport.events, bKnown);
@@ -388,7 +400,8 @@ void main() {
     }
 
     // وإعادة الاستيراد ذاته: الكل مكرر يُعدّ بهدوء — لا دمج مزدوج.
-    final secondImport = await importSyncFileParts(parts: parts);
+    final secondImport = await importSyncFileParts(parts: parts,
+      expectedCompanyId: 'main', deviceRegistry: SyncDeviceRegistry());
     final secondSplit =
         filterKnownSyncEvents(secondImport.events, bKnown);
     expect(secondSplit.fresh, isEmpty);
@@ -407,7 +420,7 @@ void main() {
         SyncFilePart(
             filename: bBundle.single.filename, bytes: bBundle.single.bytes),
       ],
-    );
+      expectedCompanyId: 'main', deviceRegistry: SyncDeviceRegistry());
     final aKnown = source.map((e) => e.uuid).toSet();
     final aSplit = filterKnownSyncEvents(aImport.events, aKnown);
     expect(aSplit.fresh, hasLength(5));
@@ -419,7 +432,7 @@ void main() {
     final bundles = await exportSyncFileBundles(
       companyId: 'main',
       deviceId: 'مكتب الاستقبال/الأمين 01',
-      events: genEvents(40, 10),
+      events: genEvents(40, 10, deviceId: 'مكتب الاستقبال/الأمين 01'),
       exportedAt: DateTime(2026, 11, 19, 9, 5),
       rng: Random(20261119),
       maxPartBytes: 2560,
@@ -451,7 +464,7 @@ void main() {
       maxPartBytes: 2560,
     );
     expect(tiny, hasLength(1));
-    final opened = await openSyncBundle(tiny.single.bytes);
+    final opened = await openSyncBundle(tiny.single.bytes, expectedCompanyId: 'main');
     expect(opened.events.single.uuid, 't1');
   });
 }

@@ -157,9 +157,18 @@ void main() {
     }
   });
 
-  test('push المكرر يُتجاهل بهدوء: pushed وignored بالتفصيل', () async {
+  test('push المكرر يُتجاهل بهدوء: الذرية تعيد دفع الباقي فيُحصّ — س333/SA-1',
+      () async {
     final transport = FakeTransport();
-      transport.handler = (r) => transport.batch([200, 400, 200]);
+    var call = 0;
+    transport.handler = (r) {
+      call++;
+      // الجولة الأولى: السجل الأوسط مكرر فالذرية أسقطت الدفعة كلها،
+      // والثانية تُثبت الباقي فعلاً.
+      return call == 1
+          ? transport.batch([200, 400, 200])
+          : transport.batch([200, 200]);
+    };
     final adapter = makeAdapter(transport);
     final outcome = await adapter
         .push([ev(1, 'u1'), ev(2, 'dup'), ev(3, 'u3')]);
@@ -167,6 +176,8 @@ void main() {
     expect(outcome.pushed, 2);
     expect(outcome.ignoredDuplicates, 1,
         reason: 'رفض uuid المكرر بهدوء — F-130/§10');
+    expect(transport.requests, hasLength(2),
+        reason: 'المكرر لا يُعاد — الباقي حصره هو المعاد');
   });
 
   test('رفض الصلاحيات صريح: 403 يستثنى مفهرساً ولا صمت (F-136)', () async {
@@ -204,13 +215,13 @@ void main() {
       return transport.json(page([ev(3, 'c')]));
     };
     final adapter = makeAdapter(transport);
-    final first = await adapter.pull(afterSeq: 0, limit: 2);
+    final first = await adapter.pull(after: SyncPullCursor.start(), limit: 2);
     expect(first.events.map((e) => e.seq), [1, 2]);
-    expect(first.nextCursor, 2);
+    expect(first.nextCursor.seq, 2);
     expect(first.hasMore, isTrue);
-    final second = await adapter.pull(afterSeq: first.nextCursor, limit: 2);
+    final second = await adapter.pull(after: first.nextCursor, limit: 2);
     expect(second.events.map((e) => e.seq), [3]);
-    expect(second.nextCursor, 3);
+    expect(second.nextCursor.seq, 3);
     expect(second.hasMore, isFalse);
     // طلب الاستئناف يحمل المؤشر بعقد الفلتر (ترميز عنوان dart: علامة + للمسافة).
     final secondUrl = transport.requests[1].url.toString();
@@ -224,9 +235,9 @@ void main() {
     final transport = FakeTransport();
     transport.handler = (r) => transport.json(page([]));
     final adapter = makeAdapter(transport);
-    final batch = await adapter.pull(afterSeq: 7);
+    final batch = await adapter.pull(after: const SyncPullCursor(7));
     expect(batch.events, isEmpty);
-    expect(batch.nextCursor, 7);
+    expect(batch.nextCursor.seq, 7);
     expect(batch.hasMore, isFalse);
   });
 
@@ -262,7 +273,7 @@ void main() {
       transport.handler = (r) => transport.json(page([ev(1, 'x', companyId: 'other')]));
     final adapter = makeAdapter(transport);
     await expectLater(
-      adapter.pull(afterSeq: 0),
+      adapter.pull(after: SyncPullCursor.start()),
       throwsA(isA<SyncAdapterException>()),
     );
   });

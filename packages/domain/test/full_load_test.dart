@@ -110,6 +110,7 @@ void main() {
             SyncFilePart(filename: b.filename, bytes: b.bytes),
         ],
         expectedCompanyId: kDefaultCompanyId,
+        deviceRegistry: SyncDeviceRegistry(),
       );
       expect(imported.deviceId, 'LOAD-D$u');
       expect(imported.firstSeq, 1);
@@ -157,6 +158,7 @@ void main() {
           SyncFilePart(filename: b.filename, bytes: b.bytes),
       ],
       expectedCompanyId: kDefaultCompanyId,
+      deviceRegistry: SyncDeviceRegistry(),
     );
     expect(bridgeImported.wasSplit, isTrue);
     expect(bridgeImported.events.map((e) => e.uuid),
@@ -220,6 +222,7 @@ void main() {
               filename: foreign.single.filename, bytes: foreign.single.bytes),
         ],
         expectedCompanyId: kDefaultCompanyId,
+        deviceRegistry: SyncDeviceRegistry(),
       ),
       throwsA(isA<SyncForeignCompanyException>()),
       reason: 'الشركة الغريبة رفض مفهرس نص د3 — لا دمج صامت',

@@ -175,14 +175,21 @@ void main() {
   });
 
   group('التحصين «مسار واحد لا ثانٍ» — بايتات مرشحة للرفع (DQ-1118)', () {
-    test('نسخة مشفرة قياسية بإصدارها الجاري تجتاز — بنفس مُعرِّف بوابة '
-        'الاستعادة F-013', () async {
+    test('نسخة v2 (مفتاح البرنامج العام) تُرفض صراحة — س333/CA-1: لا '
+        'صعود سحابياً بلا سرية', () async {
       final cipher = BackupCipher();
       final payload = await cipher.encrypt([1, 2, 3, 4, 5, 6, 7, 8]);
       expect(BackupCipher.identify(payload), BackupKind.encrypted);
       expect(BackupCipher.encryptedVersion(payload),
           BackupCipher.formatVersion);
-      validateCloudArchivePayload(payload);
+      try {
+        validateCloudArchivePayload(payload);
+        fail('مفتاح البرنامج عام فلا سرية له سحابياً — لا رفع');
+      } on CloudArchivePayloadException catch (e) {
+        expect(e.toString(), contains('DQ-1118'));
+        expect(e.toString(), contains('v2'),
+            reason: 'الرفض الصريح يسمي الجيل وسببه');
+      }
     });
 
     test('قاعدة SQLite خام تُرفض — لا مسار نصي خام للسحابة', () {

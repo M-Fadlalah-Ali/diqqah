@@ -31,7 +31,8 @@
 /// - التوقيع أو البصمة لا تجتزان → DQ-1110 (عبث أو تلف).
 /// - البنية: إصدار/معرف صيغة أو حقل ناقص أو انكسار `seq` أو تكرار
 ///   `uuid` **داخل الحزمة** أو عدّاد لا يطابق → DQ-1111.
-/// - حزمة من شركة أخرى → DQ-1112 (فحص المتلقي بحموله).
+/// - حزمة من شركة أخرى → DQ-1112 (فحص المتلقي بحموله — **إلزامي**
+///   بس333/SF-2: المتلقي يعلن شركته دائماً فلا فتح بلا عزل).
 /// أما `uuid` المكرر **على ما عُرف لدى المتلقي** فلا رفض عليه: يُتجاهل
 /// بهدوء عرف §10/§3 («إعادة دفع أو استيراد مزدوج يُتجاهل بأمان») —
 /// والعقد النقي لذلك [filterKnownSyncEvents] المجرَّبة بس-23.
@@ -278,6 +279,14 @@ Future<SyncBundleFile> buildSyncBundle({
           'البناء: حدث بشركة أخرى (${e.companyId}) لا تطابق ترويسة '
           'الحزمة ($companyId) — حزمة الشركة الواحدة لا تحمل غيرها');
     }
+    // س333/SF-3: التصدير يطابق جهاز الأحداث — ترويسة الحزمة لا تكذب:
+    // حزمة الجهاز الواحد لا تحمل إلا أحداثه فأي اختلاط جهازين رفضٌ
+    // بنيوي مفهرس لا ترويسة كاذبة تمر.
+    if (e.deviceId != deviceId) {
+      throw SyncBundleStructureException(
+          'البناء: حدث بجهاز آخر (${e.deviceId}) لا تطابق ترويسة الحزمة '
+          '($deviceId) — حزمة الجهاز الواحد تحمل أحداثه حصراً (DQ-1111)');
+    }
     if (e.eventAt < 0) {
       throw SyncBundleStructureException(
           'البناء: طابع زمني سالب (${e.eventAt})');
@@ -419,7 +428,10 @@ Future<List<int>> openSyncEnvelope(List<int> blob) async {
 /// ← البصمة ← البنية ← الشركة. كل رفض برمزه المفهرس من السجل.
 Future<SyncBundleContents> openSyncBundle(
   List<int> blob, {
-  String? expectedCompanyId,
+  /// س333/SF-2: إلزامي — لا فتح حزمة بلا إعلان شركة المتلقي فلا
+  /// استيراد صامتاً إلى شركة غير معروفة للطارح (عرف §10 والدفعات
+  /// المعتمدة: المعامل اختياري كان يسمح فتحاً بلا عزل على الإطلاق).
+  required String expectedCompanyId,
 }) async {
   final plain = await openSyncEnvelope(blob);
   late final String text;
@@ -569,11 +581,10 @@ Future<SyncBundleContents> openSyncBundle(
     sigSaltHex: headerJson['sigSalt'] as String,
     signatureHex: sigHex,
   );
-  if (expectedCompanyId != null &&
-      header.companyId != expectedCompanyId) {
+  if (header.companyId != expectedCompanyId) {
     throw SyncForeignCompanyException(
         'الحزمة من شركة أخرى (${header.companyId}) — والجهاز على '
-        '$expectedCompanyId — فالرفض قبل أي إلحاق (عرف §10)');
+        '$expectedCompanyId — فالرفض قبل أي إلحاق (عرف §10/DQ-1112)');
   }
   return SyncBundleContents(header: header, events: events);
 }

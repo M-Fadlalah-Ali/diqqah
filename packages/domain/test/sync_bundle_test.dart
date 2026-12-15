@@ -135,7 +135,7 @@ void main() {
       events: [ev(3, 'u3'), ev(1, 'u1'), ev(2, 'u2')],
       rng: Random(1),
     );
-    final opened = await openSyncBundle(file.bytes);
+    final opened = await openSyncBundle(file.bytes, expectedCompanyId: 'main');
     expect(opened.events.map((e) => e.seq).toList(), [1, 2, 3]);
   });
 
@@ -144,11 +144,11 @@ void main() {
     List<SyncEvent> seed() =>
         List.generate(5, (i) => ev(i + 1, 'u${i + 1}'));
     final a = await buildSyncBundle(
-        companyId: 'main', deviceId: 'D1', events: seed(), rng: Random(7));
+        companyId: 'main', deviceId: 'DESHT-01', events: seed(), rng: Random(7));
     final b = await buildSyncBundle(
-        companyId: 'main', deviceId: 'D1', events: seed(), rng: Random(9));
-    final ha = await openSyncBundle(a.bytes);
-    final hb = await openSyncBundle(b.bytes);
+        companyId: 'main', deviceId: 'DESHT-01', events: seed(), rng: Random(9));
+    final ha = await openSyncBundle(a.bytes, expectedCompanyId: 'main');
+    final hb = await openSyncBundle(b.bytes, expectedCompanyId: 'main');
     expect(ha.header.eventsSha256, hb.header.eventsSha256);
     expect(a.bytes, isNot(b.bytes),
         reason: 'ملح ونونس عشوائيان لكل بناء — لا بايتات متكررة');
@@ -162,7 +162,7 @@ void main() {
       events: List.generate(5, (i) => ev(i + 1, 'u${i + 1}')),
       rng: Random(2),
     );
-    final first = await openSyncBundle(morning.bytes);
+    final first = await openSyncBundle(morning.bytes, expectedCompanyId: 'main');
     final known = first.events.map((e) => e.uuid).toSet();
 
     final evening = await buildSyncBundle(
@@ -172,7 +172,7 @@ void main() {
       events: List.generate(6, (i) => ev(i + 3, 'u${i + 3}')),
       rng: Random(3),
     );
-    final second = await openSyncBundle(evening.bytes);
+    final second = await openSyncBundle(evening.bytes, expectedCompanyId: 'main');
     final split = filterKnownSyncEvents(second.events, known);
     expect(split.fresh.map((e) => e.seq).toList(), [6, 7, 8],
         reason: 'الجديد فقط يُلحق — append-only بلا دمج مزدوج');
@@ -188,11 +188,11 @@ void main() {
 
   test('العبث ببايت داخل الغلاف يكسر وسم GCM — DQ-1109 لا قبول', () async {
     final file = await buildSyncBundle(
-        companyId: 'main', deviceId: 'D1', events: [ev(1, 'u1')], rng: Random(4));
+        companyId: 'main', deviceId: 'DESHT-01', events: [ev(1, 'u1')], rng: Random(4));
     final tampered = List<int>.from(file.bytes);
     tampered[tampered.length - 20] ^= 0x01; // وسط النص المشفر قبل الوسم
     await expectLater(
-      openSyncBundle(tampered),
+      openSyncBundle(tampered, expectedCompanyId: 'main'),
       throwsA(isA<SyncBundleEnvelopeException>()),
     );
   });
@@ -200,7 +200,7 @@ void main() {
   test('ملف عشوائي ليس حزمة أصلاً — DQ-1109', () async {
     final junk = List<int>.generate(64, (i) => i * 7 % 256);
     await expectLater(
-      openSyncBundle(junk),
+      openSyncBundle(junk, expectedCompanyId: 'main'),
       throwsA(isA<SyncBundleEnvelopeException>()),
     );
   });
@@ -217,7 +217,7 @@ void main() {
     final tamperedText = text.replaceFirst('أصيلة 123', 'أصيلة 999');
     final resealed = await sealSyncEnvelope(utf8.encode(tamperedText));
     await expectLater(
-      openSyncBundle(resealed),
+      openSyncBundle(resealed, expectedCompanyId: 'main'),
       throwsA(isA<SyncBundleTamperException>()),
     );
   });
@@ -236,7 +236,7 @@ void main() {
     final resealed =
         await sealSyncEnvelope(utf8.encode('$header${text.substring(nl)}'));
     await expectLater(
-      openSyncBundle(resealed),
+      openSyncBundle(resealed, expectedCompanyId: 'main'),
       throwsA(isA<SyncBundleTamperException>()),
     );
   });
@@ -247,7 +247,7 @@ void main() {
       lines: [evLine(1, 'u1'), evLine(2, 'u2')],
     );
     await expectLater(
-      openSyncBundle(blob),
+      openSyncBundle(blob, expectedCompanyId: 'main'),
       throwsA(isA<SyncBundleStructureException>()),
     );
   });
@@ -258,7 +258,7 @@ void main() {
       lines: [evLine(1, 'u1'), evLine(2, 'u2')],
     );
     await expectLater(
-      openSyncBundle(blob),
+      openSyncBundle(blob, expectedCompanyId: 'main'),
       throwsA(isA<SyncBundleStructureException>()),
     );
   });
@@ -269,7 +269,7 @@ void main() {
       lines: [evLine(1, 'u1'), evLine(2, 'u2')],
     );
     await expectLater(
-      openSyncBundle(blob),
+      openSyncBundle(blob, expectedCompanyId: 'main'),
       throwsA(isA<SyncBundleStructureException>()),
     );
   });
@@ -280,7 +280,7 @@ void main() {
       lines: [evLine(1, 'u1'), evLine(2, 'u2')],
     );
     await expectLater(
-      openSyncBundle(blob),
+      openSyncBundle(blob, expectedCompanyId: 'main'),
       throwsA(isA<SyncBundleStructureException>()),
     );
   });
@@ -291,7 +291,7 @@ void main() {
       lines: [evLine(1, 'u1'), evLine(2, 'u2'), evLine(4, 'u4')],
     );
     await expectLater(
-      openSyncBundle(blob),
+      openSyncBundle(blob, expectedCompanyId: 'main'),
       throwsA(isA<SyncBundleStructureException>()),
     );
   });
@@ -302,7 +302,7 @@ void main() {
       lines: [evLine(1, 'u1'), evLine(2, 'u1')],
     );
     await expectLater(
-      openSyncBundle(blob),
+      openSyncBundle(blob, expectedCompanyId: 'main'),
       throwsA(isA<SyncBundleStructureException>()),
     );
   });
@@ -314,7 +314,7 @@ void main() {
       omitSignature: true,
     );
     await expectLater(
-      openSyncBundle(blob),
+      openSyncBundle(blob, expectedCompanyId: 'main'),
       throwsA(isA<SyncBundleStructureException>()),
     );
   });
@@ -326,7 +326,7 @@ void main() {
       lines: [evLine(1, 'u1'), evLine(2, 'u2')],
     );
     await expectLater(
-      openSyncBundle(blob),
+      openSyncBundle(blob, expectedCompanyId: 'main'),
       throwsA(isA<SyncBundleStructureException>()),
     );
   });
@@ -338,7 +338,7 @@ void main() {
       overrideSigSalt: 'zz-غير-سداسي',
     );
     await expectLater(
-      openSyncBundle(blob),
+      openSyncBundle(blob, expectedCompanyId: 'main'),
       throwsA(isA<SyncBundleStructureException>()),
     );
   });
@@ -349,14 +349,14 @@ void main() {
       lines: [evLine(1, 'u1'), '{broken-json'],
     );
     await expectLater(
-      openSyncBundle(blob),
+      openSyncBundle(blob, expectedCompanyId: 'main'),
       throwsA(isA<SyncBundleStructureException>()),
     );
   });
 
   test('حزمة موقّعة من شركة أخرى — DQ-1112 بيد المتلقي', () async {
     final file = await buildSyncBundle(
-        companyId: 'main', deviceId: 'D1', events: [ev(1, 'u1')], rng: Random(8));
+        companyId: 'main', deviceId: 'DESHT-01', events: [ev(1, 'u1')], rng: Random(8));
     await expectLater(
       openSyncBundle(file.bytes, expectedCompanyId: 'other'),
       throwsA(isA<SyncForeignCompanyException>()),
@@ -368,16 +368,16 @@ void main() {
 
   test('البناء يرفض صوتياً: فراغ وفجوة تسلسل وuuid فارغ', () async {
     await expectLater(
-      buildSyncBundle(companyId: 'main', deviceId: 'D1', events: []),
+      buildSyncBundle(companyId: 'main', deviceId: 'DESHT-01', events: []),
       throwsA(isA<SyncBundleStructureException>()),
     );
     await expectLater(
       buildSyncBundle(
-          companyId: 'main', deviceId: 'D1', events: [ev(1, 'u1'), ev(3, 'u3')]),
+          companyId: 'main', deviceId: 'DESHT-01', events: [ev(1, 'u1'), ev(3, 'u3')]),
       throwsA(isA<SyncBundleStructureException>()),
     );
     await expectLater(
-      buildSyncBundle(companyId: 'main', deviceId: 'D1', events: [ev(1, '')]),
+      buildSyncBundle(companyId: 'main', deviceId: 'DESHT-01', events: [ev(1, '')]),
       throwsA(isA<SyncBundleStructureException>()),
     );
   });
@@ -493,7 +493,7 @@ void main() {
       events: [ev(1, 'u1'), ev(2, 'u2', companyId: 'main')],
       rng: Random(11),
     );
-    final opened = await openSyncBundle(file.bytes);
+    final opened = await openSyncBundle(file.bytes, expectedCompanyId: 'main');
     expect(opened.events.map((e) => e.companyId), ['main', 'main']);
     expect(opened.header.companyId, 'main');
   });
@@ -502,7 +502,7 @@ void main() {
     await expectLater(
       buildSyncBundle(
         companyId: 'main',
-        deviceId: 'D1',
+        deviceId: 'DESHT-01',
         events: [ev(1, 'u1', companyId: 'other')],
       ),
       throwsA(isA<SyncBundleStructureException>()),
@@ -520,7 +520,7 @@ void main() {
       ],
     );
     await expectLater(
-      openSyncBundle(blob),
+      openSyncBundle(blob, expectedCompanyId: 'main'),
       throwsA(isA<SyncBundleStructureException>()),
     );
   });
@@ -533,7 +533,7 @@ void main() {
       lines: [jsonEncode(line)],
     );
     await expectLater(
-      openSyncBundle(blob),
+      openSyncBundle(blob, expectedCompanyId: 'main'),
       throwsA(isA<SyncBundleStructureException>()),
     );
   });
