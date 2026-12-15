@@ -4,6 +4,13 @@ import 'package:flutter/services.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'adaptive.dart';
+// س330 (مسار التجربة الموحد — الدفعة الرابعة): سجل مجموعات التعبئة
+// ثاني جدولَي الجداول الصغيرة التحاقاً بشل العمودين بنمط س329 حرفاً:
+// بطاقة السجل **نموذج تعديل** فاللوحة تضمّن البطاقة القائمة بعينها —
+// الاختيار يفتح بطاقة المختار، والإنشاء يفتح الفارغة بقالبها، والحفظ
+// المضمّن يبقى باللوحة ويعيد المحفوظ نقياً فيُركّب بمفتاح جديد.
+import 'desktop_shell.dart';
+import 'empty_state.dart';
 import 'dq_log.dart';
 import 'form_guard.dart';
 import 'l10n/app_strings.dart';
@@ -30,6 +37,37 @@ class UnitGroupsScreen extends StatefulWidget {
 class _UnitGroupsScreenState extends State<UnitGroupsScreen> {
   List<UnitGroup> _groups = const [];
   Map<int, List<UnitGroupLevel>> _levelsByGroup = const {};
+
+  // ── س330 (مسار التجربة الموحد — الدفعة الرابعة): لوحة الشل ──
+  // نمط س329 حرفاً: كل تركيب بطاقة بمفتاح جديد فلا بطاقة تُورّث
+  // حقول سابقتها، ومغادرة المتسخة قرار صريح (د7/س316 بروحها
+  // المضمّنة)، والحفظ المضمّن يعيد المحفوظ نقياً من الجدول.
+  UnitGroup? _panelGroup;
+
+  /// بطاقة جديدة باللوحة — البطاقة الفارغة لاحقاً للإنشاء.
+  bool _panelNew = false;
+
+  /// مفتاح بطاقة اللوحة الحية — به يسأل السجل عن محتواها المتسخ.
+  GlobalKey<UnitGroupEditScreenState>? _panelFormKey;
+
+  bool get _panelDirty =>
+      _panelFormKey?.currentState?.hasUnsavedEdits ?? false;
+
+  Future<bool> _confirmPanelLeave() async {
+    if (!_panelDirty) return true;
+    return confirmDiscardDraftFormChoice(context);
+  }
+
+  /// الحفظ المضمّن: يُعاد المحفوظ نقياً فيركّب بطاقةً قائمة (لا
+  /// فارغة تفقد أثر ما حُفظ) وتنعش القائمة من مصدرها الواحد.
+  void _onPanelSaved(UnitGroup saved) {
+    setState(() {
+      _panelGroup = saved;
+      _panelNew = false;
+      _panelFormKey = GlobalKey<UnitGroupEditScreenState>();
+    });
+    _refresh();
+  }
 
   /// تجمد العوامل لكل مجموعة — يُفحص عند التحميل ليعطَّل خانة العامل
   /// سلفاً بدل رفض بعد الكتابة (F-033).
@@ -59,16 +97,98 @@ class _UnitGroupsScreenState extends State<UnitGroupsScreen> {
   }
 
   Future<void> _openEditor(UnitGroup? existing) async {
+    // س330: فوق الحد البطاقة باللوحة لا بشاشة منبثقة (نمط س329) —
+    // وعنده وأدنه الدفع بشاشة كاملة كما كان حرفاً.
+    if (diqqahDesktopShellActive(context)) {
+      if (existing == null) {
+        if (_panelNew) return;
+      } else {
+        if (!_panelNew && _panelGroup?.id == existing.id) return;
+      }
+      if (!await _confirmPanelLeave()) return;
+      setState(() {
+        _panelGroup = existing;
+        _panelNew = existing == null;
+        _panelFormKey = GlobalKey<UnitGroupEditScreenState>();
+      });
+      return;
+    }
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
-        builder: (_) => _UnitGroupEditScreen(db: widget.db, existing: existing),
+        builder: (_) => UnitGroupEditScreen(db: widget.db, existing: existing),
       ),
     );
     if (saved == true) await _refresh();
   }
 
+  /// س330: جسم لوحة الشل — بديل الفراغ بلسانه قبل أول اختيار، فبطاقة
+  /// جديدة فوق أمر الإنشاء، فبطاقة المختار القائمة (تضمين لا تعديل).
+  Widget _desktopPanelBody() {
+    if (_panelGroup != null) {
+      return UnitGroupEditScreen(
+        key: _panelFormKey,
+        db: widget.db,
+        existing: _panelGroup,
+        embedded: true,
+        onEmbeddedSaved: _onPanelSaved,
+      );
+    }
+    if (_panelNew) {
+      return UnitGroupEditScreen(
+        key: _panelFormKey,
+        db: widget.db,
+        embedded: true,
+        onEmbeddedSaved: _onPanelSaved,
+      );
+    }
+    return DiqqahEmptyState(
+      icon: Icons.layers_outlined,
+      message: S.desktopShellPickUnitGroup,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    // س330: فوق حد م06 يسكن السجل شلَّ العمودين — القائمة عموداً
+    // أول وبطاقة المجموعة المختارة لوحة ثانية — وعنده وأدنه البنية
+    // القائمة كما هي حرفاً فلا موضع مختبر قائم يتحرك.
+    final desktopShell = diqqahDesktopShellActive(context);
+    final listBody = !_loaded
+        ? const Center(child: CircularProgressIndicator())
+        : _groups.isEmpty
+            ? Center(child: Text(S.unitGroupsEmptyHint))
+            : ListView(
+                // س330 (عقد الشل القائم): القائمة تسكن عمودها بهامشها
+                // الأساسي — التوسيط سقط بالهجرة لأن العرض الواسع
+                // يُستثمر عمودين (docs/20 §5 بنمط الفواتير) — وعنده
+                // وأدنه هامش م06 التكيفي القائم حرفاً.
+                padding: EdgeInsets.fromLTRB(
+                    desktopShell
+                        ? kDiqqahAdaptiveBaseMargin
+                        : diqqahAdaptiveHorizontalMargin(context),
+                    12,
+                    desktopShell
+                        ? kDiqqahAdaptiveBaseMargin
+                        : diqqahAdaptiveHorizontalMargin(context),
+                    12),
+                children: [
+                  for (final group in _groups)
+                    ListTile(
+                      // س330: مفتاح الصف الموحد بنمط السجلات المهاجرة
+                      // (unit_group_row_ — عرف س326..س329).
+                      key: ValueKey('unit_group_row_${group.id}'),
+                      leading: const Icon(Icons.layers_outlined),
+                      title: Text(group.name),
+                      subtitle: Text(
+                        _levelsSummary(group.id) +
+                            (_frozenGroupIds.contains(group.id)
+                                ? S.unitGroupsFactorsFrozenSuffix
+                                : ''),
+                      ),
+                      onTap: () => _openEditor(group),
+                    ),
+                ],
+              );
     return Scaffold(
       appBar: AppBar(title: Text(S.unitGroupsTitle)),
       floatingActionButton: FloatingActionButton.extended(
@@ -76,31 +196,16 @@ class _UnitGroupsScreenState extends State<UnitGroupsScreen> {
         icon: const Icon(Icons.add),
         label: Text(S.unitGroupsAddGroup),
       ),
-      body: !_loaded
-          ? const Center(child: CircularProgressIndicator())
-          : _groups.isEmpty
-              ? Center(child: Text(S.unitGroupsEmptyHint))
-              : ListView(
-                  padding: EdgeInsets.fromLTRB(
-                      diqqahAdaptiveHorizontalMargin(context),
-                      12,
-                      diqqahAdaptiveHorizontalMargin(context),
-                      12),
-                  children: [
-                    for (final group in _groups)
-                      ListTile(
-                        leading: const Icon(Icons.layers_outlined),
-                        title: Text(group.name),
-                        subtitle: Text(
-                          _levelsSummary(group.id) +
-                              (_frozenGroupIds.contains(group.id)
-                                  ? S.unitGroupsFactorsFrozenSuffix
-                                  : ''),
-                        ),
-                        onTap: () => _openEditor(group),
-                      ),
-                  ],
-                ),
+      // س326/س329 (عقد الشل): على العريض زر الإنشاء جهة البداية فوق
+      // عمود القائمة — وعلى الضيّق موضعه القائم حرفاً.
+      floatingActionButtonLocation:
+          desktopShell ? FloatingActionButtonLocation.startFloat : null,
+      body: desktopShell
+          ? DiqqahDesktopShell(
+              master: listBody,
+              detail: _desktopPanelBody(),
+            )
+          : DiqqahAdaptiveCenter(child: listBody),
     );
   }
 
@@ -114,14 +219,30 @@ class _UnitGroupsScreenState extends State<UnitGroupsScreen> {
 /// شاشة إنشاء/تعديل مجموعة — الاسم والمستويات بأسمائها وعواملها،
 /// والتحقق بمحرك المجال (validateUnitGroupSpec) والكتابة بمسار
 /// التخزين الواحد.
-class _UnitGroupEditScreen extends StatefulWidget {
+class UnitGroupEditScreen extends StatefulWidget {
   final DiqqahDatabase db;
   final UnitGroup? existing;
 
-  const _UnitGroupEditScreen({required this.db, this.existing});
+  /// س330 (لوحة الشل): البطاقة مضمّنة بلوحة العمودين فوق الحد — لا
+  /// رجوع بشريطها (الشل يملك التنقل) وحفظها يبقى باللوحة (لا pop)
+  /// بل يُعاد المحفوظ نقياً لسجلها فيركّبه — نمط س329 حرفاً.
+  final bool embedded;
+
+  /// الحفظ المضمّن يعيد المجموعة المحفوظة نقياً من الجدول — فبعد
+  /// الإنشاء تُركّب بطاقة المحفوظ القائمة (لا فارغة تفقد أثر ما
+  /// حُفظ للتو) وبعد التعديل تنعش بطاقتها والقائمة.
+  final void Function(UnitGroup saved)? onEmbeddedSaved;
+
+  const UnitGroupEditScreen({
+    super.key,
+    required this.db,
+    this.existing,
+    this.embedded = false,
+    this.onEmbeddedSaved,
+  });
 
   @override
-  State<_UnitGroupEditScreen> createState() => _UnitGroupEditScreenState();
+  State<UnitGroupEditScreen> createState() => UnitGroupEditScreenState();
 }
 
 class _LevelRow {
@@ -142,7 +263,7 @@ class _LevelRow {
   bool get isEmpty => name.text.trim().isEmpty && factor.text.trim().isEmpty;
 }
 
-class _UnitGroupEditScreenState extends State<_UnitGroupEditScreen> {
+class UnitGroupEditScreenState extends State<UnitGroupEditScreen> {
   late final TextEditingController _name;
   List<_LevelRow> _rows = [];
   bool _saving = false;
@@ -190,6 +311,10 @@ class _UnitGroupEditScreenState extends State<_UnitGroupEditScreen> {
     return pristine != null && _serializeFormState() != pristine;
   }
 
+  /// س330: الوجه العام للسؤال — به يسأل سجل الشل بطاقة لوحته عن
+  /// محتواها المتسخ قبل مغادرتها (نمط س329 حرفاً).
+  bool get hasUnsavedEdits => _hasUnsavedEdits;
+
   Future<void> _loadExisting() async {
     final levels = await widget.db.levelsOfGroup(widget.existing!.id);
     final frozen = await widget.db.unitGroupHasMovements(widget.existing!.id);
@@ -231,6 +356,13 @@ class _UnitGroupEditScreenState extends State<_UnitGroupEditScreen> {
       UnitGroupSpec(name: _name.text, levels: specs),
       null,
     );
+  }
+
+  /// س330 (لوحة الشل): إعادة قراءة المجموعة المحفوظة نقياً من
+  /// الجدول — المصدر الواحد للقائمة واللوحة.
+  Future<UnitGroup> _reloadGroup(int groupId) async {
+    final groups = await widget.db.allUnitGroups();
+    return groups.firstWhere((g) => g.id == groupId);
   }
 
   Future<void> _save() async {
@@ -281,14 +413,33 @@ class _UnitGroupEditScreenState extends State<_UnitGroupEditScreen> {
           }
         }
       } else {
-        await widget.db.insertUnitGroup(
+        // س330: الإنشاء يعيد معرفه — فالحفظ المضمّن يعيد المحفوظ
+        // نقياً فيركّبه السجل بطاقته القائمة.
+        final groupId = await widget.db.insertUnitGroup(
           name: _name.text,
           levels: [
             for (final l in spec.levels) (name: l.name, factor: l.factor),
           ],
         );
+        if (!mounted) return;
+        if (widget.embedded) {
+          final saved = await _reloadGroup(groupId);
+          if (!mounted) return;
+          widget.onEmbeddedSaved?.call(saved);
+          return;
+        }
+        Navigator.of(context).pop(true);
+        return;
       }
       if (!mounted) return;
+      // س330 (لوحة الشل): كذلك تعديل القائم — لا رجوع بل المحفوظ
+      // نقياً (نمط س329 حرفاً).
+      if (widget.embedded) {
+        final saved = await _reloadGroup(widget.existing!.id);
+        if (!mounted) return;
+        widget.onEmbeddedSaved?.call(saved);
+        return;
+      }
       Navigator.of(context).pop(true);
     } on UnitGroupFactorFrozenException catch (e) {
       await dqLog(widget.db, e, context: 'unit_group.save');
@@ -323,6 +474,9 @@ class _UnitGroupEditScreenState extends State<_UnitGroupEditScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
+          // س330 (لوحة الشل): المضمّنة بلا رجوع (الشل يملك التنقل —
+          // القائمة بجوار اللوحة أبداً لا تختفي) والكاملة برجوعها.
+          automaticallyImplyLeading: !widget.embedded,
           title: Text(_isEdit ? S.unitGroupsCardTitle : S.unitGroupsNewTitle),
           actions: [
             TextButton(

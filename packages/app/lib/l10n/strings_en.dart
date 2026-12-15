@@ -1941,6 +1941,17 @@ abstract final class SEn {
   static const String desktopShellPickItem =
       'Select an item from the list to show its card in the shell panel';
 
+  // ===== س330 — مسار التجربة الموحد الدفعة 4: الجداول الصغيرة والخياران أعلى البطاقة =====
+  static const String desktopShellPickAccount =
+      'Select a leaf account from the chart to show its statement in the shell panel';
+  static const String desktopShellPickUnitGroup =
+      'Select a packing group from the list to show its card in the shell panel';
+  static const String partyCardViewTab = 'Account card';
+  static const String partyStatementViewTab = 'Account statement';
+  static const String itemViewCardTab = 'Item card';
+  static const String itemViewMovesTab = 'Item movement';
+  static String assemblyDetailsOf(Object? p1) => 'Assembly ${p1} details';
+
   // ===== س303 — الموجة 6 الدفعة 3: آلية الكلفة المشتقة (D-310/D-312) =====
   static const String costMechanismCardTitle =
       'Derived cost & its mechanism';

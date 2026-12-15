@@ -6,6 +6,9 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'adaptive.dart';
 import 'reports_screen.dart' show formatMinorAmount;
+// س330: نافذة تفاصيل التجميع الموحدة — نقرة صف «آخر التجميعات»
+// تفتحها بنمط أخواتها (موافقة المالك السابقة).
+import 'stock_doc_details.dart' show showAssemblyDetails;
 import 'dq_log.dart';
 import 'date_picker.dart';
 import 'l10n/app_strings.dart';
@@ -349,6 +352,9 @@ class _AssemblyScreenState extends State<AssemblyScreen> {
               style: Theme.of(context).textTheme.titleMedium),
           for (final doc in _docs.take(10))
             ListTile(
+              // س330: مفتاح الصف الموحد بنمط قوائم المستندات المهاجرة
+              // (assembly_row_ — عرف س328) والنقرة تفتح تفاصيله.
+              key: ValueKey('assembly_row_${doc.id}'),
               dense: true,
               leading: const Icon(Icons.precision_manufacturing_outlined),
               // س115: لقطة الناتج بالتعبئة ظاهرة بالسجل (نمط س113).
@@ -356,6 +362,9 @@ class _AssemblyScreenState extends State<AssemblyScreen> {
                   '${doc.bundleName != null ? itemDisplayLabel(doc.bundleName!, doc.bundleSku ?? '') : S.stockCountQuestionAlone}'
                   '${doc.unitLevelId == null ? ' × ${doc.qtyBase}' : S.assemblyLevelEqSuffix(doc.qtyDoc, doc.qtyBase)}'),
               subtitle: Text(S.assemblyRowSummary(doc.assemblyDate, doc.warehouseName ?? S.stockCountQuestionAlone, doc.lineCount, formatMinorAmount(doc.totalValueMinor))),
+              // س330 (موافقة المالك السابقة): كل تجميع مرحّل ينقر حيث
+              // يُرى — فتُفتح تفاصيله بأسطره بنمط أخواته (س328).
+              onTap: () => showAssemblyDetails(context, widget.db, doc),
             ),
         ],
       ),

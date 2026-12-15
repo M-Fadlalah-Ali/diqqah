@@ -1895,6 +1895,13 @@ abstract final class S {
   static String get desktopShellPickVoucher => _code == 'en' ? SEn.desktopShellPickVoucher : SAr.desktopShellPickVoucher;
   static String get desktopShellPickParty => _code == 'en' ? SEn.desktopShellPickParty : SAr.desktopShellPickParty;
   static String get desktopShellPickItem => _code == 'en' ? SEn.desktopShellPickItem : SAr.desktopShellPickItem;
+  static String get desktopShellPickAccount => _code == 'en' ? SEn.desktopShellPickAccount : SAr.desktopShellPickAccount;
+  static String get desktopShellPickUnitGroup => _code == 'en' ? SEn.desktopShellPickUnitGroup : SAr.desktopShellPickUnitGroup;
+  static String get partyCardViewTab => _code == 'en' ? SEn.partyCardViewTab : SAr.partyCardViewTab;
+  static String get partyStatementViewTab => _code == 'en' ? SEn.partyStatementViewTab : SAr.partyStatementViewTab;
+  static String get itemViewCardTab => _code == 'en' ? SEn.itemViewCardTab : SAr.itemViewCardTab;
+  static String get itemViewMovesTab => _code == 'en' ? SEn.itemViewMovesTab : SAr.itemViewMovesTab;
+  static String assemblyDetailsOf(Object? p1) => _code == 'en' ? SEn.assemblyDetailsOf(p1) : SAr.assemblyDetailsOf(p1);
   static String get costMechanismCardTitle => _code == 'en' ? SEn.costMechanismCardTitle : SAr.costMechanismCardTitle;
   static String get costMechanismSettingLabel => _code == 'en' ? SEn.costMechanismSettingLabel : SAr.costMechanismSettingLabel;
   static String get derivedCostFieldLabel => _code == 'en' ? SEn.derivedCostFieldLabel : SAr.derivedCostFieldLabel;

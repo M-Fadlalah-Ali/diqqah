@@ -7,6 +7,9 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'adaptive.dart';
 import 'desktop_shell.dart';
 import 'empty_state.dart';
+// س330: جسم كشف حساب الطرف القائم — وجه «كشف الحساب» أعلى البطاقة
+// يعرضه ذاته فلا نسختين (عرف F-166).
+import 'statement_views.dart' show PartyStatementBody;
 import 'form_guard.dart';
 import 'input_formatters.dart';
 import 'list_display.dart';
@@ -376,6 +379,12 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
 
   bool _saving = false;
 
+  /// س330 (تصور المالك المعتمد): خيارا وجه البطاقة — البطاقة افتراضاً
+  /// بلا إعداد («لا داعي لإعداد خاص بالافتراضية — الكلفة نقرة») —
+  /// و«كشف الحساب» نقرة تعرض الكشف القائم مكان النموذج، والعودة
+  /// نقرة تُعيد النموذج بمسودته سليمة (المتحكمات بحالتها فلا ضياع).
+  bool _statementView = false;
+
   bool get _isEdit => widget.existing != null;
 
   @override
@@ -622,13 +631,60 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
           automaticallyImplyLeading: !widget.embedded,
           title: Text(_isEdit ? S.partiesCardTitle : S.partiesNewCardTitle),
           actions: [
-            TextButton(
-              onPressed: _saving ? null : _save,
-              child: Text(S.itemsSaveAction),
-            ),
+            // س330: زر الحفظ لوجه البطاقة حصراً — الكشف قراءة لا
+            // تحرير فيها فلا حفظ فوقه.
+            if (!_statementView)
+              TextButton(
+                onPressed: _saving ? null : _save,
+                child: Text(S.itemsSaveAction),
+              ),
           ],
         ),
-        body: ListView(
+        // س330 (تصور المالك المعتمد): خياران أعلى بطاقة القائم —
+        // «بطاقة الحساب» افتراضاً و«كشف الحساب» نقرة (لوحة العريض
+        // وشاشة الجوال كلاهما) — والجديد بلا خيارين أصلاً فلا كشف
+        // لما لم يُحفظ بعد.
+        body: _isEdit
+            ? Column(
+                children: [
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                        diqqahAdaptiveHorizontalMargin(context, baseMargin: 16),
+                        8,
+                        diqqahAdaptiveHorizontalMargin(context, baseMargin: 16),
+                        4),
+                    child: SegmentedButton<bool>(
+                      segments: [
+                        ButtonSegment(
+                            value: false, label: Text(S.partyCardViewTab)),
+                        ButtonSegment(
+                            value: true, label: Text(S.partyStatementViewTab)),
+                      ],
+                      selected: {_statementView},
+                      onSelectionChanged: (selection) =>
+                          setState(() => _statementView = selection.first),
+                    ),
+                  ),
+                  Expanded(
+                    child: _statementView
+                        ? PartyStatementBody(
+                            db: widget.db,
+                            partyId: party!.id,
+                            partyName: party.name,
+                          )
+                        : _formBody(),
+                  ),
+                ],
+              )
+            : _formBody(),
+      ),
+    );
+  }
+
+  /// جسم نموذج البطاقة — كان جسم البناء كله (س329) فصار وجه
+  /// «بطاقة الحساب» حين يُختار الكشف فوقه.
+  Widget _formBody() {
+    return ListView(
           padding: EdgeInsets.fromLTRB(
               diqqahAdaptiveHorizontalMargin(context, baseMargin: 16),
               16,
@@ -712,19 +768,19 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
               OutlinedButton.icon(
                 onPressed: _saving ? null : _toggleActive,
                 icon: Icon(
-                  party!.isActive ? Icons.block : Icons.check_circle_outline,
+                  widget.existing!.isActive
+                      ? Icons.block
+                      : Icons.check_circle_outline,
                 ),
                 label: Text(
-                  party.isActive
+                  widget.existing!.isActive
                       ? S.partiesDisableParty
                       : S.partiesReenableParty,
                 ),
               ),
             ],
           ],
-        ),
-      ),
-    );
+        );
   }
 }
 

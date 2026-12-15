@@ -6,6 +6,9 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'adaptive.dart';
 import 'desktop_shell.dart';
+// س330: جسم حركة المادة القائم — وجه «حركة الصنف» أعلى البطاقة يعرضه
+// ذاته فلا نسختين (عرف F-166).
+import 'statement_views.dart' show ItemStockMovesBody;
 import 'input_formatters.dart';
 import 'item_images.dart';
 import 'price_update_screen.dart';
@@ -512,6 +515,12 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
   /// رموز الصنف الجديد قبل أول حفظ (وضع الإضافة) — تُفحص وتُدرج عند
   /// الحفظ فلا رمز يتيم لصنف لم يُحفظ.
   final List<String> _pendingBarcodes = [];
+
+  /// س330 (تصور المالك المعتمد): خيارا وجه البطاقة — البطاقة افتراضاً
+  /// بلا إعداد («لا داعي لإعداد خاص بالافتراضية — الكلفة نقرة») —
+  /// و«حركة الصنف» نقرة تعرض الحركة القائمة مكان النموذج، والعودة
+  /// نقرة تُعيد النموذج بمسودته سليمة (المتحكمات بحالتها فلا ضياع).
+  bool _movesView = false;
 
   bool get _isEdit => widget.existing != null;
 
@@ -1467,13 +1476,60 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
           automaticallyImplyLeading: !widget.embedded,
           title: Text(_isEdit ? S.itemsCardTitle : S.itemsNewCardTitle),
           actions: [
-            TextButton(
-              onPressed: _saving ? null : _save,
-              child: Text(S.itemsSaveAction),
-            ),
+            // س330: زر الحفظ لوجه البطاقة حصراً — الحركة قراءة لا
+            // تحرير فيها فلا حفظ فوقها.
+            if (!_movesView)
+              TextButton(
+                onPressed: _saving ? null : _save,
+                child: Text(S.itemsSaveAction),
+              ),
           ],
         ),
-        body: ListView(
+        // س330 (تصور المالك المعتمد): خياران أعلى بطاقة القائم —
+        // «بطاقة الصنف» افتراضاً و«حركة الصنف» نقرة (لوحة العريض
+        // وشاشة الجوال كلاهما) — والجديد بلا خيارين أصلاً فلا حركة
+        // لما لم يُحفظ بعد.
+        body: _isEdit
+            ? Column(
+                children: [
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                        diqqahAdaptiveHorizontalMargin(context, baseMargin: 16),
+                        8,
+                        diqqahAdaptiveHorizontalMargin(context, baseMargin: 16),
+                        4),
+                    child: SegmentedButton<bool>(
+                      segments: [
+                        ButtonSegment(
+                            value: false, label: Text(S.itemViewCardTab)),
+                        ButtonSegment(
+                            value: true, label: Text(S.itemViewMovesTab)),
+                      ],
+                      selected: {_movesView},
+                      onSelectionChanged: (selection) =>
+                          setState(() => _movesView = selection.first),
+                    ),
+                  ),
+                  Expanded(
+                    child: _movesView
+                        ? ItemStockMovesBody(
+                            db: widget.db,
+                            itemId: item!.id,
+                            itemLabel: itemDisplayLabel(item.name, item.sku),
+                          )
+                        : _formBody(),
+                  ),
+                ],
+              )
+            : _formBody(),
+      ),
+    );
+  }
+
+  /// جسم نموذج البطاقة — كان جسم البناء كله (س329) فصار وجه
+  /// «بطاقة الصنف» حين تُختار الحركة فوقه.
+  Widget _formBody() {
+    return ListView(
           padding: EdgeInsets.fromLTRB(
               diqqahAdaptiveHorizontalMargin(context, baseMargin: 16),
               16,
@@ -1992,17 +2048,19 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
               OutlinedButton.icon(
                 onPressed: _saving ? null : _toggleActive,
                 icon: Icon(
-                  item!.isActive ? Icons.block : Icons.check_circle_outline,
+                  widget.existing!.isActive
+                      ? Icons.block
+                      : Icons.check_circle_outline,
                 ),
                 label: Text(
-                  item.isActive ? S.itemsDisableItem : S.itemsReenableItem,
+                  widget.existing!.isActive
+                      ? S.itemsDisableItem
+                      : S.itemsReenableItem,
                 ),
               ),
             ],
           ],
-        ),
-      ),
-    );
+        );
   }
 }
 

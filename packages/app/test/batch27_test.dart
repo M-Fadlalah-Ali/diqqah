@@ -141,7 +141,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text('تعبئة عامة'), findsOneWidget);
+    // س330 (هجرة سجل المجموعات إلى شل العمودين — نمط s208-4): الحفظ
+    // المضمّن يُبقي بطاقة المحفوظ باللوحة فالاسم يُرى بموضعين — سطر
+    // القائمة وخانة بطاقتها — فالحكم على السطر بمفتاحه الموحد.
+    final savedGroupId = (await db.allUnitGroups())
+        .firstWhere((g) => g.name == 'تعبئة عامة')
+        .id;
+    expect(find.byKey(ValueKey('unit_group_row_$savedGroupId')),
+        findsOneWidget,
+        reason: 'المجموعة المحفوظة ظاهرة بسجل القائمة');
     expect(find.text('علبة ×12 · كرتونة ×144'), findsOneWidget);
   });
 

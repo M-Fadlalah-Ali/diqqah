@@ -29,24 +29,93 @@ import 'package:diqqah_domain/diqqah_domain.dart'
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'adaptive.dart';
+// س330 (مسار التجربة الموحد — الدفعة الرابعة): دليل الحسابات أول
+// جدولَي الجداول الصغيرة التحاقاً بشل العمودين — نقر الحساب الورقي
+// يفتح كشفه باللوحة (الكشف القائم بعينه بلا اختراع) والمجمّع بلا
+// ورقة لا يفتح شيئاً — وعند الحد وأدنه الدفع بشاشة كاملة كما كان.
+import 'desktop_shell.dart';
 // س223: الحد المتدرج الموحد لقوائم المستندات (المتبقي من د5).
 import 'list_display.dart';
 import 'empty_state.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'l10n/app_strings.dart';
 
-class LedgerScreen extends StatelessWidget {
+class LedgerScreen extends StatefulWidget {
   final DiqqahDatabase db;
 
   const LedgerScreen({super.key, required this.db});
 
   @override
+  State<LedgerScreen> createState() => _LedgerScreenState();
+}
+
+class _LedgerScreenState extends State<LedgerScreen> {
+  // س330 (لوحة الشل): الحساب الورقي المختار — كشفه هو لوحة الشل فوق
+  // الحد (الدليل للقراءة فالكشف وجه سجله الوحيد — لا بطاقة تعديل
+  // له أصلاً بحكم الإصدار الأساس).
+  AccountInfo? _panelAccount;
+
+  /// المستقبل مرة واحدة لعمر الحالة — درس السرد الكسول الموثق
+  /// (درس CI س23: مستقبل بbuild يعيد القراءة عند كل تركيب لوحة).
+  late final Future<List<AccountInfo>> _accounts =
+      widget.db.allLedgerAccounts();
+
+  /// س330: فوق الحد نقر الورقي يركّب كشفه باللوحة — وعنده وأدنه
+  /// الدفع بشاشة كاملة كما كان حرفاً فلا موضع مختبر قائم يتحرك.
+  void _openAccount(AccountInfo account) {
+    if (diqqahDesktopShellActive(context)) {
+      if (_panelAccount?.id == account.id) return;
+      setState(() => _panelAccount = account);
+      return;
+    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AccountStatementPage(
+          db: widget.db,
+          account: account,
+        ),
+      ),
+    );
+  }
+
+  /// س330: جسم لوحة الشل — بديل الفراغ بلسانه قبل أول اختيار، فكشف
+  /// المختار الورقي القائم (تضمين لا اختراع — شريطه بلا رجوع).
+  Widget _desktopPanelBody() {
+    final account = _panelAccount;
+    if (account != null) {
+      return AccountStatementPage(
+        db: widget.db,
+        account: account,
+        embedded: true,
+      );
+    }
+    return DiqqahEmptyState(
+      icon: Icons.menu_book_outlined,
+      message: S.desktopShellPickAccount,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final desktopShell = diqqahDesktopShellActive(context);
     return Scaffold(
-      appBar: AppBar(title:       Text(S.ledgerTitle)),
-      body: DiqqahAdaptiveCenter(child: FutureBuilder<List<AccountInfo>>(
-        // المستقبل مرة واحدة لعمر الحالة — درس السرد الكسول الموثق.
-        future: db.allLedgerAccounts(),
+      appBar: AppBar(title: Text(S.ledgerTitle)),
+      // س330: فوق حد م06 القائمة عموداً أول وكشف المختار لوحة ثانية
+      // («الشل يهجر الشاشة الشاشة» docs/20 §1.5) — وعنده وأدنه
+      // التوسيط القائم حرفاً فلا موضع مختبر يتحرك.
+      body: desktopShell
+          ? DiqqahDesktopShell(
+              master: _chartBody(),
+              detail: _desktopPanelBody(),
+            )
+          : DiqqahAdaptiveCenter(child: _chartBody()),
+    );
+  }
+
+  Widget _chartBody() {
+    return FutureBuilder<List<AccountInfo>>(
+        future: _accounts,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return Center(child: Text('${snapshot.error}'));
@@ -104,17 +173,11 @@ class LedgerScreen extends StatelessWidget {
                           '${a.isActive ? '' : S.ledgerDisabledSuffix}',
                           style: const TextStyle(fontSize: 11),
                         ),
-                        onTap: a.isLeaf
-                            ? () => Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => AccountStatementPage(
-                                      db: db,
-                                      account: a,
-                                    ),
-                                  ),
-                                )
-                            : null,
+                        // س330: مفتاح الصف الموحد بنمط السجلات المهاجرة
+                      // (ledger_row_ — عرف س326..س329) والنقر بلوحة
+                      // الشل فوق الحد وشاشة كاملة عنده وأدنه.
+                      key: ValueKey('ledger_row_${a.id}'),
+                      onTap: a.isLeaf ? () => _openAccount(a) : null,
                       ),
                   ],
                 ),
@@ -122,8 +185,7 @@ class LedgerScreen extends StatelessWidget {
             ],
           );
         },
-      )),
-    );
+      );
   }
 }
 
@@ -135,10 +197,16 @@ class AccountStatementPage extends StatefulWidget {
   final DiqqahDatabase db;
   final AccountInfo account;
 
+  /// س330 (مسار التجربة الموحد — لوحة الشل): كشف الحساب مضمّن بلوحة
+  /// العمودين فوق الحد — لا رجوع بشريطه (الشل يملك التنقل) — وعند
+  /// القيمة الكاذبة (الشاشة الكاملة) البنية القائمة كما هي حرفاً.
+  final bool embedded;
+
   const AccountStatementPage({
     super.key,
     required this.db,
     required this.account,
+    this.embedded = false,
   });
 
   @override
@@ -171,7 +239,11 @@ class _AccountStatementPageState extends State<AccountStatementPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(S.ledgerStatementOf(account.code))),
+      appBar: AppBar(
+        // س330: المضمّنة بلا رجوع (الشل يملك التنقل — س326) والكاملة
+        // برجوعها القائم حرفاً.
+        automaticallyImplyLeading: !widget.embedded,
+        title: Text(S.ledgerStatementOf(account.code))),
       body: DiqqahAdaptiveCenter(child: FutureBuilder<AccountStatementReport>(
         future: db.accountStatementReport(account.id),
         builder: (context, snapshot) {

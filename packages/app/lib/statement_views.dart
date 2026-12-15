@@ -1,0 +1,340 @@
+import 'package:flutter/material.dart';
+
+import 'package:diqqah_storage/diqqah_storage.dart';
+
+import 'hijri_display.dart';
+import 'print_service.dart';
+import 'dq_log.dart';
+import 'reports_screen.dart' show formatMinorAmount;
+import 'l10n/app_strings.dart';
+
+// ═══════════════════════════════════════════════════════════════════
+// س330 — مسار التجربة الموحد الدفعة الرابعة (بكلمة المالك «تابع إلى
+// الدفعة 4»): أجسام الكشوف القائمة هنا بيتاً واحداً — «بطاقة الحساب»
+// و«كشف الحساب» خياران أعلى بطاقة الطرف (تصوره المعتمد: «لا داعي
+// لإعداد خاص بالافتراضية — الكلفة نقرة») و«حركة الصنف» كذلك أعلى
+// بطاقة الصنف، فاللوحة العريض وشاشة الجوال كلاهما يبدّل وجه البطاقة
+// إلى الكشف القائم بعينه — لا نسخة موازية (عرف F-166: مصدر واحد).
+//
+// النقل حرفي بلا سلوك جديد: DrilldownActionsBar وprintDrilldownDoc
+// نقلا من drilldown.dart كما هما (وdrilldown يعيد تصديرهما فمستوردوه
+// القائمون لا ينكسرون)، وجسم كشف الطرف وجسم حركة المادة استُخرجا من
+// شاشتيهما القائمتين حرفاً — الشاشتان غلافا Scaffold بذاتهما حول
+// الجسمين فالفتح القديم والجديد مصدر واحد.
+// ═══════════════════════════════════════════════════════════════════
+
+/// شريط زر الطباعة الموحد لشاشات الدفعة — ظاهر دائماً لا يختفي
+/// بالتمرير، والفشل رسالة لا صمت.
+class DrilldownActionsBar extends StatelessWidget {
+  final VoidCallback onPrint;
+
+  const DrilldownActionsBar({super.key, required this.onPrint});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            OutlinedButton.icon(
+              onPressed: onPrint,
+              icon: const Icon(Icons.picture_as_pdf_outlined),
+              label: Text(S.vouchersPrintOrPdf),
+            ),
+          ],
+        ),
+      );
+}
+
+/// طباعة تقرير روابط بنمط التقارير (A4 عرضي) — نقطة إخراج واحدة
+/// لشاشات هذه الوحدة، والفشل رسالة لا صمت.
+Future<void> printDrilldownDoc(
+  BuildContext context, {
+  DiqqahDatabase? db,
+  required String title,
+  required List<String> columns,
+  required List<List<String>> rows,
+  List<(String, String)> footer = const [],
+}) async {
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    final bytes = await buildDocumentPdf(
+      db: db,
+      title: title,
+      headerPairs: const [],
+      columns: columns,
+      rows: rows,
+      footerPairs: footer,
+      format: resolvePageFormat(docKind: 'report'),
+    );
+    await sharePdfBytes(bytes, '$title.pdf');
+  } catch (e) {
+    messenger.showSnackBar(
+      SnackBar(content: Text(S.printGenFailed(e, dqTag(e)))),
+    );
+  }
+}
+
+// ─── جسم كشف حساب الطرف (س-147 — النقل من شاشته حرفاً) ───
+
+/// جسم كشف حساب الطرف — كل قيود أرجل طرفه بترتيب الزمن وصافيه
+/// التراكمي، وصافيه النهائي يطابق صف الطرف في تقرير الذمم حصراً.
+///
+/// جسم بلا Scaffold: تعرضه شاشته الكاملة (PartyStatementScreen) كما
+/// كانت حرفاً، ويعرضه وجه «كشف الحساب» أعلى بطاقة الطرف باللوحة
+/// العريضة وشاشة الجوال كلاهما (س330) — مصدر واحد لا نسختين.
+class PartyStatementBody extends StatefulWidget {
+  final DiqqahDatabase db;
+  final int partyId;
+  final String partyName;
+
+  const PartyStatementBody({
+    super.key,
+    required this.db,
+    required this.partyId,
+    required this.partyName,
+  });
+
+  @override
+  State<PartyStatementBody> createState() => _PartyStatementBodyState();
+}
+
+class _PartyStatementBodyState extends State<PartyStatementBody> {
+  /// الكشف مع صف الطرف معاً — صف الطرف يحمل سقف الائتمان (F-023)
+  /// الذي تنبئ به لافتة F-164 عند فتح الكشف («رسالة لا صمت» F-162).
+  late final Future<(PartyStatementReport, Party?)> _data = () async {
+    final report = await widget.db.partyStatementReport(widget.partyId);
+    final parties = await widget.db.select(widget.db.parties).get();
+    Party? party;
+    for (final p in parties) {
+      if (p.id == widget.partyId) party = p;
+    }
+    return (report, party);
+  }();
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<(PartyStatementReport, Party?)>(
+      future: _data,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Center(child: Text('${snapshot.error}'));
+        }
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final (report, party) = snapshot.data!;
+        final limit = party?.creditLimitBaseMinor;
+        final overLimit =
+            limit != null && report.closingNetDebitMinor > limit;
+        return Column(
+          children: [
+            Card(
+              margin: const EdgeInsets.all(12),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  children: [
+                    Text(widget.partyName,
+                        style:
+                            Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 4),
+                    Text(
+                      S.drillNetFinalNote(formatMinorAmount(report.closingNetDebitMinor)),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            // F-164: تنبيه حد الائتمان عند فتح كشف الطرف — «البائع
+            // يرى ويقرر» (رسالة لا منع)، فلا يفتح الكشف صامتاً عن
+            // تجاوز يعرفه المالك وحده.
+            if (overLimit)
+              Card(
+                color: Theme.of(context).colorScheme.errorContainer,
+                margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        S.drillCreditLimitExceeded,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onErrorContainer,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        S.drillNetOverLimit(formatMinorAmount(report.closingNetDebitMinor), formatMinorAmount(limit), formatMinorAmount(report.closingNetDebitMinor - limit)),
+                        style: TextStyle(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onErrorContainer,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            DrilldownActionsBar(
+              onPrint: () => printDrilldownDoc(
+                db: widget.db,
+                context,
+                title: S.drillPartyStatementOf(widget.partyName),
+                columns: [
+                  S.dateLabel,
+                  S.drillEntryLabel,
+                  S.drillAccountLabel,
+                  S.drillDebitLabel,
+                  S.drillCreditLabel,
+                  S.drillNetLabel
+                ],
+                rows: [
+                  for (final e in report.entries)
+                    [
+                      e.moveDate,
+                      e.moveNumber,
+                      e.accountCode,
+                      formatMinorAmount(e.debitMinor),
+                      formatMinorAmount(e.creditMinor),
+                      formatMinorAmount(e.runningNetDebitMinor),
+                    ],
+                ],
+                footer: [
+                  (
+                    S.drillNetFinalFormula,
+                    formatMinorAmount(report.closingNetDebitMinor),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: report.entries.isEmpty
+                  ? Center(child: Text(S.drillNoEntriesParty))
+                  : ListView(
+                      children: [
+                        for (final e in report.entries)
+                          ListTile(
+                            dense: true,
+                            title: Text(
+                                S.drillRowSummary(e.moveDate, e.moveNumber, e.accountCode)),
+                            subtitle: Text(
+                                S.periodsDebitCreditLine(formatMinorAmount(e.debitMinor), formatMinorAmount(e.creditMinor))),
+                            trailing: Text(
+                                S.drillNetOf(formatMinorAmount(e.runningNetDebitMinor))),
+                          ),
+                      ],
+                    ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+// ─── جسم حركة المادة (س-145/D-136 — النقل من شاشته حرفاً) ───
+
+/// جسم حركة الصنف الواحد — لقطات مخزونه من سجل الحركات بفاتورتها
+/// وتاريخها ومستودعها، بترتيب الورود (لقطات لا تعدل — F-140).
+///
+/// جسم بلا Scaffold: تعرضه شاشته الكاملة (ItemStockMovesScreen) كما
+/// كانت حرفاً، ويعرضه وجه «حركة الصنف» أعلى بطاقة الصنف (س330).
+class ItemStockMovesBody extends StatefulWidget {
+  final DiqqahDatabase db;
+  final int itemId;
+  final String itemLabel;
+
+  const ItemStockMovesBody({
+    super.key,
+    required this.db,
+    required this.itemId,
+    required this.itemLabel,
+  });
+
+  @override
+  State<ItemStockMovesBody> createState() => _ItemStockMovesBodyState();
+}
+
+class _ItemStockMovesBodyState extends State<ItemStockMovesBody> {
+  late final Future<List<ItemStockMoveRow>> _data =
+      widget.db.itemStockMovesReport(widget.itemId);
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<ItemStockMoveRow>>(
+      future: _data,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Center(child: Text('${snapshot.error}'));
+        }
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final rows = snapshot.data!;
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(widget.itemLabel,
+                  style: Theme.of(context).textTheme.titleMedium),
+            ),
+            DrilldownActionsBar(
+              onPrint: () => printDrilldownDoc(
+                db: widget.db,
+                context,
+                title: S.drillItemMovementOf(widget.itemLabel),
+                columns: [
+                  S.dateLabel,
+                  S.drillDocumentLabel,
+                  S.vouchersTypeLabel,
+                  S.printQtyCol,
+                  S.stockCountWarehouseLabel,
+                  S.drillValueLabel
+                ],
+                rows: [
+                  for (final r in rows)
+                    [
+                      // الدفعة 23 (F-167/D-183): الهجري بجانب
+                      // الميلادي حين يُفعَّل الخيار — عرض لا إدخال.
+                      displayDate(r.dateText),
+                      r.docLabel ?? '—',
+                      r.isIn ? S.drillInbound : S.drillOutbound,
+                      '${r.qtyBase}',
+                      r.warehouseName ?? '—',
+                      formatMinorAmount(r.valueBaseMinor),
+                    ],
+                ],
+              ),
+            ),
+            Expanded(
+              child: rows.isEmpty
+                  ? Center(child: Text(S.drillNoMovementItem))
+                  : ListView(
+                      children: [
+                        for (final r in rows)
+                          ListTile(
+                            dense: true,
+                            title: Text(
+                                '${displayDate(r.dateText)}'
+                                ' · ${r.docLabel ?? '—'}'),
+                            subtitle: Text(
+                                '${r.isIn ? S.drillInbound : S.drillOutbound} ${r.qtyBase}'
+                                ' · ${r.warehouseName ?? '—'}'),
+                            trailing: Text(
+                                formatMinorAmount(r.valueBaseMinor)),
+                          ),
+                      ],
+                    ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}

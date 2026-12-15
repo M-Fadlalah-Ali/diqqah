@@ -75,6 +75,54 @@ Future<void> showStockPermitDetails(
   );
 }
 
+/// س330 (موافقة المالك السابقة على نقر «آخر التجميعات» — «نعم»):
+/// نافذة تفصيل تجميع مرحّل بنمط أخواتها حرفاً — عنوان بالرقم فسطر
+/// تعريف فأسطر السطر الواحد (المكوّن بكميته وقيمته المخزنتين وقت
+/// الترحيل) وزر إغلاق — والأسطر بقارئها القائم (assemblyLinesOf —
+/// «للسجل والتفصيل» منذ يومها) بلا جلب جديد ولا حساب ولا مساس قيد.
+Future<void> showAssemblyDetails(
+  BuildContext context,
+  DiqqahDatabase db,
+  AssemblyListRow doc,
+) async {
+  final lines = await db.assemblyLinesOf(doc.id);
+  if (!context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(S.assemblyDetailsOf(doc.number)),
+      content: SizedBox(
+        width: 340,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+                '${doc.warehouseName ?? S.stockCountQuestionAlone} — ${doc.assemblyDate}'),
+            const SizedBox(height: 8),
+            ...[
+              for (final line in lines)
+                ListTile(
+                  dense: true,
+                  title: Text(itemDisplayLabel(
+                      line.itemName ?? S.stockCountQuestionAlone,
+                      line.sku ?? '')),
+                  subtitle: Text(S.warehousesQtyValueLine(
+                      line.qtyBase, formatMinorAmount(line.valueBaseMinor))),
+                ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: Text(S.homeCloseAction),
+        ),
+      ],
+    ),
+  );
+}
+
 /// نافذة تفصيل تحويل مرحّل — المصدر الموحد لسجل المستودعات وقائمة
 /// «آخر التحويلات» بنموذج التحويل (كانت بسجل المستودعات وحده).
 Future<void> showStockTransferDetails(

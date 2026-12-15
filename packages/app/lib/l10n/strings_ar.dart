@@ -1951,6 +1951,17 @@ abstract final class SAr {
   static const String desktopShellPickItem =
       'اختر صنفاً من القائمة تُعرض بطاقته في لوحة الشل';
 
+  // ===== س330 — مسار التجربة الموحد الدفعة 4: الجداول الصغيرة والخياران أعلى البطاقة =====
+  static const String desktopShellPickAccount =
+      'اختر حساباً ورقياً من الدليل ليُعرض كشفه في لوحة الشل';
+  static const String desktopShellPickUnitGroup =
+      'اختر مجموعة تعبئة من القائمة تُعرض بطاقتها في لوحة الشل';
+  static const String partyCardViewTab = 'بطاقة الحساب';
+  static const String partyStatementViewTab = 'كشف الحساب';
+  static const String itemViewCardTab = 'بطاقة الصنف';
+  static const String itemViewMovesTab = 'حركة الصنف';
+  static String assemblyDetailsOf(Object? p1) => 'تفاصيل التجميع ${p1}';
+
   // ===== س303 — الموجة 6 الدفعة 3: آلية الكلفة المشتقة (D-310/D-312) =====
   static const String costMechanismCardTitle = 'الكلفة المشتقة وآليتها';
   static const String costMechanismSettingLabel = 'آلية الكلفة';
