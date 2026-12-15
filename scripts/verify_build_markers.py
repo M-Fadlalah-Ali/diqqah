@@ -50,6 +50,10 @@ STO = "packages/storage/lib/src"
 # orders_screen (بلاطتها صارت «الطلبات» بأمر المالك وعنوان شاشة الأوامر
 # الكامل باقٍ حرفاً) — ونمط الانتقال الموثق: العلامة تُستبدل بلسانها
 # الجديد الحي بالشيفرة.
+# س336 (درس b114): موجة التنظيم س325 نقلت permissions.dart إلى
+# security/ والعلامة نفسها حية بموضعها الجديد — المسار يُحدَّث بلسان
+# النقل (أول بناء بعد الموجة كشف الانزياح: حارس بنائي لا يُفتح إلا
+# بالبناء فالبوابة القاسية هنا لا بCI).
 DURABLE = [
     (f"{APP}/gate_error_screen.dart", "GateErrorScreen"),
     (f"{APP}/home_screen.dart", "معطلة"),
@@ -58,7 +62,7 @@ DURABLE = [
     (f"{STO}/database.dart", "snapshotBeforeUpgrade"),
     (f"{STO}/database.dart", "ix_move_lines_move_id"),
     (f"{STO}/database.dart", "invoices.draft_over_stock"),
-    (f"{DOM}/permissions.dart", "invoices.post_others"),
+    (f"{DOM}/security/permissions.dart", "invoices.post_others"),
     (f"{APP}/print_copies.dart", "tpl_weights"),
     (f"{APP}/ui_fonts.dart", "IBM Plex Sans Arabic"),
 ]
