@@ -1935,6 +1935,12 @@ abstract final class SEn {
   static const String desktopShellPickVoucher =
       'Select a voucher from the list to show its details in the shell panel';
 
+  // ===== س329 — مسار التجربة الموحد الدفعة 3: شل الأطراف والأصناف =====
+  static const String desktopShellPickParty =
+      'Select a party from the list to show its card in the shell panel';
+  static const String desktopShellPickItem =
+      'Select an item from the list to show its card in the shell panel';
+
   // ===== س303 — الموجة 6 الدفعة 3: آلية الكلفة المشتقة (D-310/D-312) =====
   static const String costMechanismCardTitle =
       'Derived cost & its mechanism';

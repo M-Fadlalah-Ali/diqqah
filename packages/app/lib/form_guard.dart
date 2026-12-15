@@ -38,3 +38,30 @@ Future<void> confirmDiscardDraftForm(BuildContext context) async {
     Navigator.of(context).pop();
   }
 }
+
+/// س329 (مسار التجربة الموحد — لوحة الشل لنموذج البطاقة): قرار مغادرة
+/// **بلا إغلاق** — الأخت القائمة أعلاه تغلق الطريق بنفسها (سياق
+/// PopScope)، أما مالك اللوحة فلا يملك إغلاقاً أصلاً: تبديل اختيار لوحة
+/// الشل يسأل عن محتوى البطاقة المتسخة فتُعاد له إجابته صريحة (true =
+/// تجاهل المحتوى وبدّل، false = متابعة التحرير) والإغلاق بيد السائل
+/// وحده — النصان والأزرار ذاتها حرفاً لا مفاتيح جديدة.
+Future<bool> confirmDiscardDraftFormChoice(BuildContext context) async {
+  final discard = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(S.discardEditsTitle),
+      content: Text(S.discardEditsBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: Text(S.keepEditingAction),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(ctx).pop(true),
+          child: Text(S.discardAndLeaveAction),
+        ),
+      ],
+    ),
+  );
+  return discard ?? false;
+}

@@ -5,6 +5,7 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'adaptive.dart';
+import 'desktop_shell.dart';
 import 'input_formatters.dart';
 import 'item_images.dart';
 import 'price_update_screen.dart';
@@ -46,6 +47,43 @@ class ItemsScreen extends StatefulWidget {
 class _ItemsScreenState extends State<ItemsScreen> {
   String _query = '';
 
+  // ── س329 (مسار التجربة الموحد — الدفعة الثالثة): لوحة الشل ──
+  // الأصناف ثاني سجلَي الدفعة التحاقاً بشل العمودين وبطاقة سجلها نموذج
+  // تعديل (كالأطراف) فاللوحة تضمّن البطاقة القائمة بعينها — وكل تركيب
+  // مفتاحُه جديد فلا بطاقة تُورّث حقول سابقتها، والحفظ المضمّن يعيد
+  // المحفوظ نقياً من الجدول فلا حرس زور بعده.
+  Item? _panelItem;
+
+  /// بطاقة جديدة باللوحة — البطاقة الفارغة لاحقاً للإنشاء.
+  bool _panelNew = false;
+
+  /// مفتاح بطاقة اللوحة الحية — يُستبدل مع كل تركيب وبه يسأل السجل
+  /// عن محتواها المتسخ قبل مغادرتها.
+  GlobalKey<_ItemEditScreenState>? _panelFormKey;
+
+  /// هل بطاقة اللوحة الحالية متسخة بمحتوى غير محفوظ؟ — سؤال البطاقة
+  /// نفسها (د7/س316) لا صورة قديمة عندها.
+  bool get _panelDirty =>
+      _panelFormKey?.currentState?.hasUnsavedEdits ?? false;
+
+  /// مغادرة بطاقة اللوحة المتسخة تُوقف على نافذة القرار (د7/س316
+  /// بروحها المضمّنة) — والنظير القائم يغلق طريقه بنفسه (سياق
+  /// PopScope) أما لوحة الشل فلا إغلاقاً أصلاً.
+  Future<bool> _confirmPanelLeave() async {
+    if (!_panelDirty) return true;
+    return confirmDiscardDraftFormChoice(context);
+  }
+
+  /// الحفظ المضمّن بلوحة الشل — البطاقة تعيد المحفوظ نقياً من الجدول
+  /// فيُركّبه السجل بطاقته القائمة (لا فارغة بعد الإنشاء).
+  void _onPanelSaved(Item saved) {
+    setState(() {
+      _panelItem = saved;
+      _panelNew = false;
+      _panelFormKey = GlobalKey<_ItemEditScreenState>();
+    });
+  }
+
   /// د6 (س315 — التقسيم المتدرج للشاشات الناقصة): الحد المتدرج بنمط
   /// list_display.dart (س221/س223) — شحنة [kListDisplayPageSize] صفّاً
   /// ثم توسيع بضغطة ويصفر مع كل كتابة بحث جديدة فالبحث المنعش يبدأ
@@ -60,68 +98,82 @@ class _ItemsScreenState extends State<ItemsScreen> {
             (rows) => [...rows]..sort((a, b) => a.name.compareTo(b.name)),
           );
 
-  void _openNewItem() {
-    Navigator.of(context).push(
+  Future<void> _openNewItem() async {
+    // س329: فوق الحد البطاقة الجديدة باللوحة لا بشاشة منبثقة —
+    // ومغادرة بطاقة متسخة تُوقف على نافذة القرار.
+    if (diqqahDesktopShellActive(context)) {
+      if (_panelNew) return;
+      if (!await _confirmPanelLeave()) return;
+      setState(() {
+        _panelItem = null;
+        _panelNew = true;
+        _panelFormKey = GlobalKey<_ItemEditScreenState>();
+      });
+      return;
+    }
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ItemEditScreen(db: widget.db),
       ),
     );
   }
 
-  void _openItem(Item item) {
-    Navigator.of(context).push(
+  Future<void> _openItem(Item item) async {
+    // س329: فوق الحد يفتح الاختيار بطاقة المختار باللوحة (تضمين البطاقة
+    // القائمة لا اختراع تفاصيل) — وعنده وأدنه الدفع بشاشة كاملة كما
+    // كان حرفاً فلا موضع مختبر قائم يتحرك.
+    if (diqqahDesktopShellActive(context)) {
+      if (!_panelNew && _panelItem?.id == item.id) return;
+      if (!await _confirmPanelLeave()) return;
+      setState(() {
+        _panelItem = item;
+        _panelNew = false;
+        _panelFormKey = GlobalKey<_ItemEditScreenState>();
+      });
+      return;
+    }
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ItemEditScreen(db: widget.db, existing: item),
       ),
     );
   }
 
+  /// س329: جسم لوحة الشل — بديل الفراغ بلسانه قبل أول اختيار، فبطاقة
+  /// جديدة فوق أمر الإنشاء، فبطاقة المختار القائمة (تضمين لا تعديل —
+  /// أزرارها وأفعالها حرفاً) — والشريط المضمّن بلا رجوع.
+  Widget _desktopPanelBody() {
+    if (_panelItem != null) {
+      return ItemEditScreen(
+        key: _panelFormKey,
+        db: widget.db,
+        existing: _panelItem,
+        embedded: true,
+        onEmbeddedSaved: _onPanelSaved,
+      );
+    }
+    if (_panelNew) {
+      return ItemEditScreen(
+        key: _panelFormKey,
+        db: widget.db,
+        embedded: true,
+        onEmbeddedSaved: _onPanelSaved,
+      );
+    }
+    return DiqqahEmptyState(
+      icon: Icons.inventory_2_outlined,
+      message: S.desktopShellPickItem,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(S.homeItemsNav),
-        actions: [
-          // الدفعة 27 (F-032/D-026): إدارة مجموعات التعبئة — قوالب
-          // غير حصرية والمستخدم يعرّف وحداته ومستوياته الأعلى.
-          IconButton(
-            tooltip: S.unitGroupsTitle,
-            icon: const Icon(Icons.layers_outlined),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => UnitGroupsScreen(db: widget.db),
-                ),
-              );
-            },
-          ),
-          // الدفعة 23 (F-165/D-183): الترقية الجماعية للأسعار بالتصنيف —
-          // معاينة قبل التنفيذ وفواتير التاريخ بلقطاتها سليمة.
-          IconButton(
-            tooltip: S.itemsBulkPriceUpdate,
-            icon: const Icon(Icons.trending_up_outlined),
-            onPressed: () {
-              // القائمة تتغذى من watch() فتتجدد ذاتياً بعد الترقية
-              // بلا إعادة تحميل يدوي (نمط الدفق الموثق أعلاه).
-              Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => PriceUpdateScreen(db: widget.db),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openNewItem,
-        icon: const Icon(Icons.inventory_2_outlined),
-        label: Text(S.itemsAddItem),
-      ),
-      body: DiqqahAdaptiveCenter(
-          child: Column(
-        children: [
+    // س329 (مسار التجربة الموحد): فوق حد م06 يسكن سجل الأصناف شلَّ سطح
+    // المكتب — القائمة عموداً أول ولوحة البطاقة المختارة ثانياً — وعنده
+    // وأدنه البنية القائمة كما هي حرفاً فلا موضع مختبر قائم يتحرك.
+    final desktopShell = diqqahDesktopShellActive(context);
+    final listBody = Column(
+      children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
             child: TextField(
@@ -206,6 +258,9 @@ class _ItemsScreenState extends State<ItemsScreen> {
                         copyIdAction(context, item.id),
                       ],
                       child: ListTile(
+                        // س329: مفتاح الصف الموحد بنمط بطاقات السجلات
+                        // المهاجرة (item_row_ — عرف س326/س327).
+                        key: ValueKey('item_row_${item.id}'),
                         leading: Icon(
                           item.isActive
                               ? Icons.inventory_2_outlined
@@ -236,7 +291,62 @@ class _ItemsScreenState extends State<ItemsScreen> {
             ),
           ),
         ],
-      )),
+      );
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(S.homeItemsNav),
+        actions: [
+          // الدفعة 27 (F-032/D-026): إدارة مجموعات التعبئة — قوالب
+          // غير حصرية والمستخدم يعرّف وحداته ومستوياته الأعلى.
+          IconButton(
+            tooltip: S.unitGroupsTitle,
+            icon: const Icon(Icons.layers_outlined),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => UnitGroupsScreen(db: widget.db),
+                ),
+              );
+            },
+          ),
+          // الدفعة 23 (F-165/D-183): الترقية الجماعية للأسعار بالتصنيف —
+          // معاينة قبل التنفيذ وفواتير التاريخ بلقطاتها سليمة.
+          IconButton(
+            tooltip: S.itemsBulkPriceUpdate,
+            icon: const Icon(Icons.trending_up_outlined),
+            onPressed: () {
+              // القائمة تتغذى من watch() فتتجدد ذاتياً بعد الترقية
+              // بلا إعادة تحميل يدوي (نمط الدفق الموثق أعلاه).
+              Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => PriceUpdateScreen(db: widget.db),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _openNewItem,
+        icon: const Icon(Icons.inventory_2_outlined),
+        label: Text(S.itemsAddItem),
+      ),
+      // س326 (عقد الفواتير والطلبات): على العريض زر الإنشاء يقيم جهة
+      // البداية فوق عمود القائمة (اليمين بالعربية) لا فوق لوحة البطاقة
+      // — وعلى الضيّق موضعه القائم حرفاً (endFloat الافتراضي بلا مساس).
+      floatingActionButtonLocation:
+          desktopShell ? FloatingActionButtonLocation.startFloat : null,
+      // س329: فوق الحد القائمة عمود الشل الأول ولوحة البطاقة ثانية
+      // (التوسيط سقط بالهجرة بنص القرار) — وعنده وأدنه التوسيط القائم
+      // حرفاً فلا موضع مختبر يتحرك.
+      body: desktopShell
+          ? DiqqahDesktopShell(
+              master: listBody,
+              detail: _desktopPanelBody(),
+            )
+          : DiqqahAdaptiveCenter(child: listBody),
     );
   }
 }
@@ -255,6 +365,18 @@ class _ItemsScreenState extends State<ItemsScreen> {
 class ItemEditScreen extends StatefulWidget {
   final DiqqahDatabase db;
   final Item? existing;
+
+  /// س329 (مسار التجربة الموحد — لوحة الشل): البطاقة مضمّنة بلوحة
+  /// العمودين فوق الحد — لا رجوع بشريطها (الشل يملك التنقل) وحفظها
+  /// وتعطيلها يبقيان باللوحة (لا رجوع pop) بل يُعاد المحفوظ نقياً
+  /// لسجله فيُركّب — وعند القيمة الكاذبة (الشاشة الكاملة على الضيّق)
+  /// البنية القائمة كما هي حرفاً.
+  final bool embedded;
+
+  /// الحفظ/التعطيل المضمّن يعيد السجل المحفوظ نقياً من الجدول —
+  /// فبعد الإنشاء تُركّب بطاقة المحفوظ القائمة (لا فارغة تفقد أثر
+  /// ما حُفظ للتو) وبعد التعديل تنعش بطاقته والقائمةُ تتحدث بالتدفق.
+  final void Function(Item saved)? onEmbeddedSaved;
 
   /// D-286 (س272 — الإضافة الفورية): تعبئة مسبقة بالاسم من بحث
   /// المستند — يستدعيها محررو المستندات عند «إنشاء صنفاً جديداً»
@@ -278,6 +400,8 @@ class ItemEditScreen extends StatefulWidget {
     this.quickCreate = false,
     this.onPickSource,
     this.onScanBarcode,
+    this.embedded = false,
+    this.onEmbeddedSaved,
   });
 
   @override
@@ -424,6 +548,10 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
     final pristine = _pristineSnapshot;
     return pristine != null && _serializeFormState() != pristine;
   }
+
+  /// س329: الوجه العام للسؤال — به يسأل سجل الشل بطاقة لوحته عن
+  /// محتواها المتسخ قبل مغادرتها (لا صورة قديمة عندها).
+  bool get hasUnsavedEdits => _hasUnsavedEdits;
 
   @override
   void initState() {
@@ -1208,6 +1336,16 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
         await _writeImagesFor(savedItemId);
       }
       if (!mounted) return;
+      // س329 (لوحة الشل): الحفظ المضمّن يبقى باللوحة (لا رجوع) —
+      // يُعاد المحفوظ نقياً من الجدول فيركّبه السجل بطاقته القائمة.
+      if (widget.embedded) {
+        final saved = await (widget.db.select(widget.db.items)
+              ..where((t) => t.id.equals(savedItemId!)))
+            .getSingle();
+        if (!mounted) return;
+        widget.onEmbeddedSaved?.call(saved);
+        return;
+      }
       // D-286: معرف المنشأ يعود لطالبه — المحررون يثبتونه في سطرهم
       // فوراً فلا يفقد المستخدم موضعَه في مستنده (pop لا يضر من يتجاهل).
       Navigator.of(context).pop(savedItemId);
@@ -1222,6 +1360,16 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
     if (item == null || _saving) return;
     await widget.db.setItemActive(item.id, active: !item.isActive);
     if (!mounted) return;
+    // س329 (لوحة الشل): التعطيل والتفعيل المضمّنان يبقيان باللوحة —
+    // يُعاد السجل نقياً فينعش لسانه الزر ويُركّب من المحفوظ.
+    if (widget.embedded) {
+      final saved = await (widget.db.select(widget.db.items)
+            ..where((t) => t.id.equals(item.id)))
+          .getSingle();
+      if (!mounted) return;
+      widget.onEmbeddedSaved?.call(saved);
+      return;
+    }
     Navigator.of(context).pop();
   }
 
@@ -1314,6 +1462,9 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
+          // س329 (لوحة الشل): المضمّنة بلا رجوع (الشل يملك التنقل —
+          // القائمة بجوار اللوحة أبداً لا تختفي) والكاملة برجوعها القائم.
+          automaticallyImplyLeading: !widget.embedded,
           title: Text(_isEdit ? S.itemsCardTitle : S.itemsNewCardTitle),
           actions: [
             TextButton(

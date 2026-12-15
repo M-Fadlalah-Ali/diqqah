@@ -5,6 +5,7 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'adaptive.dart';
+import 'desktop_shell.dart';
 import 'empty_state.dart';
 import 'form_guard.dart';
 import 'input_formatters.dart';
@@ -36,6 +37,48 @@ class PartiesScreen extends StatefulWidget {
 class _PartiesScreenState extends State<PartiesScreen> {
   String _query = '';
 
+  // ── س329 (مسار التجربة الموحد — الدفعة الثالثة): لوحة الشل ──
+  // الأطراف أول سجلَي الدفعة التحاقاً بشل العمودين، وفرقها الجوهري عن
+  // السجلات المستندية أن بطاقة السجل **نموذج تعديل** لا شاشة تفاصيل
+  // عرض — فاللوحة تضمّن البطاقة القائمة بعينها (لا شاشة مخترعة):
+  // الاختيار يركّب بطاقة المختار باللوحة، والإنشاء يركّب البطاقة
+  // الفارغة، والحفظ المضمّن يبقى باللوحة (لا رجوع) ويُعاد تركيب
+  // البطاقة من المحفوظ نقية فلا حرس زور بعده — وكل تركيب مفتاحُه
+  // جديد فلا بطاقة تُورّث حقول سابقتها أبداً.
+  Party? _panelParty;
+
+  /// بطاقة جديدة باللوحة — البطاقة الفارغة لاحقاً للإنشاء.
+  bool _panelNew = false;
+
+  /// مفتاح بطاقة اللوحة الحية — يُستبدل مع كل تركيب فتُبنى البطاقة
+  /// نقية من سجلها، وبه يسأل السجل عن محتواها المتسخ قبل مغادرتها.
+  GlobalKey<_PartyEditScreenState>? _panelFormKey;
+
+  /// هل بطاقة اللوحة الحالية متسخة بمحتوى غير محفوظ؟ — سؤال البطاقة
+  /// نفسها (د7/س316) لا صورة قديمة عندها.
+  bool get _panelDirty =>
+      _panelFormKey?.currentState?.hasUnsavedEdits ?? false;
+
+  /// مغادرة بطاقة اللوحة المتسخة تُوقف على نافذة القرار (د7/س316
+  /// بروحها المضمّنة: مغادرة البطاقة بمحتوى غير محفوظ قرار صريح لا
+  /// نقرة عابرة على سجل آخر) — والنظير القائم أعلاه يغلق طريقه بنفسه
+  /// (سياق PopScope) أما لوحة الشل فلا إغلاقاً أصلاً.
+  Future<bool> _confirmPanelLeave() async {
+    if (!_panelDirty) return true;
+    return confirmDiscardDraftFormChoice(context);
+  }
+
+  /// الحفظ المضمّن بلوحة الشل — البطاقة تعيد المحفوظ نقياً من الجدول
+  /// فيُركّبه السجل بطاقتها القائمة (لا فارغة بعد الإنشاء فتفقد أثر
+  /// ما حُفظ للتو) ويُركّب المفتاح الجديد فتسقط نقاوة الحفظ من الحرس.
+  void _onPanelSaved(Party saved) {
+    setState(() {
+      _panelParty = saved;
+      _panelNew = false;
+      _panelFormKey = GlobalKey<_PartyEditScreenState>();
+    });
+  }
+
   /// د6 (س315 — التقسيم المتدرج للشاشات الناقصة): الحد المتدرج بنمط
   /// list_display.dart (س221/س223) — شحنة [kListDisplayPageSize] صفّاً
   /// ثم توسيع بضغطة ويصفر مع كل كتابة بحث جديدة فالبحث المنعش يبدأ
@@ -52,34 +95,84 @@ class _PartiesScreenState extends State<PartiesScreen> {
               ..sort((a, b) => comparePartyNumbers(a.number, b.number)),
           );
 
-  void _openNewParty() {
-    Navigator.of(context).push(
+  Future<void> _openNewParty() async {
+    // س329: فوق الحد البطاقة الجديدة باللوحة لا بشاشة منبثقة (عقد
+    // الفواتير والطلبات) — ومغادرة بطاقة متسخة تُوقف على نافذة القرار.
+    if (diqqahDesktopShellActive(context)) {
+      if (_panelNew) return;
+      if (!await _confirmPanelLeave()) return;
+      setState(() {
+        _panelParty = null;
+        _panelNew = true;
+        _panelFormKey = GlobalKey<_PartyEditScreenState>();
+      });
+      return;
+    }
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => PartyEditScreen(db: widget.db),
       ),
     );
   }
 
-  void _openParty(Party party) {
-    Navigator.of(context).push(
+  Future<void> _openParty(Party party) async {
+    // س329: فوق الحد يفتح الاختيار بطاقة المختار باللوحة (تضمين البطاقة
+    // القائمة لا اختراع تفاصيل) — وعنده وأدنه الدفع بشاشة كاملة كما
+    // كان حرفاً فلا موضع مختبر قائم يتحرك.
+    if (diqqahDesktopShellActive(context)) {
+      if (!_panelNew && _panelParty?.id == party.id) return;
+      if (!await _confirmPanelLeave()) return;
+      setState(() {
+        _panelParty = party;
+        _panelNew = false;
+        _panelFormKey = GlobalKey<_PartyEditScreenState>();
+      });
+      return;
+    }
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => PartyEditScreen(db: widget.db, existing: party),
       ),
     );
   }
 
+  /// س329: جسم لوحة الشل — بديل الفراغ بلسانه قبل أول اختيار، فبطاقة
+  /// جديدة فوق أمر الإنشاء، فبطاقة المختار القائمة (تضمين لا تعديل —
+  /// أزرارها وأفعالها حرفاً) — والشريط المضمّن بلا رجوع (الشل يملك
+  /// التنقل: القائمة بجوار اللوحة أبداً لا تختفي).
+  Widget _desktopPanelBody() {
+    if (_panelParty != null) {
+      return PartyEditScreen(
+        key: _panelFormKey,
+        db: widget.db,
+        existing: _panelParty,
+        embedded: true,
+        onEmbeddedSaved: _onPanelSaved,
+      );
+    }
+    if (_panelNew) {
+      return PartyEditScreen(
+        key: _panelFormKey,
+        db: widget.db,
+        embedded: true,
+        onEmbeddedSaved: _onPanelSaved,
+      );
+    }
+    return DiqqahEmptyState(
+      icon: Icons.groups_outlined,
+      message: S.desktopShellPickParty,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(S.homePartiesNav)),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openNewParty,
-        icon: const Icon(Icons.person_add_alt_1),
-        label: Text(S.partiesAddParty),
-      ),
-      body: DiqqahAdaptiveCenter(
-          child: Column(
-        children: [
+    // س329 (مسار التجربة الموحد): فوق حد م06 يسكن سجل الأطراف شلَّ سطح
+    // المكتب — القائمة عموداً أول ولوحة البطاقة المختارة ثانياً («الشل
+    // يهجر الشاشةَ الشاشة» docs/20 §1.5) — وعنده وأدنه البنية القائمة
+    // كما هي حرفاً فلا موضع مختبر قائم يتحرك.
+    final desktopShell = diqqahDesktopShellActive(context);
+    final listBody = Column(
+      children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
             child: TextField(
@@ -162,6 +255,9 @@ class _PartiesScreenState extends State<PartiesScreen> {
                         copyIdAction(context, party.id),
                       ],
                       child: ListTile(
+                        // س329: مفتاح الصف الموحد بنمط بطاقات السجلات
+                        // المهاجرة (party_row_ — عرف س326/س327).
+                        key: ValueKey('party_row_${party.id}'),
                         leading: Icon(
                           party.isActive
                               ? Icons.person_outline
@@ -188,7 +284,28 @@ class _PartiesScreenState extends State<PartiesScreen> {
             ),
           ),
         ],
-      )),
+      );
+    return Scaffold(
+      appBar: AppBar(title: Text(S.homePartiesNav)),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _openNewParty,
+        icon: const Icon(Icons.person_add_alt_1),
+        label: Text(S.partiesAddParty),
+      ),
+      // س326 (عقد الفواتير والطلبات): على العريض زر الإنشاء يقيم جهة
+      // البداية فوق عمود القائمة (اليمين بالعربية) لا فوق لوحة البطاقة
+      // — وعلى الضيّق موضعه القائم حرفاً (endFloat الافتراضي بلا مساس).
+      floatingActionButtonLocation:
+          desktopShell ? FloatingActionButtonLocation.startFloat : null,
+      // س329: فوق الحد القائمة عمود الشل الأول ولوحة البطاقة ثانية
+      // (التوسيط سقط بالهجرة بنص القرار) — وعنده وأدنه التوسيط القائم
+      // حرفاً فلا موضع مختبر يتحرك.
+      body: desktopShell
+          ? DiqqahDesktopShell(
+              master: listBody,
+              detail: _desktopPanelBody(),
+            )
+          : DiqqahAdaptiveCenter(child: listBody),
     );
   }
 }
@@ -208,6 +325,18 @@ class PartyEditScreen extends StatefulWidget {
   final DiqqahDatabase db;
   final Party? existing;
 
+  /// س329 (مسار التجربة الموحد — لوحة الشل): البطاقة مضمّنة بلوحة
+  /// العمودين فوق الحد — لا رجوع بشريطها (الشل يملك التنقل) وحفظها
+  /// وتعطيلها يبقيان باللوحة (لا رجوع pop) بل يُعاد المحفوظ نقياً
+  /// لسجلها فيركّبه — وعند القيمة الكاذبة (الشاشة الكاملة على الضيّق)
+  /// البنية القائمة كما هي حرفاً.
+  final bool embedded;
+
+  /// الحفظ/التعطيل المضمّن يعيد السجل المحفوظ نقياً من الجدول —
+  /// فبعد الإنشاء تُركّب بطاقة المحفوظ القائمة (لا فارغة تفقد أثر
+  /// ما حُفظ للتو) وبعد التعديل تنعش بطاقته والقائمةُ تتحدث بالتدفق.
+  final void Function(Party saved)? onEmbeddedSaved;
+
   /// D-286 (س272 — الإضافة الفورية): تعبئة مسبقة بالاسم والنوع من
   /// جهة المستند الطالب (بيع ← عميل، شراء ← مورد) — البطاقة الكاملة
   /// نفسها بلا نموذج مكرر، والنوع مستنتج قابل للتغيير بيد المستخدم.
@@ -222,6 +351,8 @@ class PartyEditScreen extends StatefulWidget {
     this.prefillName,
     this.prefillKind,
     this.quickCreate = false,
+    this.embedded = false,
+    this.onEmbeddedSaved,
   });
 
   @override
@@ -307,6 +438,10 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
     return pristine != null && _serializeFormState() != pristine;
   }
 
+  /// س329: الوجه العام للسؤال — به يسأل سجل الشل بطاقة لوحته عن
+  /// محتواها المتسخ قبل مغادرتها (لا صورة قديمة عنده).
+  bool get hasUnsavedEdits => _hasUnsavedEdits;
+
   @override
   void dispose() {
     _number.dispose();
@@ -352,6 +487,13 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
         name: party.name,
         isActive: party.isActive,
       );
+
+  /// س329 (لوحة الشل): إعادة قراءة السجل المحفوظ نقياً من الجدول —
+  /// المصدر الواحد للقائمة واللوحة (ما وُجد بالجدول هو ما يُركّب).
+  Future<Party> _reloadParty(int partyId) =>
+      (widget.db.select(widget.db.parties)
+            ..where((p) => p.id.equals(partyId)))
+          .getSingle();
 
   Future<void> _save() async {
     if (_saving) return;
@@ -415,11 +557,26 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
           quickCreated: widget.quickCreate,
         );
         if (!mounted) return;
+        // س329 (لوحة الشل): الحفظ المضمّن يبقى باللوحة (لا رجوع) —
+        // يُعاد المحفوظ نقياً فيركّبه السجل بطاقته القائمة.
+        if (widget.embedded) {
+          final saved = await _reloadParty(partyId);
+          if (!mounted) return;
+          widget.onEmbeddedSaved?.call(saved);
+          return;
+        }
         // D-286: معرف المنشأ يعود لطالبه من المستند.
         Navigator.of(context).pop(partyId);
         return;
       }
       if (!mounted) return;
+      // س329 (لوحة الشل): كذلك تعديل القائم — لا رجوع بل المحفوظ نقياً.
+      if (widget.embedded) {
+        final saved = await _reloadParty(widget.existing!.id);
+        if (!mounted) return;
+        widget.onEmbeddedSaved?.call(saved);
+        return;
+      }
       Navigator.of(context).pop();
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -431,6 +588,14 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
     if (party == null || _saving) return;
     await widget.db.setPartyActive(party.id, active: !party.isActive);
     if (!mounted) return;
+    // س329 (لوحة الشل): التعطيل والتفعيل المضمّنان يبقيان باللوحة —
+    // يُعاد السجل نقياً فينعش لسانه الزر ويُركّب من المحفوظ.
+    if (widget.embedded) {
+      final saved = await _reloadParty(party.id);
+      if (!mounted) return;
+      widget.onEmbeddedSaved?.call(saved);
+      return;
+    }
     Navigator.of(context).pop();
   }
 
@@ -452,6 +617,9 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
+          // س329 (لوحة الشل): المضمّنة بلا رجوع (الشل يملك التنقل —
+          // القائمة بجوار اللوحة أبداً لا تختفي) والكاملة برجوعها القائم.
+          automaticallyImplyLeading: !widget.embedded,
           title: Text(_isEdit ? S.partiesCardTitle : S.partiesNewCardTitle),
           actions: [
             TextButton(

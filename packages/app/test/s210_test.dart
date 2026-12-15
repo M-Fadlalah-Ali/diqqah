@@ -9,6 +9,8 @@ import 'package:diqqah_app/currencies_screen.dart';
 import 'package:diqqah_app/invoices_screen.dart';
 import 'package:diqqah_app/parties_screen.dart';
 import 'package:diqqah_app/transfers_screen.dart';
+import 'package:diqqah_app/adaptive.dart';
+import 'package:diqqah_app/desktop_shell.dart';
 
 import 'seed_cycle.dart';
 import 'test_guard.dart';
@@ -55,8 +57,9 @@ void main() {
   EditableText.debugDeterministicCursor = true;
 
   group('س210 — تعميم قانون العرض على بقية الشاشات', () {
-    testWidgets('الأطراف على العريض 1600: حاوية القانون توسّط المحتوى '
-        '— البت الأيسر لحقل البحث 400 بالضبط (نصف الفائض)', (tester) async {
+    testWidgets('الأطراف على العريض 1600 (بُدّل حكمه بس329/شل العمودين): '
+        'المهاجرة سقط توسيطها فسكنت عمود الشل بهامشها الأساسي',
+        (tester) async {
       _bigView(tester);
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
@@ -65,12 +68,18 @@ void main() {
       await tester.pumpWidget(MaterialApp(home: PartiesScreen(db: db)));
       await _settle(tester);
 
+      // س329 (مسار التجربة الموحد): هجرة سجل الأطراف إلى شل العمودين
+      // أسقطت التوسيط عنه كما الطلبات بس299 والسندات بس327 بنص القرار
+      // ذاته («الغلاف والتوسيط يزولان عن الشاشات المهاجرة» — العرض
+      // الواسع يُستثمر عمودين لا يُحصر عموداً) — فالقائمة وحقل بحثها
+      // يسكنان عمودهما الأول بهامشهما الأساسي لا بهامش نصف الفائض.
+      expect(find.byType(DiqqahDesktopShell), findsOneWidget,
+          reason: 'س329: سجل الأطراف مهاجر إلى شل العمودين');
       final search = tester.getRect(
           find.widgetWithText(TextField, 'بحث بالاسم أو الرقم أو الهاتف'));
-      expect(search.left, 412,
-          reason: 'بندي القانون الأول: الحاوية 800 والفائض 800 فنصف '
-              'الفائض 400 + هامش القانون الداخلي 12 = 412 بالضبط '
-              '(القياس الهندسي الموثق س209 — البت 412)');
+      expect(search.left, kDiqqahAdaptiveBaseMargin,
+          reason: 'س329: التوسيط سقط — هامش أساسي لا نصف فائض 400 '
+              '(القانون موطّن بعمود الشل الأول — القرار الفرعي بس299)');
     });
 
     testWidgets('الأطراف على الضيّق 800 (حد القانون): القيم الأصلية '
