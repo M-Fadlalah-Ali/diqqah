@@ -395,6 +395,11 @@ Future<String> applyRestore({
   List<int>? logRootKey,
   ImageFileCipher? imagesCipher,
 }) async {
+  // ن-28 (م7/س332): حرس محركي — الاستعادة بيد كامل الوحدات حصراً
+  // (بوابة النسخ ث-12: كانت حراسة واجهة roleCanManageBackups وحدها —
+  // واليوم حرس المحرك بهوية الجلسة كذلك، والجلسة الخالية تمر
+  // كالجهاز الواحد عند التأسيس والاستعادة الأولى).
+  await db.requireSessionAllModules('الاستعادة');
   // D-054: معرّف الجهاز المستقر عليه يُلتقط قبل الغلق — قد يُولد الآن
   // إن لم يوجد بعد (وإدراجه الأول يقع في اللقطة نفسها فلا يضيع).
   final landingDeviceId = await db.deviceId();

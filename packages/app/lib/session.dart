@@ -36,15 +36,15 @@ class SessionInfo {
   bool get canPostOthersInvoices =>
       roleCanPostOthersInvoices(permissions);
 
-  /// أدوار تعلق تحصيلاتها للاعتماد — «مندوب» (س104: القبض المعلق
-  /// بحساب الطريق).
+  /// أدوار تعلق تحصيلاتها للاعتماد — حامل بوابة التعليق (س104:
+  /// القبض المعلق بحساب الطريق — ون-28 بوابة مفتاح لا اسم).
   bool get holdsReceiptsForApproval =>
-      roleHoldsReceiptsForApproval(role.name);
+      roleHoldsReceiptsForApproval(permissions);
 
   /// أدوار تعتمد التحصيلات المعلقة وتسلمها للصندوق — صاحب وحدة
-  /// السندات من غير الأدوار البيعية (س104).
+  /// السندات المُنَح بوابة الاعتماد (س104 — ون-28 بالمفتاح لا الاسم).
   bool get canApproveHeldReceipts =>
-      roleCanApproveHeldReceipts(role.name, permissions);
+      roleCanApproveHeldReceipts(permissions);
 }
 
 /// قراءة الجلسة من القاعدة — null عند غياب المستخدم أو فشل القراءة

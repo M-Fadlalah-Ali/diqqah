@@ -293,6 +293,16 @@ Future<int> vPostVoucher(DiqqahDatabase db, int voucherId) async {
     }
     final allocRows = await v_voucherAllocationsTx(db, voucherId);
     final draft = v_voucherDraftFromRows(db, v, allocRows);
+    // ن-28 (م7/س332): بوابة القبض المعلق محركية — دور الجلسة الحامل
+    // لبوابة التعليق لا يرحّل قبضه مباشرة بل يحفظه معلقاً من بابه
+    // (كان حراسة واجهة بس104 — والجلسة الخالية تمر كالجهاز الواحد).
+    if (draft.kind.isReceipt) {
+      final perms = await db.sessionPermissions();
+      if (perms != null && roleHoldsReceiptsForApproval(perms)) {
+        throw StateError('قبض هذا الدور يُحفظ معلقاً للاعتماد — سجّله '
+            'من باب التحصيل المعلق (بوابة الدور التعليق)');
+      }
+    }
     final errors =
         await v_collectVoucherErrors(db, draft, forPosting: true);
     if (errors.isNotEmpty) {
@@ -592,6 +602,16 @@ Future<int> vCreateHeldVoucher(DiqqahDatabase db,
     throw VoucherValidationException(
         [VoucherHoldKindInvalid(draft.kind.label)]);
   }
+  // ن-28 (م7/س332): حرس محركي — حفظ التحصيل المعلق بيد دور يحمل
+  /// بوابة التعليق حصراً (كان حراسة واجهة — والجلسة الخالية تمر
+  /// كالجهاز الواحد).
+  {
+    final perms = await db.sessionPermissions();
+    if (perms != null && !roleHoldsReceiptsForApproval(perms)) {
+      throw StateError('حفظ التحصيل المعلق بيد دور يحمل بوابة التعليق '
+          'حصراً — ودور جلسة المستخدم لا يحملها');
+    }
+  }
   if (draft.partyId == null) {
     throw const VoucherValidationException([VoucherHoldRequiresParty()]);
   }
@@ -805,6 +825,24 @@ Future<int> vCreateHeldVoucher(DiqqahDatabase db,
   /// القصة المحاسبية، وحدث posted بلقطة السند.
 Future<int> vApproveHeldVoucher(DiqqahDatabase db, int voucherId) async {
   return db.transaction(() async {
+    // ن-28 (م7/س332): حرس محركي — بوابة الاعتماد بدور الجلسة،
+    // والمانح لا يعتمد تحصيله هو (هوية التقديم من حدثه — عرف س101:
+    // كانت حراسة واجهة بالجلسة، واليوم حرس المحرك كذلك).
+    {
+      final perms = await db.sessionPermissions();
+      if (perms != null) {
+        if (!roleCanApproveHeldReceipts(perms)) {
+          throw StateError('اعتماد التحصيلات المعلقة ببوابة دور الجلسة '
+              'حصراً — وليست بصلاحيته');
+        }
+        final submitter = await vVoucherSubmissionOf(db, voucherId);
+        final sessionUser = await db.currentUserId();
+        if (submitter != null && sessionUser == submitter.userId) {
+          throw StateError('المانح لا يعتمد تحصيله هو — بيد صاحب بوابة '
+              'الاعتماد غير المانح');
+        }
+      }
+    }
     final v = await v_voucherRowTx(db, voucherId);
     if (v == null) {
       throw StateError('لا سند بالمعرف $voucherId');

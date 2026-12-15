@@ -118,6 +118,11 @@ void main() {
         name: 'المالك', login: 'owner', passwordHash: 's:h');
     final bareId = await db.createUser(
         name: 'أعرى', login: 'bare', passwordHash: 's:h');
+    // ن-28 (س332): دور الجلسة يحمل بوابة التعطيل (وإلا رفضها حرس
+    // البوابة قبل سقف التصعيد) — لكنه ليس كامل الوحدات فالسقف حاكم.
+    await db.customStatement(
+        "UPDATE roles SET permissions = 'users,users.deactivate' "
+        "WHERE name = 'مستخدم'");
     // الجلسة للأعرى — فيحاول تعطيل المدير
     await db.setCurrentUserId(bareId);
     await expectLater(

@@ -773,7 +773,9 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   /// والتطبيق الحي بـPRAGMA foreign_keys=ON عند beforeOpen (عرف
   /// درِفت) — والأحداث وsequences وapp_meta لم تُمس (المزامنة أحداث
   /// مرتبة لا تتغير).
-  static const int schemaVersionValue = 48;
+  // ن-28 (م7 قبل المزامنة — س332): v49 — بوابتا القبض المعلق بمعرّفات
+  // لا أسماء: إلحاق الأدوار القائمة بواباتها بعقد سلوكها القديم نفسه.
+  static const int schemaVersionValue = 49;
 
   @override
   int get schemaVersion => schemaVersionValue;
@@ -2020,6 +2022,46 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     await createBankReconPendingItemsTableTx(this);
   }
 
+  /// ترحيلة v49 — ن-28 (م7 قبل المزامنة — س332): بوابتا القبض المعلق
+  /// بمعرّفات لا أسماء. كانت بوابة التعليق تُقرأ باسم الدور «مندوب»
+  /// (س104) وبوابة الاعتماد تنفي باسمي «بائع» و«مندوب» — واليوم كل
+  /// دور يحمل بوابته الصريحة. الأدوار القائمة تُلحق بواباتها بعقد
+  /// سلوكها القديم نفسه (الجسر الأخير بالأسماء لا حكماً بعدها):
+  /// من كان يعلق (اسمه «مندوب») تلحق بوابة التعليق، ومن كان يعتمد
+  /// (يمتلك السندات وليس من الأدوار البيعية) تلحق بوابة الاعتماد —
+  /// والنجمة لا تُلحق بشيء (تشمل البوابات كلها) ولا البائع (لم يكن
+  /// يعتمد) — والأدوار القائمة الأخرى بلا سندات لا تُلمس.
+  Future<void> _migrateV49(Migrator m) async {
+    final rows = await customSelect(
+        'SELECT id, name, permissions FROM roles WHERE is_deleted = 0').get();
+    for (final r in rows) {
+      final name = ((r.data['name'] as String?) ?? '').trim();
+      final stored = (r.data['permissions'] as String?) ?? '';
+      if (stored == allModulesToken) continue;
+      final perms = RolePermissions(stored);
+      final add = <String>[];
+      if (name == kSalesRepRoleName && !perms.allowsSub(kHoldReceiptsKey)) {
+        add.add(kHoldReceiptsKey);
+      }
+      final salesSide = name == 'بائع' || name == kSalesRepRoleName;
+      if (!salesSide &&
+          perms.allows('vouchers') &&
+          !perms.allowsSub(kApproveHeldReceiptsKey)) {
+        add.add(kApproveHeldReceiptsKey);
+      }
+      if (add.isEmpty) continue;
+      final next =
+          stored.isEmpty ? add.join(',') : '$stored,${add.join(',')}';
+      await customStatement(
+          'UPDATE roles SET permissions = ?, updated_at = ? WHERE id = ?',
+          [
+            next,
+            DateTime.now().millisecondsSinceEpoch,
+            r.data['id'] as int,
+          ]);
+    }
+  }
+
   /// جدول الترحيلات — خريطة الفهرس ← الترحيلة المسماة (س228/تحويل
   /// 2026-12-07): الفهرس غائب فلا خطوة — عقد سلسلة if القائمة
   /// نفسها حرفاً، وبلا فهرس مكرر قطعاً (بنية الخريطة ترفضه بنائها).
@@ -2071,6 +2113,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         46: _migrateV46,
         47: _migrateV47,
         48: _migrateV48,
+        49: _migrateV49,
       };
 
   /// F-015: `device_id` يتولد مرة واحدة ويعود ثابتاً في كل الاستدعاءات
@@ -2203,6 +2246,8 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     required String login,
     required String passwordHash,
   }) async {
+    // ن-28 (م7/س332): حرس محركي — بوابة users.create بدور الجلسة.
+    await requireSessionSubGate(kCreateUsersKey, 'إنشاء مستخدم جديد');
     final now = DateTime.now().millisecondsSinceEpoch;
     final bare = await (select(roles)
           ..where((t) => t.name.equals(kBareUserRoleName)))
@@ -2250,6 +2295,8 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   /// كله، ومستخدمُ دورٍ كامل الوحدات لا يُمس بيدٍ غير كاملة الوحدات
   /// (سقف التصعيد) — والحدث بنظام الأحداث بهوية الفاعل وحالته الهدف.
   Future<void> setUserActive(int userId, bool active) async {
+    // ن-28 (م7/س332): حرس محركي — بوابة users.deactivate بدور الجلسة.
+    await requireSessionSubGate(kDeactivateUsersKey, 'تعطيل مستخدم وفعّله');
     final target = await (select(appUsers)
           ..where((t) => t.id.equals(userId)))
         .getSingleOrNull();
@@ -2741,6 +2788,60 @@ class DiqqahDatabase extends _$DiqqahDatabase {
           ..where((t) => t.key.equals(currentUserMetaKey)))
         .getSingleOrNull();
     return row == null ? null : int.tryParse(row.value);
+  }
+
+  // ═══ ن-28 (م7 قبل المزامنة — س332): الحرس المحركي بهوية الجلسة ═══
+  // إنفاذ الصلاحيات كان واجهياً حصراً — وهذا مقبول بالجهاز الواحد
+  // (من يمسك الجهاز يملك القاعدة أصلاً) لكنه يصير ثغرة مع أول تزامن
+  // متعدد الأجهزة (عرف F-136) — فالبوابات الحساسة صارت حرساً محركياً
+  // يستقبل هوية الجلسة: من يسجل الدخول يُفحص دوره ووحداته وبواباته
+  // قبل تنفيذ الفعل بالقاعدة ذاتها لا بالواجهة وحدها. وبلا جلسة
+  // (الإقلاع الأول والاستعادة التأسيسية والاختبارات) يمر الحرس —
+  // الجهاز الواحد بيد من يمسكه، والحرس لجلسات المستخدمين حصراً.
+
+  /// صلاحيات دور مستخدم الجلسة — null بلا جلسة أو بلا دور. يتبع
+  /// معرّف الجلسة المخزن حصراً لا ارتداد currentUser() لأول مستخدم
+  /// نشط (ذلك ارتداد عرضٍ للجهاز الواحد — والحرس يتبع الجلسة
+  /// الصريحة فلا يخترع صلاحية من لم يسجّل).
+  Future<RolePermissions?> sessionPermissions() async {
+    final storedId = await currentUserId();
+    if (storedId == null) return null;
+    final user = await (select(appUsers)
+          ..where((t) => t.id.equals(storedId)))
+        .getSingleOrNull();
+    if (user == null || !user.isActive) return null;
+    final role = await roleOf(user);
+    if (role == null) return null;
+    return RolePermissions(role.permissions);
+  }
+
+  /// حرس محركي: اشتراط وحدة بدور الجلسة — رسالة تسمّي الفعل ووحدته.
+  Future<void> requireSessionModule(
+      String moduleKey, String actionLabel) async {
+    final perms = await sessionPermissions();
+    if (perms == null || perms.allows(moduleKey)) return;
+    throw StateError(
+        '$actionLabel بيد وحدة «${moduleLabels[moduleKey] ?? moduleKey}» '
+        '— وليست بصلاحية جلسة المستخدم');
+  }
+
+  /// حرس محركي: اشتراط بوابة فرعية بدور الجلسة.
+  Future<void> requireSessionSubGate(
+      String subGateKey, String actionLabel) async {
+    final perms = await sessionPermissions();
+    if (perms == null || perms.allowsSub(subGateKey)) return;
+    throw StateError(
+        '$actionLabel ببوابة «${subGateLabels[subGateKey] ?? subGateKey}» '
+        '— وليست بصلاحية جلسة المستخدم');
+  }
+
+  /// حرس محركي: اشتراط النجمة (كامل الوحدات) بدور الجلسة — بوابة
+  /// النسخ والاستعادة (ث-12: الواجهة تستدعيه والمحرك يستقيم به معاً).
+  Future<void> requireSessionAllModules(String actionLabel) async {
+    final perms = await sessionPermissions();
+    if (perms == null || perms.isAll) return;
+    throw StateError('$actionLabel بيد كامل الوحدات حصراً — ودور جلسة '
+        'المستخدم ليس كاملاً');
   }
 
   /// س203: قراءة قيمة نصية من app_meta بمفتاحها — والغائب null.
@@ -3426,6 +3527,8 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   /// المرجعية به تظل صحيحة).
   Future<void> updateRolePermissions(
       int roleId, String permissions) async {
+    // ن-28 (م7/س332): حرس محركي — وحدة الصلاحيات بدور الجلسة.
+    await requireSessionModule('roles', 'تعديل الصلاحيات');
     await (update(roles)..where((t) => t.id.equals(roleId))).write(
       RolesCompanion(
         permissions: Value(permissions),
@@ -3436,6 +3539,8 @@ class DiqqahDatabase extends _$DiqqahDatabase {
 
   /// تعيين دور لمستخدم — تعديل الدور وحده، والحالة والبقية لا تُمسّ.
   Future<void> updateUserRole(int userId, int roleId) async {
+    // ن-28 (م7/س332): حرس محركي — وحدة الصلاحيات بدور الجلسة.
+    await requireSessionModule('roles', 'تعيين دور مستخدم');
     await (update(appUsers)..where((t) => t.id.equals(userId))).write(
       AppUsersCompanion(
         roleId: Value(roleId),
@@ -4481,6 +4586,10 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     int? refDocId,
     required List<MoveLineDraft> lines,
   }) async {
+    // ن-28 (م7/س332): حرس محركي — القيد اليدوي بوحدة الدفتر حصراً
+    // (مسار المستندات الداخلي بالشطر الخاص داخل معاملاتها لا يمر
+    // من هنا فلا يتأثر).
+    await requireSessionModule('ledger', 'القيد اليدوي');
     final draft = MoveDraft(
       journalId: journalId,
       dateText: dateText,

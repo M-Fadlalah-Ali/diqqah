@@ -128,47 +128,70 @@ void main() {
 
   group('بوابات القبض المعلق بحساب الطريق (س104 — كلمة المالك: «ابدأ '
       'بدفعة المندوب 3»)', () {
-    test('المندوب يعلق قبضه — وغيره من الأدوار لا يعلق', () {
-      expect(roleHoldsReceiptsForApproval('مندوب'), isTrue);
-      expect(roleHoldsReceiptsForApproval(' مندوب '), isTrue,
-          reason: 'التقميم أطراف حصراً والمقارنة حرفية');
-      expect(roleHoldsReceiptsForApproval('بائع'), isFalse);
-      expect(roleHoldsReceiptsForApproval('مدير'), isFalse);
-      expect(roleHoldsReceiptsForApproval('محاسب'), isFalse);
-      expect(roleHoldsReceiptsForApproval('كاشير'), isFalse);
+    test('ن-28: حامل بوابة التعليق يعلق قبضه — والنجمة لا تعلق (س104)',
+        () {
+      expect(
+          roleHoldsReceiptsForApproval(
+              RolePermissions(defaultRolesPermissions['مندوب']!)),
+          isTrue,
+          reason: 'الدور المبذور يحمل البوابة');
+      expect(
+          roleHoldsReceiptsForApproval(const RolePermissions(
+              'parties,invoices,vouchers,$kHoldReceiptsKey')),
+          isTrue,
+          reason: 'الدور المخصص الحامل للبوابة يعلق كذلك — لا اسم يحكم');
+      expect(
+          roleHoldsReceiptsForApproval(
+              RolePermissions(defaultRolesPermissions['بائع']!)),
+          isFalse);
+      expect(roleHoldsReceiptsForApproval(const RolePermissions.all()),
+          isFalse,
+          reason: 'النجمة لا تعلّق فقبض المدير مباشر دائماً');
+      expect(
+          roleHoldsReceiptsForApproval(
+              RolePermissions(defaultRolesPermissions['محاسب']!)),
+          isFalse);
+      expect(
+          roleHoldsReceiptsForApproval(
+              const RolePermissions('vouchers')),
+          isFalse,
+          reason: 'السندات وحدها لا تعلق — البوابة صريحة');
     });
 
-    test('المعتمد صاحب وحدة السندات من غير الأدوار البيعية — والمدير '
-        'والمحاسب يعتمدان والبائع لا يعتمد ولو ملك الوحدة وأمين '
-        'المستودع بلاها لا يعتمد حتى يُمنحها', () {
+    test('ن-28: المعتمد صاحب وحدة السندات المُنَح بوابة الاعتماد — '
+        'والمدير والمحاسب يعتمدان والبائع لا يعتمد ولو ملك الوحدة '
+        'وأمين المستودع بلاها لا يعتمد حتى يُمنحها', () {
       const star = RolePermissions.all();
-      expect(roleCanApproveHeldReceipts('مدير', star), isTrue);
+      expect(roleCanApproveHeldReceipts(star), isTrue);
       expect(
           roleCanApproveHeldReceipts(
-              'محاسب',
               RolePermissions(
                   defaultRolesPermissions['محاسب']!)),
           isTrue,
-          reason: 'المحاسب من وحدة السندات');
+          reason: 'المحاسب من وحدة السندات وببوابة الاعتماد (v49)');
       expect(
           roleCanApproveHeldReceipts(
-              'أمين مستودع',
               RolePermissions(defaultRolesPermissions['أمين مستودع']!)),
           isFalse,
           reason: 'بلا وحدة السندات حتى تُمنح');
       expect(
           roleCanApproveHeldReceipts(
-              'بائع', RolePermissions(defaultRolesPermissions['بائع']!)),
+              RolePermissions(defaultRolesPermissions['بائع']!)),
           isFalse,
-          reason: 'يد البيع ليست يد الاعتماد');
+          reason: 'يد البيع ليست يد الاعتماد — البوابة غير ممنوحة');
       expect(
           roleCanApproveHeldReceipts(
-              'مندوب', RolePermissions(defaultRolesPermissions['مندوب']!)),
+              RolePermissions(defaultRolesPermissions['مندوب']!)),
           isFalse,
-          reason: 'المانح لا يعتمد تحصيله هو');
-      expect(roleCanApproveHeldReceipts('مشرف', const RolePermissions('vouchers')),
+          reason: 'المعلق لا يعتمد — بوابته التعليق لا الاعتماد');
+      expect(roleCanApproveHeldReceipts(const RolePermissions('vouchers')),
+          isFalse,
+          reason: 'الوحدة وحدها لا تكفي — الحارسان معاً (نمط س164)');
+      expect(
+          roleCanApproveHeldReceipts(const RolePermissions(
+              'vouchers,$kApproveHeldReceiptsKey')),
           isTrue,
-          reason: 'دور مخصص صاحب وحدة السندات يعتمد');
+          reason: 'دور مخصص صاحب الوحدة والبوابة يعتمد — لا اسم يحكم');
     });
   });
 
@@ -288,19 +311,27 @@ void main() {
   test('بوابتا وحدة المستخدمين (س211/D-216) — قدرتان منفصلتان والنجمة تشملهما', () {
     expect(subGateKeys, contains(kCreateUsersKey));
     expect(subGateKeys, contains(kDeactivateUsersKey));
-    // س227 (المرحلة صفر د4): بوابة القوائم المالية آخر القائمة
-    // حرفاً بعرف D-098 — وسابقتها بوابتا المستخدمين باقيتان بعقدهما.
-    expect(subGateKeys.last, kFinancialReportsKey,
+    // ن-28 (م7/س332): بوابتا القبض المعلق آخر القائمة حرفاً بعرف
+    // D-098 — وسابقاتها بوابات المستخدمين والقوائم المالية باقية
+    // بعقدها.
+    expect(subGateKeys.last, kApproveHeldReceiptsKey,
         reason: 'الجديد نهاية القائمة عرف D-098');
     expect(subGateLabels[kCreateUsersKey], 'إنشاء مستخدم جديد');
     expect(subGateLabels[kDeactivateUsersKey], 'تعطيل مستخدم وفعّله');
     expect(subGateLabels[kFinancialReportsKey], 'القوائم المالية (دخل وميزانية)');
+    expect(subGateLabels[kHoldReceiptsKey], 'تعليق التحصيلات للاعتماد (القبض المعلق)');
+    expect(subGateLabels[kApproveHeldReceiptsKey], 'اعتماد التحصيلات المعلقة');
     // النجمة تشمل البوابتين (المدير يمسك اليدتين)
     const star = RolePermissions.all();
     expect(star.allowsSub(kCreateUsersKey), isTrue);
     expect(star.allowsSub(kDeactivateUsersKey), isTrue);
     expect(star.allowsSub(kFinancialReportsKey), isTrue,
         reason: 'النجمة تشمل البوابة الجديدة — المدير يرى القوائم');
+    expect(star.allowsSub(kApproveHeldReceiptsKey), isTrue,
+        reason: 'النجمة تشمل بوابة الاعتماد — المدير يعتمد');
+    expect(star.allowsSub(kHoldReceiptsKey), isTrue,
+        reason: 'النجمة تحمل بوابة التعليق ولا تعلق بها — الاستثناء '
+            'برولHoldsReceiptsForApproval لا بالسقوط الصامت');
     // ومن مُنح الوحدة وحدها بلا بوابة فالقراءة خالصة
     const viewer = RolePermissions('users');
     expect(viewer.allows('users'), isTrue);

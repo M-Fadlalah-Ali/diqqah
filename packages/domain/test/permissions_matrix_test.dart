@@ -64,6 +64,8 @@ List<RoleExpectation> frozenExpectations() {
         kCreateUsersKey, // س211/D-216: النجمة تشمل البوابتين الجديدتين
         kDeactivateUsersKey,
         kFinancialReportsKey, // س227: النجمة تشمل الجديدة كذلك
+        kHoldReceiptsKey, // ن-28: تحملها ولا تعلق بها (الاستثناء أعلاه)
+        kApproveHeldReceiptsKey, // ن-28/م7 — س332
       ],
       stored: '*',
       summary: 'كل الوحدات',
@@ -75,12 +77,18 @@ List<RoleExpectation> frozenExpectations() {
     const RoleExpectation(
       role: 'محاسب',
       modules: accountantModules,
-      subs: [kPostOthersInvoicesKey, kFinancialReportsKey],
+      subs: [
+        kPostOthersInvoicesKey,
+        kFinancialReportsKey,
+        kApproveHeldReceiptsKey, // ن-28/م7 — س332
+      ],
       stored: 'parties,items,invoices,vouchers,boxes,reports,ledger,settings,'
-          'invoices.post_others,reports.financials',
+          'invoices.post_others,reports.financials,'
+          'vouchers.approve_receipts',
       summary: 'الأطراف، الأصناف، الفواتير، السندات، الصناديق، '
           'التقارير اليومية، الدفتر المحاسبي، الإعدادات '
-          '+ ترحيل مسودات الآخرين (الفواتير)، القوائم المالية (دخل وميزانية)',
+          '+ ترحيل مسودات الآخرين (الفواتير)، القوائم المالية (دخل '
+          'وميزانية)، اعتماد التحصيلات المعلقة',
       canPostOthers: true,
       canSeeFinancials: true,
       holdsReceipts: false,
@@ -113,9 +121,12 @@ List<RoleExpectation> frozenExpectations() {
     const RoleExpectation(
       role: 'مندوب',
       modules: salesModules,
-      subs: [],
-      stored: 'parties,invoices,vouchers',
-      summary: 'الأطراف، الفواتير، السندات',
+      subs: [
+        kHoldReceiptsKey, // ن-28/م7 — س332: البوابة بالمفتاح لا بالاسم
+      ],
+      stored: 'parties,invoices,vouchers,vouchers.hold_receipts',
+      summary: 'الأطراف، الفواتير، السندات '
+          '+ تعليق التحصيلات للاعتماد (القبض المعلق)',
       canPostOthers: false,
       canSeeFinancials: false,
       holdsReceipts: true,
@@ -171,9 +182,9 @@ void main() {
       expect(roleCanSeeFinancialReports(perms), exp.canSeeFinancials,
           reason: '${exp.role}: حارسا القوائم المالية (س227 — '
               'التقارير + البوابة الفرعية)');
-      expect(roleHoldsReceiptsForApproval(exp.role), exp.holdsReceipts,
-          reason: '${exp.role}: بوابة القبض المعلق بالاسم (س104)');
-      expect(roleCanApproveHeldReceipts(exp.role, perms),
+      expect(roleHoldsReceiptsForApproval(perms), exp.holdsReceipts,
+          reason: '${exp.role}: بوابة القبض المعلق بالمفتاح (ن-28/س332)');
+      expect(roleCanApproveHeldReceipts(perms),
           exp.approvesHeldReceipts,
           reason: '${exp.role}: اعتماد التحصيلات المعلقة');
       expect(roleCanManageBackups(perms), exp.role == 'مدير',
@@ -181,17 +192,23 @@ void main() {
     }
   });
 
-  test('أدوار البيع بلا اعتماد تحصيلات بالاسم — وفواتيرها بعد س164 '
-      'بلا حجب بالاسم أصلاً (البوابة تُمنح لا تُورث)', () {
-    expect(salesSideNoApprovalRoleNames, equals({'بائع', kSalesRepRoleName}));
-    expect(receiptHoldRoleNames, equals({kSalesRepRoleName}));
-    // البائع والمندوب والنجمة: فواتيرهما لا تعتمد التحصيلات حتى بامتلاك
+  test('ن-28: أدوار البيع الافتراضية بلا اعتماد تحصيلات — بالبوابة لا '
+      'بالاسم فالدور المخصص يُمنح بوابته صريحة', () {
+    // البائع والمندوب: فواتيرهما لا تعتمد التحصيلات حتى بامتلاك
     // السندات — والعقد الظاهر لس104 يبقى على السندات حصراً بعد س164.
     for (final name in {'بائع', 'مندوب'}) {
       final perms = RolePermissions(defaultRolesPermissions[name]!);
-      expect(roleCanApproveHeldReceipts(name, perms), isFalse,
-          reason: '$name: من الأدوار البيعية بلا اعتماد');
+      expect(roleCanApproveHeldReceipts(perms), isFalse,
+          reason: '$name: بلا بوابة الاعتماد');
     }
+    // والدور المخصص: بوابة صريحة لا اسم يحكم (نقض الحكم بالتسمية).
+    expect(
+        roleCanApproveHeldReceipts(
+            const RolePermissions('vouchers,$kApproveHeldReceiptsKey')),
+        isTrue,
+        reason: 'دور مخصص أي اسمه بالوحدة والبوابة يعتمد');
+    expect(roleHoldsReceiptsForApproval(const RolePermissions.all()), isFalse,
+        reason: 'النجمة لا تعلق فقبض المدير مباشر دائماً');
   });
 
   test('النجمة تشمل البوابات كلها بلا إلحاق بالصيغة — وقائمة الدور '
