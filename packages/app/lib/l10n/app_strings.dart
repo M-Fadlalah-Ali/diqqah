@@ -1898,6 +1898,8 @@ abstract final class S {
   static String get desktopShellPickOrder => _code == 'en' ? SEn.desktopShellPickOrder : SAr.desktopShellPickOrder;
   static String get desktopShellPickQuotation => _code == 'en' ? SEn.desktopShellPickQuotation : SAr.desktopShellPickQuotation;
   static String get desktopShellPickVoucher => _code == 'en' ? SEn.desktopShellPickVoucher : SAr.desktopShellPickVoucher;
+  static String get desktopShellPickTransfer => _code == 'en' ? SEn.desktopShellPickTransfer : SAr.desktopShellPickTransfer;
+  static String get desktopShellPickAdjustment => _code == 'en' ? SEn.desktopShellPickAdjustment : SAr.desktopShellPickAdjustment;
   static String get desktopShellPickParty => _code == 'en' ? SEn.desktopShellPickParty : SAr.desktopShellPickParty;
   static String get desktopShellPickItem => _code == 'en' ? SEn.desktopShellPickItem : SAr.desktopShellPickItem;
   static String get desktopShellPickAccount => _code == 'en' ? SEn.desktopShellPickAccount : SAr.desktopShellPickAccount;

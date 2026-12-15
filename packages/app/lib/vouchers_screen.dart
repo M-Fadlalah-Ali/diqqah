@@ -205,55 +205,68 @@ class _VouchersScreenState extends State<VouchersScreen>
       GlobalKey<_AdjustmentsTabState>();
 
   /// س327 (مسار التجربة الموحد — الالتحاق بالقالب): اختيار اللوحة
-  /// المضمّنة للعائلة الثلاثية — واحد لا غير (اختيار سند يُسقط تحويل
-  /// التسوية والعكس) — والبيانات بصف القائمة ذاته فشاشات التفاصيل
-  /// قراءة خالصة بلا جلب ولا حالة (لقطة كالقسيمة: ما تراه الورقة
-  /// تراه الشاشة).
+  /// المضمّنة للعائلة الثلاثية — والبيانات بصف القائمة ذاته فشاشات
+  /// التفاصيل قراءة خالصة بلا جلب ولا حالة (لقطة كالقسيمة: ما تراه
+  /// الورقة تراه الشاشة).
+  ///
+  /// س338 (خلل المالك على 0.314 ويندوز): كان الاختيار خانة واحدة
+  /// مشتركة فبقي السند المختار معروضاً بعد الانتقال إلى التحويلات أو
+  /// التسويات — فصار لكل عائلة اختيارها، واللوحة تعرض مختار
+  /// التبويب النشط حصراً: سندٌ بتبويبه وتحويلٌ بتبويبه وتسويةٌ
+  /// بتبويبها — فلا محتوى من عائلة غير نشطة يبقى باللوحة، ولا
+  /// يضيع اختيار العائلة بالتنقل بين تبويباتها (كلٌّ بانتظار عودته).
   VoucherListRow? _pickedVoucher;
   BoxTransferListRow? _pickedTransfer;
   CashAdjustmentListRow? _pickedAdjustment;
 
-  void _pickVoucher(VoucherListRow row) => setState(() {
-        _pickedVoucher = row;
-        _pickedTransfer = null;
-        _pickedAdjustment = null;
-      });
+  void _pickVoucher(VoucherListRow row) =>
+      setState(() => _pickedVoucher = row);
 
-  void _pickTransfer(BoxTransferListRow row) => setState(() {
-        _pickedVoucher = null;
-        _pickedTransfer = row;
-        _pickedAdjustment = null;
-      });
+  void _pickTransfer(BoxTransferListRow row) =>
+      setState(() => _pickedTransfer = row);
 
-  void _pickAdjustment(CashAdjustmentListRow row) => setState(() {
-        _pickedVoucher = null;
-        _pickedTransfer = null;
-        _pickedAdjustment = row;
-      });
+  void _pickAdjustment(CashAdjustmentListRow row) =>
+      setState(() => _pickedAdjustment = row);
 
   /// س327: جسم لوحة التفاصيل — الفراغ بلسانه قبل أول اختيار، وشاشة
   /// تفاصيل المستند المختار بعده (عقد الفواتير والطلبات والعروض:
   /// اللوحة المضمّنة بلا رجوع — الشل يملك التنقل).
+  ///
+  /// س338: اللسان والاختيار بتبويبه النشط — فبديل الفراغ يسمّي
+  /// عائلة التبويب لا السندات وحدها.
   Widget _desktopDetailBody() {
-    final voucher = _pickedVoucher;
-    if (voucher != null) {
-      return VoucherDetailScreen(
-          db: widget.db, row: voucher, embedded: true);
+    switch (_tabs.index) {
+      case 0:
+        final voucher = _pickedVoucher;
+        if (voucher != null) {
+          return VoucherDetailScreen(
+              db: widget.db, row: voucher, embedded: true);
+        }
+        return DiqqahEmptyState(
+          icon: Icons.payments_outlined,
+          message: S.desktopShellPickVoucher,
+        );
+      case 1:
+        final transfer = _pickedTransfer;
+        if (transfer != null) {
+          return TransferDetailScreen(
+              db: widget.db, row: transfer, embedded: true);
+        }
+        return DiqqahEmptyState(
+          icon: Icons.payments_outlined,
+          message: S.desktopShellPickTransfer,
+        );
+      default:
+        final adjustment = _pickedAdjustment;
+        if (adjustment != null) {
+          return AdjustmentDetailScreen(
+              db: widget.db, row: adjustment, embedded: true);
+        }
+        return DiqqahEmptyState(
+          icon: Icons.payments_outlined,
+          message: S.desktopShellPickAdjustment,
+        );
     }
-    final transfer = _pickedTransfer;
-    if (transfer != null) {
-      return TransferDetailScreen(
-          db: widget.db, row: transfer, embedded: true);
-    }
-    final adjustment = _pickedAdjustment;
-    if (adjustment != null) {
-      return AdjustmentDetailScreen(
-          db: widget.db, row: adjustment, embedded: true);
-    }
-    return DiqqahEmptyState(
-      icon: Icons.payments_outlined,
-      message: S.desktopShellPickVoucher,
-    );
   }
 
   /// د6 (س315): متانة صفوف كل تبويب — يغذيها التبويب عند انقلابها
@@ -473,7 +486,14 @@ class _VouchersScreenState extends State<VouchersScreen>
       body: desktopShell
           ? DiqqahDesktopShell(
               master: tabsBody,
-              detail: _desktopDetailBody(),
+              // س338: اللوحة تُبنى بلسان التبويب النشط لحظياً —
+              // AnimatedBuilder على واجهة التبويب فيتجدد جسم اللوحة
+              // مع كل تبدل تبويب (نقرة ترويسة أو سحب الصفحات) فلا
+              // يبقى فيها محتوى عائلة غير نشطة.
+              detail: AnimatedBuilder(
+                animation: _tabs,
+                builder: (context, _) => _desktopDetailBody(),
+              ),
             )
           : tabsBody,
     );

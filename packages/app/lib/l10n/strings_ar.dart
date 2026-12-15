@@ -1949,6 +1949,12 @@ abstract final class SAr {
       'اختر عرضاً من القائمة ليُعرض تفاصيله في لوحة الشل';
   static const String desktopShellPickVoucher =
       'اختر سنداً من القائمة ليُعرض تفاصيله في لوحة الشل';
+  // س338: لسان فراغ كل عائلة بتبويبها النشط — كان لسان السندات وحده
+  // يُعرض للثلاثة قبل أول اختيار.
+  static const String desktopShellPickTransfer =
+      'اختر تحويلاً من القائمة ليُعرض تفاصيله في لوحة الشل';
+  static const String desktopShellPickAdjustment =
+      'اختر تسوية من القائمة ليُعرض تفاصيلها في لوحة الشل';
 
   // ===== س329 — مسار التجربة الموحد الدفعة 3: شل الأطراف والأصناف =====
   static const String desktopShellPickParty =

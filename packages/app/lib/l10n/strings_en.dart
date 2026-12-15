@@ -1939,6 +1939,12 @@ abstract final class SEn {
       'Select a quotation from the list to show its details in the shell panel';
   static const String desktopShellPickVoucher =
       'Select a voucher from the list to show its details in the shell panel';
+  // س338: لسان فراغ كل عائلة بتبويبها النشط — كان لسان السندات وحده
+  // يُعرض للثلاثة قبل أول اختيار.
+  static const String desktopShellPickTransfer =
+      'Select a transfer from the list to show its details in the shell panel';
+  static const String desktopShellPickAdjustment =
+      'Select an adjustment from the list to show its details in the shell panel';
 
   // ===== س329 — مسار التجربة الموحد الدفعة 3: شل الأطراف والأصناف =====
   static const String desktopShellPickParty =
