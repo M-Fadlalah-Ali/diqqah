@@ -24,6 +24,7 @@ import '../database.dart';
 import '../engines/vouchers.dart';
 import '../engines/trade.dart';
 import 'rows.dart';
+import 'statement_rows.dart';
 
 /// بانِي صف طرف بالأعمار — يجمع فواتير الطرف الواحد قبل تصفيته
 /// (أداة داخلية للقارئة لا واجهة عامة).
@@ -1368,5 +1369,290 @@ Future<TaxStatementReport> r_taxStatementReport(DiqqahDatabase db) async {
         ),
     ],
     ledgerBalanceMinor: ledger,
+  );
+}
+
+// ═══ س331 — قارئتا كشفي الصندوق والمستودع (قرار المالك بس330
+// «يمكن إفراده بدفعة لاحقة»): قراءة خالصة فوق ما رُحّل حصراً —
+// تاريخ كل حركة تاريخُ مستندها المرحّل بنمط فلتر رصيد ن-36 ذاته
+// (لقطة تاريخ الكشف لا تاريخ اليوم)، والحركة اليتيمة بلا مستند
+// مرحّل تُدرج بتاريخ ولادتها فلا يُسقط ما لا تاريخ له (رصيد
+// متحفظ كما بمعادلة الرصيد القائمة) — وكل كشف خاتمته رصيد سجله
+// بعينه لا حساباً موازياً. ═══
+
+/// تاريخ الحركة النقدية — مستندها المرحّل حصراً (أقدم قيد مطابق
+/// للمرجع) — وNULL لليتيمة (نفس بنية _cashMovementDateFilter ن-36).
+String? _cashMovementDocDate(dynamic r) {
+  final raw = r.data['move_date'] as String?;
+  if (raw != null && raw.isNotEmpty) return raw;
+  return null;
+}
+
+/// تاريخ الولادة بالتقويم الميلادي (YYYY-MM-DD) لليتيمة بلا مستند.
+String _birthDate(dynamic r) =>
+    DateTime.fromMillisecondsSinceEpoch(r.data['created_at'] as int)
+        .toIso8601String()
+        .substring(0, 10);
+
+/// كشف الصندوق الواحد — كل حركاته النقدية بترتيب الزمن بالرصيد
+/// الجاري بعد كل حركة (س7)، وخاتمته رصيد الصندوق بمعادلته حرفاً.
+/// الصندوق الغائب برسالته.
+Future<BoxStatementReport> r_boxStatementReport(
+    DiqqahDatabase db, int boxId) async {
+  final boxRow = await db.customSelect(
+    'SELECT id, name, opening_balance_base_minor AS opening '
+    'FROM cash_boxes WHERE id = ? AND is_deleted = 0',
+    variables: [Variable.withInt(boxId)],
+  ).get();
+  if (boxRow.isEmpty) {
+    throw StateError('لا صندوق بالمعرف $boxId');
+  }
+  final box = boxRow.single;
+  final rows = await db.customSelect(
+    'SELECT cm.id AS cm_id, cm.kind AS kind, '
+    'cm.amount_base_minor AS amount, cm.created_at AS created_at, '
+    'cm.ref_doc_type AS ref_doc_type, cm.ref_doc_id AS ref_doc_id, '
+    '(SELECT MIN(m.date_text) FROM moves m WHERE '
+    "(cm.ref_doc_type = 'import_opening' AND m.id = cm.ref_doc_id) "
+    "OR (cm.ref_doc_type <> 'import_opening' "
+    'AND m.ref_doc_type = cm.ref_doc_type '
+    'AND m.ref_doc_id = cm.ref_doc_id)) AS move_date, '
+    "(SELECT number FROM moves WHERE id = cm.ref_doc_id) AS opening_number, "
+    'v.number AS voucher_number, v.kind AS voucher_kind, '
+    'bt.number AS transfer_number, '
+    'ca.number AS adjustment_number, '
+    'br.number AS recon_number, '
+    'inv.number AS invoice_number, inv.kind AS invoice_kind '
+    'FROM cash_movements cm '
+    "LEFT JOIN vouchers v ON cm.ref_doc_type = 'voucher' AND v.id = cm.ref_doc_id "
+    "LEFT JOIN box_transfers bt ON cm.ref_doc_type = 'box_transfer' AND bt.id = cm.ref_doc_id "
+    "LEFT JOIN cash_adjustments ca ON cm.ref_doc_type = 'cash_adjustment' AND ca.id = cm.ref_doc_id "
+    "LEFT JOIN bank_reconciliations br ON cm.ref_doc_type = 'bank_reconciliation' AND br.id = cm.ref_doc_id "
+    "LEFT JOIN invoices inv ON cm.ref_doc_type = 'invoice' AND inv.id = cm.ref_doc_id "
+    'WHERE cm.cash_box_id = ?1 AND cm.is_deleted = 0',
+    variables: [Variable.withInt(boxId)],
+  ).get();
+  final entries = <BoxStatementEntry>[];
+  var totalIn = 0;
+  var totalOut = 0;
+  var running = box.data['opening'] as int;
+  final dated = <(String, int, BoxStatementEntry)>[];
+  for (final r in rows) {
+    final cmId = r.data['cm_id'] as int;
+    final isIn = const ['in', 'transfer_in'].contains(r.data['kind'] as String);
+    final amount = r.data['amount'] as int;
+    if (isIn) {
+      totalIn += amount;
+      running += amount;
+    } else {
+      totalOut += amount;
+      running -= amount;
+    }
+    final docDate = _cashMovementDocDate(r);
+    final dateText = docDate ?? _birthDate(r);
+    final refType = r.data['ref_doc_type'] as String;
+    String docType;
+    String? docKind;
+    String? docNumber;
+    switch (refType) {
+      case 'voucher':
+        docType = 'voucher';
+        docKind = r.data['voucher_kind'] as String?;
+        docNumber = r.data['voucher_number'] as String?;
+        break;
+      case 'box_transfer':
+        docType = 'box_transfer';
+        docNumber = r.data['transfer_number'] as String?;
+        break;
+      case 'cash_adjustment':
+        docType = 'cash_adjustment';
+        docNumber = r.data['adjustment_number'] as String?;
+        break;
+      case 'bank_reconciliation':
+        docType = 'bank_reconciliation';
+        docNumber = r.data['recon_number'] as String?;
+        break;
+      case 'invoice':
+        docType = 'invoice';
+        docKind = r.data['invoice_kind'] as String?;
+        docNumber = r.data['invoice_number'] as String?;
+        break;
+      case 'import_opening':
+        docType = 'opening';
+        docNumber = (r.data['opening_number'] as String?) ?? '';
+        break;
+      default:
+        docType = docDate == null ? 'orphan' : refType;
+        break;
+    }
+    dated.add((
+      dateText,
+      cmId,
+      BoxStatementEntry(
+        dateText: dateText,
+        docType: docType,
+        docKind: docKind,
+        docNumber: docNumber,
+        isIn: isIn,
+        amountBaseMinor: amount,
+        runningBalanceMinor: running,
+      )
+    ));
+  }
+  // ترتيب الزمن: بتاريخ المستند فبترتيب الورود (معرف الحركة مفتاح
+  // التسلسل الثاني — فرز Dart غير مستقر فلا يُترك للتقدير).
+  dated.sort((a, b) {
+    final byDate = a.$1.compareTo(b.$1);
+    if (byDate != 0) return byDate;
+    return a.$2.compareTo(b.$2);
+  });
+  entries.addAll(dated.map((e) => e.$3));
+  return BoxStatementReport(
+    boxId: boxId,
+    boxName: box.data['name'] as String,
+    openingBalanceBaseMinor: box.data['opening'] as int,
+    entries: entries,
+    totalInMinor: totalIn,
+    totalOutMinor: totalOut,
+    closingBalanceMinor: running,
+  );
+}
+
+/// كشف المستودع الواحد — كل حركات مخزونه بترتيب مستندها بالصنف
+/// والكمية والقيمة المخزنة وقت الترحيل، والقيمة الجارية بعدها —
+/// وخاتمته قيمة مخزونه من stock_balances بعينها (ثابت المطابقة
+/// D-067: رصيد 113 = قيمة المخزون). المستودع الغائب برسالته.
+Future<WarehouseStatementReport> r_warehouseStatementReport(
+    DiqqahDatabase db, int warehouseId) async {
+  final whRow = await db.customSelect(
+    'SELECT id, name FROM warehouses WHERE id = ? AND is_deleted = 0',
+    variables: [Variable.withInt(warehouseId)],
+  ).get();
+  if (whRow.isEmpty) {
+    throw StateError('لا مستودع بالمعرف $warehouseId');
+  }
+  final rows = await db.customSelect(
+    'SELECT sm.id AS sm_id, sm.qty_base AS qty_base, '
+    'sm.from_warehouse_id AS from_wh, sm.to_warehouse_id AS to_wh, '
+    'sm.value_base_minor AS value_minor, sm.created_at AS created_at, '
+    'sm.ref_doc_type AS ref_doc_type, sm.ref_doc_id AS ref_doc_id, '
+    'i.name AS item_name, i.sku AS item_sku, '
+    'sr.number AS receipt_number, sr.receipt_date AS receipt_date, '
+    'si.number AS issue_number, si.issue_date AS issue_date, '
+    'st.number AS transfer_number, st.transfer_date AS transfer_date, '
+    'sc.number AS count_number, sc.count_date AS count_date, '
+    'asm.number AS assembly_number, asm.assembly_date AS assembly_date, '
+    'inv.number AS invoice_number, inv.kind AS invoice_kind, '
+    'inv.invoice_date AS invoice_date '
+    'FROM stock_moves sm '
+    'JOIN items i ON i.id = sm.item_id '
+    "LEFT JOIN stock_receipts sr ON sm.ref_doc_type = 'stock_receipt' AND sr.id = sm.ref_doc_id "
+    "LEFT JOIN stock_issues si ON sm.ref_doc_type = 'stock_issue' AND si.id = sm.ref_doc_id "
+    "LEFT JOIN stock_transfers st ON sm.ref_doc_type = 'stock_transfer' AND st.id = sm.ref_doc_id "
+    "LEFT JOIN stock_counts sc ON sm.ref_doc_type = 'stock_count' AND sc.id = sm.ref_doc_id "
+    "LEFT JOIN assemblies asm ON sm.ref_doc_type = 'assembly' AND asm.id = sm.ref_doc_id "
+    "LEFT JOIN invoices inv ON sm.ref_doc_type = 'invoice' AND inv.id = sm.ref_doc_id "
+    'WHERE sm.is_deleted = 0 '
+    'AND (sm.from_warehouse_id = ?1 OR sm.to_warehouse_id = ?1)',
+    variables: [Variable.withInt(warehouseId)],
+  ).get();
+  final dated = <(String, int, WarehouseStatementEntry)>[];
+  var totalIn = 0;
+  var totalOut = 0;
+  var running = 0;
+  for (final r in rows) {
+    final qty = (r.data['qty_base'] as int).abs();
+    final value = r.data['value_minor'] as int;
+    final toWh = r.data['to_wh'] as int?;
+    final isIn = toWh == warehouseId;
+    if (isIn) {
+      totalIn += value;
+      running += value;
+    } else {
+      totalOut += value;
+      running -= value;
+    }
+    final refType = r.data['ref_doc_type'] as String;
+    String dateText;
+    String docType;
+    String? docKind;
+    String? docNumber;
+    switch (refType) {
+      case 'stock_receipt':
+        dateText = r.data['receipt_date'] as String;
+        docType = 'stock_receipt';
+        docNumber = r.data['receipt_number'] as String?;
+        break;
+      case 'stock_issue':
+        dateText = r.data['issue_date'] as String;
+        docType = 'stock_issue';
+        docNumber = r.data['issue_number'] as String?;
+        break;
+      case 'stock_transfer':
+        dateText = r.data['transfer_date'] as String;
+        docType = 'stock_transfer';
+        docNumber = r.data['transfer_number'] as String?;
+        break;
+      case 'stock_count':
+        dateText = r.data['count_date'] as String;
+        docType = 'stock_count';
+        docNumber = r.data['count_number'] as String?;
+        break;
+      case 'assembly':
+        dateText = r.data['assembly_date'] as String;
+        docType = 'assembly';
+        docNumber = r.data['assembly_number'] as String?;
+        break;
+      case 'invoice':
+        dateText = r.data['invoice_date'] as String;
+        docType = 'invoice';
+        docKind = r.data['invoice_kind'] as String?;
+        docNumber = r.data['invoice_number'] as String?;
+        break;
+      default:
+        dateText = _birthDate(r);
+        docType = 'orphan';
+        break;
+    }
+    dated.add((
+      dateText,
+      r.data['sm_id'] as int,
+      WarehouseStatementEntry(
+        dateText: dateText,
+        docType: docType,
+        docKind: docKind,
+        docNumber: docNumber,
+        itemLabel: itemDisplayLabel(
+            r.data['item_name'] as String, r.data['item_sku'] as String),
+        isIn: isIn,
+        qtyBase: qty,
+        valueBaseMinor: value,
+        runningValueMinor: running,
+      )
+    ));
+  }
+  // ترتيب الزمن بتاريخ المستند فبترتيب الورود (معرف الحركة مفتاح
+  // التسلسل الثاني — فرز Dart غير مستقر فلا يُترك للتقدير).
+  dated.sort((a, b) {
+    final byDate = a.$1.compareTo(b.$1);
+    if (byDate != 0) return byDate;
+    return a.$2.compareTo(b.$2);
+  });
+  final entries = [for (final e in dated) e.$3];
+  final balances = await db.customSelect(
+    'SELECT COALESCE(SUM(total_value_minor), 0) AS v, '
+    'COALESCE(SUM(CASE WHEN qty_base <> 0 OR total_value_minor <> 0 '
+    'THEN 1 ELSE 0 END), 0) AS items '
+    'FROM stock_balances WHERE warehouse_id = ? AND is_deleted = 0',
+    variables: [Variable.withInt(warehouseId)],
+  ).getSingle();
+  return WarehouseStatementReport(
+    warehouseId: warehouseId,
+    warehouseName: whRow.single.data['name'] as String,
+    entries: entries,
+    totalInValueMinor: totalIn,
+    totalOutValueMinor: totalOut,
+    closingValueMinor: balances.data['v'] as int,
+    itemsWithStock: balances.data['items'] as int,
   );
 }

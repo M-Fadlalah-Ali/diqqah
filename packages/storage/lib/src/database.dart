@@ -17,7 +17,9 @@ import 'engines/vouchers.dart';
 import 'engines/trade.dart';
 
 import 'reports/rows.dart';
+import 'reports/statement_rows.dart';
 export 'reports/rows.dart';
+export 'reports/statement_rows.dart';
 
 import 'reports/reports.dart';
 
@@ -8272,6 +8274,11 @@ Future<void> saveCloudArchiveStateText(String text) =>
   Future<List<VoucherListRow>> vouchersListReport({ String? fromText, String? toText, int? partyId, String? stateFilter, }) async => r_vouchersListReport(this, fromText: fromText, toText: toText, partyId: partyId, stateFilter: stateFilter);
   Future<List<BoxTransferListRow>> boxTransfersListReport({ String? fromText, String? toText, }) async => r_boxTransfersListReport(this, fromText: fromText, toText: toText);
   Future<List<CashAdjustmentListRow>> cashAdjustmentsListReport({ String? fromText, String? toText, }) async => r_cashAdjustmentsListReport(this, fromText: fromText, toText: toText);
+
+  // س331 (كشفا الصندوق والمستودع — قرار المالك بس330): جسران
+  // بنمط ج5 القائم حرفاً — الاسم والتوقيع يحملان this وحده.
+  Future<BoxStatementReport> boxStatementReport(int boxId) async => r_boxStatementReport(this, boxId);
+  Future<WarehouseStatementReport> warehouseStatementReport(int warehouseId) async => r_warehouseStatementReport(this, warehouseId);
 
 }
 

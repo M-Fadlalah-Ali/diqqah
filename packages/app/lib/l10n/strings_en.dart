@@ -2031,4 +2031,27 @@ abstract final class SEn {
   static const String invoiceNoPriceTier = 'No tier — card price';
   static String linePriceSourceTier(Object? name) =>
       'From tier "${name}"';
+
+  // ===== س331 — كشفا الصندوق والمستودع بلوحتي الشل (قرار المالك بس330) =====
+  static const String desktopShellPickBox = 'Pick a box to view its statement';
+  static const String desktopShellPickWarehouse =
+      'Pick a warehouse to view its statement';
+  static const String boxStatementTitle = 'Box statement';
+  static String boxStatementOf(Object? p1) => 'Box statement — ${p1}';
+  static const String boxStatementOpeningBalanceLabel = 'Opening balance';
+  static const String boxStatementClosingLabel = 'Closing balance';
+  static String boxStatementTotalsLine(Object? p1, Object? p2) =>
+      'In ${p1} · Out ${p2}';
+  static const String boxStatementNoEntries = 'No movements on this box';
+  static const String boxStatementOpeningDoc = 'Opening';
+  static const String boxStatementOrphanDoc = 'No document';
+  static const String warehouseStatementTitle = 'Warehouse statement';
+  static String warehouseStatementOf(Object? p1) => 'Warehouse statement — ${p1}';
+  static const String warehouseStatementNoEntries =
+      'No movements in this warehouse';
+  static const String warehouseStatementStockValue = 'Stock value';
+  static String warehouseStatementItemsWithStock(Object? p1) =>
+      'Items with stock: ${p1}';
+  static String warehouseStatementCountDoc(Object? p1) => 'Count no. ${p1}';
+  static String warehouseStatementAssemblyDoc(Object? p1) => 'Assembly ${p1}';
 }

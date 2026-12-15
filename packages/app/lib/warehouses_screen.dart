@@ -17,6 +17,12 @@ import 'transfers_screen.dart';
 import 'dq_log.dart';
 import 'l10n/app_strings.dart';
 
+// س331 (قرار المالك بس330 «يمكن إفراد كشف الصندوق والمستودع بدفعة
+// لاحقة»): كشف المستودع يولد ومعه لوحة الشل — النقرة تفتح الكشف لوحةً
+// فوق الحد وشاشةً كاملة عنده وأدنه.
+import 'box_warehouse_statements.dart';
+import 'desktop_shell.dart';
+
 /// شاشة المستودعات — أولى م2 «تعدد المستودعات والتحويل بينها» (دفعة 24
 /// س77/D-185): القائمة من warehousesOf لحظياً والإدارة بها (إضافة وإعادة
 /// تسمية وتفعيل/تعطيل) — **بلا حذف أبداً** فالمرجع المحاسبي المرتبط
@@ -37,6 +43,44 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
   List<StockTransferListRow>? _transfers;
   String? _notice;
   String? _error;
+
+  // س331: المستودع المختار — كشفه لوحة الشل فوق الحد (كالسجلات
+  // القائمة: النقر تركيب باللوحة لا دفع مسار).
+  WarehouseRow? _panelWarehouse;
+
+  /// س331: فوق الحد نقر المستودع يركّب كشفه باللوحة — وعنده وأدنه
+  /// الدفع بشاشة كاملة (بنية الضيّق القائمة حرفاً).
+  void _openStatement(WarehouseRow row) {
+    if (diqqahDesktopShellActive(context)) {
+      if (_panelWarehouse?.id == row.id) return;
+      setState(() => _panelWarehouse = row);
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => WarehouseStatementPage(
+          db: widget.db,
+          warehouseId: row.id,
+          warehouseName: row.name,
+        ),
+      ),
+    );
+  }
+
+  /// س331: جسم لوحة الشل — بديل الفراغ بلسانه قبل أول اختيار فكشف
+  /// المختار مضمّناً (بلا رجوع — الشل يملك التنقل).
+  Widget _desktopPanelBody() {
+    final warehouse = _panelWarehouse;
+    if (warehouse != null) {
+      return WarehouseStatementPage(
+        db: widget.db,
+        warehouseId: warehouse.id,
+        warehouseName: warehouse.name,
+        embedded: true,
+      );
+    }
+    return warehouseStatementPanelPlaceholder();
+  }
 
   @override
   void initState() {
@@ -192,8 +236,11 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final warehouses = _warehouses;
-    final transfers = _transfers;
+    // س331: فوق حد م06 قائمة المستودعات (بأزرارها وسجل تحويلاتها)
+    // عموداً أولاً وكشف المختار لوحة ثانية — وعنده وأدنه البنية
+    // القائمة حرفاً (خيارات المخزون الخمسة وسجل التحويلات بالعمود
+    // الأول كما كانت فلا موضع مختبر قائم يتحرك).
+    final desktopShell = diqqahDesktopShellActive(context);
     return Scaffold(
       appBar: AppBar(
         title:       Text(S.warehousesTitle),
@@ -206,14 +253,33 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
           ),
         ],
       ),
-      body: warehouses == null || transfers == null
+      body: _warehouses == null || _transfers == null
           ? const Center(child: CircularProgressIndicator())
-          : ListView(
+          : desktopShell
+              ? DiqqahDesktopShell(
+                  // س330 (درس الهامش): القائمة تسكن عمودها بهامشها
+                  // الأساسي فالهامش التكيفي داخل العمود يسحقه.
+                  master: _listBody(_warehouses!, _transfers!,
+                      baseMargin: true),
+                  detail: _desktopPanelBody(),
+                )
+              : _listBody(_warehouses!, _transfers!, baseMargin: false),
+    );
+  }
+
+  /// جسم القائمة — س331 فصل بنية القائمة عن غلاف الشل فلا تتكرر.
+  Widget _listBody(List<WarehouseRow> warehouses,
+      List<StockTransferListRow> transfers,
+      {required bool baseMargin}) {
+    final horizontal =
+        baseMargin ? kDiqqahAdaptiveBaseMargin : diqqahAdaptiveHorizontalMargin(context);
+    return ListView(
               // س208 (الدفعة 2 — الاتساق): الهامش الأفقي التكيفي م06 —
-              // العريض يتوسّط والضيّق هامشه الأساسي حرفاً.
+              // العريض يتوسّط والضيّق هامشه الأساسي حرفاً (وس331 داخل
+              // الشل: الهامش الأساسي — درس س330).
               padding: EdgeInsets.fromLTRB(
-                  diqqahAdaptiveHorizontalMargin(context), 12,
-                  diqqahAdaptiveHorizontalMargin(context), 12),
+                  horizontal, 12,
+                  horizontal, 12),
               children: [
                 if (_notice != null)
                   Card(
@@ -310,6 +376,10 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
                           copyIdAction(context, warehouse.id),
                         ],
                         child: ListTile(
+                          // س331: نقرة المستودع تفتح كشفه (لوحة فوق الحد
+                          // وشاشة كاملة أدناه — عقد D-246).
+                          key: ValueKey('warehouse_row_${warehouse.id}'),
+                          onTap: () => _openStatement(warehouse),
                           leading: Icon(
                             warehouse.isActive
                                 ? Icons.warehouse_outlined
@@ -383,7 +453,6 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
                     ),
                 ],
               ],
-            ),
-    );
+      );
   }
 }

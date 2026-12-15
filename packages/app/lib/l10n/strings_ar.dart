@@ -2040,4 +2040,25 @@ abstract final class SAr {
   static const String invoiceNoPriceTier = 'بلا شريحة — سعر البطاقة';
   static String linePriceSourceTier(Object? name) =>
       'من شريحة «${name}»';
+
+  // ===== س331 — كشفا الصندوق والمستودع بلوحتي الشل (قرار المالك بس330) =====
+  static const String desktopShellPickBox = 'اختر صندوقاً لعرض كشفه';
+  static const String desktopShellPickWarehouse = 'اختر مستودعاً لعرض كشفه';
+  static const String boxStatementTitle = 'كشف الصندوق';
+  static String boxStatementOf(Object? p1) => 'كشف الصندوق — ${p1}';
+  static const String boxStatementOpeningBalanceLabel = 'الرصيد الافتتاحي';
+  static const String boxStatementClosingLabel = 'الرصيد النهائي';
+  static String boxStatementTotalsLine(Object? p1, Object? p2) =>
+      'الداخل ${p1} · الخارج ${p2}';
+  static const String boxStatementNoEntries = 'لا حركات على هذا الصندوق';
+  static const String boxStatementOpeningDoc = 'افتتاحي';
+  static const String boxStatementOrphanDoc = 'بلا مستند';
+  static const String warehouseStatementTitle = 'كشف المستودع';
+  static String warehouseStatementOf(Object? p1) => 'كشف المستودع — ${p1}';
+  static const String warehouseStatementNoEntries = 'لا حركات على هذا المستودع';
+  static const String warehouseStatementStockValue = 'قيمة المخزون';
+  static String warehouseStatementItemsWithStock(Object? p1) =>
+      'أصناف لها رصيد: ${p1}';
+  static String warehouseStatementCountDoc(Object? p1) => 'جرد رقم ${p1}';
+  static String warehouseStatementAssemblyDoc(Object? p1) => 'تجميع ${p1}';
 }

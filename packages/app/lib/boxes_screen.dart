@@ -14,6 +14,12 @@ import 'context_menu.dart';
 import 'vouchers_screen.dart';
 import 'dq_log.dart';
 
+// س331 (قرار المالك بس330 «يمكن إفراد كشف الصندوق والمستودع بدفعة
+// لاحقة»): كشف الصندوق يولد ومعه لوحة الشل — النقرة تفتح الكشف لوحةً
+// فوق الحد وشاشةً كاملة عنده وأدنه.
+import 'box_warehouse_statements.dart';
+import 'desktop_shell.dart';
+
 /// شاشة الصناديق — دفعة (6-ج) واجهات الإدخال (س-93، D-095 معروض):
 /// القائمة من تقرير الصناديق لحظياً (الرصيد بمعادلة الصندوق ذاتها)،
 /// وإنشاء صندوق يحصل آلياً على حسابه الورقي 111x التالي (D-086 معتمد)
@@ -32,6 +38,44 @@ class _BoxesScreenState extends State<BoxesScreen> {
   List<CashBoxReportRow>? _rows;
   List<String>? _errors;
   String? _notice;
+
+  // س331: الصندوق المختار — كشفه لوحة الشل فوق الحد (كالسجلات
+  // القائمة: النقر تركيب باللوحة لا دفع مسار).
+  CashBoxReportRow? _panelBox;
+
+  /// س331: فوق الحد نقر الصندوق يركّب كشفه باللوحة — وعنده وأدنه
+  /// الدفع بشاشة كاملة (بنية الضيّق القائمة حرفاً).
+  void _openStatement(CashBoxReportRow row) {
+    if (diqqahDesktopShellActive(context)) {
+      if (_panelBox?.boxId == row.boxId) return;
+      setState(() => _panelBox = row);
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => BoxStatementPage(
+          db: widget.db,
+          boxId: row.boxId,
+          boxName: row.name,
+        ),
+      ),
+    );
+  }
+
+  /// س331: جسم لوحة الشل — بديل الفراغ بلسانه قبل أول اختيار فكشف
+  /// المختار مضمّناً (بلا رجوع — الشل يملك التنقل).
+  Widget _desktopPanelBody() {
+    final box = _panelBox;
+    if (box != null) {
+      return BoxStatementPage(
+        db: widget.db,
+        boxId: box.boxId,
+        boxName: box.name,
+        embedded: true,
+      );
+    }
+    return boxStatementPanelPlaceholder();
+  }
 
   @override
   void initState() {
@@ -93,7 +137,9 @@ class _BoxesScreenState extends State<BoxesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final rows = _rows;
+    // س331: فوق حد م06 قائمة الصناديق عموداً أولاً وكشف المختار لوحة
+    // ثانية («الشل يهجر الشاشة الشاشة») — وعنده وأدنه البنية القائمة.
+    final desktopShell = diqqahDesktopShellActive(context);
     return Scaffold(
       appBar: AppBar(
         title:       Text(S.boxesTitle),
@@ -117,12 +163,27 @@ class _BoxesScreenState extends State<BoxesScreen> {
           ),
         ],
       ),
-      body: ListView(
+      body: desktopShell
+          ? DiqqahDesktopShell(
+              // س330 (درس الهامش): القائمة تسكن عمودها بهامشها الأساسي
+              // فالهامش التكيفي داخل العمود يسحقه إلى عرض صفر.
+              master: _listBody(baseMargin: true),
+              detail: _desktopPanelBody(),
+            )
+          : _listBody(baseMargin: false),
+    );
+  }
+
+  /// جسم القائمة — س331 فصل بنية القائمة عن غلاف الشل فلا تتكرر.
+  Widget _listBody({required bool baseMargin}) {
+    final rows = _rows;
+    final horizontal =
+        baseMargin ? kDiqqahAdaptiveBaseMargin : diqqahAdaptiveHorizontalMargin(context);
+    return ListView(
         // س208 (الدفعة 2 — الاتساق): الهامش الأفقي التكيفي م06 —
-        // العريض يتوسّط والضيّق هامشه الأساسي حرفاً.
-        padding: EdgeInsets.fromLTRB(
-            diqqahAdaptiveHorizontalMargin(context), 12,
-            diqqahAdaptiveHorizontalMargin(context), 12),
+        // العريض يتوسّط والضيّق هامشه الأساسي حرفاً (وس331 داخل الشل:
+        // الهامش الأساسي — درس س330).
+        padding: EdgeInsets.fromLTRB(horizontal, 12, horizontal, 12),
         children: [
           if (_notice != null)
             Card(
@@ -182,6 +243,10 @@ class _BoxesScreenState extends State<BoxesScreen> {
                     copyIdAction(context, row.boxId),
                   ],
                   child: ListTile(
+                    // س331: نقرة الصندوق تفتح كشفه (لوحة فوق الحد وشاشة
+                    // كاملة أدناه — عقد D-246: الافتراضي نقر البطاقة).
+                    key: ValueKey('box_row_${row.boxId}'),
+                    onTap: () => _openStatement(row),
                     // س236 (د10): البنكي بأيقونة الحساب الجاري.
                     leading: Icon(row.isBank
                         ? Icons.account_balance_outlined
@@ -223,8 +288,7 @@ class _BoxesScreenState extends State<BoxesScreen> {
                 }),
               ),
         ],
-      ),
-    );
+      );
   }
 }
 

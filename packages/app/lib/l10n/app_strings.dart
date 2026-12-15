@@ -1968,4 +1968,21 @@ abstract final class S {
   static String get invoicePriceTierLabel => _code == 'en' ? SEn.invoicePriceTierLabel : SAr.invoicePriceTierLabel;
   static String get invoiceNoPriceTier => _code == 'en' ? SEn.invoiceNoPriceTier : SAr.invoiceNoPriceTier;
   static String linePriceSourceTier(Object? name) => _code == 'en' ? SEn.linePriceSourceTier(name) : SAr.linePriceSourceTier(name);
+  static String get desktopShellPickBox => _code == 'en' ? SEn.desktopShellPickBox : SAr.desktopShellPickBox;
+  static String get desktopShellPickWarehouse => _code == 'en' ? SEn.desktopShellPickWarehouse : SAr.desktopShellPickWarehouse;
+  static String get boxStatementTitle => _code == 'en' ? SEn.boxStatementTitle : SAr.boxStatementTitle;
+  static String boxStatementOf(Object? p1) => _code == 'en' ? SEn.boxStatementOf(p1) : SAr.boxStatementOf(p1);
+  static String get boxStatementOpeningBalanceLabel => _code == 'en' ? SEn.boxStatementOpeningBalanceLabel : SAr.boxStatementOpeningBalanceLabel;
+  static String get boxStatementClosingLabel => _code == 'en' ? SEn.boxStatementClosingLabel : SAr.boxStatementClosingLabel;
+  static String boxStatementTotalsLine(Object? p1, Object? p2) => _code == 'en' ? SEn.boxStatementTotalsLine(p1, p2) : SAr.boxStatementTotalsLine(p1, p2);
+  static String get boxStatementNoEntries => _code == 'en' ? SEn.boxStatementNoEntries : SAr.boxStatementNoEntries;
+  static String get boxStatementOpeningDoc => _code == 'en' ? SEn.boxStatementOpeningDoc : SAr.boxStatementOpeningDoc;
+  static String get boxStatementOrphanDoc => _code == 'en' ? SEn.boxStatementOrphanDoc : SAr.boxStatementOrphanDoc;
+  static String get warehouseStatementTitle => _code == 'en' ? SEn.warehouseStatementTitle : SAr.warehouseStatementTitle;
+  static String warehouseStatementOf(Object? p1) => _code == 'en' ? SEn.warehouseStatementOf(p1) : SAr.warehouseStatementOf(p1);
+  static String get warehouseStatementNoEntries => _code == 'en' ? SEn.warehouseStatementNoEntries : SAr.warehouseStatementNoEntries;
+  static String get warehouseStatementStockValue => _code == 'en' ? SEn.warehouseStatementStockValue : SAr.warehouseStatementStockValue;
+  static String warehouseStatementItemsWithStock(Object? p1) => _code == 'en' ? SEn.warehouseStatementItemsWithStock(p1) : SAr.warehouseStatementItemsWithStock(p1);
+  static String warehouseStatementCountDoc(Object? p1) => _code == 'en' ? SEn.warehouseStatementCountDoc(p1) : SAr.warehouseStatementCountDoc(p1);
+  static String warehouseStatementAssemblyDoc(Object? p1) => _code == 'en' ? SEn.warehouseStatementAssemblyDoc(p1) : SAr.warehouseStatementAssemblyDoc(p1);
 }
