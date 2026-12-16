@@ -377,7 +377,9 @@ void main() {
       // القديم المستحق تجاوز مدته (مرساة 2026-06-01).
       final old1 = await insertPostedSale(fullyReturned, '2026-06-01');
       final old2 = await insertPostedSale(partlyReturned, '2026-06-01');
-      final old3 = await insertPostedSale(unlinkedReturned, '2026-06-01');
+      // بيعٌ لا يُربط بمردوده: اليتيمة تخصم من صافي الطرف كله فلا
+      // يحتاج الاختبار معرّفه — البيع ذاته لازم لخلق الذمة فلا يُحذف.
+      await insertPostedSale(unlinkedReturned, '2026-06-01');
       final old4 = await insertPostedSale(anchorFresh, '2026-06-01');
       final old5 = await insertPostedSale(heldCovered, '2026-06-01');
 
