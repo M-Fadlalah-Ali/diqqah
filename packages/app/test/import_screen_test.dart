@@ -221,10 +221,14 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
+    // العدادات قبل النزول — بطاقاتها بأعلى المعاينة والسرد الكسول
+    // يهدم البعيد بالنزول (درس السرد الكسول — س35/س36).
+    await ensureInView(tester, find.text('أخطاء: 1'));
+    expect(find.text('أخطاء: 1'), findsOneWidget);
+
     // س2/م8-1: ترويسة الصفوف المرفوضة بقالب الأصناف — لا «الرفض كلي».
     await ensureInView(tester, find.textContaining('تنزيل تقرير الأخطاء'));
     expect(find.textContaining('الصفوف المرفوضة'), findsOneWidget);
-    expect(find.text('أخطاء: 1'), findsOneWidget);
     expect(find.textContaining('الرفض كلي'), findsNothing,
         reason: 'قالب الأصناف يحكم صفوفه صفًا صفًا لا الملف كله');
 
