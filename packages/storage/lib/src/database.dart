@@ -6868,7 +6868,8 @@ Future<ItemsImportPlan> planItemsImportFromDb(
   ]);
   final itemRows = await customSelect(
     'SELECT i.id, i.sku, i.name, i.purchase_price_minor, '
-    'i.sale_price_minor, i.price_currency_id, u.name AS unit_name '
+    'i.sale_price_minor, i.price_currency_id, i.min_qty, '
+    'u.name AS unit_name '
     'FROM items i LEFT JOIN units u ON u.id = i.base_unit_id '
     'WHERE i.is_deleted = 0',
   ).get();
@@ -6890,6 +6891,9 @@ Future<ItemsImportPlan> planItemsImportFromDb(
       purchasePriceMinor: r.data['purchase_price_minor'] as int,
       salePriceMinor: r.data['sale_price_minor'] as int,
       priceCurrencyId: r.data['price_currency_id'] as int,
+      // س351 (خاتمة IC-11): الحد الأدنى القائم للفرق الصادق وحكم
+      // المساوي (IC-10) — بوحدة الأساسية كما خُزّن (د6).
+      minQty: r.data['min_qty'] as int?,
     );
   }
   // IC-11 (ن-87 — م8-3): فهرس الباركودات القائمة بالمفتاح
@@ -7095,6 +7099,9 @@ Future<ImportExecutionResult> executeItemsImport(
         purchasePriceMinor: c.purchasePriceMinor,
         salePriceMinor: c.salePriceMinor,
         priceCurrencyId: c.priceCurrencyId,
+        // س351 (خاتمة IC-11): الحد الأدنى مع صنفه الجديد — بحرس
+        // الموجب القائم (د6) فلا حد بلا معنى.
+        minQty: c.minQty,
       );
       // IC-11 (ن-87 — م8-3): رمز الصنف الجديد يُنشأ معه — بعد حارس
       // الحي (رمزٌ لصنف آخر قائم رفضٌ كله لا انتحال).
@@ -7130,6 +7137,12 @@ Future<ImportExecutionResult> executeItemsImport(
           salePriceMinor: u.newSalePriceMinor == null
               ? const Value.absent()
               : Value(u.newSalePriceMinor!),
+          // س351 (خاتمة IC-11): الحد الأدنى — null «لا مساس»، والصفر
+          // «إزالة صريحة» يخزّنها الحرس الموجب القائم (د6) null كما
+          // بطاقة الصنف سواء.
+          minQty: u.newMinQty == null
+              ? const Value.absent()
+              : Value(_positiveOrNull(u.newMinQty!)),
           updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
         ),
       );
@@ -7159,7 +7172,7 @@ Future<ImportExecutionResult> executeItemsImport(
     }
     await recordSystemEvent('import_performed', userId: userId, payload: {
       'unit': 'items',
-      'template': 'items,2',
+      'template': 'items,3',
       'separator': plan.semicolonUsed ? '؛' : ',',
       'policy': importPolicyLabel(plan.policy),
       'rows': plan.totalDataRows,

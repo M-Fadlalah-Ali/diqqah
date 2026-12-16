@@ -20,6 +20,13 @@ class ItemsImportRowRaw {
   /// المخزون — فرادته وحدها تطبَّع).
   final String? barcode;
 
+  /// س351 (بقايا م8 — خاتمة IC-11 بكلمة المالك): الحد الأدنى الخام —
+  /// كمية صحيحة بوحدة الصنف الأساسية: الفراغ بلا مساس، والصفر
+  /// إزالة صريحة، والموجب ضبط — والكسر والسالب رفض صفٍّ (يحوّله
+  /// التخطيط لمعناه، والقيم بوحدته الأساسية حصراً — عهد IC-7:
+  /// لا تحويل وحدات بالاستيراد).
+  final String? minQtyRaw;
+
   const ItemsImportRowRaw({
     required this.row,
     required this.sku,
@@ -29,6 +36,7 @@ class ItemsImportRowRaw {
     required this.purchasePriceRaw,
     required this.salePriceRaw,
     this.barcode,
+    this.minQtyRaw,
   });
 }
 
@@ -218,12 +226,53 @@ ItemsFileParse parseItemsFile(List<int> bytes) {
       }
     }
 
+    // س351 (بقايا م8 — خاتمة IC-11): العمود الثامن «الحد الأدنى» —
+    // كمية صحيحة بوحدة الصنف الأساسية: الفراغ بلا مساس، والصفر
+    // إزالة صريحة، والموجب ضبط؛ والكسور رفض (كمية الحد عَدَد صحيح
+    // من الوحدات — روح س7) والسالب رفض (لا حد أدنى سالب — روح س6)،
+    // والأرقام الهندية تُقرأ بقيمتها بعين تحويل ن-68.
+    final minQtyField = f[7].trim();
+    String? minQtyRaw;
+    var minQtyOk = true;
+    if (minQtyField.isNotEmpty) {
+      final parts = parseHumanDecimal(minQtyField);
+      if (parts == null) {
+        minQtyOk = false;
+        errors.add(ImportError(
+          row: rec.line,
+          column: 8,
+          value: f[7],
+          dqCode: dqImportRowInvalid,
+          description: 'الحد الأدنى كمية صحيحة سليمة — لا سالب ولا '
+              'فواصل آلاف ولا محارف.',
+          suggestedAction: 'اكتبه عدداً صحيحاً بوحدة الصنف الأساسية '
+              '(مثال: 12)، أو اتركه فارغاً بلا مساس — والصفر يعني '
+              'إزالة الحد القائم.',
+        ));
+      } else if (parts.fracDigits > 0) {
+        minQtyOk = false;
+        errors.add(ImportError(
+          row: rec.line,
+          column: 8,
+          value: f[7],
+          dqCode: dqImportRowInvalid,
+          description: 'الحد الأدنى كمية صحيحة بلا كسور — عَدَد وحدات '
+              'أساسية كامل لا نصيب وحدة.',
+          suggestedAction: 'اكتبه عدداً صحيحاً (مثال: 12) — كسور الكمية '
+              'بوحدات التعبئة لا يدخلها الملف.',
+        ));
+      } else {
+        minQtyRaw = minQtyField;
+      }
+    }
+
     if (sku.isNotEmpty &&
         name.isNotEmpty &&
         unitUsable &&
         (purchaseRaw != null || purchaseField.isEmpty) &&
         (saleRaw != null || saleField.isEmpty) &&
-        barcodeOk) {
+        barcodeOk &&
+        minQtyOk) {
       rows.add(ItemsImportRowRaw(
         row: rec.line,
         sku: sku,
@@ -233,6 +282,7 @@ ItemsFileParse parseItemsFile(List<int> bytes) {
         purchasePriceRaw: purchaseRaw,
         salePriceRaw: saleRaw,
         barcode: barcode,
+        minQtyRaw: minQtyRaw,
       ));
     }
   }

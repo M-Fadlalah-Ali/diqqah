@@ -25,9 +25,9 @@ void main() {
   group('ن-38: تحديث سعر صنف قائم بعملة صف مخالفة يُرفض لا يُكتب صامتاً',
       () {
     const itemsLabels =
-        'كود الصنف,الاسم,الوحدة,عملة السعر,سعر الشراء,سعر البيع,الباركود';
+        'كود الصنف,الاسم,الوحدة,عملة السعر,سعر الشراء,سعر البيع,الباركود,الحد الأدنى';
     List<int> bytesOf(List<String> lines) =>
-        utf8encode(['dq-import:items,2', itemsLabels, ...lines]);
+        utf8encode(['dq-import:items,3', itemsLabels, ...lines]);
 
     ItemsFileParse parseItems(List<String> rows) =>
         parseItemsFile(bytesOf(rows));
@@ -56,7 +56,7 @@ void main() {
     test('البوابة — صف USD «10.50» لصنف مسعّر بالليرة: رفض DQ-1020 بلا '
         'أي تحديث سعري', () {
       final plan = planItemsImport(
-        parseItems(['K101,زيت محلي,كيس,USD,10.50,,']),
+        parseItems(['K101,زيت محلي,كيس,USD,10.50,,,']),
         currencies: const {'SYP': syp, 'USD': usd},
         existing: existingItems(),
         units: unitsIndex(),
@@ -84,7 +84,7 @@ void main() {
 
     test('العملة المطابقة تمر كما كانت — بلا توسع بالرفض', () {
       final plan = planItemsImport(
-        parseItems(['K101,زيت محلي,كيس,SYP,12.50,15.00,']),
+        parseItems(['K101,زيت محلي,كيس,SYP,12.50,15.00,,']),
         currencies: const {'SYP': syp, 'USD': usd},
         existing: existingItems(),
         units: unitsIndex(),
@@ -99,7 +99,7 @@ void main() {
     test('صنف جديد بعملة أجنبية يُنشأ بها كما كان — الحارس للتحديث حصراً',
         () {
       final plan = planItemsImport(
-        parseItems(['K200,صنف دولاري,كيس,USD,10.50,12.00,']),
+        parseItems(['K200,صنف دولاري,كيس,USD,10.50,12.00,,']),
         currencies: const {'SYP': syp, 'USD': usd},
         existing: ItemUniquenessIndex.build(const []),
         units: unitsIndex(),

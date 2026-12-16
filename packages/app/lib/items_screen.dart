@@ -440,6 +440,13 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
   /// الفراغ بلا حد فلا متابعة، والموجب حصراً (الحرس بالتخزين).
   final _minQty = TextEditingController();
 
+  /// س351 (بقايا م8 — خاتمة IC-11 بكلمة المالك الحرفية: «حقل يدخل
+  /// فيه المستخدم الكمية وبعده قائمة منسدلة لتحديد الوحدة»): وحدة
+  /// إدخال الحد — null يعني وحدة الصنف الأساسية، وقيمتها معرّف مستوى
+  /// من مجموعة تعبئة الصنف (عامله معلوم فالتحويل للأساسية عند الحفظ
+  /// ضربٌ صحيح صادق لا تخمين — والمعاينة اللحظية تعرضه D-102).
+  int? _minQtyLevelId;
+
   /// س303 (D-310/D-312 — الموجة 6 الدفعة 3): آلية الكلفة السارية
   /// وكلفة الصنف المشتقة بها — قراءة عرض حصراً بلا إدخال يدوي
   /// (الوسطي الافتراضي المعتمد — D-310 بحرفه).
@@ -533,7 +540,8 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
   /// وصفوف الوصفة، والصورة المنتقاة والرموز المعلقة وطلب حذف الصورة
   /// (الرموز المحفوظة تُكتب فور إضافتها فخارج الصورة عمداً).
   String _serializeFormState() => [
-        '$_kind|$_unitId|$_unitGroupId|$_taxId|$_priceAuto|$_deleteImage',
+        '$_kind|$_unitId|$_unitGroupId|$_taxId|$_priceAuto|$_deleteImage|'
+        '$_minQtyLevelId',
         _sku.text,
         _name.text,
         _category.text,
@@ -793,8 +801,46 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
   }
 
   void _switchGroup(int? groupId) {
+    // س351 (خاتمة IC-11): تبدّل المجموعة يُعيد الحد الأدنى لوحدة
+    // الأساس بقيمته المحوّلة — فمستوى المجموعة المغادرة لا معنى له
+    // بعدها والقيمة لا تضيع (× عامله القديم).
+    _restoreMinQtyToBase();
     setState(() => _unitGroupId = groupId);
     _reloadLevels();
+  }
+
+  /// س351 (خاتمة IC-11): عامل وحدة الحد الأدنى — 1 للأساسية وعامل
+  /// مستواه من المجموعة (والمستوى الغائب عود بالأساسية عقلنةً).
+  int _minQtyFactor() {
+    final id = _minQtyLevelId;
+    if (id == null) return 1;
+    for (final level in _levels) {
+      if (level.id == id) return level.factor;
+    }
+    return 1;
+  }
+
+  /// س351 (خاتمة IC-11): إعادة قيمة الحد إلى وحدة الأساس بضربها في
+  /// عامل وحدتها الجارية ثم اختيار الأساس — تبدّل المجموعات أو
+  /// غياب المستوى لا يضيعان قيمة أدخلها المالك.
+  void _restoreMinQtyToBase() {
+    if (_minQtyLevelId == null) return;
+    final factor = _minQtyFactor();
+    final text = _minQty.text.trim();
+    final value = text.isEmpty ? null : int.tryParse(text);
+    if (value != null && value > 0) {
+      _minQty.text = '${value * factor}';
+    }
+    _minQtyLevelId = null;
+  }
+
+  /// س351 (خاتمة IC-11): تبديل وحدة الحد — الرقم المكتوب يبقى كما كتبه
+  /// المالك ويأخذ معناه من الوحدة المختارة بعده (كلمته الحرفية: «حقل
+  /// يدخل فيه المستخدم الكمية وبعده قائمة منسدلة لتحديد الوحدة») —
+  /// والمعاينة الحية تعيد بيانه بالأساسية لحظة التبديل (D-102) فلا
+  /// رقم يوهم وحدته: «24» بكرتونة تظهر «تعادل 288 قطعة» فوراً.
+  void _switchMinQtyUnit(int? levelId) {
+    setState(() => _minQtyLevelId = levelId);
   }
 
   /// س304 (D-305): النسب المفعلة لاختيار البطاقة — وإن كان تخصيص
@@ -1178,9 +1224,15 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
       }
       // د6 (س175): الحد الأدنى المحدد — الفراغ بلا حد، والحرس الموجب
       // بالتخزين يخزّن الصفر والسالب null فلا حد بلا معنى.
-      final minQty = _minQty.text.trim().isEmpty
+      // س351 (خاتمة IC-11 بكلمة المالك): الكمية بوحدتها المختارة
+      // تُحوّل للأساسية بعاملها (ضرب صحيح — والمعاينة أظهرته لحظة
+      // الكتابة D-102) فالمخزون والمتابعات (د6) بمقياس واحد.
+      final minQtyEntered = _minQty.text.trim().isEmpty
           ? null
           : int.tryParse(_minQty.text.trim());
+      final minQty = minQtyEntered == null
+          ? null
+          : minQtyEntered * _minQtyFactor();
       final draft = ItemDraft(
         sku: _sku.text,
         name: _name.text,
@@ -1710,16 +1762,69 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
             ),
             const SizedBox(height: 12),
             // ── الحد الأدنى المحدد — د6 (س175) المتابعات اليومية
-            //    (س74/D-184 بلفظ المالك): يظهر باللوحة إذا نزل المتاح
-            //    عبر المستودعات دون هذا الحد — والسلع حصراً.
-            TextFormField(
-              controller: _minQty,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: InputDecoration(
-                labelText: S.itemsMinLevelOptional,
-              ),
-            ),
+            //    (س74/D-184): يظهر باللوحة إذا نزل المتاح عبر
+            //    المستودعات دون هذا الحد — والسلع حصراً.
+            // س351 (خاتمة IC-11 بكلمة المالك الحرفية): الكمية وبعدها
+            //    قائمة منسدلة لتحديد الوحدة — الأساسية ومستويات
+            //    مجموعة تعبئة الصنف، والمعاينة تعادل الأساس لحظة
+            //    الكتابة (D-102)، وتبديلها يحوّل القيمة إن انقسمت.
+            Builder(builder: (_) {
+              final baseUnitName = _units
+                  .where((u) => u.id == _unitId)
+                  .map((u) => u.name)
+                  .firstOrNull;
+              final factor = _minQtyFactor();
+              final typed =
+                  _minQty.text.trim().isEmpty ? 0 : int.tryParse(_minQty.text.trim()) ?? 0;
+              final inBase = typed * factor;
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: TextFormField(
+                      controller: _minQty,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly
+                      ],
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(
+                        labelText: S.itemsMinLevelOptional,
+                        helperText: factor > 1 && typed > 0
+                            ? S.itemsEqualsInBase('$inBase $baseUnitName')
+                            : null,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: DropdownButtonFormField<int?>(
+                      key: const ValueKey('item_min_level_unit'),
+                      initialValue: _minQtyLevelId,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: S.itemsMinLevelUnitField,
+                      ),
+                      items: [
+                        DropdownMenuItem<int?>(
+                          value: null,
+                          child: Text(baseUnitName ?? S.itemsPickUnit),
+                        ),
+                        for (final level in _levels)
+                          DropdownMenuItem<int?>(
+                            value: level.id,
+                            child: Text(level.name),
+                          ),
+                      ],
+                      onChanged: _saving
+                          ? null
+                          : (v) => _switchMinQtyUnit(v),
+                    ),
+                  ),
+                ],
+              );
+            }),
             const SizedBox(height: 16),
             // ── س304 (الموجة 6 الدفعة 3/ب — D-305): تخصيص ضريبة الصنف ──
             // افتراض المنشأة (يلحق بالإعدادات) أو نسبة معرّفة تتجاوزه —
@@ -1825,6 +1930,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
             ],
             // ── مجموعة التعبئة وأسعارها آلي (F-032/F-208، D-026/D-187) ──
             DropdownButtonFormField<int?>(
+              key: const ValueKey('item_pack_group'),
               initialValue: _unitGroupId,
               isExpanded: true,
               decoration: InputDecoration(

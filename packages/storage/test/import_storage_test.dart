@@ -26,8 +26,8 @@ void main() {
       ].join('\n'));
 
   List<int> itemsBytes(List<String> rows) => utf8.encode([
-        'dq-import:items,2',
-        'كود الصنف,الاسم,الوحدة,عملة السعر,سعر الشراء,سعر البيع,الباركود',
+        'dq-import:items,3',
+        'كود الصنف,الاسم,الوحدة,عملة السعر,سعر الشراء,سعر البيع,الباركود,الحد الأدنى',
         ...rows,
       ].join('\n'));
 
@@ -72,7 +72,7 @@ void main() {
           baseUnitId: unitId, purchasePriceMinor: 100000,
           salePriceMinor: 125000, priceCurrencyId: 1);
       final parse = parseItemsFile(itemsBytes([
-        'K101,زيت محلي,كيس,,110000,140000,',
+        'K101,زيت محلي,كيس,,110000,140000,,',
       ]));
       final plan = await db.planItemsImportFromDb(
         parse,
@@ -218,9 +218,9 @@ void main() {
     test('وحدة غائبة تُنشأ آلياً والأصناف تُدرج بها بلا تكرار', () async {
       final plan = await db.planItemsImportFromDb(
         parseItemsFile(itemsBytes([
-          'K1,صنف أ,كرتون,,1000,1500,',
-          'K2,صنف ب,قطعة,,2000,2500,',
-          'K3,صنف ج,كرتون,,3000,3500,',
+          'K1,صنف أ,كرتون,,1000,1500,,',
+          'K2,صنف ب,قطعة,,2000,2500,,',
+          'K3,صنف ج,كرتون,,3000,3500,,',
         ])),
         policy: ImportExistingPolicy.addNew,
       );
@@ -249,7 +249,7 @@ void main() {
           baseUnitId: unitId, purchasePriceMinor: 100000,
           salePriceMinor: 125000, priceCurrencyId: 1);
       final plan = await db.planItemsImportFromDb(
-        parseItemsFile(itemsBytes(['K101,زيت محلي,علبة,,110000,140000,'])),
+        parseItemsFile(itemsBytes(['K101,زيت محلي,علبة,,110000,140000,,'])),
         policy: ImportExistingPolicy.updateExisting,
       );
       final result = await db.executeItemsImport(
@@ -307,8 +307,8 @@ void main() {
           purchasePriceMinor: 0, salePriceMinor: 0, priceCurrencyId: 1);
       final plan = await db.planItemsImportFromDb(
         parseItemsFile(itemsBytes([
-          'C2,إسمنت,قطعة,,100,,',   // مرفوض — مفتاحه واحد مع القائم
-          'C3,شاي,قطعة,,200,,',     // سليم فيُستورد
+          'C2,إسمنت,قطعة,,100,,,',   // مرفوض — مفتاحه واحد مع القائم
+          'C3,شاي,قطعة,,200,,,',     // سليم فيُستورد
         ])),
         policy: ImportExistingPolicy.addNew,
       );
@@ -330,7 +330,7 @@ void main() {
         '(«قطعه»/«قطعة») — الحية تطبَّع أيضاً', () async {
       final unitId = await db.insertUnit(name: 'قطعة');
       final plan = await db.planItemsImportFromDb(
-        parseItemsFile(itemsBytes(['K1,صنف أ,قطعه,,100,,'])),
+        parseItemsFile(itemsBytes(['K1,صنف أ,قطعه,,100,,,'])),
         policy: ImportExistingPolicy.addNew,
       );
       expect(plan.unitCreates, isEmpty,

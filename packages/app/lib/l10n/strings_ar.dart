@@ -1123,6 +1123,7 @@ abstract final class SAr {
   static const String itemsItemWord = 'صنف';
   static const String itemsManualModeNote = 'كل خانات الأسعار للكتابة — خانة مستقلة لكل مستوى';
   static const String itemsMinLevelOptional = 'الحد الأدنى';
+  static const String itemsMinLevelUnitField = 'وحدة الحد الأدنى';
   static const String itemsNameField = 'الاسم *';
   static String itemsNameMatchesExisting(Object? p1) => 'الاسم مطابق لصنف قائم بعد توحيد الكتابة: ${p1} — اختر اسماً آخر';
   static const String itemsNewBaseUnit = 'وحدة قياس أساسية جديدة';

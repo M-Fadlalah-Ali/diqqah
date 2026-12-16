@@ -1089,6 +1089,7 @@ abstract final class S {
   static String get itemsItemWord => _code == 'en' ? SEn.itemsItemWord : SAr.itemsItemWord;
   static String get itemsManualModeNote => _code == 'en' ? SEn.itemsManualModeNote : SAr.itemsManualModeNote;
   static String get itemsMinLevelOptional => _code == 'en' ? SEn.itemsMinLevelOptional : SAr.itemsMinLevelOptional;
+  static String get itemsMinLevelUnitField => _code == 'en' ? SEn.itemsMinLevelUnitField : SAr.itemsMinLevelUnitField;
   static String get itemsNameField => _code == 'en' ? SEn.itemsNameField : SAr.itemsNameField;
   static String itemsNameMatchesExisting(Object? p1) => _code == 'en' ? SEn.itemsNameMatchesExisting(p1) : SAr.itemsNameMatchesExisting(p1);
   static String get itemsNewBaseUnit => _code == 'en' ? SEn.itemsNewBaseUnit : SAr.itemsNewBaseUnit;

@@ -15,7 +15,7 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 void main() {
   const partiesLabels = 'الكود,الاسم,النوع,العملة,حد الائتمان';
   const itemsLabels =
-      'كود الصنف,الاسم,الوحدة,عملة السعر,سعر الشراء,سعر البيع,الباركود';
+      'كود الصنف,الاسم,الوحدة,عملة السعر,سعر الشراء,سعر البيع,الباركود,الحد الأدنى';
 
   List<int> bytesOf(List<String> lines, {bool bom = false}) {
     final body = lines.join('\n');
@@ -27,7 +27,7 @@ void main() {
       parsePartiesFile(bytesOf(['dq-import:parties,1', partiesLabels, ...rows]));
 
   ItemsFileParse parseItems(List<String> rows) =>
-      parseItemsFile(bytesOf(['dq-import:items,2', itemsLabels, ...rows]));
+      parseItemsFile(bytesOf(['dq-import:items,3', itemsLabels, ...rows]));
 
   ImportCurrencyRef sypRef() => const ImportCurrencyRef(
       id: 1, code: 'SYP', minorUnits: 2, isBase: true);
@@ -428,9 +428,9 @@ void main() {
         () {
       final plan = planItemsImport(
         parseItems([
-          'K1,صنف أ,كرتون,,1000,1500,',
-          'K2,صنف ب,قطعة,,2000,2500,',
-          'K3,صنف ج,كرتون,,3000,3500,',
+          'K1,صنف أ,كرتون,,1000,1500,,',
+          'K2,صنف ب,قطعة,,2000,2500,,',
+          'K3,صنف ج,كرتون,,3000,3500,,',
         ]),
         currencies: currencyIndex(),
         existing: ItemUniquenessIndex.build(const []),
@@ -451,7 +451,7 @@ void main() {
     test('الأسعار تتحول بدقة العملة والفراغ يعني صفر «بلا سعر بعد»',
         () {
       final plan = planItemsImport(
-        parseItems(['K1,صنف أ,قطعة,,1000.5,,']),
+        parseItems(['K1,صنف أ,قطعة,,1000.5,,,']),
         currencies: currencyIndex(),
         existing: ItemUniquenessIndex.build(const []),
         units: unitsIndex(),
@@ -466,7 +466,7 @@ void main() {
     test('سياسة التحديث: فروق الأسعار بالبشري الحقيقي وفرق الوحدة '
         'غير مُحدَّث بسبيه', () {
       final plan = planItemsImport(
-        parseItems(['K101,زيت محلي,كيس,,110000,140000,']),
+        parseItems(['K101,زيت محلي,كيس,,110000,140000,,']),
         currencies: currencyIndex(),
         existing: existingItems(),
         units: unitsIndex(),
@@ -498,8 +498,8 @@ void main() {
         'والأول يُنشأ — سياسة الصف كله أو لا شيء', () {
       final plan = planItemsImport(
         parseItems([
-          'K1,صنف أ,قط,,,,',
-          'K1,صنف ب,قط,,,,',
+          'K1,صنف أ,قط,,,,,',
+          'K1,صنف ب,قط,,,,,',
         ]),
         currencies: currencyIndex(),
         existing: ItemUniquenessIndex.build(const []),
@@ -520,8 +520,8 @@ void main() {
         'واحد مرفوض', () {
       final plan = planItemsImport(
         parseItems([
-          'K1,احمد,قط,,,,',
-          'K2,أحمد,قط,,,,',
+          'K1,احمد,قط,,,,,',
+          'K2,أحمد,قط,,,,,',
         ]),
         currencies: currencyIndex(),
         existing: ItemUniquenessIndex.build(const []),
@@ -544,7 +544,7 @@ void main() {
         '«قطعه» و«قطعة» وحدة واحدة', () {
       final plan = planItemsImport(
         parseItems([
-          'K1,صنف أ,قطعه,,100,,',
+          'K1,صنف أ,قطعه,,100,,,',
         ]),
         currencies: currencyIndex(),
         existing: ItemUniquenessIndex.build(const []),
@@ -561,7 +561,7 @@ void main() {
     test('س2/م8-1 — سياسة التحديث: الاسم الجديد المصطدم بعد التوحيد بصنف '
         'آخر يُرفض صفه كله', () {
       final plan = planItemsImport(
-        parseItems(['K101,زيت محلي,كيس,,110000,,']),
+        parseItems(['K101,زيت محلي,كيس,,110000,,,']),
         currencies: currencyIndex(),
         existing: ItemUniquenessIndex.build([
           const ExistingItem(
@@ -596,7 +596,7 @@ void main() {
     test('اسم جديد يصطدم بصنف قائم برفض تعارض (DQ-1023) — وصفه وحده '
         'فلا اعتماد له (س2/م8-1: بلا عمل صالح)', () {
       final plan = planItemsImport(
-        parseItems(['K999,زيت,قط,,,,']),
+        parseItems(['K999,زيت,قط,,,,,']),
         currencies: currencyIndex(),
         existing: existingItems(),
         units: unitsIndex(),
@@ -612,8 +612,8 @@ void main() {
         'تعارض والصفيحة الجديدة تمر', () {
       final plan = planItemsImport(
         parseItems([
-          'K998,زيت,قط,,,,',
-          'K997,صفيحة جديدة,قط,,,,',
+          'K998,زيت,قط,,,,,',
+          'K997,صفيحة جديدة,قط,,,,,',
         ]),
         currencies: currencyIndex(),
         existing: ItemUniquenessIndex.build([
@@ -649,10 +649,12 @@ void main() {
       expect(parse.errors.single.description, contains('بلا صفوف'));
     });
 
-    test('قالب الأصناف بأعمدته السبعة وعمود الباركود', () {
+    test('قالب الأصناف بأعمدته الثمانية وعمودا الباركود والحد الأدنى',
+        () {
       final csv = buildEmptyTemplateCsv(ImportTemplateId.items);
-      expect(csv, contains('dq-import:items,2'));
-      expect(csv, contains('كود الصنف,الاسم,الوحدة,عملة السعر,سعر الشراء,سعر البيع,الباركود'));
+      expect(csv, contains('dq-import:items,3'));
+      expect(csv, contains(
+          'كود الصنف,الاسم,الوحدة,عملة السعر,سعر الشراء,سعر البيع,الباركود,الحد الأدنى'));
     });
 
     test('تقرير الأخطاء يحمل الصف والعمود والرمز والوصف والإجراء',

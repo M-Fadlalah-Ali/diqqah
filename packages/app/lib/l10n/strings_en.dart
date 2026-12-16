@@ -1113,6 +1113,7 @@ abstract final class SEn {
   static const String itemsItemWord = 'Item';
   static const String itemsManualModeNote = 'All price fields are editable — an independent field per level';
   static const String itemsMinLevelOptional = 'Minimum level';
+  static const String itemsMinLevelUnitField = 'Minimum level unit';
   static const String itemsNameField = 'Name *';
   static String itemsNameMatchesExisting(Object? p1) => 'The name matches an existing item after writing normalization: ${p1} — choose another name';
   static const String itemsNewBaseUnit = 'New base unit of measure';

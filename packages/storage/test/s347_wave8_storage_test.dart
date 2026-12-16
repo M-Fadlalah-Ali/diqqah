@@ -42,8 +42,8 @@ void main() {
           .data['name'] as String);
 
   List<int> itemsBytes(List<String> rows) => utf8.encode([
-        'dq-import:items,2',
-        'كود الصنف,الاسم,الوحدة,عملة السعر,سعر الشراء,سعر البيع,الباركود',
+        'dq-import:items,3',
+        'كود الصنف,الاسم,الوحدة,عملة السعر,سعر الشراء,سعر البيع,الباركود,الحد الأدنى',
         ...rows,
       ].join('\n'));
 
@@ -193,7 +193,7 @@ void main() {
 
     test('صنف جديد برمزه يُنشآن معاً — والرمز بالقاعدة بصاحبه', () async {
       final plan = await db.planItemsImportFromDb(
-        parseItemsFile(itemsBytes(['K1,صنف جديد,قطعة,,1000,,5280'])),
+        parseItemsFile(itemsBytes(['K1,صنف جديد,قطعة,,1000,,5280,'])),
         policy: ImportExistingPolicy.addNew,
       );
       expect(plan.errors, isEmpty, reason: '${plan.errors}');
@@ -212,7 +212,7 @@ void main() {
     test('رمز جديد على صنف قائم يُلحق بالتحديث — والقائم لغيره يُرفض '
         'صفه من المعاينة', () async {
       final create = await db.planItemsImportFromDb(
-        parseItemsFile(itemsBytes(['K1,صنف جديد,قطعة,,1000,,5280'])),
+        parseItemsFile(itemsBytes(['K1,صنف جديد,قطعة,,1000,,5280,'])),
         policy: ImportExistingPolicy.addNew,
       );
       await db.executeItemsImport(create, eventBackupName: 'event.diqqah');
@@ -224,7 +224,7 @@ void main() {
       // إلحاق رمز جديد على الصنف القائم بقيمه (سطر بلا تغيير آخر —
       // الإلحاق عمل صالح وحده).
       final attach = await db.planItemsImportFromDb(
-        parseItemsFile(itemsBytes(['K1,صنف جديد,قطعة,,1000,,7788'])),
+        parseItemsFile(itemsBytes(['K1,صنف جديد,قطعة,,1000,,7788,'])),
         policy: ImportExistingPolicy.updateExisting,
       );
       expect(attach.errors, isEmpty, reason: '${attach.errors}');
@@ -244,7 +244,7 @@ void main() {
       // رمز قائم لصنف آخر على سطر صنفٍ جديد: المعاينة ترفض صفه —
       // فهرس الباركود الحي محقون من القاعدة (IC-11).
       final conflict = await db.planItemsImportFromDb(
-        parseItemsFile(itemsBytes(['K2,صنف آخر,قطعة,,1000,,5280'])),
+        parseItemsFile(itemsBytes(['K2,صنف آخر,قطعة,,1000,,5280,'])),
         policy: ImportExistingPolicy.addNew,
       );
       expect(conflict.creates, isEmpty);

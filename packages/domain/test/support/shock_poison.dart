@@ -53,9 +53,9 @@ List<String> _cleanRows(ImportTemplateId id, int count) {
     case ImportTemplateId.items:
       return [
         for (var i = 1; i <= count; i++)
-          // IC-11 (س347): القالب v2 بعموده السابع (الباركود) — عموده
-          // المثبت فراغاً في البذور النظيفة.
-          'P${pad(i)},صنف رقم $i,قطعة,,,,',
+          // س351: القالب v3 بعموده الثامن (الحد الأدنى) — عموده المثبت
+          // فراغاً في البذور النظيفة (والباركود السابع كذلك قبله).
+          'P${pad(i)},صنف رقم $i,قطعة,,,,,',
       ];
     case ImportTemplateId.partyBalances:
       return [
@@ -372,5 +372,5 @@ List<int> buildCurrencyMismatchItemsFile() => utf8.encode(<String>[
           .columns
           .map((c) => c.label)
           .join(','),
-      'P000001,صنف رقم 1,قطعة,USD,10.50,,',
+      'P000001,صنف رقم 1,قطعة,USD,10.50,,,',
     ].join('\n'));

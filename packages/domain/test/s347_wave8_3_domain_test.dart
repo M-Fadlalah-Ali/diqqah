@@ -48,9 +48,9 @@ void main() {
 
     test('سعر بملف أصناف مكتوب «150٫5» يمر كأنه «150.5»', () {
       final parse = parseItemsFile(bytesOf([
-        'dq-import:items,2',
-        'كود الصنف,الاسم,الوحدة,عملة السعر,سعر الشراء,سعر البيع,الباركود',
-        'K1,صنف أ,قطعة,,150٫5,,',
+        'dq-import:items,3',
+        'كود الصنف,الاسم,الوحدة,عملة السعر,سعر الشراء,سعر البيع,الباركود,الحد الأدنى',
+        'K1,صنف أ,قطعة,,150٫5,,,',
       ]));
       expect(parse.errors, isEmpty, reason: '${parse.errors}');
       expect(parse.rows.single.purchasePriceRaw, '150٫5');
@@ -91,9 +91,9 @@ void main() {
   group('IC-12 — «-1» بعمود الوحدة تُرفض فلا تُنشأ وحدة به', () {
     test('بقالب الأصناف: صف الوحدة «-1» مرفوض بلا صف ناجم', () {
       final parse = parseItemsFile(bytesOf([
-        'dq-import:items,2',
-        'كود الصنف,الاسم,الوحدة,عملة السعر,سعر الشراء,سعر البيع,الباركود',
-        'K1,صنف أ,-1,,100,,',
+        'dq-import:items,3',
+        'كود الصنف,الاسم,الوحدة,عملة السعر,سعر الشراء,سعر البيع,الباركود,الحد الأدنى',
+        'K1,صنف أ,-1,,100,,,',
       ]));
       expect(parse.isRejected, isTrue);
       expect(parse.rows, isEmpty);
@@ -400,8 +400,8 @@ void main() {
     };
 
     ItemsFileParse parseItemsOf(List<String> rows) => parseItemsFile(bytesOf([
-          'dq-import:items,2',
-          'كود الصنف,الاسم,الوحدة,عملة السعر,سعر الشراء,سعر البيع,الباركود',
+          'dq-import:items,3',
+          'كود الصنف,الاسم,الوحدة,عملة السعر,سعر الشراء,سعر البيع,الباركود,الحد الأدنى',
           ...rows,
         ]));
 
@@ -419,7 +419,7 @@ void main() {
         );
 
     test('IC-10 — الصف المتطابق حرفياً بقيمه: تخطٍّ لا «تغيير»', () {
-      final plan = planOf(['K101,أحمد,قطعة,,1000,1250,']);
+      final plan = planOf(['K101,أحمد,قطعة,,1000,1250,,']);
       expect(plan.updates, isEmpty,
           reason: 'الأسعار المساوية للقائمة ليست تغييراً يعاد كتابته');
       expect(plan.skipped, hasLength(1));
@@ -427,7 +427,7 @@ void main() {
     });
 
     test('IC-10 — سعر كتب بقيمته القائمة نفسها: لا يُعد تحديثاً', () {
-      final plan = planOf(['K101,أحمد,قطعة,,1000,1400,']);
+      final plan = planOf(['K101,أحمد,قطعة,,1000,1400,,']);
       // شراء 1000 بشري = 100000 minor = القائمة → ليس تغييراً؛
       // بيع 1400 بشري = 140000 ≠ 125000 → تغيير وحده يُكتب.
       expect(plan.updates, hasLength(1));
@@ -440,7 +440,7 @@ void main() {
 
     test('IC-10 — الاسم بكتابة موحدة أخرى («احمد» لقائم «أحمد») ليس '
         'تغييراً فيُتخطى لا يُعاد كتابته', () {
-      final plan = planOf(['K101,احمد,قطعة,,1000,1250,']);
+      final plan = planOf(['K101,احمد,قطعة,,1000,1250,,']);
       expect(plan.updates, isEmpty,
           reason: 'بعد توحيد الكتابة (س2) الاسم واحد فلا إعادة كتابة');
       expect(plan.skipped, hasLength(1));
@@ -448,7 +448,7 @@ void main() {
 
     test('IC-9 — الاسم القائم بكودٍ جديد: رفض ورسالة التحديد بالكود '
         'حصراً (لا تحديث بالاسم وحده أبداً)', () {
-      final plan = planOf(['K999,أحمد,قطعة,,1000,1250,']);
+      final plan = planOf(['K999,أحمد,قطعة,,1000,1250,,']);
       expect(plan.creates, isEmpty,
           reason: '«تحديث الموجود» لا يمسك صنفاً بجمعة الاسم وحدها');
       expect(plan.errors, hasLength(1));
@@ -458,7 +458,7 @@ void main() {
 
     test('IC-9 — رسالة الاسم القائم بسياسة «إضافة جديد» تبقى بلسانها',
         () {
-      final plan = planOf(['K999,أحمد,قطعة,,1000,1250,'],
+      final plan = planOf(['K999,أحمد,قطعة,,1000,1250,,'],
           policy: ImportExistingPolicy.addNew);
       expect(plan.errors.single.suggestedAction,
           contains('استخدم سياسة التحديث'));
@@ -467,8 +467,8 @@ void main() {
     test('IC-11 - عمود الباركود يحلل: رمز نظيف يمر والفراغ لا رمز',
         () {
       final parse = parseItemsOf([
-        'K1,صنف أ,قطعة,,100,,5280',
-        'K2,صنف ب,قطعة,,100,,',
+        'K1,صنف أ,قطعة,,100,,5280,',
+        'K2,صنف ب,قطعة,,100,,,',
       ]);
       expect(parse.errors, isEmpty, reason: '${parse.errors}');
       expect(parse.rows.first.barcode, '5280');
@@ -478,7 +478,7 @@ void main() {
     test('IC-11 - رمز بلا محتوى مرئي (علامات خفية لصقتها) يرفض صفه',
         () {
       final parse = parseItemsOf([
-        'K2,صنف ب,قطعة,,100,,\u200F',
+        'K2,صنف ب,قطعة,,100,,\u200F,',
       ]);
       expect(parse.isRejected, isTrue);
       expect(parse.rows, isEmpty);
@@ -489,8 +489,8 @@ void main() {
     test('IC-11 — تكرار الباركود داخل الملف: الصف المتأخر يُرفض كله',
         () {
       final plan = planOf([
-        'K900,صنف أ,قطعة,,100,,5280',
-        'K901,صنف ب,قطعة,,100,,5280',
+        'K900,صنف أ,قطعة,,100,,5280,',
+        'K901,صنف ب,قطعة,,100,,5280,',
       ], policy: ImportExistingPolicy.addNew);
       expect(plan.creates, hasLength(1),
           reason: 'الأول يُنشأ والثاني مرفوض — الصف كله أو لا شيء');
@@ -499,7 +499,7 @@ void main() {
     });
 
     test('IC-11 — رمز قائم لصنف آخر: رفض بتسمية صاحبه', () {
-      final plan = planOf(['K900,صنف جديد,قطعة,,100,,5280'],
+      final plan = planOf(['K900,صنف جديد,قطعة,,100,,5280,'],
           policy: ImportExistingPolicy.addNew,
           barcodes: {'5280': 20});
       expect(plan.creates, isEmpty);
@@ -509,7 +509,7 @@ void main() {
     });
 
     test('IC-11 — صنف جديد يحمل رمزه: الرمز يُنشأ معه', () {
-      final plan = planOf(['K900,صنف جديد,قطعة,,100,,5280'],
+      final plan = planOf(['K900,صنف جديد,قطعة,,100,,5280,'],
           policy: ImportExistingPolicy.addNew);
       expect(plan.errors, isEmpty, reason: '${plan.errors}');
       expect(plan.creates.single.barcode, '5280');
@@ -517,7 +517,7 @@ void main() {
 
     test('IC-11 — رمز جديد على صنف قائم: إلحاق مخطط يعتمد وحده '
         '(hasOutcome) وفرقٌ يعرضه', () {
-      final plan = planOf(['K101,أحمد,قطعة,,1000,1250,5280'],
+      final plan = planOf(['K101,أحمد,قطعة,,1000,1250,5280,'],
           barcodes: {});
       expect(plan.updates, isEmpty,
           reason: 'قيم الصف كقيمه القائمة — لا تحديث سعري (IC-10)');
@@ -533,7 +533,7 @@ void main() {
     });
 
     test('IC-11 — رمز الصنف الذاتي القائم: لا إلحاق ولا رفض', () {
-      final plan = planOf(['K101,أحمد,قطعة,,1000,1250,5280'],
+      final plan = planOf(['K101,أحمد,قطعة,,1000,1250,5280,'],
           barcodes: {'5280': 20});
       expect(plan.errors, isEmpty, reason: '${plan.errors}');
       expect(plan.barcodeAttaches, isEmpty,

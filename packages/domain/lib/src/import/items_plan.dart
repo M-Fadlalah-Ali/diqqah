@@ -76,6 +76,11 @@ class ItemImportCreate {
   /// (null بلا رمز).
   final String? barcode;
 
+  /// س351 (بقايا م8 — خاتمة IC-11): الحد الأدنى بوحدات الصنف
+  /// الأساسية — null بلا حد (الفراغ والصفر كلاهما: الصفر «بلا حد
+  /// بلا معنى» بحرس التخزين القائم د6).
+  final int? minQty;
+
   const ItemImportCreate({
     required this.row,
     required this.sku,
@@ -86,6 +91,7 @@ class ItemImportCreate {
     required this.purchasePriceMinor,
     required this.salePriceMinor,
     this.barcode,
+    this.minQty,
   });
 }
 
@@ -114,6 +120,10 @@ class ExistingItemImportRef {
   final int salePriceMinor;
   final int priceCurrencyId;
 
+  /// س351 (بقايا م8 — خاتمة IC-11): الحد الأدنى القائم بوحدة
+  /// الأساسية — null بلا حد (لفرق التقرير الصادق وحكم المساوي).
+  final int? minQty;
+
   const ExistingItemImportRef({
     required this.id,
     required this.sku,
@@ -122,6 +132,7 @@ class ExistingItemImportRef {
     required this.purchasePriceMinor,
     required this.salePriceMinor,
     required this.priceCurrencyId,
+    this.minQty,
   });
 }
 
@@ -157,6 +168,12 @@ class ItemImportUpdate {
   final int currentSalePriceMinor;
   final int? newSalePriceMinor;
 
+  /// س351 (بقايا م8 — خاتمة IC-11): الحد الأدنى الجديد بوحدة
+  /// الأساسية — null «لا مساس» (فراغ الخانة)، والصفر «إزالة صريحة»
+  /// (يخزّنها التنفيذ null بحرسه الموجب القائم)، والموجب ضبط —
+  /// ولسان IC-10: المساوي للقائم ليس تغييراً فيُمرَّر null.
+  final int? newMinQty;
+
   const ItemImportUpdate({
     required this.row,
     required this.itemId,
@@ -166,6 +183,7 @@ class ItemImportUpdate {
     required this.newPurchasePriceMinor,
     required this.currentSalePriceMinor,
     required this.newSalePriceMinor,
+    this.newMinQty,
   });
 }
 
@@ -179,6 +197,20 @@ class ItemImportSkip {
     required this.sku,
     required this.existingLabel,
   });
+}
+
+// س351 (بقايا م8 — خاتمة IC-11): قيمة حد أدنى خام إلى معناها —
+// المحلل ضمن ألا كسور ولا سالب فصافي التحويل عدداً صحيحاً؛
+// يعيد null عند الفراغ (لا مساس) والصفر كما هو (إزالة صريحة).
+int? _providedMinQty(ItemsImportRowRaw row) {
+  final raw = row.minQtyRaw;
+  if (raw == null) return null;
+  final parts = parseHumanDecimal(raw);
+  if (parts == null || parts.fracDigits > 0) {
+    // المحلل المؤهل لا يمرّ كسراً — هذا حارس عقلنة لا يُبلغ أصلاً.
+    return null;
+  }
+  return _intFromDigits(parts.intPart);
 }
 
 /// تخطيط استيراد الأصناف — نقية: الوحدات بالفهرس المحقون، والغائب
@@ -401,6 +433,21 @@ ItemsImportPlan planItemsImport(
             note: 'الموجود يُتخطى بسياسة «إضافة جديد».',
           ));
         }
+        // س351 (خاتمة IC-11): فرق الحد الأدنى يعرض بسياسة التخطي
+        // كأخيه الاسم — لا كتابة بسياسة «إضافة جديد» (نمط القائمة).
+        final providedMin = _providedMinQty(row);
+        final currentMin = existingDetails[holderBySku.id]?.minQty;
+        if (providedMin != null && providedMin != (currentMin ?? 0)) {
+          differences.add(ImportDifference(
+            row: row.row,
+            columnKey: 'min_qty',
+            columnLabel: 'الحد الأدنى',
+            oldValue: currentMin == null ? '—' : '$currentMin',
+            newValue: providedMin == 0 ? '—' : '$providedMin',
+            updated: false,
+            note: 'الموجود يُتخطى بسياسة «إضافة جديد».',
+          ));
+        }
         continue;
       }
       // سياسة التحديث — الوصفيّات القابلة (د-2): الاسم والسعران.
@@ -555,6 +602,24 @@ ItemsImportPlan planItemsImport(
           updated: true,
         ));
       }
+      // س351 (بقايا م8 — خاتمة IC-11): الحد الأدنى — الفراغ لا مساس
+      // (لا فرق أصلاً)، والقيمة تُقارن بالقائم بلسان IC-10 (المساوي
+      // ليس تغييراً)، والصفر يزيل القائم ويُعرض «—»، والموجب يضبط.
+      final providedMin = _providedMinQty(row);
+      final currentMin = details?.minQty;
+      final minChanged =
+          providedMin != null && providedMin != (currentMin ?? 0);
+      if (minChanged) {
+        differences.add(ImportDifference(
+          row: row.row,
+          columnKey: 'min_qty',
+          columnLabel: 'الحد الأدنى',
+          oldValue: currentMin == null ? '—' : '$currentMin',
+          newValue: providedMin == 0 ? '—' : '$providedMin',
+          updated: true,
+        ));
+        hasChange = true;
+      }
       if (hasChange) {
         updates.add(ItemImportUpdate(
           row: row.row,
@@ -565,6 +630,7 @@ ItemsImportPlan planItemsImport(
           newPurchasePriceMinor: purchaseChanged ? newPurchase : null,
           currentSalePriceMinor: details?.salePriceMinor ?? 0,
           newSalePriceMinor: saleChanged ? newSale : null,
+          newMinQty: minChanged ? providedMin : null,
         ));
       } else {
         skipped.add(ItemImportSkip(
@@ -617,6 +683,7 @@ ItemsImportPlan planItemsImport(
 
     final unitKey = normalizedUniquenessKey(row.unit);
     final unitId = unitIdByName[unitKey];
+    final providedMin = _providedMinQty(row);
     creates.add(ItemImportCreate(
       row: row.row,
       sku: row.sku,
@@ -627,6 +694,9 @@ ItemsImportPlan planItemsImport(
       purchasePriceMinor: purchaseMinor ?? 0,
       salePriceMinor: saleMinor ?? 0,
       barcode: row.barcode,
+      // س351 (خاتمة IC-11): الجديد بلا قائم يزال فالصفر كالفراغ
+      // بلا حد (حرس التخزين د6 يخزّن الصفر null أصلاً).
+      minQty: (providedMin != null && providedMin > 0) ? providedMin : null,
     ));
   }
 
