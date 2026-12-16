@@ -15,6 +15,11 @@ class ItemsImportRowRaw {
   final String? purchasePriceRaw;
   final String? salePriceRaw;
 
+  /// IC-11 (ن-87 — م8-3): الباركود — اختياري، رمز واحد للخلية،
+  /// منقّى كالأسماء (لا محارف تحكم) وبقيمته كما كُتب (لا يُطبَّع
+  /// المخزون — فرادته وحدها تطبَّع).
+  final String? barcode;
+
   const ItemsImportRowRaw({
     required this.row,
     required this.sku,
@@ -23,6 +28,7 @@ class ItemsImportRowRaw {
     required this.priceCurrencyCode,
     required this.purchasePriceRaw,
     required this.salePriceRaw,
+    this.barcode,
   });
 }
 
@@ -99,6 +105,7 @@ ItemsFileParse parseItemsFile(List<int> bytes) {
     }
 
     final unit = sanitizeFreeName(f[2]);
+    var unitUsable = unit.isNotEmpty;
     if (unit.isEmpty) {
       errors.add(ImportError(
         row: rec.line,
@@ -109,11 +116,24 @@ ItemsFileParse parseItemsFile(List<int> bytes) {
             'بالاسم.',
         suggestedAction: 'املأ اسم الوحدة (مثال: قطعة).',
       ));
+    } else if (isImportPlaceholderUnitName(unit)) {
+      // IC-12 (ن-87 — م8-3): «-1» بقايا تصدير لا اسم وحدة — تُرفض
+      // فلا تُنشأ وحدة بهذا الاسم ولا تطابق قائمةً حرفياً.
+      unitUsable = false;
+      errors.add(ImportError(
+        row: rec.line,
+        column: 3,
+        value: f[2],
+        dqCode: dqImportRowInvalid,
+        description: '«-1» رمز تصدير لا اسم وحدة — لا تُنشأ وحدة به.',
+        suggestedAction: 'اكتب وحدة حقيقية (مثال: قطعة).',
+      ));
     }
 
     final currencyRaw = f[3].trim();
     final currencyCode =
-        currencyRaw.isEmpty ? 'SYP' : normalizeCurrencyCode(currencyRaw);
+        currencyRaw.isEmpty ? baseCurrencyCode
+            : normalizeCurrencyCode(currencyRaw);
     if (currencyRaw.isNotEmpty &&
         !RegExp(r'^[A-Z]{3}$').hasMatch(currencyCode)) {
       errors.add(ImportError(
@@ -164,11 +184,46 @@ ItemsFileParse parseItemsFile(List<int> bytes) {
       }
     }
 
+    // IC-11 (ن-87 — م8-3): عمود الباركود السابع — اختياري برمز
+    // واحد للخلية، منقّى كالأسماء (D-170: لا محارف خفية تمر برمز
+    // يقرؤه الماسح) — وفرادته المطبَّعة (م8-2) شأن التخطيط لا التحليل.
+    final barcodeField = f[6].trim();
+    String? barcode;
+    var barcodeOk = true;
+    if (barcodeField.isNotEmpty) {
+      final cleanedBarcode = sanitizeFreeName(barcodeField);
+      if (cleanedBarcode.isEmpty) {
+        barcodeOk = false;
+        errors.add(ImportError(
+          row: rec.line,
+          column: 7,
+          value: f[6],
+          dqCode: dqImportRowInvalid,
+          description: 'خانة الباركود بلا رمز مرئي.',
+          suggestedAction: 'أفرغ الخانة أو اكتب الرمز كما يقرؤه الماسح.',
+        ));
+      } else if (freeNameHasControlChars(cleanedBarcode)) {
+        barcodeOk = false;
+        errors.add(ImportError(
+          row: rec.line,
+          column: 7,
+          value: f[6],
+          dqCode: dqImportRowInvalid,
+          description: 'الباركود يحمل محارف تحكم خفية.',
+          suggestedAction: 'أعد كتابة الرمز بلا لصق من مصدر يحمل علامات '
+              'غير مرئية.',
+        ));
+      } else {
+        barcode = cleanedBarcode;
+      }
+    }
+
     if (sku.isNotEmpty &&
         name.isNotEmpty &&
-        unit.isNotEmpty &&
+        unitUsable &&
         (purchaseRaw != null || purchaseField.isEmpty) &&
-        (saleRaw != null || saleField.isEmpty)) {
+        (saleRaw != null || saleField.isEmpty) &&
+        barcodeOk) {
       rows.add(ItemsImportRowRaw(
         row: rec.line,
         sku: sku,
@@ -177,6 +232,7 @@ ItemsFileParse parseItemsFile(List<int> bytes) {
         priceCurrencyCode: currencyCode,
         purchasePriceRaw: purchaseRaw,
         salePriceRaw: saleRaw,
+        barcode: barcode,
       ));
     }
   }

@@ -127,7 +127,8 @@ PartiesFileParse parsePartiesFile(List<int> bytes) {
 
     final currencyRaw = f[3].trim();
     final currencyCode =
-        currencyRaw.isEmpty ? 'SYP' : normalizeCurrencyCode(currencyRaw);
+        currencyRaw.isEmpty ? baseCurrencyCode
+            : normalizeCurrencyCode(currencyRaw);
     if (currencyRaw.isNotEmpty && !RegExp(r'^[A-Z]{3}$').hasMatch(currencyCode)) {
       errors.add(ImportError(
         row: rec.line,

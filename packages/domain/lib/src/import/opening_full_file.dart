@@ -23,6 +23,11 @@ class OpeningFullRowRaw {
   final String currencyCode;
   final String? fxRateRaw;
 
+  /// IC-8 (ن-87 — م8-3): عمود العملة ورد فارغاً فقُرئ أساسياً —
+  /// تختم الصفوف (ذمماً ومخزوناً) ليحذّر التخطيط بالمعاينة لا
+  /// صمتاً؛ وقسم النقد عملته من عمود الكود فلا محل له هنا.
+  final bool currencyWasEmpty;
+
   const OpeningFullRowRaw({
     required this.row,
     required this.section,
@@ -34,6 +39,7 @@ class OpeningFullRowRaw {
     this.unit,
     required this.currencyCode,
     this.fxRateRaw,
+    this.currencyWasEmpty = false,
   });
 }
 
@@ -67,7 +73,7 @@ String _openingCurrencyAndRateCheck({
 }) {
   final currencyRaw = f[currencyColumn].trim();
   final currencyCode =
-      currencyRaw.isEmpty ? 'SYP' : normalizeCurrencyCode(currencyRaw);
+      currencyRaw.isEmpty ? baseCurrencyCode : normalizeCurrencyCode(currencyRaw);
   if (currencyRaw.isNotEmpty &&
       !RegExp(r'^[A-Z]{3}$').hasMatch(currencyCode)) {
     errors.add(ImportError(
@@ -82,16 +88,23 @@ String _openingCurrencyAndRateCheck({
     return currencyCode;
   }
   final fxRaw = f[fxColumn].trim();
-  if (currencyCode == 'SYP') {
+  if (currencyCode == baseCurrencyCode) {
     if (fxRaw.isNotEmpty) {
       errors.add(ImportError(
         row: row,
         column: fxColumn + 1,
         value: f[fxColumn],
         dqCode: dqImportRowInvalid,
-        description: 'لا سعر صرف للعملة الأساسية — هي مقياس الكل.',
-        suggestedAction: 'اترك عمود السعر فارغاً لأسطر الليرة أو صحّح '
-            'عملة الصف.',
+        // IC-8 (ن-87 — م8-3): العملة المتروكة فراغاً مع سعر مكتوب
+        // رسالتُه تسمّي العلّة (نُسيَت عملة الصف) لا تتهم السعر.
+        description: currencyRaw.isEmpty
+            ? 'عمود العملة فارغ — يعني الأساسية $baseCurrencyCode بلا '
+                'سعر — ومع ذلك كُتب سعر صرف بعمود السعر.'
+            : 'لا سعر صرف للعملة الأساسية — هي مقياس الكل.',
+        suggestedAction: currencyRaw.isEmpty
+            ? 'اكتب كود عملة الصف (مثال: USD) أو أفرغ عمود السعر.'
+            : 'اترك عمود السعر فارغاً لأسطر الليرة أو صحّح '
+                'عملة الصف.',
       ));
     }
   } else {
@@ -118,6 +131,64 @@ String _openingCurrencyAndRateCheck({
     }
   }
   return currencyCode;
+}
+
+/// IC-6 (ن-87 — م8-3): فخ عملة النقد — سطر النقد يقرأ عملته من عمود
+/// الكود (الصندوق عملة واحدة) لا من عمود العملة الذي يجوز فراغه،
+/// فالفحص العام كان يفترض الأساسية من فراغه: صندوق دولار بلا سعر
+/// يمرّ صامتاً ثم يسقط سطره بالتخطيط بلا خطأ، وصندوق دولار بسعره
+/// يُتهم «سعراً للأساسية». الفحص هنا بعملة الصندوق ذاتها: الأساسية
+/// بلا سعر حصراً والأجنبية بسعرها الإلزامي السليم — يعيد false وقد
+/// كتب خطأه (يسقط الصف كله).
+bool _openingCashRateCheck({
+  required List<String> f,
+  required int row,
+  required List<ImportError> errors,
+  required String cashCurrency,
+}) {
+  final fxRaw = f[8].trim();
+  if (cashCurrency == baseCurrencyCode) {
+    if (fxRaw.isNotEmpty) {
+      errors.add(ImportError(
+        row: row,
+        column: 9,
+        value: f[8],
+        dqCode: dqImportRowInvalid,
+        description: 'صندوق الأساسية ($baseCurrencyCode) بلا سعر صرف '
+            '— هي مقياس الكل.',
+        suggestedAction: 'أفرغ عمود السعر لأسطر صندوق الليرة.',
+      ));
+      return false;
+    }
+    return true;
+  }
+  if (fxRaw.isEmpty) {
+    errors.add(ImportError(
+      row: row,
+      column: 9,
+      value: f[8],
+      dqCode: dqImportRowInvalid,
+      description: 'سعر الصرف إلزامي لصندوق عملة أجنبية '
+          '($cashCurrency) — مبلغ بعملة بلا لقطة سعر لا يُحوَّل '
+          'تخميناً.',
+      suggestedAction: 'اكتب سعر صرف $cashCurrency إلى الأساسية '
+          '(مثال: 15000).',
+    ));
+    return false;
+  }
+  if (_parseFxRateScaled(fxRaw) == null) {
+    errors.add(ImportError(
+      row: row,
+      column: 9,
+      value: f[8],
+      dqCode: dqImportRowInvalid,
+      description: 'سعر الصرف عدد بشري سليم حتى 6 خانات كسر وحتى 9 '
+          'خانات صحيح — موجب حصراً.',
+      suggestedAction: 'صحّح السعر (مثال: 15000 أو 0.85).',
+    ));
+    return false;
+  }
+  return true;
 }
 
 /// تحليل ملف الأرصدة الكاملة — القسم يحكم الأعمدة: ما لا يملأ بقسمه
@@ -154,16 +225,22 @@ OpeningFullFileParse parseOpeningFullFile(List<int> bytes) {
     final qtyRaw = f[4].trim();
     final valueRaw = f[5].trim();
     final unit = sanitizeFreeName(f[6]);
-    final currencyCode = _openingCurrencyAndRateCheck(
-      f: f,
-      row: rec.line,
-      errors: errors,
-      currencyColumn: 7,
-      fxColumn: 8,
-    );
-    final fxRaw = f[8].trim();
+    // IC-6 (ن-87 — م8-3): فحص عملة/سعر النقد بعملة الصندوق ذاتها
+    // (عمود الكود) لا بالفحص العام الذي يفترض الأساسية من فراغ عمود
+    // العملة — فالفحص العام لقسمي الذمم والمخزون حصراً (بفرعيهما
+    // أدناه) وقسم النقد فحصُه الخاص به: صندوق أجنبي بلا سعر كان يمر
+    // صامتاً ويسقط سطره بالتخطيط بلا خطأ (خسارة الصندوق بصمت).
+    final bool currencyWasEmptyForSections = f[7].trim().isEmpty;
 
     if (section == 'parties') {
+      final currencyCode = _openingCurrencyAndRateCheck(
+        f: f,
+        row: rec.line,
+        errors: errors,
+        currencyColumn: 7,
+        fxColumn: 8,
+      );
+      final fxRaw = f[8].trim();
       if (code.isEmpty || !isValidPartyNumber(code)) {
         rowOk = false;
         errors.add(ImportError(
@@ -221,9 +298,12 @@ OpeningFullFileParse parseOpeningFullFile(List<int> bytes) {
           suggestedAction: 'قسّمه سطرين: سطر عميل وسطر مورد.',
         ));
       }
-      if (parseHumanSignedDecimal(valueRaw) == null ||
-          (parseHumanSignedDecimal(valueRaw)!.parts.intPart == '0' &&
-              parseHumanSignedDecimal(valueRaw)!.parts.fracPart.isEmpty)) {
+      // IC-14 (ن-87 — م8-3): الصفر بكل صوره («0» و«0.00» و«-0.00»)
+      // لا يُستورد — الفحص القديم نظر إلى فراغ خانات الكسر وحده
+      // فتسرب «0.00» سطراً صفرياً بقيد الافتتاحي.
+      final signedValue = parseHumanSignedDecimal(valueRaw);
+      if (signedValue == null ||
+          openingDecimalPartsAreZero(signedValue.parts)) {
         rowOk = false;
         errors.add(ImportError(
           row: rec.line,
@@ -259,12 +339,21 @@ OpeningFullFileParse parseOpeningFullFile(List<int> bytes) {
           valueRaw: valueRaw,
           currencyCode: currencyCode,
           fxRateRaw: fxRaw.isEmpty ? null : fxRaw,
+          currencyWasEmpty: currencyWasEmptyForSections,
         ));
       }
       continue;
     }
 
     if (section == 'inventory') {
+      final currencyCode = _openingCurrencyAndRateCheck(
+        f: f,
+        row: rec.line,
+        errors: errors,
+        currencyColumn: 7,
+        fxColumn: 8,
+      );
+      final fxRaw = f[8].trim();
       if (code.isEmpty || !isValidItemSku(code)) {
         rowOk = false;
         errors.add(ImportError(
@@ -321,6 +410,18 @@ OpeningFullFileParse parseOpeningFullFile(List<int> bytes) {
               'إن غابت بالتطبيق).',
           suggestedAction: 'املأ وحدة الصنف (مثال: قطعة).',
         ));
+      } else if (isImportPlaceholderUnitName(unit)) {
+        // IC-12 (ن-87 — م8-3): «-1» بقايا تصدير لا اسم وحدة — تُرفض
+        // صريحةً فلا تُنشأ وحدة بهذا الاسم.
+        rowOk = false;
+        errors.add(ImportError(
+          row: rec.line,
+          column: 7,
+          value: f[6],
+          dqCode: dqImportRowInvalid,
+          description: '«-1» رمز تصدير لا اسم وحدة — لا تُنشأ وحدة به.',
+          suggestedAction: 'اكتب وحدة الصنف الحقيقية (مثال: قطعة).',
+        ));
       }
       final qtyParts = parseHumanDecimal(qtyRaw);
       if (qtyParts == null || qtyParts.fracDigits > 0 ||
@@ -360,6 +461,7 @@ OpeningFullFileParse parseOpeningFullFile(List<int> bytes) {
           unit: unit,
           currencyCode: currencyCode,
           fxRateRaw: fxRaw.isEmpty ? null : fxRaw,
+          currencyWasEmpty: currencyWasEmptyForSections,
         ));
       }
       continue;
@@ -381,6 +483,7 @@ OpeningFullFileParse parseOpeningFullFile(List<int> bytes) {
         suggestedAction: 'اكتب كود العملة (مثال: USD) — لكل عملة صندوقها.',
       ));
     }
+    final fxRaw = f[8].trim();
     final currencyColumnRaw = f[7].trim();
     if (currencyColumnRaw.isNotEmpty &&
         normalizeCurrencyCode(currencyColumnRaw) != cashCurrency) {
@@ -395,6 +498,18 @@ OpeningFullFileParse parseOpeningFullFile(List<int> bytes) {
         suggestedAction: 'وحّد العملة بعمودَي الكود والعملة أو أفرغ عمود '
             'العملة.',
       ));
+    }
+    // IC-6 (ن-87 — م8-3): فحص السعر بعملة الصندوق ذاتها — بعد تثبيت
+    // الكود (أو رفضه) واتفاق العمودين: الأجنبية بسعرها الإلزامي
+    // السليم والأساسية بلا سعر حصراً، والخطأ يسقط الصف كله.
+    if (RegExp(r'^[A-Z]{3}$').hasMatch(cashCurrency) &&
+        !_openingCashRateCheck(
+          f: f,
+          row: rec.line,
+          errors: errors,
+          cashCurrency: cashCurrency,
+        )) {
+      rowOk = false;
     }
     if (name.isNotEmpty || kindRaw.isNotEmpty ||
         qtyRaw.isNotEmpty || unit.isNotEmpty) {

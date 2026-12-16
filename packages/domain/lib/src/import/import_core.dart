@@ -49,7 +49,7 @@ import 'dart:convert' show utf8;
 
 import '../infra/csv_export.dart';
 import '../money/currencies.dart'
-    show displayRateToBase, fxRateScaleConst, normalizeCurrencyCode;
+    show baseCurrencyCode, displayRateToBase, fxRateScaleConst, normalizeCurrencyCode;
 import '../documents/invoice/invoice.dart' show roundHalfAwayFromZeroRatioProduct;
 import '../inventory/item.dart';
 import '../accounting/journal.dart'

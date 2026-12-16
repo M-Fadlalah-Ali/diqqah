@@ -167,4 +167,139 @@ void main() {
         (r.data['total_doc_minor'] as int) == 30000);
     expect(newOne.data['state'], 'paid');
   });
+
+  testWidgets('ن-54 (م8-4): استحقاق بنص حر يوسم حقل الاستحقاق '
+      'برسالة المدقق — لا يمر أي نص (مرساة التنبيهات والأعمار)',
+      (tester) async {
+    final db = DiqqahDatabase.inMemorySyncClose();
+    addTearDown(db.close);
+    await seedKnownCycle(db);
+
+    await tester.pumpWidget(MaterialApp(
+        home: InvoiceEditScreen(db: db)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    // التاريخ من فترات الدورة — والاستحقاق نص حر (كان يمر بأي نص).
+    await tester.enterText(
+        find.widgetWithText(TextField, 'التاريخ'), '2026-03-15');
+    await tester.enterText(
+        find.widgetWithText(TextField, 'تاريخ الاستحقاق'),
+        'الجمعة القادمة');
+    await tester.pump();
+
+    await _scrollTo(tester, 'حفظ كمسودة');
+    await tester.ensureVisible(find.text('حفظ كمسودة'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حفظ كمسودة'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    // رسالة الاستحقاق تحت حقل الاستحقاق نفسه — بعين نمط D-288.
+    expect(
+        find.textContaining('تاريخ الاستحقاق «الجمعة القادمة»'),
+        findsWidgets,
+        reason: 'ن-54: حقل الاستحقاق يوسم بخطئه كأخيه التاريخ');
+  });
+
+  testWidgets('ن-69 (م8-4): تبنّي آخر سعر بلغة مطابقة يعمل — وبعملة '
+      'أخرى يمنع فيسقط لسعر البطاقة (الخيار مطفأ D-287 أصلاً)',
+      (tester) async {
+    final db = DiqqahDatabase.inMemorySyncClose();
+    addTearDown(db.close);
+    final year = await seedKnownCycle(db);
+    // تفعيل الخيار مباشرة بالقاعدة — تفعيل واجهة الإعدادات بكلمة
+    // المالك (D-287) وليس شأن هذا الاختبار.
+    await db.setAdoptLastPartyPrice(true);
+
+    final usd = (await db.customSelect(
+            "SELECT id FROM currencies WHERE code = 'USD'")
+        .getSingle())
+        .data['id'] as int;
+    final warehouseId = (await db.customSelect(
+            'SELECT id FROM warehouses WHERE is_deleted = 0 '
+            'AND is_active = 1 ORDER BY id LIMIT 1')
+        .getSingle())
+        .data['id'] as int;
+    final customerId = (await db.customSelect(
+            "SELECT id FROM parties WHERE number = '0001'")
+        .getSingle())
+        .data['id'] as int;
+    final oilId = (await db.customSelect(
+            "SELECT id FROM items WHERE sku = 'Z-100'")
+        .getSingle())
+        .data['id'] as int;
+    final unitId = (await db.customSelect(
+            "SELECT id FROM units WHERE name = 'قطعة'")
+        .getSingle())
+        .data['id'] as int;
+
+    // بيع دولاري لاحق بتاريخه من الدورة — لو لصق رقمه بسطر ليرة
+    // لكان فساداً بعشرات الآلاف (ن-69: الاقتراض بعملته).
+    final saleUsd = await db.createInvoiceDraft(InvoiceDraft(
+      kind: InvoiceKind.sale,
+      dateText: '$year-03-20',
+      partyId: customerId,
+      warehouseId: warehouseId,
+      currencyId: usd,
+      fxRate: 15000 * 1000000,
+      lines: [
+        InvoiceLineDraft(
+            itemId: oilId, unitId: unitId,
+            qtyBase: 1, unitPriceMinor: 1050),
+      ],
+    ));
+    await db.postInvoice(saleUsd);
+
+    await tester.pumpWidget(MaterialApp(
+        home: InvoiceEditScreen(
+            db: db, initialKind: InvoiceKind.sale)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    await tester.enterText(
+        find.widgetWithText(TextField, 'التاريخ'), '2026-03-25');
+
+    // آجلاً: بطاقة الدفع ثم اختيار العميل — فتُحمَّل آخر أسعاره.
+    // بطاقة الدفع: مبدّل نقدي/آجل الوحيد — بالنوع لا بالنص (ثبات).
+    await tester
+        .tap(find.byType(DropdownButtonFormField<bool>).first);
+    await tester.pumpAndSettle();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('آجل').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.widgetWithText(TextField, 'العميل'), 'عميل الأمل');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.ensureVisible(find.textContaining('0001 عميل الأمل').last);
+    await tester.pump();
+    await tester.tap(find.textContaining('0001 عميل الأمل').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // الصنف: أول سطره يبذر سعره — الأحدث دولاري فلا يُقترض بلغة
+    // أخرى: يظهر سعر البطاقة 40,000 (40000 وحدة صغرى مجموعة).
+    await tester.enterText(
+        find.byKey(const ValueKey('item_search_field')), 'زيت محلي');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.ensureVisible(find.textContaining('Z-100 زيت محلي').last);
+    await tester.pump();
+    await tester.tap(find.textContaining('Z-100 زيت محلي').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final priceField = find
+        .widgetWithText(TextField, 'سعر الوحدة بوحدة صغرى')
+        .first;
+    final priceText =
+        (tester.widget(priceField) as TextField).controller?.text;
+    expect(priceText, '40,000',
+        reason: 'ن-69: أول قائمة الطرف دولاري فلا يُلصق «1,050» بسطر '
+            'ليرة — سعر البطاقة هو المبذر');
+  });
 }

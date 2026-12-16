@@ -4506,9 +4506,19 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     required int partyId,
     required bool salesSide,
   }) async {
-    final kinds = salesSide
-        ? "('sale','sale_return')"
-        : "('purchase','purchase_return')";
+    // ن-69 (م8-4) — «تبنّي آخر سعر» يُصلَح وهو مطفأ (D-287 بس272:
+    // الافتراضي سعر البطاقة والتفعيل بكلمة المالك):
+    // (1) لا مردودات — سعر المردود سعرُ أصله المردود لا صفقة
+    // سعرة جديدة، فالقائمة من البيع/الشراء حصراً (كانت تدخلهما
+    // بلسان س-108/D-107 القديم «بيع ومردوده ← اتجاه البيع»);
+    // (2) الأحدث بالتاريخ لا بالمعرف — فاتورة دخلت بعد أخرى أحدث
+    // تاريخاً لا تصير «الأحدث» (الترتيب التاريخ فالمعرف عاصم
+    // للتزامن)؛
+    // (3) الاقتراح يحمل عملة مستنده وعامل تعبئة سطره — فلا يُلصق
+    // رقم الليرة في فاتورة دولار ولا سعر الكرتونة في سطر أساسي
+    // (الحارس بمنع التبنّي عند اختلاف اللسان — أدناه بالواجهة —
+    // والقائمة اليدوية للعرض والاختيار الصريح كما كانت D-278).
+    final kinds = salesSide ? "('sale')" : "('purchase')";
     final rows = await customSelect(
       // س251/D-278 (بكلمة المالك «أوافق مع استبدال رقم الفاتورة
       // بالكمية»): الكمية تجلب بدل الرقم — بوحدة الإدخال وقت السطر
@@ -4517,13 +4527,14 @@ class DiqqahDatabase extends _$DiqqahDatabase {
       'SELECT il.item_id AS item_id, il.unit_price_minor AS price_minor, '
       'il.qty_base AS qty_base, '
       'COALESCE(il.factor_at_entry, 1) AS factor, '
+      'inv.currency_id AS currency_id, '
       'inv.invoice_date AS doc_date '
       'FROM invoice_lines il JOIN invoices inv ON inv.id = il.invoice_id '
       // «المرحّل» = ليس مسودة (درس البذرة: التوزيع يغيّر الحالة).
       "WHERE inv.party_id = ?1 AND inv.state <> 'draft' AND inv.kind IN $kinds "
       'AND il.unit_price_minor > 0 '
       'AND inv.is_deleted = 0 AND il.is_deleted = 0 '
-      'ORDER BY inv.id DESC, il.id DESC',
+      'ORDER BY inv.invoice_date DESC, inv.id DESC, il.id DESC',
       variables: [Variable.withInt(partyId)],
     ).get();
     final out = <int, List<LastPriceSuggestion>>{};
@@ -4544,6 +4555,8 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         itemId: itemId,
         priceMinor: r.data['price_minor'] as int,
         qty: qty,
+        currencyId: r.data['currency_id'] as int,
+        factor: factor,
         date: date,
         docLabel: 'الكمية $qty بتاريخ $date',
       ));
@@ -6879,6 +6892,21 @@ Future<ItemsImportPlan> planItemsImportFromDb(
       priceCurrencyId: r.data['price_currency_id'] as int,
     );
   }
+  // IC-11 (ن-87 — م8-3): فهرس الباركودات القائمة بالمفتاح
+  // المطبَّع (م8-2) — حارس رمز لصنفين بالمعاينة والتنفيذ جميعاً.
+  final barcodeRows = await customSelect(
+    'SELECT b.item_id AS item_id, b.barcode AS barcode '
+    'FROM item_barcodes b JOIN items i ON i.id = b.item_id '
+    'WHERE b.is_deleted = 0 AND i.is_deleted = 0',
+  ).get();
+  final existingBarcodes = <String, int>{};
+  for (final r in barcodeRows) {
+    final key =
+        normalizedUniquenessKey(r.data['barcode'] as String);
+    if (key.isNotEmpty) {
+      existingBarcodes.putIfAbsent(key, () => r.data['item_id'] as int);
+    }
+  }
   return planItemsImport(
     parse,
     currencies: await importCurrencyIndex(),
@@ -6886,6 +6914,7 @@ Future<ItemsImportPlan> planItemsImportFromDb(
     units: unitIndex,
     existingDetails: details,
     policy: policy,
+    existingBarcodes: existingBarcodes,
   );
 }
 
@@ -7024,6 +7053,21 @@ Future<ImportExecutionResult> executeItemsImport(
       final nameKey = normalizedUniquenessKey(it.name);
       if (nameKey.isNotEmpty) liveByName.putIfAbsent(nameKey, () => it);
     }
+    // IC-11 (ن-87 — م8-3): فهرس الباركود الحي بالمفتاح المطبَّع —
+    // حارس رمز لصنفين بين المعاينة والاعتماد (القاعدة تتغير بينهما).
+    final liveBarcodeOwner = <String, int>{};
+    for (final r in await customSelect(
+            'SELECT b.item_id AS item_id, b.barcode AS barcode '
+            'FROM item_barcodes b JOIN items i ON i.id = b.item_id '
+            'WHERE b.is_deleted = 0 AND i.is_deleted = 0')
+        .get()) {
+      final key = normalizedUniquenessKey(r.data['barcode'] as String);
+      if (key.isNotEmpty) {
+        liveBarcodeOwner.putIfAbsent(
+            key, () => r.data['item_id'] as int);
+      }
+    }
+    var barcodesWritten = 0;
     for (final c in plan.creates) {
       final skuHolder = liveBySku[itemSkuKey(c.sku)];
       if (skuHolder != null) {
@@ -7043,7 +7087,7 @@ Future<ImportExecutionResult> executeItemsImport(
         throw ImportExecutionException('وحدة الصنف ${c.sku} غابت بين '
             'المعاينة والاعتماد.');
       }
-      await insertItem(
+      final newItemId = await insertItem(
         sku: c.sku,
         name: c.name,
         kind: 'good',
@@ -7052,6 +7096,19 @@ Future<ImportExecutionResult> executeItemsImport(
         salePriceMinor: c.salePriceMinor,
         priceCurrencyId: c.priceCurrencyId,
       );
+      // IC-11 (ن-87 — م8-3): رمز الصنف الجديد يُنشأ معه — بعد حارس
+      // الحي (رمزٌ لصنف آخر قائم رفضٌ كله لا انتحال).
+      final cBarcode = c.barcode;
+      if (cBarcode != null) {
+        final key = normalizedUniquenessKey(cBarcode);
+        if (key.isNotEmpty && liveBarcodeOwner.containsKey(key)) {
+          throw ImportExecutionException('الباركود «$cBarcode» مستخدم '
+              'لصنف آخر — القاعدة تغيرت بين المعاينة والاعتماد.');
+        }
+        await insertItemBarcode(itemId: newItemId, barcode: cBarcode);
+        if (key.isNotEmpty) liveBarcodeOwner[key] = newItemId;
+        barcodesWritten++;
+      }
     }
     var updated = 0;
     for (final u in plan.updates) {
@@ -7078,15 +7135,38 @@ Future<ImportExecutionResult> executeItemsImport(
       );
       updated++;
     }
+    // IC-11 (ن-87 — م8-3): رموز تُلحق بأصناف قائمة — بعد حارس الحي:
+    // رمزٌ لغير صاحبه رفضٌ كله، ورمزه الذاتي القائم يُمرَّر (أُلحق
+    // من قبل)، والصنف الغائب رفضٌ (القاعدة تغيرت بينهما).
+    for (final a in plan.barcodeAttaches) {
+      final key = normalizedUniquenessKey(a.barcode);
+      final owner = key.isEmpty ? null : liveBarcodeOwner[key];
+      if (owner != null && owner != a.itemId) {
+        throw ImportExecutionException('الباركود «${a.barcode}» مستخدم '
+            'لصنف آخر — القاعدة تغيرت بين المعاينة والاعتماد.');
+      }
+      if (owner != null) continue;
+      final row = await (select(items)..where((t) =>
+              t.id.equals(a.itemId) & t.isDeleted.equals(false)))
+          .getSingleOrNull();
+      if (row == null) {
+        throw const ImportExecutionException('الصنف المزمع إلحاق رمز به '
+            'غاب عن القاعدة بين المعاينة والاعتماد.');
+      }
+      await insertItemBarcode(itemId: a.itemId, barcode: a.barcode);
+      if (key.isNotEmpty) liveBarcodeOwner[key] = a.itemId;
+      barcodesWritten++;
+    }
     await recordSystemEvent('import_performed', userId: userId, payload: {
       'unit': 'items',
-      'template': 'items,1',
+      'template': 'items,2',
       'separator': plan.semicolonUsed ? '؛' : ',',
       'policy': importPolicyLabel(plan.policy),
       'rows': plan.totalDataRows,
       'unit_created': plan.unitCreates.length,
       'created': plan.creates.length,
       'updated': updated,
+      'barcodes_attached': barcodesWritten,
       'skipped': plan.skipped.length,
       'event_backup': eventBackupName,
       if (plan.overSoftLimit) 'warning': 'over_soft_limit',
@@ -9341,6 +9421,16 @@ class LastPriceSuggestion {
   /// الكمية بلسان وحدة الإدخال وقت السطر (D-278) — لوحة العرض.
   final int qty;
 
+  /// ن-69 (م8-4): عملة مستند السعر — معها يمتنع التبنّي الآلي عن
+  /// رقم بعملة أخرى فلا يُلصق سعر الليرة في فاتورة دولار
+  /// (الحارس بواجهة المحرر عند التبنّي).
+  final int currencyId;
+
+  /// ن-69 (م8-4): عامل تعبئة سطر المصدر (1 لسطر الأساسية) — معه
+  /// يمتنع التبنّي عن سعر وحدة تعبئة في سطر أساسي فلا يُلصق سعر
+  /// الكرتونة بوحدة القطعة.
+  final int factor;
+
   /// تاريخ المستند (ISO) — لوحة العرض.
   final String date;
 
@@ -9353,6 +9443,8 @@ class LastPriceSuggestion {
     required this.itemId,
     required this.priceMinor,
     required this.qty,
+    required this.currencyId,
+    required this.factor,
     required this.date,
     required this.docLabel,
   });

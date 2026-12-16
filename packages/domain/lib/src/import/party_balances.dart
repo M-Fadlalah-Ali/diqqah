@@ -150,7 +150,10 @@ PartyBalancesFileParse parsePartyBalancesFile(List<int> bytes) {
             'بلا فواصل آلاف ولا محارف غير رقمية.',
         suggestedAction: 'اكتب الرصيد رقماً (مثال: 150000 أو -2500.50).',
       ));
-    } else if (signed.parts.intPart == '0' && signed.parts.fracPart.isEmpty) {
+    } else if (openingDecimalPartsAreZero(signed.parts)) {
+      // IC-14 (ن-87 — م8-3): الصفر بكل صوره («0» و«0.00» و«-0.00»)
+      // رصيدٌ لا يُستورد — الفحص القديم نظر إلى فراغ خانات الكسر
+      // وحده فتسرب «0.00».
       rowOk = false;
       errors.add(ImportError(
         row: rec.line,
@@ -164,7 +167,8 @@ PartyBalancesFileParse parsePartyBalancesFile(List<int> bytes) {
 
     final currencyRaw = f[4].trim();
     final currencyCode =
-        currencyRaw.isEmpty ? 'SYP' : normalizeCurrencyCode(currencyRaw);
+        currencyRaw.isEmpty ? baseCurrencyCode
+            : normalizeCurrencyCode(currencyRaw);
     if (currencyRaw.isNotEmpty &&
         !RegExp(r'^[A-Z]{3}$').hasMatch(currencyCode)) {
       rowOk = false;
@@ -180,7 +184,7 @@ PartyBalancesFileParse parsePartyBalancesFile(List<int> bytes) {
     }
 
     final fxRaw = f[5].trim();
-    if (currencyCode == 'SYP') {
+    if (currencyCode == baseCurrencyCode) {
       if (fxRaw.isNotEmpty) {
         rowOk = false;
         errors.add(ImportError(
@@ -413,7 +417,7 @@ PartyBalancesImportPlan planPartyBalancesImport(
     // السعر: الأساسية (SYP — عرف التوحيد المقلم D-017) هويته المعيارية
     // 10^6/1، وغيرها لقطة الملف الإلزامية.
     final int fxRate;
-    if (currency.code == 'SYP') {
+    if (currency.code == baseCurrencyCode) {
       fxRate = importFxRateScale;
     } else {
       final parsed = _parseFxRateScaled(row.fxRateRaw ?? '');

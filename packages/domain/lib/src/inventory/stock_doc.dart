@@ -133,6 +133,18 @@ class StockDocQtyInvalid extends StockDocValidationError {
   const StockDocQtyInvalid(this.lineIndex, {required super.direction});
 }
 
+/// ن-51 (م8-4): القيمة الصريحة لسطر إذن الإدخال سالبة أو صفرية —
+/// لقطة رصيد أول المدة (س141) فسادُها يفسد التكلفة (تدخل دفتر
+/// المخزون والمتوسط المرجح بقيمة سالبة) — قيمتها موجبة غير صفرية
+/// حصراً كفحص التحليل ذاته (وغيابها تقييم D-186 كما كان).
+class StockDocReceiptValueInvalid extends StockDocValidationError {
+  final int lineIndex;
+  final int valueBaseMinor;
+
+  const StockDocReceiptValueInvalid(this.lineIndex, this.valueBaseMinor,
+      {required super.direction});
+}
+
 class StockDocItemDuplicated extends StockDocValidationError {
   final int lineIndex;
 
@@ -274,6 +286,18 @@ List<StockDocValidationError> _validateStructure({
     if (line.qtyBase <= 0) {
       errors.add(StockDocQtyInvalid(i, direction: direction));
     }
+    // ن-51 (م8-4): القيمة الصريحة لإذن الإدخال موجبة غير صفرية —
+    // سالبها يفسد التكلفة ويأتي اليوم من أي مساس مباشر بالمسودة
+    // (الاستيراد الافتتاحي يرفضه تحليله قبلها) — والصفر بلا معنى
+    // (قيمة تاريخية من ملف المالك). بإذن الإخراج حصراً: القيمة
+    // الصريحة ليست عهده أصلاً (تقييم D-186 عند الإخراج).
+    if (direction == 'receipt' &&
+        line.valueBaseMinor != null &&
+        line.valueBaseMinor! <= 0) {
+      errors.add(StockDocReceiptValueInvalid(
+          i, line.valueBaseMinor!,
+          direction: direction));
+    }
     if (!seenItems.add(line.itemId)) {
       errors.add(StockDocItemDuplicated(i, direction: direction));
     }
@@ -295,6 +319,14 @@ String describeStockDocValidationError(StockDocValidationError error) =>
       StockDocQtyInvalid(:final lineIndex, :final docLabel) =>
         'كمية السطر ${lineIndex + 1} في $docLabel يجب أن تكون موجبة — '
             'بالوحدة الأساسية',
+      StockDocReceiptValueInvalid(
+        :final lineIndex,
+        :final valueBaseMinor,
+        :final docLabel
+      ) =>
+        'قيمة السطر ${lineIndex + 1} في $docLabel ($valueBaseMinor) '
+            'يجب أن تكون موجبة غير صفرية — سالبها يفسد التكلفة '
+            '(ن-51)',
       StockDocItemDuplicated(:final lineIndex) =>
         'الصنف مكرر بالسطر ${lineIndex + 1} — الصنف الواحد سطراً واحداً '
             'فاجمع الكميتين بسطر واحد',

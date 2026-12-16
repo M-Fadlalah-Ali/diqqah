@@ -68,10 +68,19 @@ const List<ImportTemplate> importTemplates = [
       ImportColumnSpec('credit_limit', 'حد الائتمان'),
     ],
   ),
+  // IC-11 (ن-87 — م8-3): عمود الباركود يختم القالب آخراً — الأعمدة
+  // الستة القائمة بمواضعها حرفاً (ذاكرة يد المالك) والرمز اختياري
+  // بواحد للخلية، فروقيده بمفتاح م8-2 المطبَّع فلا يتكرر ولا يعلق
+  // بصنفين. وإصدار القالب v2: ملفات v1 القديمة تُرفض برسالة إصدار
+  // قائمة (بآلية الإصدار الموثقة §25.4 — أعمدة ثابتة بالكامل في v1
+  // فالتوسيع يرفع الإصدار) فيعيد المالك تنزيل القالب الفارغ ويملأه.
+  // (عمود «الحد الأدنى للمخزون» المذكور بنفس البند معلَّق: الحقل
+  // نفسه ليس بنموذج الصنف بعد — بوابته كلمة المالك على الحقل أولاً
+  // ثم يرتفع القالب إلى v3 بعموده.)
   ImportTemplate(
     id: ImportTemplateId.items,
     code: 'items',
-    version: 1,
+    version: 2,
     label: 'الأصناف',
     columns: [
       ImportColumnSpec('sku', 'كود الصنف'),
@@ -80,6 +89,7 @@ const List<ImportTemplate> importTemplates = [
       ImportColumnSpec('price_currency', 'عملة السعر'),
       ImportColumnSpec('purchase_price', 'سعر الشراء'),
       ImportColumnSpec('sale_price', 'سعر البيع'),
+      ImportColumnSpec('barcode', 'الباركود'),
     ],
   ),
   // س141 (الدفعة الثانية — §25.2 الوحدتان 4 و5): أرصدة الذمم ستة

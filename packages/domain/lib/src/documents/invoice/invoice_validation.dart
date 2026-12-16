@@ -13,6 +13,15 @@ List<InvoiceValidationError> validateInvoiceDraftStructure(
   if (!isValidIsoDate(draft.dateText)) {
     errors.add(InvoiceDateInvalid(draft.dateText));
   }
+  // ن-54 (م8-4): استحقاق مكتوب = تاريخ ISO صالح بتقويم حقيقي (ن-66
+  // dates الموحد) — كان أي نص يمر وهو مرساة تنبيهات السداد وأعمار
+  // الذمم (F-065)، والفراغ «بلا استحقاق» مشروع كما كان.
+  final dueDateText = draft.dueDateText;
+  if (dueDateText != null &&
+      dueDateText.trim().isNotEmpty &&
+      !isValidIsoDate(dueDateText.trim())) {
+    errors.add(InvoiceDueDateInvalid(dueDateText));
+  }
   // D-253 (نسخ س-05/س-11/F-056): مردود بلا أصل جائز بعد اليوم —
   // لا خطأ بنية بغياب الأصل، وقواعد الأصل القائمة (النوع المطابق
   // والمرحّل والمتبقي ولقطة التكلفة) باقية عند وجوده حصراً — والقيمة
@@ -53,6 +62,11 @@ List<InvoiceValidationError> validateInvoiceDraftStructure(
       errors.add(InvoiceLineQtyInvalid(i, line.qtyBase));
       continue;
     }
+    // ن-70 (م8-4): سقف كمية السطر — حارس الخانة الزائدة قبل ن-32.
+    if (line.qtyBase > kMaxInvoiceLineQtyBase) {
+      errors.add(InvoiceLineQtyAboveCeiling(i, line.qtyBase));
+      continue;
+    }
     // سطر بمستوى تعبئة: كمية المستوى نفسها موجبة حصراً — والتحويل
     // بعامل المستوى فحص مرجعي شأن المحرك (القاعدة حاملة العامل).
     if (line.qty != null && line.qty! <= 0) {
@@ -61,6 +75,12 @@ List<InvoiceValidationError> validateInvoiceDraftStructure(
     }
     if (line.unitPriceMinor < 0) {
       errors.add(InvoiceLinePriceInvalid(i));
+      continue;
+    }
+    // ن-70 (م8-4): سقف سعر السطر — حارس الخانة الزائدة قبل ن-32
+    // (بسط السطر دون 10^18 فلا يدخل مدار BigInt بسليم المدخلات).
+    if (line.unitPriceMinor > kMaxInvoiceLinePriceMinor) {
+      errors.add(InvoiceLinePriceAboveCeiling(i, line.unitPriceMinor));
       continue;
     }
     // ن-31 (س321): الخصم يقارن بقيمة السطر قبل الخصم — الكمية بوحدة
@@ -125,6 +145,18 @@ String describeInvoiceValidationError(InvoiceValidationError error) {
       return 'الفاتورة بلا أسطر — سطر واحد فأكثر';
     case InvoiceLineQtyInvalid(:final lineIndex, :final qtyBase):
       return 'السطر ${lineIndex + 1}: الكمية «$qtyBase» صفر أو سالبة';
+    case InvoiceLineQtyAboveCeiling(:final lineIndex, :final qtyBase):
+      // ن-70 (م8-4): السقف بلسان واضح — حارس خانة زائدة لا معنى.
+      return 'السطر ${lineIndex + 1}: الكمية «$qtyBase» فوق السقف '
+          '(مليون وحدة أساسية للسطر) — راجع خانة زائدة';
+    case InvoiceDueDateInvalid(:final raw):
+      // ن-54 (م8-4): الاستحقاق مرساة التنبيهات والأعمار فلا يمر نص.
+      return 'تاريخ الاستحقاق «$raw» ليس بتاريخ صالح (YYYY-MM-DD) — '
+          'أفرغه «بلا استحقاق» أو صحّحه';
+    case InvoiceLinePriceAboveCeiling(:final lineIndex, :final priceMinor):
+      // ن-70 (م8-4): عين سقف سعر البطاقة (م8-2) فمقياس السعر واحد.
+      return 'السطر ${lineIndex + 1}: السعر «$priceMinor» فوق السقف '
+          '(10^12 وحدة صغرى) — راجع خانة زائدة';
     case InvoiceLinePriceInvalid(:final lineIndex):
       return 'السطر ${lineIndex + 1}: السعر سالب — والصفر مشروع';
     case InvoiceLineDiscountInvalid(:final lineIndex):

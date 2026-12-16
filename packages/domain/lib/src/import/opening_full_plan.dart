@@ -258,7 +258,7 @@ OpeningFullImportPlan planOpeningFullImport(
       return null;
     }
     final int fxRate;
-    if (currency.code == 'SYP') {
+    if (currency.code == baseCurrencyCode) {
       fxRate = importFxRateScale;
     } else {
       final parsed = _parseFxRateScaled(fxRateRaw ?? '');
@@ -278,6 +278,14 @@ OpeningFullImportPlan planOpeningFullImport(
 
   for (final row in parse.rows) {
     if (row.section == 'parties') {
+      // IC-8 (ن-87 — م8-3): الصف بلا عملة صريحة قُرئ أساسياً — تحذير
+      // معاينة لا رفضاً (عقد «فراغه الأساسية» قائم): يُرى بالمعاينة
+      // فلا يمر صمتاً رصيدٌ أجنبي نُسي كوده.
+      if (row.currencyWasEmpty) {
+        warnings.add('صف ${row.row} — عمود العملة فارغ فقُرئ رصيد الصف '
+            'بالأساسية ($baseCurrencyCode): تأكد أنه بالليرة فعلاً لا '
+            'بعملة أخرى نُسي كودها.');
+      }
       final resolved = resolveCurrency(
           row.currencyCode, row.row, row.fxRateRaw, 9, 'الرصيد');
       if (resolved == null) continue;
@@ -396,6 +404,12 @@ OpeningFullImportPlan planOpeningFullImport(
     }
 
     if (row.section == 'inventory') {
+      // IC-8 (ن-87 — م8-3): نفس تحذير فراغ العملة لقيمة المخزون.
+      if (row.currencyWasEmpty) {
+        warnings.add('صف ${row.row} — عمود العملة فارغ فقُرئت قيمة '
+            'الصف بالأساسية ($baseCurrencyCode): تأكد أنها بالليرة '
+            'فعلاً لا بعملة أخرى نُسي كودها.');
+      }
       final resolved = resolveCurrency(
           row.currencyCode, row.row, row.fxRateRaw, 9, 'القيمة');
       if (resolved == null) continue;
@@ -433,17 +447,25 @@ OpeningFullImportPlan planOpeningFullImport(
       final holder = existingItems.bySkuKey(row.code);
       if (holder != null) {
         final details = existingItemDetails[holder.id];
-        if (details != null && details.unitName != row.unit) {
-          differences.add(ImportDifference(
+        // IC-7 (ن-87 — م8-3): كمية بوحدة غير أساس الصنف بلا تحويل
+        // فساد مخزون صامت (كرتونة تُقيَّد قطعاً) — لا تحويل بوحدات
+        // الاستيراد فالكمية بوحدة الصنف القائمة حصراً، والمطابقة
+        // بالمفتاح المطبَّع (IC-12) فـ«قطعه» هي «قطعة» القائمة نفسها.
+        if (details != null &&
+            normalizedUniquenessKey(details.unitName) !=
+                normalizedUniquenessKey(row.unit ?? '')) {
+          errors.add(ImportError(
             row: row.row,
-            columnKey: 'unit',
-            columnLabel: 'الوحدة',
-            oldValue: details.unitName,
-            newValue: row.unit ?? '',
-            updated: false,
-            note: 'وحدة الصنف القائم لا تتغير بالاستيراد — الكمية '
-                'بوحدة الصنف القائمة نفسها.',
+            column: 7,
+            value: row.unit ?? '',
+            dqCode: dqImportRowInvalid,
+            description: 'كمية الصف بوحدة «${row.unit}» غير وحدة الصنف '
+                '«${holder.name}» القائمة (${details.unitName}) — '
+                'الاستيراد لا يحوّل الوحدات (بلا تخمين).',
+            suggestedAction: 'اكتب الكمية بوحدة الصنف القائمة نفسها أو '
+                'استورد الصف بصنف جديد.',
           ));
+          continue;
         }
         inventoryLines.add(OpeningInventoryLine(
           row: row.row,

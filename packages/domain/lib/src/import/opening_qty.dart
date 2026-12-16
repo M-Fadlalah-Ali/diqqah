@@ -149,6 +149,17 @@ OpeningQtyFileParse parseOpeningQtyFile(List<int> bytes) {
             'بالتطبيق).',
         suggestedAction: 'املأ وحدة الصنف (مثال: قطعة).',
       ));
+    } else if (isImportPlaceholderUnitName(unit)) {
+      // IC-12 (ن-87 — م8-3): «-1» بقايا تصدير لا اسم وحدة.
+      rowOk = false;
+      errors.add(ImportError(
+        row: rec.line,
+        column: 5,
+        value: f[4],
+        dqCode: dqImportRowInvalid,
+        description: '«-1» رمز تصدير لا اسم وحدة — لا تُنشأ وحدة به.',
+        suggestedAction: 'اكتب وحدة الصنف الحقيقية (مثال: قطعة).',
+      ));
     }
 
     final currencyCode = _openingCurrencyAndRateCheck(
@@ -309,7 +320,7 @@ OpeningQtyImportPlan planOpeningQtyImport(
       continue;
     }
     final int fxRate;
-    if (currency.code == 'SYP') {
+    if (currency.code == baseCurrencyCode) {
       fxRate = importFxRateScale;
     } else {
       final parsed = _parseFxRateScaled(row.fxRateRaw ?? '');
@@ -364,17 +375,25 @@ OpeningQtyImportPlan planOpeningQtyImport(
     final holder = existingItems.bySkuKey(row.code);
     if (holder != null) {
       final details = existingItemDetails[holder.id];
-      if (details != null && details.unitName != row.unit) {
-        differences.add(ImportDifference(
+      // IC-7 (ن-87 — م8-3): كمية بوحدة غير أساس الصنف بلا تحويل فساد
+      // مخزون صامت (كرتونة تُقيَّد قطعاً) — لا تحويل بوحدات الاستيراد
+      // فالكمية بوحدة الصنف القائمة حصراً، والمطابقة بالمفتاح
+      // المطبَّع (IC-12) فـ«قطعه» هي «قطعة» القائمة نفسها.
+      if (details != null &&
+          normalizedUniquenessKey(details.unitName) !=
+              normalizedUniquenessKey(row.unit)) {
+        errors.add(ImportError(
           row: row.row,
-          columnKey: 'unit',
-          columnLabel: 'الوحدة',
-          oldValue: details.unitName,
-          newValue: row.unit,
-          updated: false,
-          note: 'وحدة الصنف القائم لا تتغير بالاستيراد — الكمية بوحدة '
-              'الصنف القائمة نفسها.',
+          column: 5,
+          value: row.unit,
+          dqCode: dqImportRowInvalid,
+          description: 'كمية الصف بوحدة «${row.unit}» غير وحدة الصنف '
+              '«${holder.name}» القائمة (${details.unitName}) — '
+              'الاستيراد لا يحوّل الوحدات (بلا تخمين).',
+          suggestedAction: 'اكتب الكمية بوحدة الصنف القائمة نفسها أو '
+              'استورد الصف بصنف جديد.',
         ));
+        continue;
       }
       inventoryLines.add(OpeningInventoryLine(
         row: row.row,

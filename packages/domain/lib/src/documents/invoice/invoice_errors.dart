@@ -81,6 +81,36 @@ class InvoiceLinePriceInvalid extends InvoiceValidationError {
   const InvoiceLinePriceInvalid(this.lineIndex);
 }
 
+/// ن-54 (م8-4): تاريخ استحقاق ليس ISO صالحاً بتقويم حقيقي (ن-66:
+/// dates الموحد) — كان أي نص يمر فأفسد مرساة تنبيهات السداد
+/// وأعمار الذمم (F-065)؛ والفراغ مشروع «بلا استحقاق» كما كان.
+class InvoiceDueDateInvalid extends InvoiceValidationError {
+  final String raw;
+
+  const InvoiceDueDateInvalid(this.raw);
+}
+
+/// ن-70 (م8-4): سعر سطر فوق السقف — حارس الخانة الزائدة (15000
+/// بدل 1500 لا مقياس معنى اقتصادي) يضيّق نافذة تجاوز الأعداد
+/// الضخمة قبل ن-32 أصلاً: بسط السطر (كمية × سعر) دون 10^18
+/// فلا يبلغ مدار BigInt الموثق أبداً بالسليم من المدخلات.
+class InvoiceLinePriceAboveCeiling extends InvoiceValidationError {
+  final int lineIndex;
+  final int priceMinor;
+
+  const InvoiceLinePriceAboveCeiling(this.lineIndex, this.priceMinor);
+}
+
+/// ن-70 (م8-4): كمية سطر فوق السقف — الحارس ذاته على الكمية
+/// (مليون وحدة أساسية للسطر الواحد: فوق أسعار الجملة اليومية
+/// بمراحل وبعيد عن أي قصد).
+class InvoiceLineQtyAboveCeiling extends InvoiceValidationError {
+  final int lineIndex;
+  final int qtyBase;
+
+  const InvoiceLineQtyAboveCeiling(this.lineIndex, this.qtyBase);
+}
+
 /// خصم سطر سالب أو يتجاوز قيمة السطر (س-06).
 /// س237: وصف السطر الحر إلزامي (D-235 — المرحلة ج).
 class InvoiceLineDescriptionRequired extends InvoiceValidationError {

@@ -8,6 +8,11 @@ class ItemsImportPlan {
 
   final List<ItemImportCreate> creates;
   final List<ItemImportUpdate> updates;
+
+  /// IC-11 (ن-87 — م8-3): رموز تُلحق بأصناف قائمة بسياسة التحديث —
+  /// عمل صالح في ذاته (سطر برمز جديد وكل ما عداه كقيمه القائمة).
+  final List<ItemImportBarcodeAttach> barcodeAttaches;
+
   final List<ItemImportSkip> skipped;
   final List<ImportError> errors;
   final List<ImportDifference> differences;
@@ -23,6 +28,7 @@ class ItemsImportPlan {
     required this.unitCreates,
     required this.creates,
     required this.updates,
+    required this.barcodeAttaches,
     required this.skipped,
     required this.errors,
     required this.differences,
@@ -34,13 +40,15 @@ class ItemsImportPlan {
 
   /// س2 (جلسة 2026-12-16 — م8-1): سياسة الاستيراد الموحدة — الصف كله
   /// أو لا شيء، لا الملف كله. الاعتماد ممكن ما دام في الملف عملٌ
-  /// صالح (إنشاء أو تحديث أو وحدة مخططة أو تخطٍ مشروع)، والمرفوض
+  /// صالح (إنشاء أو تحديث أو وحدة مخططة أو رمز يُلحق — IC-11 — أو
+  /// تخطٍ مشروع)، والمرفوض
   /// يُعرض بتقريره (الصف والعمود والسبب) ليُصلَح الملف وتُعاد
   /// المرفوضات وحدها. كانت قبلها «أي خطأ يمنع الملف كله».
   bool get hasOutcome =>
       creates.isNotEmpty ||
       updates.isNotEmpty ||
       unitCreates.isNotEmpty ||
+      barcodeAttaches.isNotEmpty ||
       skipped.isNotEmpty;
 
   bool get isApprovable => hasOutcome;
@@ -64,6 +72,10 @@ class ItemImportCreate {
   final int purchasePriceMinor;
   final int salePriceMinor;
 
+  /// IC-11 (ن-87 — م8-3): باركود الصنف الجديد — يُنشأ مع صنفه
+  /// (null بلا رمز).
+  final String? barcode;
+
   const ItemImportCreate({
     required this.row,
     required this.sku,
@@ -73,6 +85,21 @@ class ItemImportCreate {
     required this.priceCurrencyId,
     required this.purchasePriceMinor,
     required this.salePriceMinor,
+    this.barcode,
+  });
+}
+
+/// IC-11 (ن-87 — م8-3): رمز يُلحق بصنف قائم بسياسة التحديث —
+/// [barcode] بقيمته كما كُتب بالملف وفرادته بمفتاح م8-2 المطبَّع.
+class ItemImportBarcodeAttach {
+  final int row;
+  final int itemId;
+  final String barcode;
+
+  const ItemImportBarcodeAttach({
+    required this.row,
+    required this.itemId,
+    required this.barcode,
   });
 }
 
@@ -173,6 +200,11 @@ ItemsImportPlan planItemsImport(
   /// وحدة الصنف القائم.
   required Map<int, ExistingItemImportRef> existingDetails,
   required ImportExistingPolicy policy,
+
+  /// IC-11 (ن-87 — م8-3): فهرس الباركودات القائمة — المفتاح
+  /// المطبَّع (م8-2) إلى معرّف صاحبها — حارس رمز لصنفين. افتراضه
+  /// الفارغ سلوك التحليل القائم (بلا فحص قائم) والإنتاج يحقنه دائماً.
+  Map<String, int> existingBarcodes = const {},
 }) {
   final currenciesById = <int, ImportCurrencyRef>{
     for (final ref in currencies.values) ref.id: ref,
@@ -180,6 +212,7 @@ ItemsImportPlan planItemsImport(
   final errors = List<ImportError>.of(parse.errors);
   final creates = <ItemImportCreate>[];
   final updates = <ItemImportUpdate>[];
+  final barcodeAttaches = <ItemImportBarcodeAttach>[];
   final skipped = <ItemImportSkip>[];
   final differences = <ImportDifference>[];
 
@@ -189,6 +222,9 @@ ItemsImportPlan planItemsImport(
   // الملف مكرره بيديه ويوحّد أو يميز ثم يعيد المرفوضات وحدها.
   final seenSkus = <String, int>{};
   final seenNames = <String, int>{};
+  // IC-11 (ن-87 — م8-3): تكرار الباركود داخل الملف — الرمز الواحد
+  // لصنف واحد (م8-2) والصف المتأخر يُرفض كله كما أخواه بالكود والاسم.
+  final seenBarcodes = <String, int>{};
   // الصفوف المرفوضة داخلياً (تكرار كود أو اسم مطبَّع مع صف سابق) —
   // تُستبعد من التخطيط كله: الصف كله أو لا شيء، فلا يُنشأ مكررُه ولا
   // يُحدَّث به ولا وحدته تُنشأ (س2/م8-1).
@@ -225,6 +261,29 @@ ItemsImportPlan planItemsImport(
     } else {
       seenNames[nameKey] = row.row;
     }
+    // IC-11 (ن-87 — م8-3): تكرار الباركود داخل الملف — الرمز الواحد
+    // لصنف واحد (م8-2) والصف المتأخر يُرفض كله كأخويه بالكود والاسم.
+    final dupBarcodeKey = row.barcode == null
+        ? null
+        : normalizedUniquenessKey(row.barcode!);
+    if (dupBarcodeKey != null && dupBarcodeKey.isNotEmpty) {
+      if (seenBarcodes.containsKey(dupBarcodeKey)) {
+        internallyRejected.add(row.row);
+        errors.add(ImportError(
+          row: row.row,
+          column: 7,
+          value: row.barcode,
+          dqCode: dqImportInternalDuplicate,
+          description: 'الباركود مكرر داخل الملف نفسه (صف '
+              '${seenBarcodes[dupBarcodeKey]}) — رمز واحد لصنف واحد '
+              '(م8-2).',
+          suggestedAction: 'اترك الرمز لصف واحد منها ثم أعد استيراد '
+              'المرفوضات وحدها.',
+        ));
+      } else {
+        seenBarcodes[dupBarcodeKey] = row.row;
+      }
+    }
   }
 
   // خطة الوحدات: الموجود بالاسم يُعاد بمعرّفه والغائب يُخزَّن موضعياً
@@ -254,6 +313,15 @@ ItemsImportPlan planItemsImport(
     // س2/م8-1: المرفوض داخلياً (تكرار ملف) خارج الحساب كله — الصف
     // كله أو لا شيء.
     if (internallyRejected.contains(row.row)) continue;
+    // IC-11 (ن-87 — م8-3): مالك الرمز القائم إن وجد — حارس رمز
+    // لصنفين بمفتاح م8-2 المطبَّع.
+    final rowBarcodeKey = row.barcode == null
+        ? null
+        : normalizedUniquenessKey(row.barcode!);
+    final barcodeOwner =
+        (rowBarcodeKey == null || rowBarcodeKey.isEmpty)
+            ? null
+            : existingBarcodes[rowBarcodeKey];
     final currency = currencies[normalizeCurrencyCode(row.priceCurrencyCode)];
     if (currency == null) {
       errors.add(ImportError(
@@ -359,10 +427,30 @@ ItemsImportPlan planItemsImport(
         rowFatal = true;
       }
       if (rowFatal) continue;
+      // IC-11 (ن-87 — م8-3): الرمز لصنف آخر قائم — رفض الصف (رمز
+      // لصنفين — م8-2)؛ ورمزه الذاتي لا عمل به (أُلحق من قبل).
+      if (barcodeOwner != null && barcodeOwner != holderBySku.id) {
+        errors.add(ImportError(
+          row: row.row,
+          column: 7,
+          value: row.barcode,
+          dqCode: dqImportConflictExisting,
+          description: 'الباركود مستخدم للصنف: '
+              '${existingDetails[barcodeOwner]?.name ?? 'المعرف $barcodeOwner'} '
+              '— منع رمز لصنفين (م8-2).',
+          suggestedAction: 'غيّر الرمز أو أفرغه ثم أعد استيراد '
+              'المرفوضات وحدها.',
+        ));
+        continue;
+      }
       // س2/م8-1 — نفس قواعد الإنشاء حرفياً: الاسم الجديد بعد التوحيد
       // لا يصطدم بصنف آخر غيره (فهرس التفرد المطبَّع ذاته الذي يحكم
-      // التعديل اليدوي)، والصف كله أو لا شيء.
-      if (holderBySku.name != row.name) {
+      // التعديل اليدوي)، والصف كله أو لا شيء. وIC-10 (ن-87 — م8-3):
+      // الاسم بكتابة موحدة أخرى («احمد» لقائم «أحمد») ليس تغييراً
+      // فلا يُعاد كتابته ولا يُعد تحديثاً.
+      final nameChanged = normalizedUniquenessKey(holderBySku.name) !=
+          normalizedUniquenessKey(row.name);
+      if (nameChanged) {
         final nameHolder = existing.byNormalizedName(row.name);
         if (nameHolder != null && nameHolder.id != holderBySku.id) {
           errors.add(ImportError(
@@ -379,7 +467,11 @@ ItemsImportPlan planItemsImport(
           continue;
         }
       }
-      if (unitName.isNotEmpty && unitName != row.unit) {
+      // IC-12 (ن-87 — م8-3): مقارنة وحدة الصنف القائم بالمفتاح
+      // المطبَّع — «قطعه» هي «قطعة» القائمة فلا فرق يُعرض.
+      if (unitName.isNotEmpty &&
+          normalizedUniquenessKey(unitName) !=
+              normalizedUniquenessKey(row.unit)) {
         differences.add(ImportDifference(
           row: row.row,
           columnKey: 'unit',
@@ -392,7 +484,7 @@ ItemsImportPlan planItemsImport(
         ));
       }
       var hasChange = false;
-      if (holderBySku.name != row.name) {
+      if (nameChanged) {
         differences.add(ImportDifference(
           row: row.row,
           columnKey: 'name',
@@ -408,7 +500,15 @@ ItemsImportPlan planItemsImport(
       final detailMinorUnits = details == null
           ? 2
           : (currenciesById[details.priceCurrencyId]?.minorUnits ?? 2);
-      if (newPurchase != null) {
+      // IC-10 (ن-87 — م8-3): السعر المساوي لقيمته القائمة ليس
+      // تغييراً — كان يُعد تحديثاً يعيد كتابة ما لا يتغير (وعملة
+      // الصف عملة سعره هنا حصراً — حارس ن-38 أعلاه — فالمقارنة
+      // بوحدات الصغرى واحدة المقياس).
+      final purchaseChanged = newPurchase != null &&
+          (details == null || newPurchase != details.purchasePriceMinor);
+      final saleChanged = newSale != null &&
+          (details == null || newSale != details.salePriceMinor);
+      if (purchaseChanged) {
         differences.add(ImportDifference(
           row: row.row,
           columnKey: 'purchase_price',
@@ -422,7 +522,7 @@ ItemsImportPlan planItemsImport(
         ));
         hasChange = true;
       }
-      if (newSale != null) {
+      if (saleChanged) {
         differences.add(ImportDifference(
           row: row.row,
           columnKey: 'sale_price',
@@ -436,16 +536,35 @@ ItemsImportPlan planItemsImport(
         ));
         hasChange = true;
       }
+      // IC-11 (ن-87 — م8-3): رمز جديد على صنف قائم — إلحاق مخطط
+      // (رمزه الذاتي لا عمل: عُلم أعلاه، ولغيره رُفض الصف كله).
+      if (rowBarcodeKey != null &&
+          rowBarcodeKey.isNotEmpty &&
+          barcodeOwner == null) {
+        barcodeAttaches.add(ItemImportBarcodeAttach(
+          row: row.row,
+          itemId: holderBySku.id,
+          barcode: row.barcode!,
+        ));
+        differences.add(ImportDifference(
+          row: row.row,
+          columnKey: 'barcode',
+          columnLabel: 'الباركود',
+          oldValue: '—',
+          newValue: row.barcode!,
+          updated: true,
+        ));
+      }
       if (hasChange) {
         updates.add(ItemImportUpdate(
           row: row.row,
           itemId: holderBySku.id,
           currentName: holderBySku.name,
-          newName: holderBySku.name == row.name ? null : row.name,
+          newName: nameChanged ? row.name : null,
           currentPurchasePriceMinor: details?.purchasePriceMinor ?? 0,
-          newPurchasePriceMinor: newPurchase,
+          newPurchasePriceMinor: purchaseChanged ? newPurchase : null,
           currentSalePriceMinor: details?.salePriceMinor ?? 0,
-          newSalePriceMinor: newSale,
+          newSalePriceMinor: saleChanged ? newSale : null,
         ));
       } else {
         skipped.add(ItemImportSkip(
@@ -468,7 +587,30 @@ ItemsImportPlan planItemsImport(
         dqCode: dqImportConflictExisting,
         description: 'الاسم مستخدم للصنف: ${nameHolder.displayLabel} '
             '— منع التكرار بعد توحيد الكتابة (س2/م8-1).',
-        suggestedAction: 'غيّر الاسم أو استخدم سياسة التحديث.',
+        // IC-9 (ن-87 — م8-3): رسالة صادقة بالسياسة — «تحديث الموجود»
+        // يحدد الصنف بكوده حصراً (D-073) لا بالاسم وحده: الاسم القائم
+        // بكودٍ جديد لا يُحدَّث به أبداً فلا يُطلب منه ما لا يفعله.
+        suggestedAction: policy == ImportExistingPolicy.update
+            ? '«تحديث الموجود» يحدد الصنف بكوده حصراً — استخدم كود '
+                'هذا الصنف القائم أو غيّر الاسم.'
+            : 'غيّر الاسم أو استخدم سياسة التحديث.',
+      ));
+      continue;
+    }
+
+    // IC-11 (ن-87 — م8-3): الرمز لصنف قائم آخر — رفض الصف (رمز
+    // لصنفين — م8-2).
+    if (barcodeOwner != null) {
+      errors.add(ImportError(
+        row: row.row,
+        column: 7,
+        value: row.barcode,
+        dqCode: dqImportConflictExisting,
+        description: 'الباركود مستخدم للصنف: '
+            '${existingDetails[barcodeOwner]?.name ?? 'المعرف $barcodeOwner'} '
+            '— منع رمز لصنفين (م8-2).',
+        suggestedAction: 'غيّر الرمز أو أفرغه ثم أعد استيراد المرفوضات '
+            'وحدها.',
       ));
       continue;
     }
@@ -484,6 +626,7 @@ ItemsImportPlan planItemsImport(
       priceCurrencyId: currency.id,
       purchasePriceMinor: purchaseMinor ?? 0,
       salePriceMinor: saleMinor ?? 0,
+      barcode: row.barcode,
     ));
   }
 
@@ -504,6 +647,7 @@ ItemsImportPlan planItemsImport(
     unitCreates: survivingUnitCreates,
     creates: creates,
     updates: updates,
+    barcodeAttaches: barcodeAttaches,
     skipped: skipped,
     errors: errors,
     differences: differences,

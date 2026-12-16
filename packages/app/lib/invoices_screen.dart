@@ -2099,10 +2099,13 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
 
   // ── D-288 (س272): وسم حقول الرأس الناقصة + مفاتيح الكشف التلقائي.
   final GlobalKey<State<StatefulWidget>> _dateKey = GlobalKey();
+  // ن-54 (م8-4): مفتاح كشف الاستحقاق ووسم خطئه — بعين نمط D-288.
+  final GlobalKey<State<StatefulWidget>> _dueKey = GlobalKey();
   final GlobalKey<State<StatefulWidget>> _partyKey = GlobalKey();
   final GlobalKey<State<StatefulWidget>> _boxKey = GlobalKey();
   final GlobalKey<State<StatefulWidget>> _fxKey = GlobalKey();
   String? _dateError;
+  String? _dueError;
   String? _partyError;
   String? _boxError;
   String? _fxError;
@@ -2688,14 +2691,24 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     final reference =
         _kind.isSalesSide ? item.salePriceMinor : item.purchasePriceMinor;
     final last = _lastPrices[line.itemId]?.firstOrNull;
+    // ن-69 (م8-4): الاقتراض بعملته ووحدته — لا يُقترض تلقائياً سعر
+    // بعملة أخرى (ليرة في فاتورة دولار) ولا سعر وحدة تعبئة (كرتونة)
+    // في سطر أساسي: رقمٌ بلسان غير لسانه لا يُلصق تخميناً، فيسقط
+    // الاقتراح إلى سعر البطاقة — والقائمة تحت حقل السعر باقية
+    // للاختيار الصريح بنقرة (D-278).
+    final adoptableLast = (last != null &&
+            last.currencyId == _currencyId &&
+            last.factor == 1)
+        ? last
+        : null;
     final minor = suggestLinePriceMinor(
-        lastActualPriceMinor: last?.priceMinor,
+        lastActualPriceMinor: adoptableLast?.priceMinor,
         referencePriceMinor: reference,
         adoptLastPartyPrice: _adoptLastPrice);
     line.price.text = minor > 0 ? groupDigits(minor) : '';
     line.priceSource =
-        (_adoptLastPrice && last != null && last.priceMinor > 0 && minor == last.priceMinor)
-            ? S.lastPriceWithParty(_partyName(_partyId) ?? S.partyLabel, last.docLabel)
+        (_adoptLastPrice && adoptableLast != null && adoptableLast.priceMinor > 0 && minor == adoptableLast.priceMinor)
+            ? S.lastPriceWithParty(_partyName(_partyId) ?? S.partyLabel, adoptableLast.docLabel)
             : null;
   }
 
@@ -3213,6 +3226,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     final ordered = <GlobalKey<State<StatefulWidget>>>[];
     setState(() {
       _dateError = null;
+      _dueError = null;
       _partyError = null;
       _boxError = null;
       _fxError = null;
@@ -3227,6 +3241,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
         if (e is InvoiceDateInvalid) {
           _dateError = t;
           ordered.add(_dateKey);
+        } else if (e is InvoiceDueDateInvalid) {
+          // ن-54 (م8-4): خطأ الاستحقاق بحقله — مرساة التنبيهات.
+          _dueError = t;
+          ordered.add(_dueKey);
         } else if (e is InvoiceMissingPaymentSide) {
           if (_isCash) {
             _boxError = t;
@@ -3242,6 +3260,20 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
           final idx = e.lineIndex;
           if (idx >= 0 && idx < _lines.length) {
             _lines[idx].qtyError = t;
+            ordered.add(_lines[idx].lineKey);
+          }
+        } else if (e is InvoiceLineQtyAboveCeiling) {
+          // ن-70 (م8-4): سقف الكمية بحقل كميته — بعين أخيه السالب.
+          final idx = e.lineIndex;
+          if (idx >= 0 && idx < _lines.length) {
+            _lines[idx].qtyError = t;
+            ordered.add(_lines[idx].lineKey);
+          }
+        } else if (e is InvoiceLinePriceAboveCeiling) {
+          // ن-70 (م8-4): سقف السعر بحقل سعره — بعين أخيه السالب.
+          final idx = e.lineIndex;
+          if (idx >= 0 && idx < _lines.length) {
+            _lines[idx].priceError = t;
             ordered.add(_lines[idx].lineKey);
           }
         } else if (e is InvoiceFreeLinePriceRequired) {
@@ -3373,10 +3405,12 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: TextField(
+                        key: _dueKey,
                         controller: _due,
                         keyboardType: TextInputType.datetime,
                         decoration: InputDecoration(
                             labelText: S.dueDateOptional,
+                            errorText: _dueError,
                             suffixIcon:
                                 calendarPickerSuffix(context, _due)),
                       ),

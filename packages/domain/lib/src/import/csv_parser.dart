@@ -8,6 +8,12 @@ part of 'import_core.dart';
 const String importSeparatorComma = ',';
 const String importSeparatorSemicolon = '؛';
 
+/// ن-68 (م8-3): فحص خلية مشترك — «-1» بعمود الوحدة بقايا تصدير
+/// (معرّف غائب بملف جاهز لا اسم وحدة) — تُرفض صريحةً بكل وحدات
+/// الاستيراد فلا تُنشأ وحدة بهذا الاسم أصلاً ولا تطابق قائمةً
+/// حرفياً (IC-12 من ن-87).
+bool isImportPlaceholderUnitName(String raw) => raw.trim() == '-1';
+
 /// سجل قياسي داخل المحلل: بداية السجل برقم سطره وحقولته.
 class _CsvRecord {
   final int line;
@@ -262,16 +268,29 @@ _RawFileParse _parseRawFile(List<int> bytes, ImportTemplateId id) {
 
   if (commaFits == semicolonFits) {
     // انطبق كلاهما (غامض) أو لا منهما (مكسور) — رفض بتوجيه عربي (د-5).
+    // ن-68 (م8-3): ملف المنقوطة اللاتينية «;» (تصدير Excel بلوحة
+    // أوروبية) كان يُرفض هنا برسالة لا تسمّي علّته — فإذا وُجدت
+    // بالملف سُمّيت صراحةً وبيد المالك بدلها إلى الفاصلة «,»
+    // (رفض برسالة مفهومة — لا قبول بفاصل خارج عقد د-5).
+    final hasLatinSemicolon = rest.contains(';');
     return _RawFileParse(template, const [], false, [
       _fileError(
         dqCode: dqImportSeparatorAmbiguous,
         description: commaFits
             ? 'الملف يطابق عدد أعمدة القالب بالفاصلين معاً — الفاصل '
                 'غير معلوم بلا تخمين.'
-            : 'لا فاصلة («,») ولا منقوطة («؛») تطابق عدد أعمدة القالب '
-                '(${template.columnCount}) بكل الصفوف.',
-        suggestedAction: 'استخدم القالب الفارغ المنزّل من التطبيق '
-            'حصراً — وفاصله الفاصلة.',
+            : hasLatinSemicolon
+                ? 'لا فاصلة («,») ولا منقوطة («؛») تطابق عدد أعمدة '
+                    'القالب (${template.columnCount}) بكل الصفوف — '
+                    'ووجدنا بملفك منقوطة لاتينية «;» وهي فاصل غير '
+                    'مقروء هنا.'
+                : 'لا فاصلة («,») ولا منقوطة («؛») تطابق عدد أعمدة القالب '
+                    '(${template.columnCount}) بكل الصفوف.',
+        suggestedAction: hasLatinSemicolon && !commaFits
+            ? 'بدّل «;» بالفاصلة «,» (بحث واستبدال في Excel: ابحث عن '
+                '«;» واستبدلها ب«,») ثم أعد الاستيراد.'
+            : 'استخدم القالب الفارغ المنزّل من التطبيق '
+                'حصراً — وفاصله الفاصلة.',
       ),
     ]);
   }
