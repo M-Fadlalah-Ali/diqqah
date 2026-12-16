@@ -35,6 +35,8 @@ export 'src/documents/quotations.dart';
 
 // inventory — الأصناف والمستندات المخزنية والتسعير
 export 'src/inventory/item.dart';
+// س2 (موجة م8-1): فحص سلامة البيانات القائم عند الطلب.
+export 'src/inventory/data_integrity.dart';
 export 'src/inventory/stock_doc.dart';
 export 'src/inventory/stock_count.dart';
 export 'src/inventory/stock_transfer.dart';

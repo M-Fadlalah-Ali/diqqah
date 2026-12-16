@@ -32,7 +32,18 @@ class ItemsImportPlan {
     required this.totalDataRows,
   });
 
-  bool get isApprovable => errors.isEmpty;
+  /// س2 (جلسة 2026-12-16 — م8-1): سياسة الاستيراد الموحدة — الصف كله
+  /// أو لا شيء، لا الملف كله. الاعتماد ممكن ما دام في الملف عملٌ
+  /// صالح (إنشاء أو تحديث أو وحدة مخططة أو تخطٍ مشروع)، والمرفوض
+  /// يُعرض بتقريره (الصف والعمود والسبب) ليُصلَح الملف وتُعاد
+  /// المرفوضات وحدها. كانت قبلها «أي خطأ يمنع الملف كله».
+  bool get hasOutcome =>
+      creates.isNotEmpty ||
+      updates.isNotEmpty ||
+      unitCreates.isNotEmpty ||
+      skipped.isNotEmpty;
+
+  bool get isApprovable => hasOutcome;
   int get newCount => creates.length;
   int get existingCount => updates.length + skipped.length;
   int get errorCount => errors.length;
@@ -145,6 +156,13 @@ class ItemImportSkip {
 
 /// تخطيط استيراد الأصناف — نقية: الوحدات بالفهرس المحقون، والغائب
 /// بالاسم يُنشأ آلياً (وحدة أساسية بعامل 1 — حد مصرَّح به §25.4).
+///
+/// س2 (موجة م8-1): التفرد مطبَّع (توحيد الكتابة قبل فحص التكرار)
+/// بالاسم للأصناف والوحدات — نفس مفتاح الفرادة الذي يحكم الإنشاء
+/// اليدوي حرفياً [normalizedUniquenessKey] فلا يستورد الاستيراد ما
+/// يرفضه الإنشاء. والصف وحدة الحكم: يُقبل كله أو يُرفض كله (سياسة
+/// الاستيراد الموحدة) — فالمرفوض صفوفه لا الملف كله، وليُصلَح الملف
+/// وتُعاد المرفوضات وحدها.
 ItemsImportPlan planItemsImport(
   ItemsFileParse parse, {
   required Map<String, ImportCurrencyRef> currencies,
@@ -160,62 +178,82 @@ ItemsImportPlan planItemsImport(
     for (final ref in currencies.values) ref.id: ref,
   };
   final errors = List<ImportError>.of(parse.errors);
-  final unitCreates = <String>[];
   final creates = <ItemImportCreate>[];
   final updates = <ItemImportUpdate>[];
   final skipped = <ItemImportSkip>[];
   final differences = <ImportDifference>[];
 
-  // التكرار الداخلي — فادح رفض كلي (بالكود الحرفي D-073 وبالاسم D-074).
+  // التكرار الداخلي — الصف المتأخر يُرفض وحده لا الملف كله (س2 —
+  // م8-1): بالكود الحرفي (D-073) وبالاسم **المطبَّع** (س2: «احمد»
+  // و«أحمد» تكرار داخلي واحد)، والرسالة تسمي الصف الأول فيرى صاحب
+  // الملف مكرره بيديه ويوحّد أو يميز ثم يعيد المرفوضات وحدها.
   final seenSkus = <String, int>{};
   final seenNames = <String, int>{};
+  // الصفوف المرفوضة داخلياً (تكرار كود أو اسم مطبَّع مع صف سابق) —
+  // تُستبعد من التخطيط كله: الصف كله أو لا شيء، فلا يُنشأ مكررُه ولا
+  // يُحدَّث به ولا وحدته تُنشأ (س2/م8-1).
+  final internallyRejected = <int>{};
   for (final row in parse.rows) {
     if (seenSkus.containsKey(row.sku)) {
+      internallyRejected.add(row.row);
       errors.add(ImportError(
         row: row.row,
         column: 1,
         value: row.sku,
         dqCode: dqImportInternalDuplicate,
         description: 'الكود مكرر داخل الملف نفسه (صف ${seenSkus[row.sku]}) '
-            '— التكرار الداخلي خطأ فادح.',
+            '— الصف مرفوض والتكرار خطأ.',
         suggestedAction: 'وحّد صفَّي الكود أو احذف الزائد ثم أعد '
-            'الاستيراد.',
+            'استيراد المرفوضات وحدها.',
       ));
     } else {
       seenSkus[row.sku] = row.row;
     }
-    if (seenNames.containsKey(row.name)) {
+    final nameKey = normalizedUniquenessKey(row.name);
+    if (seenNames.containsKey(nameKey)) {
+      internallyRejected.add(row.row);
       errors.add(ImportError(
         row: row.row,
         column: 2,
         value: row.name,
         dqCode: dqImportInternalDuplicate,
-        description: 'الاسم مكرر داخل الملف نفسه (صف ${seenNames[row.name]}) '
-            '— منع تكرار الاسم الحرفي D-074.',
-        suggestedAction: 'وحّد صفَّي الاسم أو ميّزهما ثم أعد الاستيراد.',
+        description: 'الاسم مكرر داخل الملف نفسه بعد توحيد الكتابة '
+            '(صف ${seenNames[nameKey]}) — منع التكرار (س2/م8-1).',
+        suggestedAction: 'وحّد صفَّي الاسم أو ميّزهما ثم أعد استيراد '
+            'المرفوضات وحدها.',
       ));
     } else {
-      seenNames[row.name] = row.row;
+      seenNames[nameKey] = row.row;
     }
   }
 
-  // خطة الوحدات: الموجود بالاسم يُعاد بمعرّفه، والغائب يُنشأ آلياً
-  // مرة واحدة بلا تكرار (§25.4).
+  // خطة الوحدات: الموجود بالاسم يُعاد بمعرّفه والغائب يُخزَّن موضعياً
+  // بـ-1 (الإنشاء لاحقاً من الصفوف الناجية وحدها — س2/م8-1)، والبحث
+  // بالاسم **مطبَّع**: «قطعة» و«قطعه» وحدة قائمة واحدة بمعرّفها لا
+  // اثنتان. (خريطة المعرفات تشمل الصفوف كافة هنا لأن الحسم النهائي
+  // للمرفوض لاحقاً بإعادة البناء أدناه.)
   final unitIdByName = <String, int>{};
   final unitNamesSeen = <String>{};
   for (final row in parse.rows) {
-    final unitKey = row.unit.trim();
-    if (unitNamesSeen.contains(unitKey)) continue;
+    if (internallyRejected.contains(row.row)) continue;
+    final unitName = row.unit.trim();
+    final unitKey = normalizedUniquenessKey(unitName);
+    if (unitKey.isEmpty || unitNamesSeen.contains(unitKey)) continue;
     unitNamesSeen.add(unitKey);
-    final holder = units.byLiteralName(unitKey);
+    final holder = units.byNormalizedName(unitName);
     if (holder != null) {
       unitIdByName[unitKey] = holder.id;
     } else {
-      unitCreates.add(unitKey);
+      // ‑1: وحدة غائبة عن القائمة — معرّفها يتولده التنفيذ أول المعاملة
+      // إن بقيت حية بعد فحص صفها (العقد القائم للإنشاء الآلي §25.4).
+      unitIdByName[unitKey] = -1;
     }
   }
 
   for (final row in parse.rows) {
+    // س2/م8-1: المرفوض داخلياً (تكرار ملف) خارج الحساب كله — الصف
+    // كله أو لا شيء.
+    if (internallyRejected.contains(row.row)) continue;
     final currency = currencies[normalizeCurrencyCode(row.priceCurrencyCode)];
     if (currency == null) {
       errors.add(ImportError(
@@ -321,6 +359,26 @@ ItemsImportPlan planItemsImport(
         rowFatal = true;
       }
       if (rowFatal) continue;
+      // س2/م8-1 — نفس قواعد الإنشاء حرفياً: الاسم الجديد بعد التوحيد
+      // لا يصطدم بصنف آخر غيره (فهرس التفرد المطبَّع ذاته الذي يحكم
+      // التعديل اليدوي)، والصف كله أو لا شيء.
+      if (holderBySku.name != row.name) {
+        final nameHolder = existing.byNormalizedName(row.name);
+        if (nameHolder != null && nameHolder.id != holderBySku.id) {
+          errors.add(ImportError(
+            row: row.row,
+            column: 2,
+            value: row.name,
+            dqCode: dqImportConflictExisting,
+            description: 'الاسم الجديد «${row.name}» مستخدم للصنف: '
+                '${nameHolder.displayLabel} — منع التكرار بعد توحيد '
+                'الكتابة (س2/م8-1).',
+            suggestedAction: 'غيّر الاسم بما لا يطابق صنفاً قائماً بعد '
+                'التوحيد أو أبقه كما هو.',
+          ));
+          continue;
+        }
+      }
       if (unitName.isNotEmpty && unitName != row.unit) {
         differences.add(ImportDifference(
           row: row.row,
@@ -399,8 +457,9 @@ ItemsImportPlan planItemsImport(
       continue;
     }
 
-    // صنف جديد — الاسم الحرفي لا يصطدم بصنف آخر (D-074).
-    final nameHolder = existing.byLiteralName(row.name);
+    // صنف جديد — الاسم لا يصطدم بعد التوحيد بصنف آخر (س2/م8-1؛ كانت
+    // حرفية بـD-074): «اسمنت» بالملف تُرفض إن قام «إسمنت».
+    final nameHolder = existing.byNormalizedName(row.name);
     if (nameHolder != null) {
       errors.add(ImportError(
         row: row.row,
@@ -408,19 +467,19 @@ ItemsImportPlan planItemsImport(
         value: row.name,
         dqCode: dqImportConflictExisting,
         description: 'الاسم مستخدم للصنف: ${nameHolder.displayLabel} '
-            '— منع تكرار الاسم الحرفي (D-074).',
+            '— منع التكرار بعد توحيد الكتابة (س2/م8-1).',
         suggestedAction: 'غيّر الاسم أو استخدم سياسة التحديث.',
       ));
       continue;
     }
 
-    final unitKey = row.unit.trim();
+    final unitKey = normalizedUniquenessKey(row.unit);
     final unitId = unitIdByName[unitKey];
     creates.add(ItemImportCreate(
       row: row.row,
       sku: row.sku,
       name: row.name,
-      unitName: unitKey,
+      unitName: row.unit.trim(),
       baseUnitId: unitId ?? -1,
       priceCurrencyId: currency.id,
       purchasePriceMinor: purchaseMinor ?? 0,
@@ -428,8 +487,21 @@ ItemsImportPlan planItemsImport(
     ));
   }
 
+  // س2/م8-1: وحدات الخطة من الصفوف الناجية وحدها — الصف المرفوض لا
+  // يكتب وحدة يتيمة (الصف كله أو لا شيء: كل أثره يسقط معه)، بأول
+  // ورود وبالاسم كما كُتب مقلمًا لا مطبَّعاً (المخزون بصاحبه).
+  final survivingUnitCreates = <String>[];
+  final survivingUnitKeys = <String>{};
+  for (final c in creates) {
+    if (c.baseUnitId != -1) continue;
+    final key = normalizedUniquenessKey(c.unitName);
+    if (survivingUnitKeys.contains(key)) continue;
+    survivingUnitKeys.add(key);
+    survivingUnitCreates.add(c.unitName);
+  }
+
   return ItemsImportPlan(
-    unitCreates: unitCreates,
+    unitCreates: survivingUnitCreates,
     creates: creates,
     updates: updates,
     skipped: skipped,

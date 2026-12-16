@@ -274,18 +274,21 @@ OpeningQtyImportPlan planOpeningQtyImport(
     }
   }
 
-  // خطة الوحدات: الموجود بالاسم يُعاد بمعرّفه والغائب يُنشأ مرة واحدة.
+  // خطة الوحدات: الموجود بالاسم يُعاد بمعرّفه والغائب يُنشأ مرة واحدة
+  // — والبحث بالاسم مطبَّع (س2/م8-1): «قطعة» و«قطعه» وحدة قائمة واحدة.
   final unitIdByName = <String, int>{};
   final unitNamesSeen = <String>{};
   for (final row in parse.rows) {
-    final unitKey = row.unit.trim();
+    final unitName = row.unit.trim();
+    final unitKey = normalizedUniquenessKey(unitName);
     if (unitKey.isEmpty || unitNamesSeen.contains(unitKey)) continue;
     unitNamesSeen.add(unitKey);
-    final holder = units.byLiteralName(unitKey);
+    final holder = units.byNormalizedName(unitName);
     if (holder != null) {
       unitIdByName[unitKey] = holder.id;
     } else {
-      unitCreates.add(unitKey);
+      unitCreates.add(unitName);
+      unitIdByName[unitKey] = -1;
     }
   }
 
@@ -386,7 +389,7 @@ OpeningQtyImportPlan planOpeningQtyImport(
       ));
       continue;
     }
-    final nameHolder = existingItems.byLiteralName(row.name);
+    final nameHolder = existingItems.byNormalizedName(row.name);
     if (nameHolder != null) {
       errors.add(ImportError(
         row: row.row,
@@ -394,7 +397,7 @@ OpeningQtyImportPlan planOpeningQtyImport(
         value: row.name,
         dqCode: dqImportConflictExisting,
         description: 'الاسم مستخدم للصنف: ${nameHolder.displayLabel} '
-            '— منع تكرار الاسم الحرفي D-074.',
+            '— منع التكرار بعد توحيد الكتابة (س2/م8-1).',
         suggestedAction: 'غيّر الاسم أو استخدم كود الصنف القائم نفسه '
             'لتربط كميته به.',
       ));
@@ -405,7 +408,7 @@ OpeningQtyImportPlan planOpeningQtyImport(
       sku: row.code,
       name: row.name,
       unitName: row.unit,
-      baseUnitId: unitIdByName[row.unit] ?? -1,
+      baseUnitId: unitIdByName[normalizedUniquenessKey(row.unit)] ?? -1,
       priceCurrencyId: currency.id,
       purchasePriceMinor: 0,
       salePriceMinor: 0,

@@ -14,6 +14,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 
 import '../currencies_screen.dart';
 import '../diagnostics_screen.dart';
+import '../dq_log.dart';
 import '../import_screen.dart';
 import '../l10n/app_strings.dart';
 import '../print_copies.dart' show PrintTemplatesCard;
@@ -39,6 +40,10 @@ class OperationsSection extends StatefulWidget {
 
 class _OperationsSectionState extends State<OperationsSection> {
   bool _busy = false;
+
+  /// س2 (موجة م8-1): فحص سلامة البيانات — حارس النقر المزدوج عن زره
+  /// وبوابته معاً.
+  bool _integrityBusy = false;
 
   /// ── بطاقة الترقيم (D-169 — س56): عرض عدّاد الترقيم بعد السنة —
   /// يُقرأ النافذ عند الفتح ويُحفظ مدققاً 3..8 في app_meta، ومعاينة
@@ -141,6 +146,132 @@ class _OperationsSectionState extends State<OperationsSection> {
         ),
       ),
     );
+  }
+
+  /// س2 (موجة م8-1): بطاقة فحص سلامة البيانات — زر فحص عند الطلب
+  /// يُري المخالفات القائمة (مكرر بعد توحيد الكتابة / بيانات غير
+  /// منقّاة) ثم إصلاح غير المنقّى بموافقة صريحة؛ المكرر قرار المالك
+  /// بطاقةً بطاقة. للمدير حصراً كالاستيراد — كتابة محتملة على القاعدة
+  /// (عرف §8-5).
+  Widget _dataIntegrityCard() {
+    return Card(
+      key: const ValueKey('settings_data_integrity'),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              S.dataIntegrityTitle,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            FilledButton.tonal(
+              onPressed: _integrityBusy ? null : _runIntegrityCheck,
+              child: Text(S.dataIntegrityCheckNow),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// الفحص (س2/م8-1): قراءة خالصة — تقرير بالحوار، والإصلاح الآلي
+  /// خلف بوابة تأكيد مستقلة فلا كتابة بلا موافقة.
+  Future<void> _runIntegrityCheck() async {
+    setState(() => _integrityBusy = true);
+    try {
+      final report = await widget.db.dataIntegrityCheck();
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(S.dataIntegrityTitle),
+          content: report.isClean
+              ? Text(S.dataIntegrityCheckClean)
+              : SizedBox(
+                  width: double.maxFinite,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(S.dataIntegrityCheckCounts(
+                            report.duplicateCount, report.uncleanCount)),
+                        const SizedBox(height: 8),
+                        for (final issue in report.issues.take(12))
+                          Text('• ${issue.description}'),
+                        if (report.issues.length > 12)
+                          Text(S.dataIntegrityCheckMore(
+                              report.issues.length - 12)),
+                      ],
+                    ),
+                  ),
+                ),
+          actions: [
+            if (report.autoFixable.isNotEmpty)
+              TextButton(
+                onPressed: () {
+                  Navigator.of(dialogContext).pop();
+                  _confirmIntegrityFix(report.autoFixable.length);
+                },
+                child: Text(S.dataIntegrityFixAction),
+              ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(S.homeCloseAction),
+            ),
+          ],
+        ),
+      );
+    } catch (e) {
+      await dqLog(widget.db, e, context: 'settings.integrity_check');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(S.dataIntegrityCheckFailed(e, dqTag(e)))),
+      );
+    } finally {
+      if (mounted) setState(() => _integrityBusy = false);
+    }
+  }
+
+  /// بوابة موافقة المالك (س2/م8-1): التأكيد الصريح قبل أي كتابة —
+  /// ثم الإصلاح ثم فحص جديد يري النتيجة.
+  Future<void> _confirmIntegrityFix(int autoFixableCount) async {
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text(S.dataIntegrityFixAction),
+        content: Text(S.dataIntegrityFixConfirm(autoFixableCount)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(S.stockCountCancelShort),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(S.dataIntegrityFixProceed),
+          ),
+        ],
+      ),
+    );
+    if (proceed != true) return;
+    setState(() => _integrityBusy = true);
+    try {
+      final result = await widget.db.dataIntegrityFix();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(S.dataIntegrityFixDone(result.total))),
+      );
+      await _runIntegrityCheck();
+    } catch (e) {
+      await dqLog(widget.db, e, context: 'settings.integrity_fix');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(S.dataIntegrityCheckFailed(e, dqTag(e)))),
+      );
+    } finally {
+      if (mounted) setState(() => _integrityBusy = false);
+    }
   }
 
   @override
@@ -269,6 +400,12 @@ class _OperationsSectionState extends State<OperationsSection> {
         // عملية كبرى بمعاملة واحدة تسبقها نسخة حدثية، والاستيراد
         // الكبير بالحرس المديري عرف §8-5. س213 (D-218): قسم العمليات.
         if (widget.isManager) _importDataCard(),
+        // س2 (موجة م8-1): فحص سلامة البيانات — آخر القائمة قبل التشخيص
+        // الثابت (درس D-098: الجديد نهاية القائمة ولا يُزحزح الأخير).
+        if (widget.isManager) ...[
+          const SizedBox(height: 16),
+          _dataIntegrityCard(),
+        ],
         const SizedBox(height: 16),
         // ── س107: بطاقة التشخيص ومرجع الأخطاء — نهاية القائمة عمداً
         // فلا تُزيح بندَ دفعات سابقة (درس ميزانية السحب D-098/س102).

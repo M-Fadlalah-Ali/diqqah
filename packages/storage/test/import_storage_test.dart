@@ -295,4 +295,142 @@ void main() {
       expect(closedEvents, hasLength(1));
     });
   });
+
+  // ═══ س343 (موجة م8-1 — س2): الفرادة المطبَّعة بالتخزين والاستيراد،
+  // وفحص سلامة البيانات القائم وإصلاح غير المنقّى بمعاملة وحدث ═══
+  group('س343/س2 — الفرادة المطبَّعة بالاستيراد والباركود', () {
+    test('اسم الملف الملتبس بصنف قائم («اسمنت»/«إسمنت») يُرفض صفه '
+        'وسائر الصفوف تُستورد', () async {
+      final unitId = await db.insertUnit(name: 'قطعة');
+      await db.insertItem(
+          sku: 'C1', name: 'اسمنت', kind: 'good', baseUnitId: unitId);
+      final plan = await db.planItemsImportFromDb(
+        parseItemsFile(itemsBytes([
+          'C2,إسمنت,قطعة,,100,',   // مرفوض — مفتاحه واحد مع القائم
+          'C3,شاي,قطعة,,200,',     // سليم فيُستورد
+        ])),
+        policy: ImportExistingPolicy.addNew,
+      );
+      expect(plan.creates, hasLength(1));
+      expect(plan.errors, hasLength(1));
+      expect(plan.isApprovable, isTrue,
+          reason: 'سياسة الصف كله أو لا شيء (س2/م8-1)');
+      final result = await db.executeItemsImport(
+        plan,
+        eventBackupName: 'event.diqqah',
+      );
+      expect(result.created, 1);
+      final names = await db.customSelect(
+          'SELECT name FROM items ORDER BY id').get();
+      expect(names.map((r) => r.data['name']), ['اسمنت', 'شاي']);
+    });
+
+    test('وحدة الملف بصيغة ملتبسة تُعاد بمعرّف القائمة عند التنفيذ '
+        '(«قطعه»/«قطعة») — الحية تطبَّع أيضاً', () async {
+      final unitId = await db.insertUnit(name: 'قطعة');
+      final plan = await db.planItemsImportFromDb(
+        parseItemsFile(itemsBytes(['K1,صنف أ,قطعه,,100,'])),
+        policy: ImportExistingPolicy.addNew,
+      );
+      expect(plan.unitCreates, isEmpty,
+          reason: 'التخطيط وجد القائمة بالتوحيد فلا إنشاء مزدوج');
+      expect(plan.creates.single.baseUnitId, unitId);
+      final result = await db.executeItemsImport(
+        plan,
+        eventBackupName: 'event.diqqah',
+      );
+      expect(result.created, 1);
+      final count = await db.customSelect(
+          'SELECT COUNT(*) AS c FROM units').get();
+      expect(count.single.data['c'], 1,
+          reason: 'وحدة واحدة لا اثنتان بعد التوحيد');
+    });
+
+    test('barcodeHolder يطابق الرمز بعد التوحيد: الأرقام الهندية تجد '
+        'اللاتينية (س2/D-297)', () async {
+      final unitId = await db.insertUnit(name: 'قطعة');
+      final itemId = await db.insertItem(
+          sku: 'K1', name: 'صنف', kind: 'good', baseUnitId: unitId);
+      await db.insertItemBarcode(itemId: itemId, barcode: '0123');
+      final holderArabic = await db.barcodeHolder('٠١٢٣');
+      expect(holderArabic, isNotNull,
+          reason: 'نفس الرمز بأرقام عربية-هندية مفتاح واحد');
+      expect(holderArabic!.itemId, itemId);
+      final holderLiteral = await db.barcodeHolder(' 0123 ');
+      expect(holderLiteral!.itemId, itemId,
+          reason: 'التقليم والمطابقة الحرفية السريعة كما كانت');
+      expect(await db.barcodeHolder('9999'), isNull);
+    });
+  });
+
+  group('س343/س2 — فحص سلامة البيانات وإصلاح غير المنقّى', () {
+    test('فحص قاعدة نظيفة سليم، وإصلاح بلا مخالفات لا يكتب شيئاً', () async {
+      final unitId = await db.insertUnit(name: 'قطعة');
+      await db.insertItem(
+          sku: 'K1', name: 'زيت', kind: 'good', baseUnitId: unitId);
+      final report = await db.dataIntegrityCheck();
+      expect(report.isClean, isTrue);
+      final result = await db.dataIntegrityFix();
+      expect(result.total, 0);
+    });
+
+    test('فحص يصف المكرر وغير المنقّى، والإصلاح بموافقة ينقّي ويترك '
+        'المكرر ويسجل حدثاً', () async {
+      final unitId = await db.insertUnit(name: 'قطعة');
+      await db.insertItem(
+          sku: 'C1', name: 'اسمنت', kind: 'good', baseUnitId: unitId);
+      await db.insertItem(
+          sku: 'C2', name: 'إسمنت', kind: 'good', baseUnitId: unitId);
+      await db.insertItem(
+          sku: 'C3', name: 'شاي\u200B', kind: 'good', baseUnitId: unitId);
+
+      final before = await db.dataIntegrityCheck();
+      expect(before.duplicateCount, 1);
+      expect(before.uncleanCount, 1,
+          reason: 'اسم الثالث يحمل علامة غير مرئية (D-170)');
+      expect(before.autoFixable, hasLength(1),
+          reason: 'المكرر خارج الإصلاح الآلي — قرار المالك بطاقةً بطاقة');
+
+      final result = await db.dataIntegrityFix();
+      expect(result.total, 1);
+      expect(result.skippedCollisions, 0);
+
+      final after = await db.dataIntegrityCheck();
+      expect(after.uncleanCount, 0, reason: 'العلامة الخفية جُرَّدت');
+      expect(after.duplicateCount, 1,
+          reason: 'المكرر باقٍ بقرار المالك لا يُدمَج آلياً');
+      final row = await db.customSelect(
+          "SELECT name FROM items WHERE sku = 'C3'").get();
+      expect(row.single.data['name'], 'شاي');
+
+      final events = await db.customSelect(
+          "SELECT id FROM events WHERE action = 'data_integrity_fixed'")
+          .get();
+      expect(events, hasLength(1),
+          reason: 'حدث النظام يوثق الإصلاح بعداداته');
+    });
+
+    test('الإصلاح يترك الحقل الذي كانت تنقيته تصطدم بقيمة قائمة '
+        '(فهرس فريد حرفي) — فلا يُصنع تصادم آلياً', () async {
+      final unitId = await db.insertUnit(name: 'قطعة');
+      await db.insertItem(
+          sku: 'C1', name: 'شاي', kind: 'good', baseUnitId: unitId);
+      await db.insertItem(
+          sku: 'C2', name: ' شاي', kind: 'good', baseUnitId: unitId,
+          purchasePriceMinor: 0, salePriceMinor: 0, priceCurrencyId: 1);
+      final before = await db.dataIntegrityCheck();
+      expect(before.duplicateCount, 1,
+          reason: '«شاي» و« شاي» مفتاح واحد بعد التوحيد');
+      expect(before.uncleanCount, 1,
+          reason: 'الاسم الثاني بفراغ طرفي');
+      final result = await db.dataIntegrityFix();
+      expect(result.total, 0,
+          reason: 'تنقية « شاي» كانت ستطابق «شاي» القائمة فتُركت');
+      expect(result.skippedCollisions, 1);
+      final names = await db.customSelect(
+          'SELECT name FROM items ORDER BY id').get();
+      expect(names.map((r) => r.data['name']), ['شاي', ' شاي'],
+          reason: 'لا كتابة والقرار للمالك بالمكرر');
+    });
+  });
 }

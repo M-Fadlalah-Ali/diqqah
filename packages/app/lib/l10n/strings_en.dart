@@ -314,6 +314,17 @@ abstract final class SEn {
   static const String custodyCapLabel = 'Custody cap in minor units (empty: no cap)';
   static String custodyCapSaved(Object? p1) => 'Cap saved: ${p1} in minor units — exceeding it blocks new collections until the pending is handed over';
   static const String dataImportTitle = 'Data import';
+  // ── س2 (موجة م8-1): on-demand data integrity check ──
+  static const String dataIntegrityTitle = 'Data integrity check';
+  static const String dataIntegrityCheckNow = 'Check now';
+  static const String dataIntegrityCheckClean = 'Your data is sound — no standing violations.';
+  static String dataIntegrityCheckCounts(Object? p1, Object? p2) => 'Duplicates after normalization: ${p1} — unclean data: ${p2}';
+  static String dataIntegrityCheckMore(Object? p1) => 'and ${p1} more violation(s).';
+  static const String dataIntegrityFixAction = 'Fix unclean data';
+  static String dataIntegrityFixConfirm(Object? p1) => '${p1} field(s) will be cleaned of invisible marks and edge spaces — duplicates after normalization are untouched (your call, card by card). Proceed?';
+  static const String dataIntegrityFixProceed = 'Proceed with the fix';
+  static String dataIntegrityFixDone(Object? p1) => '${p1} field(s) cleaned — this is a fresh check after the fix.';
+  static String dataIntegrityCheckFailed(Object? p1, Object? p2) => 'Data integrity check failed — ${p1}${p2}';
   static const String dataSecurityTitle = 'Data and security';
   static const String diagnosticsTitle = 'Diagnostics and error reference';
   static const String displayOptionsTitle = 'Display options';
@@ -994,11 +1005,13 @@ abstract final class SEn {
   static String importDocCurrencyLine(Object? p1, Object? p2) => '${p1}: ${p2} (in document currency)';
   static const String importDone = 'Import completed';
   static String importDoneSummary(Object? p1, Object? p2, Object? p3) => 'new: ${p1} — updated: ${p2} — skipped: ${p3}\nAnd the import event and its event snapshot were logged under its name.';
+  static String importDoneSummaryWithRejected(Object? p1, Object? p2, Object? p3, Object? p4) => 'new: ${p1} — updated: ${p2} — skipped: ${p3} — rejected: ${p4}\nAnd the import event and its event snapshot were logged under its name.\nFix the rejected file rows per the report, then re-import them alone.';
   static const String importDownloadBlank = 'Download a blank template';
   static String importDownloadDifferencesCsv(Object? p1) => 'Download differences report (${p1}) — CSV';
   static const String importDownloadErrorsCsv = 'Download errors report (CSV)';
   static String importErrorRow(Object? p1, Object? p2, Object? p3, Object? p4, Object? p5) => '• row ${p1}${p2}${p3} (${p4}): ${p5}';
   static String importErrorsHeading(Object? p1) => 'Errors (${p1}) — rejection is total: no approval with any error';
+  static String importItemsRejectedHeading(Object? p1) => 'Rejected rows (${p1}) — a row is all-or-nothing; the remaining rows are approvable and the rejected ones can be re-imported alone after fixing (س2/م8-1).';
   static const String importErrorsReport = 'Import errors report';
   static const String importErrorsTab = 'Errors';
   static const String importEventSnapshotFailed = 'No approval without an event snapshot — creating the snapshot before import failed. Check the backups folder then try again.';

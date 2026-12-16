@@ -494,8 +494,8 @@ void main() {
       expect(purchaseDiff.newValue, '110000');
     });
 
-    test('كود مكرر داخلياً بالأصناف فادح (DQ-1022) والباركود خارج v1',
-        () {
+    test('س2/م8-1 — كود مكرر داخلياً (DQ-1022): الصف المتأخر مرفوض وحده '
+        'والأول يُنشأ — سياسة الصف كله أو لا شيء', () {
       final plan = planItemsImport(
         parseItems([
           'K1,صنف أ,قط,,,',
@@ -507,13 +507,94 @@ void main() {
         existingDetails: const <int, ExistingItemImportRef>{},
         policy: ImportExistingPolicy.addNew,
       );
-      expect(plan.isApprovable, isFalse);
+      expect(plan.creates, hasLength(1),
+          reason: 'الأول يُنشأ والثاني مرفوض — لا رفض كلي');
       expect(
           plan.errors.where((e) => e.dqCode == dqImportInternalDuplicate),
           hasLength(1));
+      expect(plan.isApprovable, isTrue,
+          reason: 'في الملف عمل صالح فالاعتماد ممكن والمرفوض بتقريره');
     });
 
-    test('اسم جديد يصطدم بصنف قائم برفض تعارض (DQ-1023)', () {
+    test('س2/م8-1 — اسم مكرر داخلياً بعد التوحيد: «احمد» و«أحمد» صف '
+        'واحد مرفوض', () {
+      final plan = planItemsImport(
+        parseItems([
+          'K1,احمد,قط,,,',
+          'K2,أحمد,قط,,,',
+        ]),
+        currencies: currencyIndex(),
+        existing: ItemUniquenessIndex.build(const []),
+        units: unitsIndex(),
+        existingDetails: const <int, ExistingItemImportRef>{},
+        policy: ImportExistingPolicy.addNew,
+      );
+      expect(plan.creates, hasLength(1));
+      expect(
+          plan.errors
+              .where((e) => e.dqCode == dqImportInternalDuplicate)
+              .single
+              .row,
+          4,
+          reason: 'الصف الثاني (سطر الملف 4 — بعد سطر الوسم وسطر العناوين) '
+              'هو المرفوض');
+    });
+
+    test('س2/م8-1 — وحدة الملف بصيغة ملتبسة تُعاد بمعرّف القائمة: '
+        '«قطعه» و«قطعة» وحدة واحدة', () {
+      final plan = planItemsImport(
+        parseItems([
+          'K1,صنف أ,قطعه,,100,',
+        ]),
+        currencies: currencyIndex(),
+        existing: ItemUniquenessIndex.build(const []),
+        units: unitsIndex(),
+        existingDetails: const <int, ExistingItemImportRef>{},
+        policy: ImportExistingPolicy.addNew,
+      );
+      expect(plan.unitCreates, isEmpty,
+          reason: 'القائمة موجودة بالتوحيد فلا إنشاء مزدوج');
+      expect(plan.creates.single.baseUnitId, 5);
+      expect(plan.isApprovable, isTrue);
+    });
+
+    test('س2/م8-1 — سياسة التحديث: الاسم الجديد المصطدم بعد التوحيد بصنف '
+        'آخر يُرفض صفه كله', () {
+      final plan = planItemsImport(
+        parseItems(['K101,زيت محلي,كيس,,110000,']),
+        currencies: currencyIndex(),
+        existing: ItemUniquenessIndex.build([
+          const ExistingItem(
+              id: 20, sku: 'K101', name: 'زيت', isActive: true),
+          const ExistingItem(
+              id: 30, sku: 'K200', name: 'زيت محلي', isActive: true),
+        ]),
+        units: unitsIndex(),
+        existingDetails: {
+          20: const ExistingItemImportRef(
+            id: 20,
+            sku: 'K101',
+            name: 'زيت',
+            unitName: 'علبة',
+            purchasePriceMinor: 100000,
+            salePriceMinor: 125000,
+            priceCurrencyId: 1,
+          ),
+        },
+        policy: ImportExistingPolicy.updateExisting,
+      );
+      expect(plan.updates, isEmpty,
+          reason: 'الصف كله أو لا شيء — التحديث ساقط بالرفض');
+      expect(
+          plan.errors
+              .where((e) => e.dqCode == dqImportConflictExisting)
+              .single
+              .column,
+          2);
+    });
+
+    test('اسم جديد يصطدم بصنف قائم برفض تعارض (DQ-1023) — وصفه وحده '
+        'فلا اعتماد له (س2/م8-1: بلا عمل صالح)', () {
       final plan = planItemsImport(
         parseItems(['K999,زيت,قط,,,']),
         currencies: currencyIndex(),
@@ -522,8 +603,31 @@ void main() {
         existingDetails: const <int, ExistingItemImportRef>{},
         policy: ImportExistingPolicy.addNew,
       );
-      expect(plan.isApprovable, isFalse);
+      expect(plan.isApprovable, isFalse,
+          reason: 'الصف الوحيد مرفوض فلا عمل صالح في الملف');
       expect(plan.errors.single.dqCode, dqImportConflictExisting);
+    });
+
+    test('س2/م8-1 — الاسم الملتبس يُرفض بعد التوحيد: «زيت» و«زيت» بالهمز '
+        'تعارض والصفيحة الجديدة تمر', () {
+      final plan = planItemsImport(
+        parseItems([
+          'K998,زيت,قط,,,',
+          'K997,صفيحة جديدة,قط,,,',
+        ]),
+        currencies: currencyIndex(),
+        existing: ItemUniquenessIndex.build([
+          const ExistingItem(
+              id: 20, sku: 'K101', name: 'زيت', isActive: true),
+        ]),
+        units: unitsIndex(),
+        existingDetails: const <int, ExistingItemImportRef>{},
+        policy: ImportExistingPolicy.addNew,
+      );
+      expect(plan.errors, hasLength(1));
+      expect(plan.creates.single.sku, 'K997',
+          reason: 'الصف السليم يعتمد والمرفوض بتقريره وحده');
+      expect(plan.isApprovable, isTrue);
     });
   });
 

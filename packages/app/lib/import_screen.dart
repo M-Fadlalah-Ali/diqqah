@@ -593,7 +593,8 @@ class _ImportScreenState extends State<ImportScreen> {
           plan,
           eventBackupName: backupName,
         );
-        await _showLegacyImportDone(result);
+        await _showLegacyImportDone(result,
+            rejectedRows: plan.errors.length);
       }
     } on ImportExecutionException catch (e) {
       await dqLog(widget.db, e, context: 'import.approve');
@@ -699,7 +700,8 @@ class _ImportScreenState extends State<ImportScreen> {
     }
   }
 
-  Future<void> _showLegacyImportDone(ImportExecutionResult result) async {
+  Future<void> _showLegacyImportDone(ImportExecutionResult result,
+      {int rejectedRows = 0}) async {
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -711,8 +713,11 @@ class _ImportScreenState extends State<ImportScreen> {
       context: context,
       builder: (_) => AlertDialog(
         title:       Text(S.importDone),
-        content: Text(
-            S.importDoneSummary(result.created, result.updated, result.skipped)),
+        content: Text(rejectedRows > 0
+            ? S.importDoneSummaryWithRejected(result.created, result.updated,
+                result.skipped, rejectedRows)
+            : S.importDoneSummary(
+                result.created, result.updated, result.skipped)),
         actions: [
           FilledButton(
             onPressed: () => Navigator.of(context).pop(),
@@ -974,7 +979,13 @@ class _ImportScreenState extends State<ImportScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(S.importErrorsHeading(preview.errors.length)),
+                      // س2/م8-1: قالب الأصناف يحكم صفوفه صفًا صفًا —
+                      // فالمرفوض تقريره يُصلَح ويُعاد وحده، والبقية
+                      // تعتمد؛ القوالب الأخرى برفضها الكلي القائم.
+                      Text(preview.templateId == ImportTemplateId.items
+                          ? S.importItemsRejectedHeading(
+                              preview.errors.length)
+                          : S.importErrorsHeading(preview.errors.length)),
                       const SizedBox(height: 8),
                       for (final e in preview.errors.take(10))
                         Text(S.importErrorRow(e.row == 0 ? '—' : e.row, e.column == null ? '' : S.importColumnSuffix(e.column), e.value == null || e.value!.isEmpty ? '' : ' «${e.value}»', e.dqCode, e.description)),

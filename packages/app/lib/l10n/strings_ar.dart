@@ -321,6 +321,17 @@ abstract final class SAr {
   static const String custodyCapLabel = 'سقف العهدة بوحدة صغرى (فارغ: بلا سقف)';
   static String custodyCapSaved(Object? p1) => 'حُفظ السقف: ${p1} بوحدة صغرى — تجاوزه يمنع تحصيلاً جديداً حتى تسليم المعلَّق';
   static const String dataImportTitle = 'استيراد البيانات';
+  // ── س2 (موجة م8-1): فحص سلامة البيانات القائم عند الطلب ──
+  static const String dataIntegrityTitle = 'فحص سلامة البيانات';
+  static const String dataIntegrityCheckNow = 'افحص الآن';
+  static const String dataIntegrityCheckClean = 'بياناتك سليمة — لا مخالفات قائمة.';
+  static String dataIntegrityCheckCounts(Object? p1, Object? p2) => 'مكرر بعد التوحيد: ${p1} — بيانات غير منقّاة: ${p2}';
+  static String dataIntegrityCheckMore(Object? p1) => 'و${p1} مخالفة أخرى.';
+  static const String dataIntegrityFixAction = 'إصلاح البيانات غير المنقّاة';
+  static String dataIntegrityFixConfirm(Object? p1) => 'سيُنقّى ${p1} حقلاً من العلامات غير المرئية والفراغات الطرفية — والمكرر بعد التوحيد لا يُمس (قرارك بطاقةً بطاقة). هل تتابع؟';
+  static const String dataIntegrityFixProceed = 'تابع الإصلاح';
+  static String dataIntegrityFixDone(Object? p1) => 'نُقّي ${p1} حقلاً — وهذا فحص جديد بعد الإصلاح.';
+  static String dataIntegrityCheckFailed(Object? p1, Object? p2) => 'تعذر فحص سلامة البيانات — ${p1}${p2}';
   static const String dataSecurityTitle = 'البيانات والأمان';
   static const String diagnosticsTitle = 'التشخيص ومرجع الأخطاء';
   static const String displayOptionsTitle = 'خيارات العرض';
@@ -1004,11 +1015,13 @@ abstract final class SAr {
   static String importDocCurrencyLine(Object? p1, Object? p2) => '${p1}: ${p2} (بعملة المستند)';
   static const String importDone = 'أُتمّ الاستيراد';
   static String importDoneSummary(Object? p1, Object? p2, Object? p3) => 'جديد: ${p1} — محْدَث: ${p2} — متخطى: ${p3}\nوسُجّل حدث الاستيراد والنسخة الحدثية باسمه.';
+  static String importDoneSummaryWithRejected(Object? p1, Object? p2, Object? p3, Object? p4) => 'جديد: ${p1} — محْدَث: ${p2} — متخطى: ${p3} — مرفوض: ${p4}\nوسُجّل حدث الاستيراد والنسخة الحدثية باسمه.\nأصلح صفوف الملف المرفوضة بتقريرها ثم أعد استيرادها وحدها.';
   static const String importDownloadBlank = 'تنزيل قالب فارغ';
   static String importDownloadDifferencesCsv(Object? p1) => 'تنزيل تقرير الفروق (${p1}) — CSV';
   static const String importDownloadErrorsCsv = 'تنزيل تقرير الأخطاء (CSV)';
   static String importErrorRow(Object? p1, Object? p2, Object? p3, Object? p4, Object? p5) => '• صف ${p1}${p2}${p3} (${p4}): ${p5}';
   static String importErrorsHeading(Object? p1) => 'الأخطاء (${p1}) — الرفض كلي: لا اعتماد بأي خطأ';
+  static String importItemsRejectedHeading(Object? p1) => 'الصفوف المرفوضة (${p1}) — الصف كله أو لا شيء؛ بقية الصفوف صالحة للاعتماد وتُعاد المرفوضات وحدها بعد إصلاحها (س2/م8-1).';
   static const String importErrorsReport = 'تقرير أخطاء الاستيراد';
   static const String importErrorsTab = 'أخطاء';
   static const String importEventSnapshotFailed = 'لا اعتماد بلا نسخة حدثية — إنشاء النسخة قبل الاستيراد فشل. راجع مجلد النسخ ثم أعد المحاولة.';

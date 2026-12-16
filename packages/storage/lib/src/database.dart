@@ -4194,6 +4194,12 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   /// صف حامل رمز مكرر — رسالة س-131 الحرفية: «الرمز مستخدم للصنف:
   /// <الاسم (الكود)>» — الاسم والكود من صنفه الحي (المعطل ما زال
   /// حاجزاً فاسمه وكوده محجوزان).
+  ///
+  /// س2 (موجة م8-1): الفرادة مطبَّعة والباركود كذلك — فالمطابقة
+  /// الحرفية أولاً (مسار القارئ السريع)، وإن خلت فمسح مطبَّع واحد
+  /// يوحد الأرقام العربية-الهندية واللاتينية (D-297) واللاتيني
+  /// الصغير: الرمز المكتوب بأي لوحة يجد حامله، ولا صنفان برمز واحد
+  /// بعد التوحيد.
   Future<BarcodeHolderRow?> barcodeHolder(String barcode) async {
     final rows = await customSelect(
       'SELECT b.id AS barcode_id, b.item_id AS item_id, '
@@ -4203,14 +4209,38 @@ class DiqqahDatabase extends _$DiqqahDatabase {
       'LIMIT 1',
       variables: [Variable.withString(barcode.trim())],
     ).get();
-    if (rows.isEmpty) return null;
-    final r = rows.first;
-    return BarcodeHolderRow(
-      barcodeId: r.data['barcode_id'] as int,
-      itemId: r.data['item_id'] as int,
-      sku: r.data['sku'] as String,
-      name: r.data['name'] as String,
-    );
+    if (rows.isNotEmpty) {
+      final r = rows.first;
+      return BarcodeHolderRow(
+        barcodeId: r.data['barcode_id'] as int,
+        itemId: r.data['item_id'] as int,
+        sku: r.data['sku'] as String,
+        name: r.data['name'] as String,
+      );
+    }
+    // المسار المطبَّع (س2): رموز الأحياء كلها تُقارن بعد التوحيد —
+    // جدول الباركود صغير بحكمه (رموز عرض لا دفاتر) فالمسح الواحد
+    // أدق وأرخص من فهرس مطبَّع يخزن ما لا يحتاج تخزيناً.
+    final key = normalizedUniquenessKey(barcode);
+    if (key.isEmpty) return null;
+    final all = await customSelect(
+      'SELECT b.id AS barcode_id, b.item_id AS item_id, '
+      'i.sku AS sku, i.name AS name, b.barcode AS barcode '
+      'FROM item_barcodes b JOIN items i ON i.id = b.item_id '
+      'WHERE b.is_deleted = 0 AND i.is_deleted = 0 '
+      'ORDER BY b.id',
+    ).get();
+    for (final r in all) {
+      if (normalizedUniquenessKey(r.data['barcode'] as String) == key) {
+        return BarcodeHolderRow(
+          barcodeId: r.data['barcode_id'] as int,
+          itemId: r.data['item_id'] as int,
+          sku: r.data['sku'] as String,
+          name: r.data['name'] as String,
+        );
+      }
+    }
+    return null;
   }
 
   /// س-132: فهرس الرموز كلها بمعرفات أصنافها — خانة بحث البنود
@@ -4238,6 +4268,195 @@ class DiqqahDatabase extends _$DiqqahDatabase {
       variables: [Variable.withString(barcode.trim())],
     ).get();
     return rows.isEmpty ? null : rows.first.data['item_id'] as int;
+  }
+
+  // ── س2 (موجة م8-1): فحص سلامة البيانات وإصلاح غير المنقّى بها ──
+
+  /// فحص سلامة البيانات القائم (س2 — م8-1): الأصناف والوحدات
+  /// والباركود الحية تُحقن للفحص النقي كما بالمخزون حرفاً — قراءة
+  /// خالصة بلا أي كتابة؛ التقرير وصفي والقرار بعده للمالك.
+  Future<DataIntegrityReport> dataIntegrityCheck() async {
+    final itemRows = await customSelect(
+      'SELECT id, sku, name, category FROM items WHERE is_deleted = 0',
+    ).get();
+    final unitRows = await customSelect(
+      'SELECT id, name FROM units WHERE is_deleted = 0',
+    ).get();
+    final barcodeRows = await customSelect(
+      'SELECT id, barcode FROM item_barcodes WHERE is_deleted = 0',
+    ).get();
+    return auditDataIntegrity(
+      items: [
+        for (final r in itemRows)
+          IntegrityItemRow(
+            id: r.data['id'] as int,
+            sku: r.data['sku'] as String,
+            name: r.data['name'] as String,
+            category: r.data['category'] as String?,
+          ),
+      ],
+      units: [
+        for (final r in unitRows)
+          IntegrityUnitRow(
+            id: r.data['id'] as int,
+            name: r.data['name'] as String,
+          ),
+      ],
+      barcodes: [
+        for (final r in barcodeRows)
+          IntegrityBarcodeRow(
+            id: r.data['id'] as int,
+            barcode: r.data['barcode'] as String,
+          ),
+      ],
+    );
+  }
+
+  /// إصلاح البيانات غير المنقّاة (س2 — م8-1) — **بموافقة المالك**
+  /// (بوابة الواجهة حرساً أول): كل حقل وصفه الفحص يُكتب منقّى
+  /// بـ[deepCleanStoredName] ذاتها — فلا يُصلَح ما لم يُفتَّش ولا
+  /// يُفتَّش ما لا يُصلَح. معاملة واحدة كل-أو-لا شيء، وحدث نظام
+  /// يوثق العدادات.
+  ///
+  /// المكرر بعد التوحيد لا يُمس هنا: دمج الأصناف والوحدات والرموز
+  /// مساس بتاريخها المالي فقراره بيد المالك بطاقةً بطاقة — والحقول
+  /// التي كانت تنقيتها ستطابق قيمة قائمة (فهرس فريد حرفي) تُترك
+  /// وتُعد [DataIntegrityFixResult.skippedCollisions] فلا يُصنع
+  /// تصادم آلياً.
+  Future<DataIntegrityFixResult> dataIntegrityFix({
+    int? userId,
+  }) {
+    return transaction(() async {
+      var itemFields = 0;
+      var unitNames = 0;
+      var barcodes = 0;
+      var skipped = 0;
+
+      // الأصناف — الاسم والفئة والكود حقلًا حقلًا؛ الكود ينقّى أيضاً
+      // لأن ما يُجرَّد علاماتٌ لا تُرى أصلاً وما يبقى هو ما كان
+      // يراه صاحبه دائماً (D-073 يحفظ هوية الكود لا غبار لصق به).
+      // (المتغير itemRows لا يظلل جدول items — عرف التنفيذ القائم.)
+      final itemRows = await customSelect(
+        'SELECT id, sku, name, category FROM items WHERE is_deleted = 0',
+      ).get();
+      final liveSkus = <String>{
+        for (final r in itemRows) r.data['sku'] as String,
+      };
+      // أسماء قائمة خام — حارس اسم الصنف: تنقية تخلق تطابقاً حرفياً
+      // مع اسم قائم تُترك (لا فهرس فريد حرفي للاسم بالجدول فالحارس
+      // هنا يمنع صناعة تكرار حرفي جديد — رفيقها بالمكرر قرار المالك).
+      final liveItemNames = <String>{
+        for (final r in itemRows) r.data['name'] as String,
+      };
+      for (final r in itemRows) {
+        final id = r.data['id'] as int;
+        final rawSku = r.data['sku'] as String;
+        final rawName = r.data['name'] as String;
+        final rawCategory = r.data['category'] as String?;
+        final cleanSku = deepCleanStoredName(rawSku);
+        final cleanName = deepCleanStoredName(rawName);
+        final cleanCategory =
+            rawCategory == null ? null : deepCleanStoredName(rawCategory);
+        // تصادم الكود المنقّى مع كود قائم حرفي: يُترك بقرار المالك
+        // (رفيقه بالمكرر) — فهرس sku الفريد الحرفي حارس.
+        final skuCollides = cleanSku != rawSku && liveSkus.contains(cleanSku);
+        if (skuCollides) skipped++;
+        // وتصادم الاسم المنقّى مع اسم قائم خام يُترك كذلك — فلا يُصنع
+        // تكرار حرفي جديد آلياً (س2/م8-1: المكرر بقرار المالك).
+        final nameCollides =
+            cleanName != rawName && liveItemNames.contains(cleanName);
+        if (nameCollides) skipped++;
+        final skuChanged = cleanSku != rawSku && !skuCollides;
+        final nameChanged = cleanName != rawName && !nameCollides;
+        final categoryChanged = rawCategory != null &&
+            cleanCategory != null &&
+            cleanCategory != rawCategory;
+        if (skuChanged) itemFields++;
+        if (nameChanged) itemFields++;
+        if (categoryChanged) itemFields++;
+        if (skuChanged || nameChanged || categoryChanged) {
+          await (update(items)..where((t) => t.id.equals(id))).write(
+            ItemsCompanion(
+              sku: skuChanged ? Value(cleanSku) : const Value.absent(),
+              name: nameChanged ? Value(cleanName) : const Value.absent(),
+              category: categoryChanged
+                  ? Value(cleanCategory!)
+                  : const Value.absent(),
+              updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
+            ),
+          );
+        }
+      }
+
+      // الوحدات — الاسم وحده؛ اسم units فريد حرفياً بالمخطط.
+      final unitRows = await customSelect(
+        'SELECT id, name FROM units WHERE is_deleted = 0',
+      ).get();
+      final liveUnitNames = <String>{
+        for (final r in unitRows) r.data['name'] as String,
+      };
+      for (final r in unitRows) {
+        final id = r.data['id'] as int;
+        final raw = r.data['name'] as String;
+        final clean = deepCleanStoredName(raw);
+        if (clean == raw) continue;
+        if (liveUnitNames.contains(clean)) {
+          skipped++;
+          continue;
+        }
+        await (update(units)..where((t) => t.id.equals(id))).write(
+          UnitsCompanion(
+            name: Value(clean),
+            updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
+          ),
+        );
+        unitNames++;
+      }
+
+      // الباركود — الرمز وحده؛ فهرس barcode الفريد الحرفي حارس.
+      final barcodeRows = await customSelect(
+        'SELECT id, barcode FROM item_barcodes WHERE is_deleted = 0',
+      ).get();
+      final liveBarcodes = <String>{
+        for (final r in barcodeRows) r.data['barcode'] as String,
+      };
+      for (final r in barcodeRows) {
+        final id = r.data['id'] as int;
+        final raw = r.data['barcode'] as String;
+        final clean = deepCleanStoredName(raw);
+        if (clean == raw) continue;
+        if (liveBarcodes.contains(clean)) {
+          skipped++;
+          continue;
+        }
+        await (update(itemBarcodes)..where((t) => t.id.equals(id))).write(
+          ItemBarcodesCompanion(
+            barcode: Value(clean),
+            updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
+          ),
+        );
+        barcodes++;
+      }
+
+      final result = DataIntegrityFixResult(
+        itemFields: itemFields,
+        unitNames: unitNames,
+        barcodes: barcodes,
+        skippedCollisions: skipped,
+      );
+      // الحدث يوثق كتابةً وقعت — فالإصلاح الفارغ (فحص بلا مخالفات)
+      // لا يسجل حدثاً فارغاً.
+      if (result.total > 0 || result.skippedCollisions > 0) {
+        await recordSystemEvent('data_integrity_fixed', userId: userId,
+            payload: <String, Object?>{
+              'item_fields': result.itemFields,
+              'unit_names': result.unitNames,
+              'barcodes': result.barcodes,
+              'skipped_collisions': result.skippedCollisions,
+            });
+      }
+      return result;
+    });
   }
 
   // ── الدفعة 23 (D-183): F-146 اقتراحات الإدخال وF-165 الترقية
@@ -6767,18 +6986,23 @@ Future<ImportExecutionResult> executeItemsImport(
   assert(eventBackupName.trim().isNotEmpty,
       'لا اعتماد بلا نسخة حدثية (§25.6)');
   return transaction(() async {
+    // س2/م8-1: مفاتيح الوحدات والأسماء الحية مطبَّعة — التخطيط
+    // والتنفيذ بعين واحدة (توحيد الكتابة قبل فحص التكرار).
     final unitIdByName = <String, int>{};
     for (final r
         in await customSelect('SELECT id, name FROM units WHERE is_deleted = 0')
             .get()) {
-      unitIdByName[(r.data['name'] as String).trim()] = r.data['id'] as int;
+      unitIdByName[normalizedUniquenessKey(r.data['name'] as String)] =
+          r.data['id'] as int;
     }
     for (final name in plan.unitCreates) {
-      if (unitIdByName.containsKey(name)) {
-        // أُنشئت بين المعاينة والاعتماد — تُعاد بمعرّفها لا تكرار.
+      final plannedKey = normalizedUniquenessKey(name);
+      if (unitIdByName.containsKey(plannedKey)) {
+        // أُنشئت بين المعاينة والاعتماد (أو قامت قائمة بصيغة أخرى
+        // لنفس المفتاح) — تُعاد بمعرّفها لا تكرار.
         continue;
       }
-      unitIdByName[name] = await insertUnit(name: name);
+      unitIdByName[plannedKey] = await insertUnit(name: name);
     }
     final liveRows = await customSelect(
       'SELECT id, sku, name FROM items WHERE is_deleted = 0',
@@ -6793,7 +7017,7 @@ Future<ImportExecutionResult> executeItemsImport(
         isActive: true,
       );
       liveBySku.putIfAbsent(it.skuKey, () => it);
-      final nameKey = it.name.trim();
+      final nameKey = normalizedUniquenessKey(it.name);
       if (nameKey.isNotEmpty) liveByName.putIfAbsent(nameKey, () => it);
     }
     for (final c in plan.creates) {
@@ -6803,14 +7027,14 @@ Future<ImportExecutionResult> executeItemsImport(
             '${skuHolder.displayLabel} — القاعدة تغيرت بين المعاينة '
             'والاعتماد.');
       }
-      final nameHolder = liveByName[c.name.trim()];
+      final nameHolder = liveByName[normalizedUniquenessKey(c.name)];
       if (nameHolder != null) {
         throw ImportExecutionException('الاسم «${c.name}» مستخدم '
             'للصنف: ${nameHolder.displayLabel}.');
       }
       final unitId = c.baseUnitId != -1
           ? c.baseUnitId
-          : unitIdByName[c.unitName];
+          : unitIdByName[normalizedUniquenessKey(c.unitName)];
       if (unitId == null) {
         throw ImportExecutionException('وحدة الصنف ${c.sku} غابت بين '
             'المعاينة والاعتماد.');
@@ -7267,18 +7491,20 @@ Future<ImportOpeningResult> executeOpeningFullImport(
       for (final ref in (await importCurrencyIndex()).values) ref.id: ref,
     };
 
-    // الوحدات: القائمة بمعرفها والغائب ينشأ آلياً مرة واحدة (§25.4).
+    // الوحدات: القائمة بمعرفها والغائب ينشأ آلياً مرة واحدة (§25.4) —
+    // وبمفاتيح مطبَّعة (س2/م8-1): «قطعة» و«قطعه» القائمة واحدة.
     final unitIdByName = <String, int>{};
     for (final r in await customSelect(
             'SELECT id, name FROM units WHERE is_deleted = 0')
         .get()) {
-      unitIdByName[(r.data['name'] as String).trim()] =
+      unitIdByName[normalizedUniquenessKey(r.data['name'] as String)] =
           r.data['id'] as int;
     }
     var unitsCreated = 0;
     for (final name in plan.unitCreates) {
-      if (unitIdByName.containsKey(name)) continue;
-      unitIdByName[name] = await insertUnit(name: name);
+      final plannedKey = normalizedUniquenessKey(name);
+      if (unitIdByName.containsKey(plannedKey)) continue;
+      unitIdByName[plannedKey] = await insertUnit(name: name);
       unitsCreated++;
     }
 
@@ -7292,7 +7518,7 @@ Future<ImportOpeningResult> executeOpeningFullImport(
     for (final r in liveItems) {
       liveItemBySku[itemSkuKey(r.data['sku'] as String)] =
           r.data['id'] as int;
-      final nameKey = (r.data['name'] as String).trim();
+      final nameKey = normalizedUniquenessKey(r.data['name'] as String);
       if (nameKey.isNotEmpty) {
         liveItemByName.putIfAbsent(nameKey, () => r.data['id'] as int);
       }
@@ -7306,13 +7532,13 @@ Future<ImportOpeningResult> executeOpeningFullImport(
         itemIdBySku[itemSkuKey(c.sku)] = skuHolder;
         continue;
       }
-      if (liveItemByName.containsKey(c.name.trim())) {
+      if (liveItemByName.containsKey(normalizedUniquenessKey(c.name))) {
         throw ImportExecutionException('الاسم «${c.name}» مستخدم لصنف '
             'قائم — القاعدة تغيرت بين المعاينة والاعتماد.');
       }
       final unitId = c.baseUnitId != -1
           ? c.baseUnitId
-          : unitIdByName[c.unitName];
+          : unitIdByName[normalizedUniquenessKey(c.unitName)];
       if (unitId == null) {
         throw ImportExecutionException('وحدة الصنف ${c.sku} غابت بين '
             'المعاينة والاعتماد.');
@@ -7671,18 +7897,20 @@ Future<ImportOpeningResult> executeOpeningQtyImport(
           '${dateErrors.first.description}');
     }
 
-    // الوحدات: القائمة بمعرفها والغائب ينشأ آلياً مرة واحدة (§25.4).
+    // الوحدات: القائمة بمعرفها والغائب ينشأ آلياً مرة واحدة (§25.4) —
+    // وبمفاتيح مطبَّعة (س2/م8-1): «قطعة» و«قطعه» القائمة واحدة.
     final unitIdByName = <String, int>{};
     for (final r in await customSelect(
             'SELECT id, name FROM units WHERE is_deleted = 0')
         .get()) {
-      unitIdByName[(r.data['name'] as String).trim()] =
+      unitIdByName[normalizedUniquenessKey(r.data['name'] as String)] =
           r.data['id'] as int;
     }
     var unitsCreated = 0;
     for (final name in plan.unitCreates) {
-      if (unitIdByName.containsKey(name)) continue;
-      unitIdByName[name] = await insertUnit(name: name);
+      final plannedKey = normalizedUniquenessKey(name);
+      if (unitIdByName.containsKey(plannedKey)) continue;
+      unitIdByName[plannedKey] = await insertUnit(name: name);
       unitsCreated++;
     }
 
@@ -7696,7 +7924,7 @@ Future<ImportOpeningResult> executeOpeningQtyImport(
     for (final r in liveItems) {
       liveItemBySku[itemSkuKey(r.data['sku'] as String)] =
           r.data['id'] as int;
-      final nameKey = (r.data['name'] as String).trim();
+      final nameKey = normalizedUniquenessKey(r.data['name'] as String);
       if (nameKey.isNotEmpty) {
         liveItemByName.putIfAbsent(nameKey, () => r.data['id'] as int);
       }
@@ -7710,13 +7938,13 @@ Future<ImportOpeningResult> executeOpeningQtyImport(
         itemIdBySku[itemSkuKey(c.sku)] = skuHolder;
         continue;
       }
-      if (liveItemByName.containsKey(c.name.trim())) {
+      if (liveItemByName.containsKey(normalizedUniquenessKey(c.name))) {
         throw ImportExecutionException('الاسم «${c.name}» مستخدم لصنف '
             'قائم — القاعدة تغيرت بين المعاينة والاعتماد.');
       }
       final unitId = c.baseUnitId != -1
           ? c.baseUnitId
-          : unitIdByName[c.unitName];
+          : unitIdByName[normalizedUniquenessKey(c.unitName)];
       if (unitId == null) {
         throw ImportExecutionException('وحدة الصنف ${c.sku} غابت بين '
             'المعاينة والاعتماد.');

@@ -53,6 +53,13 @@ void main() {
         ...rows,
       ].join('\n'));
 
+  /// س2/م8-1 — قالب الأصناف لتجارب الصف كله أو لا شيء.
+  List<int> itemsCsv(List<String> rows) => utf8.encode([
+        'dq-import:items,1',
+        'كود الصنف,الاسم,الوحدة,عملة السعر,سعر الشراء,سعر البيع',
+        ...rows,
+      ].join('\n'));
+
   /// س142 — القالب الخامس «كميات المخزون الافتتاحية» (الوحدة 3).
   List<int> openingQtyCsv(List<String> rows) => utf8.encode([
         'dq-import:opening_qty,1',
@@ -182,6 +189,56 @@ void main() {
     // ولم يُكتب شيء.
     final parties = await db.customSelect('SELECT id FROM parties').get();
     expect(parties, isEmpty);
+  });
+
+  testWidgets('س2/م8-1 — أصناف بصف مرفوض: الصفوف الصالحة تعتمد '
+      'والمرفوض بتقريره وتُعاد وحدها', (tester) async {
+    final db = DiqqahDatabase.inMemorySyncClose();
+    addTearDown(db.close);
+
+    await tester.pumpWidget(MaterialApp(
+      home: ImportScreen(
+        db: db,
+        createEventBackup: () async => 'event-test-items.diqqah',
+        pickOverride: () async => (
+          name: 'items.csv',
+          bytes: itemsCsv([
+            'K1,صنف أ,قطعة,,100,150',
+            'K1,صنف ب مكرر الكود,قطعة,,200,250',
+          ]),
+        ),
+      ),
+    ));
+    await tester.pump();
+
+    await tester.tap(find.text('اختيار ملف CSV'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // س2/م8-1: ترويسة الصفوف المرفوضة بقالب الأصناف — لا «الرفض كلي».
+    await ensureInView(tester, find.textContaining('تنزيل تقرير الأخطاء'));
+    expect(find.textContaining('الصفوف المرفوضة'), findsOneWidget);
+    expect(find.text('أخطاء: 1'), findsOneWidget);
+    expect(find.textContaining('الرفض كلي'), findsNothing,
+        reason: 'قالب الأصناف يحكم صفوفه صفًا صفًا لا الملف كله');
+
+    // والزر متاح — في الملف عملاً صالحاً.
+    await ensureInView(tester, find.textContaining('اعتماد الاستيراد'));
+    await tester.tap(find.textContaining('اعتماد الاستيراد'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('أُتمّ الاستيراد'), findsOneWidget);
+    expect(find.textContaining('مرفوض: 1'), findsOneWidget,
+        reason: 'حوار الإتمام يذكر المرفوض ويعلّم على إعادتها وحدها');
+
+    await tester.tap(find.text('حسناً'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+
+    final items = await db.customSelect('SELECT sku FROM items').get();
+    expect(items, hasLength(1),
+        reason: 'الصف الأول أُنشئ والثاني مرفوض — الصف كله أو لا شيء');
   });
 
   testWidgets('فاصل منقوطة يعرض إشعاره الدائم بالمعاينة ويُقرأ به (د-5)',

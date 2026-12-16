@@ -1117,7 +1117,12 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
       return;
     }
     if (_isEdit) {
-      if (_barcodes.any((b) => b.barcode.trim() == code)) {
+      // س2/م8-1: نفس الرمز بصيغتي لوحتي مفاتيح رمزٌ واحد — المقارنة
+      // المطبّعة لرموز الصنف نفسه (الحامل القائم تُصيده barcodeHolder
+      // المطبّع بالتخزين).
+      final codeKey = normalizedUniquenessKey(code);
+      if (_barcodes.any(
+          (b) => normalizedUniquenessKey(b.barcode) == codeKey)) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(S.itemsBarcodeAlreadyAdded)));
@@ -1130,7 +1135,8 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
       await _loadBarcodes();
       return;
     }
-    if (_pendingBarcodes.contains(code)) {
+    final pendingKey = normalizedUniquenessKey(code);
+    if (_pendingBarcodes.any((b) => normalizedUniquenessKey(b) == pendingKey)) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(S.itemsBarcodeAlreadyAdded)));

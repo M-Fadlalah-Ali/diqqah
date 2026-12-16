@@ -15,6 +15,14 @@ import '../parties/party.dart';
 /// - D-074: منع تكرار الاسم المطابق حرفياً للأصناف والوحدات — تمديد
 ///   روح D-065: الصنفان المتشابهان في الاسم مدخلة مزدوجة تحرق التقارير
 ///   والكلفة لاحقاً. والعرض «الاسم (الكود)» نفسه.
+///   **س2 (جلسة 2026-12-16 — موجة م8-1):** التفرد صار **مطبَّعاً** لاسم
+///   الصنف واسم الوحدة والباركود: «اسمنت» و«إسمنت» و«إسمنت» صنف
+///   واحد، و«قطعة» و«قطعه» وحدة واحدة — توحيد الكتابة قبل فحص التكرار
+///   بمصدر واحد هو [normalizedUniquenessKey]. كلمة المالك الحرفية
+///   «اوافق على المنع» — فالمقارنة الحرفية بلا تطبيع صارت للمحفوظ
+///   القائم قبل س2 حصراً، والقواعد الجديدة (إنشاء وتعديل واستيراد)
+///   تحكمها الفرادة المطبعة. الأكواد (sku/رقم الطرف) حرفية كما كانت
+///   (D-073/D-063) — قرار س2 لم يمسها.
 /// - D-066 الاصطلاح: عملة السعر لا تخزن فارغة أبداً — معبأة بالافتراضية
 ///   دوماً (المعتمد نفسه في الأطراف، وسطر party.dart الموثق يقرره
 ///   للأصناف من البداية).
@@ -51,6 +59,21 @@ String itemDisplayLabel(String name, String sku) => '$name ($sku)';
 /// أصفار ولا ترتيب رقمي (قرارات أطراف D-063 خاصة بالتسلسل الرقمي للطرف
 /// لا بكود صنف متنوع).
 String itemSkuKey(String raw) => raw.trim();
+
+/// مفتاح الفرادة المطبَّعة (س2 — موجة م8-1، بكلمة المالك «اوافق على
+/// المنع»): توحيد الكتابة قبل فحص التكرار — لاسم الصنف واسم الوحدة
+/// والباركود حصراً. «اسمنت» و«إسمنت» و«إسمنت» مفتاح واحد، و«قطعة»
+/// و«قطعه» مفتاح واحد، والباركود المكتوب بأرقام عربية-هندية أو
+/// لاتينية مفتاح واحد.
+///
+/// التركيب من منبعين قائمين لا ثالث لهما: تجريد العلامات غير المرئية
+/// وتقليم الأطراف ([sanitizeFreeName] — D-170) ثم تطبيع البحث ذاته
+/// ([normalizeArabicForSearch] — D-064/D-297: الهمزات والى/ي والتاء
+/// المربوطة والتشكيل والتطويل وتوحيد الأرقام واللاتيني الصغير) —
+/// فالبحث والفرادة يريان النص بعين واحدة، والمخزون لا يُكتب مطبَّعاً:
+/// ما يحفظه الجدول كما كتبه صاحبه، والمفتاح أداة مقارنة لا كتابة.
+String normalizedUniquenessKey(String raw) =>
+    normalizeArabicForSearch(sanitizeFreeName(raw));
 
 /// قائمة بيضاء كود الصنف (D-171 — س56 بلفظ المالك «أعتمد بكثرة على
 /// الكود فلا بد منه عند الطباعة والإدخال والبحث»): حروف بأي لغة
@@ -223,7 +246,8 @@ class ItemSkuTaken extends ItemValidationError {
   const ItemSkuTaken(this.duplicateSku, this.existingLabel);
 }
 
-/// اسم مطابق حرفياً لصنف قائم (D-074 — منع لا تنبيه، تمديد D-065).
+/// اسم صنف يطابق بعد التوحيد اسماً قائماً (س2 — موجة م8-1؛ كانت
+/// حرفية بـD-074): «احمد» و«أحمد» تكرار يُرفض الآن.
 class ItemNameTaken extends ItemValidationError {
   final String existingLabel;
 
@@ -258,20 +282,23 @@ class ItemSkuInvalidFormat extends ItemValidationError {
 }
 
 /// فهرس التفرد للأصناف القائمة: بالكود الحرفي بعد تقليم الفراغات حصراً
-/// (D-073) وبالاسم الحرفي بعد تقليم الفراغات حصراً بلا أي تطبيع (D-074).
+/// (D-073) وبالاسم **المطبَّع** بعد توحيد الكتابة (س2 — موجة م8-1:
+/// «احمد» و«أحمد» صنف واحد لا اثنان؛ كانت حرفية بـD-074 قبل س2).
 class ItemUniquenessIndex {
   final Map<String, ExistingItem> _bySku;
-  final Map<String, ExistingItem> _byLiteralName;
+  final Map<String, ExistingItem> _byNormalizedName;
 
-  const ItemUniquenessIndex._(this._bySku, this._byLiteralName);
+  const ItemUniquenessIndex._(this._bySku, this._byNormalizedName);
 
   factory ItemUniquenessIndex.build(Iterable<ExistingItem> items) {
     final bySku = <String, ExistingItem>{};
     final byName = <String, ExistingItem>{};
     for (final item in items) {
-      // أول صنف يفوز بالفهرسة — الفهرس أداة تحقق لا إصلاح تاريخ.
+      // أول صنف يفوز بالفهرسة — الفهرس أداة تحقق لا إصلاح تاريخ؛
+      // المتكرر بعد التطبيع ببيانات قائمة قبل س2 يُكشف بفحص سلامة
+      // البيانات (م8-1) ويُعالج بكلمة المالك، لا يُسكَت هنا.
       bySku.putIfAbsent(item.skuKey, () => item);
-      final nameKey = item.name.trim();
+      final nameKey = normalizedUniquenessKey(item.name);
       if (nameKey.isNotEmpty) byName.putIfAbsent(nameKey, () => item);
     }
     return ItemUniquenessIndex._(bySku, byName);
@@ -279,7 +306,9 @@ class ItemUniquenessIndex {
 
   ExistingItem? bySkuKey(String rawSku) => _bySku[itemSkuKey(rawSku)];
 
-  ExistingItem? byLiteralName(String rawName) => _byLiteralName[rawName.trim()];
+  /// البحث بالاسم بعد توحيد الكتابة (س2) — لا بالحرف المجرد.
+  ExistingItem? byNormalizedName(String rawName) =>
+      _byNormalizedName[normalizedUniquenessKey(rawName)];
 }
 
 /// التحقق قبل الحفظ (س-36/س-39) — يعيد قائمة الأخطاء (فارغة = سليم).
@@ -324,7 +353,7 @@ List<ItemValidationError> validateItemDraft(
     }
   }
   if (name.isNotEmpty) {
-    final holder = existing.byLiteralName(name);
+    final holder = existing.byNormalizedName(name);
     if (holder != null && holder.id != excludeItemId) {
       errors.add(ItemNameTaken(holder.displayLabel));
     }
@@ -351,33 +380,38 @@ class UnitNameRequired extends ItemValidationError {
   const UnitNameRequired();
 }
 
-/// اسم وحدة مطابق حرفياً لوحدة قائمة (D-074) — يحمل عرض الوحدة القائمة.
+/// اسم وحدة يطابق بعد التوحيد اسماً قائماً (س2 — موجة م8-1؛ كانت
+/// حرفية بـD-074) — يحمل عرض الوحدة القائمة.
 class UnitNameTaken extends ItemValidationError {
   final String existingName;
 
   const UnitNameTaken(this.existingName);
 }
 
-/// فهرس أسماء الوحدات الحرفي (D-074) — المعطل غير موجود في الوحدات: م1
-/// إضافة حصراً بلا تعطيل (قرار D-075: البساطة لا تضيف مساراً لا يستخدم).
+/// فهرس أسماء الوحدات المطبَّع (س2 — موجة م8-1) — المعطل غير موجود في
+/// الوحدات: م1 إضافة حصراً بلا تعطيل (قرار D-075: البساطة لا تضيف
+/// مساراً لا يستخدم).
 class UnitUniquenessIndex {
-  final Map<String, ExistingUnit> _byLiteralName;
+  final Map<String, ExistingUnit> _byNormalizedName;
 
-  const UnitUniquenessIndex._(this._byLiteralName);
+  const UnitUniquenessIndex._(this._byNormalizedName);
 
   factory UnitUniquenessIndex.build(Iterable<ExistingUnit> units) {
     final byName = <String, ExistingUnit>{};
     for (final unit in units) {
-      final nameKey = unit.name.trim();
+      final nameKey = normalizedUniquenessKey(unit.name);
       if (nameKey.isNotEmpty) byName.putIfAbsent(nameKey, () => unit);
     }
     return UnitUniquenessIndex._(byName);
   }
 
-  ExistingUnit? byLiteralName(String rawName) => _byLiteralName[rawName.trim()];
+  /// البحث بالاسم بعد توحيد الكتابة (س2) — «قطعة» و«قطعه» وحدة واحدة.
+  ExistingUnit? byNormalizedName(String rawName) =>
+      _byNormalizedName[normalizedUniquenessKey(rawName)];
 }
 
-/// التحقق قبل إضافة وحدة (س-41) — اسم مقلم غير فارغ وفريد حرفياً.
+/// التحقق قبل إضافة وحدة (س-41، والتفرد مطبَّع بس2 — موجة م8-1) —
+/// اسم مقلم غير فارغ وفريد بعد توحيد الكتابة.
 List<ItemValidationError> validateUnitName(
   String rawName, {
   required UnitUniquenessIndex existing,
@@ -387,7 +421,7 @@ List<ItemValidationError> validateUnitName(
   if (name.isEmpty) {
     errors.add(const UnitNameRequired());
   } else {
-    final holder = existing.byLiteralName(name);
+    final holder = existing.byNormalizedName(name);
     if (holder != null) {
       errors.add(UnitNameTaken(holder.name));
     }

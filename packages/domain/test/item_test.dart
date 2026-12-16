@@ -119,8 +119,9 @@ void main() {
     });
   });
 
-  group('منع تكرار الاسم حرفياً (D-074) — المقارنة بلا تطبيع', () {
-    test('«احمد» غير «أحمد» صنفاً مختلفاً — التطبيع للبحث حصراً', () {
+  group('منع تكرار الاسم (D-074 ثم س2/م8-1) — الفرادة المطبَّعة', () {
+    test('س2/م8-1: «احمد» و«أحمد» مفتاح واحد — التكرار مرفوض بعد التوحيد '
+        '(كان قبل س2 صنفين مختلفين)', () {
       final index = ItemUniquenessIndex.build([
         const ExistingItem(id: 1, sku: '100', name: 'أحمد', isActive: true),
       ]);
@@ -128,7 +129,31 @@ void main() {
         const ItemDraft(sku: '101', name: 'احمد', kind: ItemKind.service, baseUnitId: 1),
         existing: index,
       );
-      expect(errors, isEmpty);
+      expect(errors.whereType<ItemNameTaken>(), isNotEmpty,
+          reason: 'س2 (2026-12-16): توحيد الكتابة قبل فحص التكرار — الهمزة '
+              'لا تصنع صنفاً جديداً');
+    });
+
+    test('س2/م8-1: «اسمنت» و«إسمنت» و«إسمنت» صنف واحد — والتاء المربوطة '
+        'كذلك («قطعة»/«قطعه»)', () {
+      final index = ItemUniquenessIndex.build([
+        const ExistingItem(id: 1, sku: 'C1', name: 'اسمنت', isActive: true),
+      ]);
+      for (final dup in const ['إسمنت', 'إسمنت', 'اسمنت ']) {
+        final errors = validateItemDraft(
+          ItemDraft(sku: 'C2', name: dup, kind: ItemKind.good, baseUnitId: 1),
+          existing: index,
+        );
+        expect(errors.whereType<ItemNameTaken>(), isNotEmpty,
+            reason: '«$dup» مفتاحه واحد مع «اسمنت» بعد التوحيد');
+      }
+      // والفراغات والإشارات الخفية لا تخلق مفتاحاً جديداً (D-170).
+      final clean = validateItemDraft(
+        ItemDraft(
+            sku: 'C2', name: 'إسمنت', kind: ItemKind.good, baseUnitId: 1),
+        existing: index,
+      );
+      expect(clean.whereType<ItemNameTaken>(), isNotEmpty);
     });
 
     test('المطابق الحرفي مرفوض والرسالة تحمل الصنف القائم بالاسم والكود', () {
@@ -155,6 +180,21 @@ void main() {
       );
       expect(errors.whereType<ItemNameTaken>(), isNotEmpty);
       expect(errors.whereType<ItemSkuTaken>(), isNotEmpty);
+    });
+
+    test('س2/م8-1: مفتاح الفرادة — الاسم الفارغ بلا مفتاح والباركود '
+        'بأرقام أي لوحة مفتاح واحد', () {
+      expect(normalizedUniquenessKey('  '), isEmpty);
+      expect(normalizedUniquenessKey('٠١٢٣'), '0123',
+          reason: 'D-297: الأرقام الهندية توحد لاتينية');
+      expect(normalizedUniquenessKey('AB12'), 'ab12',
+          reason: 'اللاتيني الصغير موحد');
+      expect(normalizedUniquenessKey('قطعة'), normalizedUniquenessKey('قطعه'));
+      expect(normalizedUniquenessKey('اسمنت'), normalizedUniquenessKey('إسمنت'));
+      // المخزون لا يُمس: الدالة نقية تعيد سلسلة جديدة والمدخل كما هو.
+      const raw = 'اسمنت';
+      normalizedUniquenessKey(raw);
+      expect(raw, 'اسمنت');
     });
   });
 
@@ -262,6 +302,13 @@ void main() {
 
     test('الاسم المطابق حرفياً مرفوض بعد التقليم — «قطعة » تصطدم بـ«قطعة»', () {
       final errors = validateUnitName(' قطعة ', existing: index);
+      expect(errors, hasLength(1));
+      expect((errors.single as UnitNameTaken).existingName, 'قطعة');
+    });
+
+    test('س2/م8-1: «قطعه» تصطدم بـ«قطعة» بعد توحيد الكتابة — وحدة واحدة '
+        'لا اثنتان', () {
+      final errors = validateUnitName('قطعه', existing: index);
       expect(errors, hasLength(1));
       expect((errors.single as UnitNameTaken).existingName, 'قطعة');
     });
