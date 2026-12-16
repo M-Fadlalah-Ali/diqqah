@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:drift/drift.dart' show Value;
+
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_app/settings_screen.dart';
 
@@ -104,8 +106,14 @@ void main() {
         purchasePriceMinor: 0, salePriceMinor: 0, priceCurrencyId: 1);
     final dirtyId = await db.insertItem(
         sku: 'C3', name: 'شاي', kind: 'good', baseUnitId: unitId,
-        category: 'مشروبات\u200B',
+        category: 'مشروبات',
         purchasePriceMinor: 0, salePriceMinor: 0, priceCurrencyId: 1);
+    // الإدراج ينقّي الفئة اليوم (IT-3 بس345) — فالوسخ القائم مصدره
+    // الاستعادة الحية لا الإدخال: تحديث خام فوق الصف — المحاكاة
+    // الصادقة (ذات درس اختبار التخزين).
+    await (db.update(db.items)..where((t) => t.id.equals(dirtyId))).write(
+      const ItemsCompanion(category: Value('مشروبات\u200B')),
+    );
     await db.insertItemBarcode(itemId: dirtyId, barcode: '0123\u200B');
 
     await tester.pumpWidget(MaterialApp(

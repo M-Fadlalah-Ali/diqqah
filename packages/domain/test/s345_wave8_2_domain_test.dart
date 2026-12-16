@@ -165,7 +165,7 @@ void main() {
     test('الكود القائم الطويل غير المتغير يمر عند تعديل غيره '
         '(استثناء D-171 ذاته)', () {
       final longSku = 'K' * 65;
-      final withOld = ItemUniquenessIndex.build(const [
+      final withOld = ItemUniquenessIndex.build([
         ExistingItem(id: 7, sku: longSku, name: 'صنف قديم', isActive: true),
       ]);
       final errors = validateItemDraft(
