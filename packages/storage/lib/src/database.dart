@@ -4368,9 +4368,11 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         if (nameCollides) skipped++;
         final skuChanged = cleanSku != rawSku && !skuCollides;
         final nameChanged = cleanName != rawName && !nameCollides;
-        final categoryChanged = rawCategory != null &&
-            cleanCategory != null &&
-            cleanCategory != rawCategory;
+        // الفئة: rawCategory غير الفارغ يضمن cleanCategory غير فارغ (التنقية
+        // لا تفرّغ إلا فراغاً) فاختبار الفراغ بالشرط نفسه — بلا تأكيد !
+        // يبتغي التحذير unnecessary_non_null_assertion بمحلل SDK 3.14.4.
+        final categoryChanged =
+            rawCategory != null && cleanCategory != rawCategory;
         if (skuChanged) itemFields++;
         if (nameChanged) itemFields++;
         if (categoryChanged) itemFields++;
@@ -4379,8 +4381,8 @@ class DiqqahDatabase extends _$DiqqahDatabase {
             ItemsCompanion(
               sku: skuChanged ? Value(cleanSku) : const Value.absent(),
               name: nameChanged ? Value(cleanName) : const Value.absent(),
-              category: categoryChanged
-                  ? Value(cleanCategory!)
+              category: categoryChanged && cleanCategory != null
+                  ? Value(cleanCategory)
                   : const Value.absent(),
               updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
             ),

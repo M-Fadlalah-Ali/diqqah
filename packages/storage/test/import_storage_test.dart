@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:drift/drift.dart' show Variable;
+import 'package:drift/drift.dart' show Value, Variable;
 import 'package:test/test.dart';
 
 import 'package:diqqah_domain/diqqah_domain.dart';
@@ -386,9 +386,16 @@ void main() {
       await db.insertItem(
           sku: 'C2', name: 'إسمنت', kind: 'good', baseUnitId: unitId,
           purchasePriceMinor: 0, salePriceMinor: 0, priceCurrencyId: 1);
-      await db.insertItem(
-          sku: 'C3', name: 'شاي\u200B', kind: 'good', baseUnitId: unitId,
+      final dirtyId = await db.insertItem(
+          sku: 'C3', name: 'شاي', kind: 'good', baseUnitId: unitId,
           purchasePriceMinor: 0, salePriceMinor: 0, priceCurrencyId: 1);
+      // إدراج insertItem ينقّي الاسم (D-170 بحدوده) فالاسم غير المنقّى
+      // لا يدخل القاعدة بالإدراج أصلاً — بيانات القائمة المخالفة
+      // مصدرها الاستعادة الحية: تُوسَّخ هنا بتحديث خام فوق الصف —
+      // محاكاة صادقة لبيانات الاستعادة (كتابة بلا تنقية).
+      await (db.update(db.items)..where((t) => t.id.equals(dirtyId))).write(
+        ItemsCompanion(name: Value('شاي\u200B')),
+      );
 
       final before = await db.dataIntegrityCheck();
       expect(before.duplicateCount, 1);
@@ -422,9 +429,14 @@ void main() {
       await db.insertItem(
           sku: 'C1', name: 'شاي', kind: 'good', baseUnitId: unitId,
           purchasePriceMinor: 0, salePriceMinor: 0, priceCurrencyId: 1);
-      await db.insertItem(
+      final secondId = await db.insertItem(
           sku: 'C2', name: ' شاي', kind: 'good', baseUnitId: unitId,
           purchasePriceMinor: 0, salePriceMinor: 0, priceCurrencyId: 1);
+      // الإدراج ينقّي فيُخزّن «شاي» ثانيةً بلا فراغ — فالفراغ الطرفي
+      // المخالف بياناتُ قائمة يستعاد بالتحديث الخام (محاكاة الاستعادة).
+      await (db.update(db.items)..where((t) => t.id.equals(secondId))).write(
+        ItemsCompanion(name: Value(' شاي')),
+      );
       final before = await db.dataIntegrityCheck();
       expect(before.duplicateCount, 1,
           reason: '«شاي» و« شاي» مفتاح واحد بعد التوحيد');

@@ -211,6 +211,12 @@ void main() {
     ));
     await tester.pump();
 
+    // المعاينة تُبنى على القالب المختار لا وسم الملف — فقالب الأصناف
+    // يُختار أولاً (زر «الأصناف» بالمقسّم — الافتراض أطراف).
+    await tester.tap(find.text('الأصناف'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+
     await tester.tap(find.text('اختيار ملف CSV'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));

@@ -198,7 +198,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(
-      find.text('الاسم مطابق حرفياً لوحدة قائمة: قطعة — اختر اسماً آخر'),
+      find.text('الاسم مطابق لوحدة قائمة بعد توحيد الكتابة: قطعة — اختر اسماً آخر'),
       findsOneWidget,
     );
     expect(find.byType(AlertDialog), findsOneWidget,
@@ -381,8 +381,9 @@ void main() {
         reason: 'F-030: الخدمة صنف بلا أثر مخزون لاحقاً');
   });
 
-  testWidgets('س-36/D-074: الاسم المطابق حرفياً لصنف قائم مرفوض برسالة تحمل '
-      'الصنف القائم — و«زيت» غير «زيت» بالتطبيع لا بالحرف (المنع حرفي)', (tester) async {
+  testWidgets('س-36/D-074 ثم س2/م8-1: الاسم المطابق لصنف قائم مرفوض '
+      'برسالة تحمل الصنف القائم — و«زيت محليّ» بالشدة رفيقه بعد التوحيد '
+      '(المنع مطبَّع)', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
     final unitId = await db.insertUnit(name: 'قطعة');
@@ -421,15 +422,29 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(
       find.text(
-          'الاسم مطابق حرفياً لصنف قائم: زيت محلي (100) — اختر اسماً آخر'),
+          'الاسم مطابق لصنف قائم بعد توحيد الكتابة: زيت محلي (100) — اختر اسماً آخر'),
       findsOneWidget,
     );
-    // عدّل الاسم إلى «زيت محليّ» بشدة — صنف مختلف مشروع (D-074 الحرفي)
+    // س2/م8-1: «زيت محليّ» بالشدة مفتاحه واحد مع «زيت محلي» بعد
+    // التوحيد (التشكيل يُسقط) — الرفع بقي والرسالة ذاتها (كان قبل
+    // س2 صنفاً مختلفاً مشروعاً بالمنع الحرفي D-074).
     await tester.enterText(find.byType(TextFormField).at(1), 'زيت محليّ');
     await tester.tap(find.text('حفظ'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('زيت محليّ (101)'), findsOneWidget);
+    expect(
+      find.text(
+          'الاسم مطابق لصنف قائم بعد توحيد الكتابة: زيت محلي (100) — اختر اسماً آخر'),
+      findsOneWidget,
+      reason: 'س2: توحيد الكتابة قبل فحص التكرار — الشدة لا تصنع صنفاً',
+    );
+    // والاسم المختلف حقاً يمر — الفرادة المطبعة لا تمنع الجديد.
+    await tester.enterText(find.byType(TextFormField).at(1), 'زيت بلدي');
+    await tester.tap(find.text('حفظ'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('زيت بلدي (101)'), findsOneWidget);
   });
 }

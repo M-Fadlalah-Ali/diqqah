@@ -92,16 +92,21 @@ void main() {
     final db = await managerDb();
     final unitId = await db.insertUnit(name: 'قطعة');
     // سابقة لس2 (دخلت باستيراد قديم قبل القواعد): مكرر بعد التوحيد
-    // («اسمنت»/«إسمنت») واسم بعلامة غير مرئية وفراغ طرفي (D-170).
+    // («اسمنت»/«إسمنت») وفئة وباركود بعلامة غير مرئية (D-170) — الإدراج
+    // النظيف ينقّي الأسماء فالوسخ هنا بقنوات لا تنقّي: الفئة تُخزّن
+    // كما كُتبت والباركود لا يُجرّد علاماته — وهكذا تدخل بيانات
+    // الاستعادة المخالفة حقيقةً.
     await db.insertItem(
         sku: 'C1', name: 'اسمنت', kind: 'good', baseUnitId: unitId,
         purchasePriceMinor: 0, salePriceMinor: 0, priceCurrencyId: 1);
     await db.insertItem(
         sku: 'C2', name: 'إسمنت', kind: 'good', baseUnitId: unitId,
         purchasePriceMinor: 0, salePriceMinor: 0, priceCurrencyId: 1);
-    await db.insertItem(
-        sku: 'C3', name: 'شاي \u200B', kind: 'good', baseUnitId: unitId,
+    final dirtyId = await db.insertItem(
+        sku: 'C3', name: 'شاي', kind: 'good', baseUnitId: unitId,
+        category: 'مشروبات\u200B',
         purchasePriceMinor: 0, salePriceMinor: 0, priceCurrencyId: 1);
+    await db.insertItemBarcode(itemId: dirtyId, barcode: '0123\u200B');
 
     await tester.pumpWidget(MaterialApp(
       home: SettingsScreen(
@@ -121,35 +126,40 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     // الفحص وصفٌ خالص: مكرر بعد التوحيد مجموعة واحدة وغير المنقّى
-    // حقل واحد — والمكرر معروض بقرار المالك بطاقةً بطاقة.
+    // حقلان (الفئة والباركود) — والمكرر معروض بقرار المالك بطاقةً بطاقة.
     expect(find.textContaining('مكرر بعد التوحيد: 1'), findsOneWidget);
-    expect(find.textContaining('بيانات غير منقّاة: 1'), findsOneWidget);
+    expect(find.textContaining('بيانات غير منقّاة: 2'), findsOneWidget);
     expect(find.textContaining('أسماء أصناف مفتاحها واحد'), findsOneWidget);
-    expect(find.textContaining('علامات لا تُرى'), findsOneWidget);
+    expect(find.textContaining('علامات لا تُرى'), findsWidgets);
 
     // بوابة الموافقة الصريحة (س2: إصلاح بموافقته).
     await tester.tap(find.text('إصلاح البيانات غير المنقّاة'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
-    expect(find.textContaining('سيُنقّى 1 حقلاً'), findsOneWidget);
+    expect(find.textContaining('سيُنقّى 2 حقلاً'), findsOneWidget);
     await tester.tap(find.text('تابع الإصلاح'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
     // الإصلاح نُفّذ ثم فحص جديد تلقائي: المنقّى زال والمكرر باقٍ
     // بقرار المالك — فالوصف الأول زال من الذاكرة بالحوار الجديد.
-    expect(find.textContaining('نُقّي 1 حقلاً'), findsOneWidget,
+    expect(find.textContaining('نُقّي 2 حقلاً'), findsOneWidget,
         reason: 'إشعار الإصلاح يذكر عدد الحقول المنقّاة');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.textContaining('مكرر بعد التوحيد: 1'), findsOneWidget);
     expect(find.textContaining('بيانات غير منقّاة: 0'), findsOneWidget);
 
-    // والقاعدة كُتبت كما وصفها الفحص: الاسم الثالث نُقّي حرفاً.
-    final row = await db.customSelect(
-        "SELECT name FROM items WHERE sku = 'C3'").get();
-    expect(row.single.data['name'], 'شاي',
-        reason: 'deepCleanStoredName: العلامة غير المرئية والفراغ جُرَّدا');
+    // والقاعدة كُتبت كما وصفها الفحص: الفئة والباركود نُقّيا حرفاً.
+    final item = await db.customSelect(
+        "SELECT category FROM items WHERE sku = 'C3'").get();
+    expect(item.single.data['category'], 'مشروبات',
+        reason: 'deepCleanStoredName: العلامة غير المرئية جُرَّدت من '
+            'الفئة المخزونة');
+    final barcode = await db.customSelect(
+        'SELECT barcode FROM item_barcodes').get();
+    expect(barcode.single.data['barcode'], '0123',
+        reason: 'الباركود نُقّي من علامته غير المرئية');
 
     await tester.tap(find.text('إغلاق'));
     await tester.pump();

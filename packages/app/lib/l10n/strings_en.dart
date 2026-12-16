@@ -1114,7 +1114,7 @@ abstract final class SEn {
   static const String itemsManualModeNote = 'All price fields are editable — an independent field per level';
   static const String itemsMinLevelOptional = 'Minimum level';
   static const String itemsNameField = 'Name *';
-  static String itemsNameMatchesExisting(Object? p1) => 'The name exactly matches an existing item: ${p1} — choose another name';
+  static String itemsNameMatchesExisting(Object? p1) => 'The name matches an existing item after writing normalization: ${p1} — choose another name';
   static const String itemsNewBaseUnit = 'New base unit of measure';
   static const String itemsNewCardTitle = 'New item card';
   static const String itemsNoCodesSavedYet = 'No codes yet — saved with the item on first save';
@@ -1145,7 +1145,7 @@ abstract final class SEn {
   static const String itemsServiceSuffix = ' (service)';
   static const String itemsSyrianPoundBase = 'Syrian pound (base)';
   static const String itemsUnitNameField = 'Unit name *';
-  static String itemsUnitNameMatchesExisting(Object? p1) => 'The name exactly matches an existing unit: ${p1} — choose another name';
+  static String itemsUnitNameMatchesExisting(Object? p1) => 'The name matches an existing unit after writing normalization: ${p1} — choose another name';
   static const String itemsUnitNameRequired = 'Unit name is mandatory';
   static String ledgerChartSummary(Object? p1, Object? p2) => 'The chart of accounts — ${p1} account(s) of which ${p2} sheets open their statements';
   static String ledgerClosingOf(Object? p1, Object? p2) => 'Closing balance: ${p1} ${p2}';

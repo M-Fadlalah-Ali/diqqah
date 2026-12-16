@@ -1124,7 +1124,7 @@ abstract final class SAr {
   static const String itemsManualModeNote = 'كل خانات الأسعار للكتابة — خانة مستقلة لكل مستوى';
   static const String itemsMinLevelOptional = 'الحد الأدنى';
   static const String itemsNameField = 'الاسم *';
-  static String itemsNameMatchesExisting(Object? p1) => 'الاسم مطابق حرفياً لصنف قائم: ${p1} — اختر اسماً آخر';
+  static String itemsNameMatchesExisting(Object? p1) => 'الاسم مطابق لصنف قائم بعد توحيد الكتابة: ${p1} — اختر اسماً آخر';
   static const String itemsNewBaseUnit = 'وحدة قياس أساسية جديدة';
   static const String itemsNewCardTitle = 'بطاقة صنف جديدة';
   static const String itemsNoCodesSavedYet = 'لا رموز بعد — تُحفظ مع الصنف أول مرة';
@@ -1155,7 +1155,7 @@ abstract final class SAr {
   static const String itemsServiceSuffix = ' (خدمة)';
   static const String itemsSyrianPoundBase = 'ليرة سورية (الأساسية)';
   static const String itemsUnitNameField = 'اسم الوحدة *';
-  static String itemsUnitNameMatchesExisting(Object? p1) => 'الاسم مطابق حرفياً لوحدة قائمة: ${p1} — اختر اسماً آخر';
+  static String itemsUnitNameMatchesExisting(Object? p1) => 'الاسم مطابق لوحدة قائمة بعد توحيد الكتابة: ${p1} — اختر اسماً آخر';
   static const String itemsUnitNameRequired = 'اسم الوحدة إلزامي';
   static String ledgerChartSummary(Object? p1, Object? p2) => 'دليل الحسابات — ${p1} حساباً منها ${p2} ورقة تفتح كشف حسابها';
   static String ledgerClosingOf(Object? p1, Object? p2) => 'الرصيد الختامي: ${p1} ${p2}';
