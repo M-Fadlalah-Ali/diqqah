@@ -590,7 +590,7 @@ ItemsImportPlan planItemsImport(
         // IC-9 (ن-87 — م8-3): رسالة صادقة بالسياسة — «تحديث الموجود»
         // يحدد الصنف بكوده حصراً (D-073) لا بالاسم وحده: الاسم القائم
         // بكودٍ جديد لا يُحدَّث به أبداً فلا يُطلب منه ما لا يفعله.
-        suggestedAction: policy == ImportExistingPolicy.update
+        suggestedAction: policy == ImportExistingPolicy.updateExisting
             ? '«تحديث الموجود» يحدد الصنف بكوده حصراً — استخدم كود '
                 'هذا الصنف القائم أو غيّر الاسم.'
             : 'غيّر الاسم أو استخدم سياسة التحديث.',

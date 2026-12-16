@@ -187,8 +187,6 @@ void main() {
 
   // ═══ IC-11: تنفيذ الباركود بقالب الأصناف v2 ════════════════════
   group('IC-11 — الباركود بقالب الأصناف: إنشاء وإلحاق وحارس قائم', () {
-    late int itemId;
-
     setUp(() async {
       await db.insertUnit(name: 'قطعة');
     });
@@ -202,10 +200,6 @@ void main() {
       final result =
           await db.executeItemsImport(plan, eventBackupName: 'event.diqqah');
       expect(result.created, 1);
-      final itemRow = (await db.customSelect(
-              "SELECT id FROM items WHERE sku = 'K1' AND is_deleted = 0")
-          .getSingle());
-      itemId = itemRow.data['id'] as int;
       final barcodes = await db.customSelect(
         'SELECT b.barcode AS barcode FROM item_barcodes b '
         'JOIN items i ON i.id = b.item_id '
