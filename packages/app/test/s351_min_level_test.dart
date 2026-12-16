@@ -174,8 +174,8 @@ void main() {
     await tester.tap(find.text('كرتونة').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    var field = await tester.widget<TextFormField>(minField);
-    expect((field.controller as TextEditingController?)?.text, '24',
+    var field = tester.widget<TextFormField>(minField);
+    expect(field.controller?.text, '24',
         reason: 'الرقم المكتوب لا يُبدَّل — معناه من وحدته المختارة '
             '(كمية ثم وحدة بكلمة المالك)');
     expect(find.text('تعادل 288 قطعة'), findsOneWidget,
@@ -189,8 +189,8 @@ void main() {
     await tester.tap(find.text('قطعة').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    field = await tester.widget<TextFormField>(minField);
-    expect((field.controller as TextEditingController?)?.text, '24');
+    field = tester.widget<TextFormField>(minField);
+    expect(field.controller?.text, '24');
     expect(find.text('تعادل 288 قطعة'), findsNothing);
   });
 }
