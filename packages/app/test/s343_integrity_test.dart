@@ -94,11 +94,14 @@ void main() {
     // سابقة لس2 (دخلت باستيراد قديم قبل القواعد): مكرر بعد التوحيد
     // («اسمنت»/«إسمنت») واسم بعلامة غير مرئية وفراغ طرفي (D-170).
     await db.insertItem(
-        sku: 'C1', name: 'اسمنت', kind: 'good', baseUnitId: unitId);
+        sku: 'C1', name: 'اسمنت', kind: 'good', baseUnitId: unitId,
+        purchasePriceMinor: 0, salePriceMinor: 0, priceCurrencyId: 1);
     await db.insertItem(
-        sku: 'C2', name: 'إسمنت', kind: 'good', baseUnitId: unitId);
+        sku: 'C2', name: 'إسمنت', kind: 'good', baseUnitId: unitId,
+        purchasePriceMinor: 0, salePriceMinor: 0, priceCurrencyId: 1);
     await db.insertItem(
-        sku: 'C3', name: 'شاي \u200B', kind: 'good', baseUnitId: unitId);
+        sku: 'C3', name: 'شاي \u200B', kind: 'good', baseUnitId: unitId,
+        purchasePriceMinor: 0, salePriceMinor: 0, priceCurrencyId: 1);
 
     await tester.pumpWidget(MaterialApp(
       home: SettingsScreen(

@@ -303,7 +303,8 @@ void main() {
         'وسائر الصفوف تُستورد', () async {
       final unitId = await db.insertUnit(name: 'قطعة');
       await db.insertItem(
-          sku: 'C1', name: 'اسمنت', kind: 'good', baseUnitId: unitId);
+          sku: 'C1', name: 'اسمنت', kind: 'good', baseUnitId: unitId,
+          purchasePriceMinor: 0, salePriceMinor: 0, priceCurrencyId: 1);
       final plan = await db.planItemsImportFromDb(
         parseItemsFile(itemsBytes([
           'C2,إسمنت,قطعة,,100,',   // مرفوض — مفتاحه واحد مع القائم
@@ -350,7 +351,8 @@ void main() {
         'اللاتينية (س2/D-297)', () async {
       final unitId = await db.insertUnit(name: 'قطعة');
       final itemId = await db.insertItem(
-          sku: 'K1', name: 'صنف', kind: 'good', baseUnitId: unitId);
+          sku: 'K1', name: 'صنف', kind: 'good', baseUnitId: unitId,
+          purchasePriceMinor: 0, salePriceMinor: 0, priceCurrencyId: 1);
       await db.insertItemBarcode(itemId: itemId, barcode: '0123');
       final holderArabic = await db.barcodeHolder('٠١٢٣');
       expect(holderArabic, isNotNull,
@@ -367,7 +369,8 @@ void main() {
     test('فحص قاعدة نظيفة سليم، وإصلاح بلا مخالفات لا يكتب شيئاً', () async {
       final unitId = await db.insertUnit(name: 'قطعة');
       await db.insertItem(
-          sku: 'K1', name: 'زيت', kind: 'good', baseUnitId: unitId);
+          sku: 'K1', name: 'زيت', kind: 'good', baseUnitId: unitId,
+          purchasePriceMinor: 0, salePriceMinor: 0, priceCurrencyId: 1);
       final report = await db.dataIntegrityCheck();
       expect(report.isClean, isTrue);
       final result = await db.dataIntegrityFix();
@@ -378,11 +381,14 @@ void main() {
         'المكرر ويسجل حدثاً', () async {
       final unitId = await db.insertUnit(name: 'قطعة');
       await db.insertItem(
-          sku: 'C1', name: 'اسمنت', kind: 'good', baseUnitId: unitId);
+          sku: 'C1', name: 'اسمنت', kind: 'good', baseUnitId: unitId,
+          purchasePriceMinor: 0, salePriceMinor: 0, priceCurrencyId: 1);
       await db.insertItem(
-          sku: 'C2', name: 'إسمنت', kind: 'good', baseUnitId: unitId);
+          sku: 'C2', name: 'إسمنت', kind: 'good', baseUnitId: unitId,
+          purchasePriceMinor: 0, salePriceMinor: 0, priceCurrencyId: 1);
       await db.insertItem(
-          sku: 'C3', name: 'شاي\u200B', kind: 'good', baseUnitId: unitId);
+          sku: 'C3', name: 'شاي\u200B', kind: 'good', baseUnitId: unitId,
+          purchasePriceMinor: 0, salePriceMinor: 0, priceCurrencyId: 1);
 
       final before = await db.dataIntegrityCheck();
       expect(before.duplicateCount, 1);
@@ -414,7 +420,8 @@ void main() {
         '(فهرس فريد حرفي) — فلا يُصنع تصادم آلياً', () async {
       final unitId = await db.insertUnit(name: 'قطعة');
       await db.insertItem(
-          sku: 'C1', name: 'شاي', kind: 'good', baseUnitId: unitId);
+          sku: 'C1', name: 'شاي', kind: 'good', baseUnitId: unitId,
+          purchasePriceMinor: 0, salePriceMinor: 0, priceCurrencyId: 1);
       await db.insertItem(
           sku: 'C2', name: ' شاي', kind: 'good', baseUnitId: unitId,
           purchasePriceMinor: 0, salePriceMinor: 0, priceCurrencyId: 1);
