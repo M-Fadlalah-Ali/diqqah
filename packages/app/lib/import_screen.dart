@@ -1005,7 +1005,13 @@ class _ImportScreenState extends State<ImportScreen> {
                 icon: const Icon(Icons.report),
                 label:       Text(S.importDownloadErrorsCsv),
               ),
-            ] else if (preview.isOpening) ...[
+            ],
+            // س2/م8-1: تقرير المرفوضات والبقية معاً — عهد «الخطأ يحجب
+            // زر الاعتماد كله» انقضى لقالب الأصناف: الزر يظهر ما دام
+            // في الملف عملاً صالحاً (approvable بمعناه الجديد) ويخفي
+            // نفسه حين لا عمل — فالقوالب الأخرى برفضها الكلي لم يتغير
+            // لها مرئيٌّ (خطأ واحد = لا عمل = لا زر).
+            if (preview.isOpening) ...[
               if (preview.differences.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -1034,13 +1040,17 @@ class _ImportScreenState extends State<ImportScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              FilledButton.icon(
-                onPressed: _busy || _openingDateErrors.isNotEmpty
-                    ? null
-                    : _approve,
-                icon: const Icon(Icons.check_circle),
-                label:       Text(S.importApproveOpening),
-              ),
+              // الافتتاحيات برفضها الكلي القائم: الزر حين يوجد عمل
+              // صالح فقط (خطأ واحد = لا عمل = لا زر — عهد القوالب هذه
+              // كما كان حرفاً).
+              if (preview.approvable)
+                FilledButton.icon(
+                  onPressed: _busy || _openingDateErrors.isNotEmpty
+                      ? null
+                      : _approve,
+                  icon: const Icon(Icons.check_circle),
+                  label:       Text(S.importApproveOpening),
+                ),
             ] else ...[
               // سياسة الموجود (§25.3.2) — قبل المعاينة تغيّر الفروق.
               Card(
@@ -1100,11 +1110,15 @@ class _ImportScreenState extends State<ImportScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              FilledButton.icon(
-                onPressed: _busy ? null : _approve,
-                icon: const Icon(Icons.check_circle),
-                label:       Text(S.importApproveImport),
-              ),
+              // س2/م8-1: زر الاعتماد حين يوجد عمل صالح — لا حجباً
+              // كلياً بوجود مرفوضات (قالب الأصناف) ولا زراً بلا عمل
+              // (بقية القوالب بمظهرها القائم حرفاً).
+              if (preview.approvable)
+                FilledButton.icon(
+                  onPressed: _busy ? null : _approve,
+                  icon: const Icon(Icons.check_circle),
+                  label:       Text(S.importApproveImport),
+                ),
             ],
           ],
         ],
