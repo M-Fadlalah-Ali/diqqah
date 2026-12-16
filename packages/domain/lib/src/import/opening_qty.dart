@@ -286,26 +286,18 @@ OpeningQtyImportPlan planOpeningQtyImport(
   }
 
   // خطة الوحدات: الموجود بالاسم يُعاد بمعرّفه والغائب يُنشأ مرة واحدة
-  // — والبحث بالاسم مطبَّع (س2/م8-1): «قطعة» و«قطعه» وحدة قائمة واحدة.
-  final unitIdByName = <String, int>{};
-  final unitNamesSeen = <String>{};
-  for (final row in parse.rows) {
-    final unitName = row.unit.trim();
-    final unitKey = normalizedUniquenessKey(unitName);
-    if (unitKey.isEmpty || unitNamesSeen.contains(unitKey)) continue;
-    unitNamesSeen.add(unitKey);
-    final holder = units.byNormalizedName(unitName);
-    if (holder != null) {
-      unitIdByName[unitKey] = holder.id;
-    } else {
-      unitCreates.add(unitName);
-      unitIdByName[unitKey] = -1;
-    }
-  }
+  // — والبحث بالاسم مطبَّع (س2/م8-1): «قطعة» و«قطعه» وحدة قائمة
+  // واحدة — بالمنبع المشترك (IC-15).
+  final unitIdByName = _planOpeningUnits(
+    unitNames: [for (final r in parse.rows) r.unit],
+    units: units,
+    unitCreates: unitCreates,
+  );
 
   for (final row in parse.rows) {
-    // العملة والسعر: الأساسية هويته المعيارية 10^6/1، وغيرها لقطة
-    // الملف الإلزامية بتحذير انحرافها عن آخر مسجل (§25.4).
+    // العملة والسعر: الأساسية هويتها المعيارية 10^6/1، وغيرها لقطة
+    // الملف الإلزامية بتحذير انحرافها عن آخر مسجل (§25.4) — بالمنبع
+    // المشترك (IC-15).
     final currency = currencies[normalizeCurrencyCode(row.currencyCode)];
     if (currency == null) {
       errors.add(ImportError(
@@ -319,55 +311,36 @@ OpeningQtyImportPlan planOpeningQtyImport(
       ));
       continue;
     }
-    final int fxRate;
-    if (currency.code == baseCurrencyCode) {
-      fxRate = importFxRateScale;
-    } else {
-      final parsed = _parseFxRateScaled(row.fxRateRaw ?? '');
-      if (parsed == null) {
-        // عُرض خطأه بالتحليل — لا تكرار هنا برسالة ثانية.
-        continue;
-      }
-      fxRate = parsed;
-      final latest =
-          latestRateByCurrency[normalizeCurrencyCode(row.currencyCode)];
-      if (latest != null &&
-          (fxRate - latest).abs() * importFxRateDeviationTenth > latest) {
-        warnings.add('صف ${row.row} — سعر ${row.currencyCode} بالملف '
-            '(${displayRateToBase(fxRate)}) يباعد آخر سعر مسجل '
-            '(${displayRateToBase(latest)}) بأكثر من عُشر قيمته.');
-      }
+    final fxRate = _resolveOpeningFxRate(
+      currency: currency,
+      fxRateRaw: row.fxRateRaw,
+      latestRateByCurrency: latestRateByCurrency,
+      row: row.row,
+      warnings: warnings,
+    );
+    if (fxRate == null) {
+      // عُرض خطأه بالتحليل — لا تكرار هنا برسالة ثانية.
+      continue;
     }
 
-    // القيمة بدقة عملتها ثم التحويل التام للأساسية (لا تقريب صامت).
+    // القيمة بدقة عملتها ثم التحويل التام للأساسية (لا تقريب صامت)
+    // — بالمنبع المشترك (IC-15).
     final valueParts = parseHumanDecimal(row.valueRaw)!;
-    final docMinor = decimalPartsToMinor(valueParts, currency.minorUnits);
-    if (docMinor == null) {
-      errors.add(ImportError(
-        row: row.row,
-        column: 4,
-        value: row.valueRaw,
-        dqCode: dqImportRowInvalid,
-        description: 'خانات الكسر تفوق دقة العملة ${currency.code} '
-            '(${currency.minorUnits} خانات) — لا تقريب صامت.',
-        suggestedAction: 'صحّح القيمة بدقة العملة.',
-      ));
-      continue;
-    }
-    final baseMinor = convertDocMinorToBaseOpening(docMinor, fxRate);
-    if (baseMinor == null) {
-      errors.add(ImportError(
-        row: row.row,
-        column: 4,
-        value: row.valueRaw,
-        dqCode: dqImportRowInvalid,
-        description: 'القيمة بسعرها تبلغ حد الأعداد — رفض صريح لا التفاف '
-            '(ن-49: التقريب نصف بعيداً عن الصفر عين الفواتير وما يبقى '
-            'فوق السقف يُرفض).',
-        suggestedAction: 'عدّل القيمة أو السعر لقيمة أصغر.',
-      ));
-      continue;
-    }
+    final converted = _openingValueToBase(
+      parts: valueParts,
+      currency: currency,
+      fxRate: fxRate,
+      row: row.row,
+      column: 4,
+      valueRaw: row.valueRaw,
+      valueLabel: 'القيمة',
+      limitDescription: 'القيمة بسعرها تبلغ حد الأعداد — رفض صريح لا التفاف '
+          '(ن-49: التقريب نصف بعيداً عن الصفر عين الفواتير وما يبقى '
+          'فوق السقف يُرفض).',
+      errors: errors,
+    );
+    if (converted == null) continue;
+    final (_, baseMinor) = converted;
     final qtyBase =
         int.parse('${parseHumanDecimal(row.qtyRaw)!.intPart}');
 

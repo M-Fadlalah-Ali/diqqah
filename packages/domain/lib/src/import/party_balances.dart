@@ -362,41 +362,21 @@ PartyBalancesImportPlan planPartyBalancesImport(
   final codesToCreate = <String>{};
   final seenNames = <String, int>{};
   final nameToCodeKey = <String, String>{};
-  for (final row in parse.rows) {
-    final codeKey = partyNumberKey(row.code);
-    final kinds = seenCodeKinds.putIfAbsent(codeKey, () => <String>{});
-    final kind = row.kindStorage;
-    if (kinds.contains(kind)) {
-      errors.add(ImportError(
-        row: row.row,
-        column: 1,
-        value: row.code,
-        dqCode: dqImportInternalDuplicate,
-        description: 'الكود مكرر داخل الملف نفسه بنوعه نفسه (صف '
-            '${seenCodes[codeKey]}) — التكرار الداخلي خطأ فادح.',
-        suggestedAction: 'وحّد صفَّي الكود أو احذف الزائد ثم أعد '
-            'الاستيراد.',
-      ));
-    } else {
-      kinds.add(kind);
-    }
-    seenCodes.putIfAbsent(codeKey, () => row.row);
-    if (seenNames.containsKey(row.name) &&
-        nameToCodeKey[row.name] != codeKey) {
-      errors.add(ImportError(
-        row: row.row,
-        column: 2,
-        value: row.name,
-        dqCode: dqImportInternalDuplicate,
-        description: 'الاسم مكرر داخل الملف نفسه (صف ${seenNames[row.name]}) '
-            '— منع تكرار الاسم الحرفي D-065.',
-        suggestedAction: 'وحّد صفَّي الاسم أو ميّزهما ثم أعد الاستيراد.',
-      ));
-    } else {
-      seenNames.putIfAbsent(row.name, () => row.row);
-      nameToCodeKey.putIfAbsent(row.name, () => codeKey);
-    }
-  }
+  // IC-15 (ن-87 — م8-3): الفحص الداخلي المشترك بين الوحدتين 4 و5 —
+  // بذاكرات المتصل وأعمدة هذا القالب (1 و2).
+  _scanOpeningPartyDuplicates(
+    rows: [
+      for (final row in parse.rows)
+        (row.row, row.code, row.name, row.kindStorage),
+    ],
+    seenCodes: seenCodes,
+    seenCodeKinds: seenCodeKinds,
+    seenNames: seenNames,
+    nameToCodeKey: nameToCodeKey,
+    errors: errors,
+    codeColumn: 1,
+    nameColumn: 2,
+  );
 
   for (final row in parse.rows) {
     final currency =
@@ -414,59 +394,36 @@ PartyBalancesImportPlan planPartyBalancesImport(
       continue;
     }
 
-    // السعر: الأساسية (SYP — عرف التوحيد المقلم D-017) هويته المعيارية
-    // 10^6/1، وغيرها لقطة الملف الإلزامية.
-    final int fxRate;
-    if (currency.code == baseCurrencyCode) {
-      fxRate = importFxRateScale;
-    } else {
-      final parsed = _parseFxRateScaled(row.fxRateRaw ?? '');
-      if (parsed == null) {
-        // عُرض خطأه بالتحليل — لا تكرار هنا برسالة ثانية.
-        continue;
-      }
-      fxRate = parsed;
-      final latest = latestRateByCurrency[normalizeCurrencyCode(
-          row.currencyCode)];
-      if (latest != null &&
-          (fxRate - latest).abs() * importFxRateDeviationTenth > latest) {
-        warnings.add(
-            'صف ${row.row} — سعر ${row.currencyCode} بالملف '
-            '(${displayRateToBase(fxRate)}) يباعد آخر سعر مسجل '
-            '(${displayRateToBase(latest)}) بأكثر من عُشر قيمته.');
-      }
-    }
+    // السعر: الأساسية (SYP — عرف التوحيد المقلم D-017) هويتها
+    // المعيارية 10^6/1، وغيرها لقطة الملف الإلزامية — بالمنبع
+    // المشترك (IC-15).
+    final fxRate = _resolveOpeningFxRate(
+      currency: currency,
+      fxRateRaw: row.fxRateRaw,
+      latestRateByCurrency: latestRateByCurrency,
+      row: row.row,
+      warnings: warnings,
+    );
+    if (fxRate == null) continue; // عُرض خطأه بالتحليل
 
-    // الرصيد بدقة عملته ثم التحويل التام للأساسية (لا تقريب صامت).
+    // الرصيد بدقة عملته ثم التحويل التام للأساسية (لا تقريب صامت) —
+    // بالمنبع المشترك (IC-15).
     final signed = parseHumanSignedDecimal(row.balanceRaw)!;
-    final docMinor =
-        decimalPartsToMinor(signed.parts, currency.minorUnits);
-    if (docMinor == null) {
-      errors.add(ImportError(
-        row: row.row,
-        column: 4,
-        value: row.balanceRaw,
-        dqCode: dqImportRowInvalid,
-        description: 'خانات الكسر تفوق دقة العملة ${currency.code} '
-            '(${currency.minorUnits} خانات) — لا تقريب صامت.',
-        suggestedAction: 'صحّح الرصيد بدقة العملة.',
-      ));
-      continue;
-    }
-    final baseMinor = convertDocMinorToBaseOpening(docMinor, fxRate);
-    if (baseMinor == null) {
-      errors.add(ImportError(
-        row: row.row,
-        column: 4,
-        value: row.balanceRaw,
-        dqCode: dqImportRowInvalid,
-        description: 'الرصيد بسعره يبلغ حد الأعداد — رفض صريح لا التفاف '
-            '(ن-49: التقريب نصف بعيداً عن الصفر عين الفواتير وما يبقى '
-            'فوق السقف يُرفض).',
-        suggestedAction: 'عدّل الرصيد أو السعر لقيمة أصغر.',
-      ));
-      continue;
-    }
+    final converted = _openingValueToBase(
+      parts: signed.parts,
+      currency: currency,
+      fxRate: fxRate,
+      row: row.row,
+      column: 4,
+      valueRaw: row.balanceRaw,
+      valueLabel: 'الرصيد',
+      limitDescription: 'الرصيد بسعره يبلغ حد الأعداد — رفض صريح لا التفاف '
+          '(ن-49: التقريب نصف بعيداً عن الصفر عين الفواتير وما يبقى '
+          'فوق السقف يُرفض).',
+      errors: errors,
+    );
+    if (converted == null) continue;
+    final (docMinor, baseMinor) = converted;
 
     final debit = (row.kindStorage == 'customer') != signed.negative;
     if (signed.negative) {

@@ -144,39 +144,18 @@ OpeningFullImportPlan planOpeningFullImport(
   for (final row in parse.rows) {
     switch (row.section) {
       case 'parties':
-        final codeKey = partyNumberKey(row.code);
-        final kind = row.kindStorage ?? '';
-        final kinds =
-            seenPartyCodeKinds.putIfAbsent(codeKey, () => <String>{});
-        if (kinds.contains(kind)) {
-          errors.add(ImportError(
-            row: row.row,
-            column: 2,
-            value: row.code,
-            dqCode: dqImportInternalDuplicate,
-            description: 'كود الطرف مكرر داخل الملف بنوعه نفسه (صف '
-                '${seenPartyCodes[codeKey]}) — التكرار الداخلي خطأ فادح.',
-            suggestedAction: 'وحّد صفَّي الكود أو احذف الزائد.',
-          ));
-        } else {
-          kinds.add(kind);
-        }
-        seenPartyCodes.putIfAbsent(codeKey, () => row.row);
-        if (seenPartyNames.containsKey(row.name) &&
-            partyNameToCodeKey[row.name] != codeKey) {
-          errors.add(ImportError(
-            row: row.row,
-            column: 3,
-            value: row.name,
-            dqCode: dqImportInternalDuplicate,
-            description: 'الاسم مكرر داخل الملف (صف ${seenPartyNames[row.name]}) '
-                '— منع تكرار الاسم الحرفي D-065.',
-            suggestedAction: 'وحّد صفَّي الاسم أو ميّزهما.',
-          ));
-        } else {
-          seenPartyNames.putIfAbsent(row.name, () => row.row);
-          partyNameToCodeKey.putIfAbsent(row.name, () => codeKey);
-        }
+        // IC-15 (ن-87 - م8-3): فحص الذمم بالمنبع المشترك بين
+        // الوحدتين 4 و5 - بأعمدة هذا القالب (2 و3).
+        _scanOpeningPartyDuplicates(
+          rows: [(row.row, row.code, row.name, row.kindStorage ?? '')],
+          seenCodes: seenPartyCodes,
+          seenCodeKinds: seenPartyCodeKinds,
+          seenNames: seenPartyNames,
+          nameToCodeKey: partyNameToCodeKey,
+          errors: errors,
+          codeColumn: 2,
+          nameColumn: 3,
+        );
       case 'inventory':
         if (seenSkus.containsKey(row.code)) {
           errors.add(ImportError(
@@ -222,24 +201,16 @@ OpeningFullImportPlan planOpeningFullImport(
     }
   }
 
-  // خطة الوحدات: الموجود بالاسم يُعاد بمعرّفه والغائب يُنشأ مرة واحدة
-  // — والبحث بالاسم مطبَّع (س2/م8-1): «قطعة» و«قطعه» وحدة قائمة واحدة.
-  final unitIdByName = <String, int>{};
-  final unitNamesSeen = <String>{};
-  for (final row in parse.rows) {
-    if (row.section != 'inventory') continue;
-    final unitName = row.unit?.trim() ?? '';
-    final unitKey = normalizedUniquenessKey(unitName);
-    if (unitKey.isEmpty || unitNamesSeen.contains(unitKey)) continue;
-    unitNamesSeen.add(unitKey);
-    final holder = units.byNormalizedName(unitName);
-    if (holder != null) {
-      unitIdByName[unitKey] = holder.id;
-    } else {
-      unitCreates.add(unitName);
-      unitIdByName[unitKey] = -1;
-    }
-  }
+  // IC-15 (ن-87 - م8-3): خطة الوحدات بالمنبع المشترك - لقسم
+  // المخزون حصراً وببحث مطبَّع (س2/م8-1): «قطعة» و«قطعه» وحدة واحدة.
+  final unitIdByName = _planOpeningUnits(
+    unitNames: [
+      for (final row in parse.rows)
+        if (row.section == 'inventory') (row.unit?.trim() ?? ''),
+    ],
+    units: units,
+    unitCreates: unitCreates,
+  );
 
   // حل سعر الصرف والعملة المشترك — يعيد null وقد كتب خطأه.
   (ImportCurrencyRef, int)? resolveCurrency(String currencyCode, int row,
@@ -257,22 +228,16 @@ OpeningFullImportPlan planOpeningFullImport(
       ));
       return null;
     }
-    final int fxRate;
-    if (currency.code == baseCurrencyCode) {
-      fxRate = importFxRateScale;
-    } else {
-      final parsed = _parseFxRateScaled(fxRateRaw ?? '');
-      if (parsed == null) return null; // عُرض خطأه بالتحليل
-      fxRate = parsed;
-      final latest =
-          latestRateByCurrency[normalizeCurrencyCode(currencyCode)];
-      if (latest != null &&
-          (fxRate - latest).abs() * importFxRateDeviationTenth > latest) {
-        warnings.add('صف $row — سعر $currencyCode بالملف '
-            '(${displayRateToBase(fxRate)}) يباعد آخر سعر مسجل '
-            '(${displayRateToBase(latest)}) بأكثر من عُشر قيمته.');
-      }
-    }
+    // IC-15 (ن-87 - م8-3): حل اللقطة بالمنبع المشترك بين الخطط
+    // الثلاث - والتحذير بانحرافه عن آخر مسجل بلسان صفه.
+    final fxRate = _resolveOpeningFxRate(
+      currency: currency,
+      fxRateRaw: fxRateRaw,
+      latestRateByCurrency: latestRateByCurrency,
+      row: row,
+      warnings: warnings,
+    );
+    if (fxRate == null) return null; // عُرض خطأه بالتحليل
     return (currency, fxRate);
   }
 
@@ -291,33 +256,19 @@ OpeningFullImportPlan planOpeningFullImport(
       if (resolved == null) continue;
       final (currency, fxRate) = resolved;
       final signed = parseHumanSignedDecimal(row.valueRaw)!;
-      final docMinor =
-          decimalPartsToMinor(signed.parts, currency.minorUnits);
-      if (docMinor == null) {
-        errors.add(ImportError(
-          row: row.row,
-          column: 6,
-          value: row.valueRaw,
-          dqCode: dqImportRowInvalid,
-          description: 'خانات الكسر تفوق دقة العملة ${currency.code} '
-              '(${currency.minorUnits} خانات) — لا تقريب صامت.',
-          suggestedAction: 'صحّح الرصيد بدقة العملة.',
-        ));
-        continue;
-      }
-      final baseMinor = convertDocMinorToBaseOpening(docMinor, fxRate);
-      if (baseMinor == null) {
-        errors.add(ImportError(
-          row: row.row,
-          column: 6,
-          value: row.valueRaw,
-          dqCode: dqImportRowInvalid,
-          description: 'الرصيد بسعره يبلغ حد الأعداد — رفض صريح '
-              '(ن-49: التقريب نصف بعيداً عن الصفر عين الفواتير).',
-          suggestedAction: 'عدّل الرصيد أو السعر لقيمة أصغر.',
-        ));
-        continue;
-      }
+      final converted = _openingValueToBase(
+        parts: signed.parts,
+        currency: currency,
+        fxRate: fxRate,
+        row: row.row,
+        column: 6,
+        valueRaw: row.valueRaw,
+        valueLabel: 'الرصيد',
+        limitDescription: 'الرصيد بسعره يبلغ حد الأعداد — رفض صريح (ن-49: التقريب نصف بعيداً عن الصفر عين الفواتير).',
+        errors: errors,
+      );
+      if (converted == null) continue;
+      final (docMinor, baseMinor) = converted;
       final debit = (row.kindStorage == 'customer') != signed.negative;
       if (signed.negative) {
         final reversedLabel = row.kindStorage == 'customer'
@@ -415,33 +366,19 @@ OpeningFullImportPlan planOpeningFullImport(
       if (resolved == null) continue;
       final (currency, fxRate) = resolved;
       final valueParts = parseHumanDecimal(row.valueRaw)!;
-      final docMinor =
-          decimalPartsToMinor(valueParts, currency.minorUnits);
-      if (docMinor == null) {
-        errors.add(ImportError(
-          row: row.row,
-          column: 6,
-          value: row.valueRaw,
-          dqCode: dqImportRowInvalid,
-          description: 'خانات الكسر تفوق دقة العملة ${currency.code} '
-              '(${currency.minorUnits} خانات) — لا تقريب صامت.',
-          suggestedAction: 'صحّح القيمة بدقة العملة.',
-        ));
-        continue;
-      }
-      final baseMinor = convertDocMinorToBaseOpening(docMinor, fxRate);
-      if (baseMinor == null) {
-        errors.add(ImportError(
-          row: row.row,
-          column: 6,
-          value: row.valueRaw,
-          dqCode: dqImportRowInvalid,
-          description: 'القيمة بسعرها تبلغ حد الأعداد — رفض صريح '
-              '(ن-49: التقريب نصف بعيداً عن الصفر عين الفواتير).',
-          suggestedAction: 'عدّل القيمة أو السعر لقيمة أصغر.',
-        ));
-        continue;
-      }
+      final converted = _openingValueToBase(
+        parts: valueParts,
+        currency: currency,
+        fxRate: fxRate,
+        row: row.row,
+        column: 6,
+        valueRaw: row.valueRaw,
+        valueLabel: 'القيمة',
+        limitDescription: 'القيمة بسعرها تبلغ حد الأعداد — رفض صريح (ن-49: التقريب نصف بعيداً عن الصفر عين الفواتير).',
+        errors: errors,
+      );
+      if (converted == null) continue;
+      final (docMinor, baseMinor) = converted;
       final qtyBase = int.parse(
           '${parseHumanDecimal(row.qtyRaw!)!.intPart}');
       final holder = existingItems.bySkuKey(row.code);
@@ -519,32 +456,19 @@ OpeningFullImportPlan planOpeningFullImport(
     if (resolved == null) continue;
     final (currency, fxRate) = resolved;
     final valueParts = parseHumanDecimal(row.valueRaw)!;
-    final docMinor = decimalPartsToMinor(valueParts, currency.minorUnits);
-    if (docMinor == null) {
-      errors.add(ImportError(
-        row: row.row,
-        column: 6,
-        value: row.valueRaw,
-        dqCode: dqImportRowInvalid,
-        description: 'خانات الكسر تفوق دقة العملة ${currency.code} '
-            '(${currency.minorUnits} خانات) — لا تقريب صامت.',
-        suggestedAction: 'صحّح المبلغ بدقة العملة.',
-      ));
-      continue;
-    }
-    final baseMinor = convertDocMinorToBaseOpening(docMinor, fxRate);
-    if (baseMinor == null) {
-      errors.add(ImportError(
-        row: row.row,
-        column: 6,
-        value: row.valueRaw,
-        dqCode: dqImportRowInvalid,
-        description: 'المبلغ بسعره يبلغ حد الأعداد — رفض صريح '
-            '(ن-49: التقريب نصف بعيداً عن الصفر عين الفواتير).',
-        suggestedAction: 'عدّل المبلغ أو السعر لقيمة أصغر.',
-      ));
-      continue;
-    }
+    final converted = _openingValueToBase(
+      parts: valueParts,
+      currency: currency,
+      fxRate: fxRate,
+      row: row.row,
+      column: 6,
+      valueRaw: row.valueRaw,
+      valueLabel: 'المبلغ',
+      limitDescription: 'المبلغ بسعره يبلغ حد الأعداد — رفض صريح (ن-49: التقريب نصف بعيداً عن الصفر عين الفواتير).',
+      errors: errors,
+    );
+    if (converted == null) continue;
+    final (docMinor, baseMinor) = converted;
     cashLines.add(OpeningCashLine(
       row: row.row,
       currencyId: currency.id,

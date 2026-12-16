@@ -112,6 +112,157 @@ int? convertDocMinorToBaseOpening(int docMinor, int rateToBase) {
       docMinor, rateToBase, importFxRateScale);
 }
 
+// ── IC-15 (ن-87 — م8-3): المنابع المشتركة بين خطط الافتتاحي ─────
+// الوحدتان 4 و5 والوحدة 3 كانت ثلاث نسخ من منطق واحد — فالمشترك
+// البنيوي صار منبعاً واحداً هنا (حل لقطة السعر، وتحويل القيمة،
+// وتكرار الأطراف الداخلي، وخطة الوحدات)، والقوالب لا تحمل سوى
+// اختلافاتها المقصودة: أعمدتها ورسائلها الخاصة وما تخزنه أسطرها
+// (الوحدة 3 بعملة سطرها ولقطته — والوحدة 5 بأساسها المحوَّل).
+
+/// (أ) حل لقطة سعر الصرف المشترك — الأساسية هويتها المعيارية
+/// 10^6/1 (D-017)، وغيرها لقطة الملف الإلزامية بتحذير انحرافها عن
+/// آخر مسجل (§25.4). يعيد null وقد عُرض خطأه بالتحليل — لا رسالة
+/// ثانية هنا (عرف «خطأ واحد بكل عموده للصف الواحد»).
+int? _resolveOpeningFxRate({
+  required ImportCurrencyRef currency,
+  required String? fxRateRaw,
+  required Map<String, int> latestRateByCurrency,
+  required int row,
+  required List<String> warnings,
+}) {
+  if (currency.code == baseCurrencyCode) return importFxRateScale;
+  final parsed = _parseFxRateScaled(fxRateRaw ?? '');
+  if (parsed == null) return null; // عُرض خطأه بالتحليل
+  final latest =
+      latestRateByCurrency[normalizeCurrencyCode(currency.code)];
+  if (latest != null &&
+      (parsed - latest).abs() * importFxRateDeviationTenth > latest) {
+    warnings.add('صف $row — سعر ${currency.code} بالملف '
+        '(${displayRateToBase(parsed)}) يباعد آخر سعر مسجل '
+        '(${displayRateToBase(latest)}) بأكثر من عُشر قيمته.');
+  }
+  return parsed;
+}
+
+/// (ب) قيمة بدقة عملتها ثم تحويلها التام للأساسية (لا تقريب صامت)
+/// — يعيد (docMinor, baseMinor) أو null وقد كتب خطأه: خانات كسر
+/// فوق الدقة أو حد الأعداد (ن-49). [limitDescription] بنص قالبِه —
+/// لسان الوحدة فيما جاوز السقف بتفصيله الموثق بسجله.
+(int, int)? _openingValueToBase({
+  required DecimalParts parts,
+  required ImportCurrencyRef currency,
+  required int fxRate,
+  required int row,
+  required int column,
+  required String valueRaw,
+  required String valueLabel,
+  required String limitDescription,
+  required List<ImportError> errors,
+}) {
+  final docMinor = decimalPartsToMinor(parts, currency.minorUnits);
+  if (docMinor == null) {
+    errors.add(ImportError(
+      row: row,
+      column: column,
+      value: valueRaw,
+      dqCode: dqImportRowInvalid,
+      description: 'خانات الكسر تفوق دقة العملة ${currency.code} '
+          '(${currency.minorUnits} خانات) — لا تقريب صامت.',
+      suggestedAction: 'صحّح $valueLabel بدقة العملة.',
+    ));
+    return null;
+  }
+  final baseMinor = convertDocMinorToBaseOpening(docMinor, fxRate);
+  if (baseMinor == null) {
+    errors.add(ImportError(
+      row: row,
+      column: column,
+      value: valueRaw,
+      dqCode: dqImportRowInvalid,
+      description: limitDescription,
+      suggestedAction: 'عدّل $valueLabel أو السعر لقيمة أصغر.',
+    ));
+    return null;
+  }
+  return (docMinor, baseMinor);
+}
+
+/// (ج) تكرار الأطراف الداخلي المشترك — الكود بنوعه فادح (والكود
+/// الواحد بوجهين مشروع — ن-41)، والاسم الحرفي لغير كوده فادح
+/// (D-065). الصفوف بسجلات (الصف، الكود، الاسم، النوع) فتشترك
+/// الوحدتان 4 و5 بذاكرات المتصل: [seenCodes] و[seenCodeKinds]
+/// و[seenNames] و[nameToCodeKey] — والأعمدة بلسان قالبها.
+void _scanOpeningPartyDuplicates({
+  required List<(int, String, String, String)> rows,
+  required Map<String, int> seenCodes,
+  required Map<String, Set<String>> seenCodeKinds,
+  required Map<String, int> seenNames,
+  required Map<String, String> nameToCodeKey,
+  required List<ImportError> errors,
+  required int codeColumn,
+  required int nameColumn,
+}) {
+  for (final (row, code, name, kind) in rows) {
+    final codeKey = partyNumberKey(code);
+    final kinds = seenCodeKinds.putIfAbsent(codeKey, () => <String>{});
+    if (kinds.contains(kind)) {
+      errors.add(ImportError(
+        row: row,
+        column: codeColumn,
+        value: code,
+        dqCode: dqImportInternalDuplicate,
+        description: 'الكود مكرر داخل الملف نفسه بنوعه نفسه (صف '
+            '${seenCodes[codeKey]}) — التكرار الداخلي خطأ فادح.',
+        suggestedAction: 'وحّد صفَّي الكود أو احذف الزائد ثم أعد '
+            'الاستيراد.',
+      ));
+    } else {
+      kinds.add(kind);
+    }
+    seenCodes.putIfAbsent(codeKey, () => row);
+    if (seenNames.containsKey(name) && nameToCodeKey[name] != codeKey) {
+      errors.add(ImportError(
+        row: row,
+        column: nameColumn,
+        value: name,
+        dqCode: dqImportInternalDuplicate,
+        description: 'الاسم مكرر داخل الملف نفسه (صف ${seenNames[name]}) '
+            '— منع تكرار الاسم الحرفي D-065.',
+        suggestedAction: 'وحّد صفَّي الاسم أو ميّزهما ثم أعد الاستيراد.',
+      ));
+    } else {
+      seenNames.putIfAbsent(name, () => row);
+      nameToCodeKey.putIfAbsent(name, () => codeKey);
+    }
+  }
+}
+
+/// (د) خطة وحدات الصفوف المشتركة — الموجود بالاسم المطبَّع يُعاد
+/// بمعرّفه والغائب يُخزَّن موضعياً بـ-1 (الإنشاء أول المعاملة
+/// §25.4) — س2/م8-1: البحث بالمفتاح المطبَّع ف«قطعة» و«قطعه»
+/// وحدة قائمة واحدة.
+Map<String, int> _planOpeningUnits({
+  required Iterable<String> unitNames,
+  required UnitUniquenessIndex units,
+  required List<String> unitCreates,
+}) {
+  final unitIdByName = <String, int>{};
+  final unitNamesSeen = <String>{};
+  for (final unitName in unitNames) {
+    final unitKey = normalizedUniquenessKey(unitName);
+    if (unitKey.isEmpty || unitNamesSeen.contains(unitKey)) continue;
+    unitNamesSeen.add(unitKey);
+    final holder = units.byNormalizedName(unitName);
+    if (holder != null) {
+      unitIdByName[unitKey] = holder.id;
+    } else {
+      unitCreates.add(unitName);
+      unitIdByName[unitKey] = -1;
+    }
+  }
+  return unitIdByName;
+}
+
 // ── سياق تاريخ الافتتاحي المشترك (د-6) ─────────────────────────
 
 /// سياق فحص تاريخ الافتتاحي — يُحقن من التخزين حياً: الفترات كافة
