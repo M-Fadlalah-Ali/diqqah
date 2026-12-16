@@ -50,12 +50,17 @@ enum SearchResultOrder {
 /// ٣ = تطابق تام للنص بعد التطبيع على حقلٍ كامل، ٢ = بداية حقل،
 /// ١ = بداية كلمة داخل حقل، ٠ = احتواء فحسب. أعلى درجة عبر الحقول
 /// هي درجة المرشح — ودرجة الاستعلام الفارغ صفر (لا تفضيل خفي).
-int searchRelevanceScore(String query, Iterable<String> fields) {
+///
+/// [fieldsPreNormalized] (IT-4 — س345/م8-2): الحقول القادمة مطبَّعة
+/// سلفاً بفهرس التحميل فلا يعاد تطبيعها هنا — تطبيع المستدعي هو
+/// الضمانة (الدالة نفسها مطبِّعة فالفهرس بني بها حرفاً).
+int searchRelevanceScore(String query, Iterable<String> fields,
+    {bool fieldsPreNormalized = false}) {
   final q = normalizeArabicForSearch(query.trim());
   if (q.isEmpty) return 0;
   var best = 0;
   for (final f in fields) {
-    final n = normalizeArabicForSearch(f);
+    final n = fieldsPreNormalized ? f : normalizeArabicForSearch(f);
     if (n == q) {
       if (best < 3) best = 3;
       continue;
@@ -82,6 +87,12 @@ List<T> orderSearchResults<T>({
   required Iterable<String> Function(T) fieldsOf,
   required String Function(T) nameOf,
   required String Function(T) numberOf,
+
+  /// IT-4 (س345 — م8-2): حقول [fieldsOf] مطبَّعة سلفاً (فهرس
+  /// التحميل) — فدرجة «الأقرب مطابقة» تقارنها كما هي بلا تطبيع
+  /// مكرر. الخيار الخاص بمن بنى فهرساً — والغائب يبقي المسار القائم
+  /// حرفاً.
+  bool fieldsPreNormalized = false,
 }) {
   final list = results.toList(growable: false);
 
@@ -107,7 +118,8 @@ List<T> orderSearchResults<T>({
     case SearchResultOrder.closest:
       final scores = <T, int>{};
       for (final r in list) {
-        scores[r] = searchRelevanceScore(query, fieldsOf(r));
+        scores[r] = searchRelevanceScore(query, fieldsOf(r),
+            fieldsPreNormalized: fieldsPreNormalized);
       }
       // ترتيب مستقر صادق: التعادل بالدرجة يبقي ترتيب الورود
       // (List.sort ليس مستقراً بضمانة فالمعامل بالفهرس يفك التعادل).

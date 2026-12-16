@@ -57,6 +57,10 @@ class ItemSearchField extends StatelessWidget {
   /// null يعطل الصف (لا إضافة فورية).
   final Future<int?> Function(String typedName)? onQuickCreate;
 
+  /// IT-1/IT-4 (س345 — م8-2): فهرس البحث المطبَّع المبني مرة عند تحميل
+  /// الأصناف — null يبقي المسار القائم حرفاً (تطبيع بكل نداء).
+  final ItemSearchIndex? searchIndex;
+
   /// السطر الحر نافذ؟ (سياسة البيع س237) — يعرض صفه حينئذ.
   final bool freeLineAllowed;
 
@@ -80,24 +84,35 @@ class ItemSearchField extends StatelessWidget {
     this.onQuickCreate,
     this.freeLineAllowed = false,
     this.onFreeLine,
+    this.searchIndex,
   });
+
+  /// حقول بحث الصنف — من الفهرس إن حضر (مطبَّعة سلفاً) وإلا نقية كما
+  /// كانت (المسار القائم حرفاً).
+  ItemSearchFields _fieldsOf(Item it) => searchIndex?.fieldsOf(it) ??
+      ItemSearchFields(
+        name: it.name,
+        sku: it.sku,
+        category: it.category ?? '',
+        barcodes: barcodesByItem[it.id] ?? const [],
+      );
 
   /// المطابقة الموحدة — تطبيع المجال القائم (الاسم والكود والتصنيف
   /// والباركود) ثم الترتيب بخيار الإعدادات.
   List<Item> _matches(String query) {
     final q = query.trim();
     if (q.isEmpty) return const [];
-    final filtered = items.where((it) => ItemSearchFields(
-          name: it.name,
-          sku: it.sku,
-          category: it.category ?? '',
-          barcodes: barcodesByItem[it.id] ?? const [],
-        ).matchesQuery(q));
+    final indexed = searchIndex != null;
+    final filtered = items.where((it) => _fieldsOf(it).matchesQuery(q));
+    // ن-55 (س345 — م8-2): حقول الترتيب تشمل الباركودات — فالرمز
+    // المكتوب يضع صنفه أول النتائج (كانت درجته صفراً فلا يظهر بأول
+    // خمسة أصلاً) — وIT-4: الفهرس الحاضر مقارنته بلا تطبيع مكرر.
     return orderSearchResults(
       results: filtered,
       order: order,
       query: q,
-      fieldsOf: (it) => [it.name, it.sku, it.category ?? ''],
+      fieldsOf: (it) => _fieldsOf(it).rankingFields(),
+      fieldsPreNormalized: indexed,
       nameOf: (it) => it.name,
       numberOf: (it) => it.sku,
     );
@@ -266,6 +281,7 @@ class ItemSearchField extends StatelessWidget {
           order: order,
           subtitleOf: subtitleOf,
           initialQuery: query,
+          searchIndex: searchIndex,
         ),
       ),
     );
@@ -285,6 +301,9 @@ class ItemPickerSheet extends StatefulWidget {
   final String Function(Item item) subtitleOf;
   final String initialQuery;
 
+  /// IT-1/IT-4 (س345 — م8-2): فهرس التحميل إن بناه المضيف.
+  final ItemSearchIndex? searchIndex;
+
   const ItemPickerSheet({
     super.key,
     required this.items,
@@ -292,6 +311,7 @@ class ItemPickerSheet extends StatefulWidget {
     required this.order,
     required this.subtitleOf,
     this.initialQuery = '',
+    this.searchIndex,
   });
 
   @override
@@ -315,20 +335,27 @@ class _ItemPickerSheetState extends State<ItemPickerSheet> {
     super.dispose();
   }
 
+  ItemSearchFields _fieldsOf(Item it) => widget.searchIndex?.fieldsOf(it) ??
+      ItemSearchFields(
+        name: it.name,
+        sku: it.sku,
+        category: it.category ?? '',
+        barcodes: widget.barcodesByItem[it.id] ?? const [],
+      );
+
   List<Item> get _matches {
     final q = _query.text.trim();
     if (q.isEmpty) return widget.items;
-    final filtered = widget.items.where((it) => ItemSearchFields(
-          name: it.name,
-          sku: it.sku,
-          category: it.category ?? '',
-          barcodes: widget.barcodesByItem[it.id] ?? const [],
-        ).matchesQuery(q));
+    final indexed = widget.searchIndex != null;
+    final filtered = widget.items.where((it) => _fieldsOf(it).matchesQuery(q));
+    // ن-55 (س345 — م8-2): الترتيب بالباركودات أيضاً — والمنتقي والحقل
+    // بعين واحدة فالرمز أول القائمتين معاً.
     return orderSearchResults(
       results: filtered,
       order: widget.order,
       query: q,
-      fieldsOf: (it) => [it.name, it.sku, it.category ?? ''],
+      fieldsOf: (it) => _fieldsOf(it).rankingFields(),
+      fieldsPreNormalized: indexed,
       nameOf: (it) => it.name,
       numberOf: (it) => it.sku,
     );
@@ -454,4 +481,41 @@ class _ItemPickerSheetState extends State<ItemPickerSheet> {
       ),
     );
   }
+}
+
+
+/// IT-1/IT-4 (س345 — م8-2): فهرس بحث الأصناف المطبَّع — يبنيه المضيف
+/// **مرة عند تحميل الأصناف** ([ItemSearchIndex.build]) فيمسح البحث
+/// عشرات آلاف الأصناف بلا تطبيع بكل ضغطة مفتاح: الحقول مطبَّعة سلفاً
+/// فالنداء مقارنة رخيصة. بلا فهرس يبقي المسار القائم حرفاً (تطبيع
+/// بكل نداء) — فالميزة اختيارية لا مفروضة.
+class ItemSearchIndex {
+  final Map<int, ItemSearchFields> _fieldsById;
+
+  const ItemSearchIndex._(this._fieldsById);
+
+  factory ItemSearchIndex.build(
+    List<Item> items,
+    Map<int, List<String>> barcodesByItem,
+  ) {
+    return ItemSearchIndex._({
+      for (final it in items)
+        it.id: ItemSearchFields(
+          name: it.name,
+          sku: it.sku,
+          category: it.category ?? '',
+          barcodes: barcodesByItem[it.id] ?? const [],
+        ).normalized(),
+    });
+  }
+
+  /// حقول الصنف المطبَّعة — والغائب (صنف جديد بين تحميلين) يبنى الآن
+  /// نقياً فيسلك المسار القائم بلا إنكار.
+  ItemSearchFields fieldsOf(Item it) =>
+      _fieldsById[it.id] ??
+      ItemSearchFields(
+        name: it.name,
+        sku: it.sku,
+        category: it.category ?? '',
+      ).normalized();
 }

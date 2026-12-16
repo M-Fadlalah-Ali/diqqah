@@ -200,6 +200,48 @@ void main() {
     expect(row.data['total_doc_minor'], 35000);
   });
 
+  testWidgets('ن-55 (س345 — م8-2): الرمز المكتوب أول الاقتراحات — '
+      'البحث بالباركود يرتبه فيظهر صنفه (درجته كانت صفراً فلا يظهر '
+      'بأول خمسة أصلاً) — والفهرس المطبَّع للمحرر حاضر (IT-1/IT-4)',
+      (tester) async {
+    bigView(tester);
+    final db = DiqqahDatabase.inMemorySyncClose();
+    addTearDown(db.close);
+    final itemId = await seed(db);
+    await db.insertItemBarcode(itemId: itemId, barcode: '5280');
+    // مشتت باسم يبدأ بالرقم نفسه: يطابق بداية الاسم (درجة 2) والرمز
+    // تام (درجة 3) — فترتيب العرض برهان الرتبة لا مجرد الظهور.
+    final unitId = (await db
+            .customSelect('SELECT id FROM units')
+            .get())
+        .first
+        .data['id'] as int;
+    await db.insertItem(
+        sku: '2002',
+        name: '5280 شاي لذيذ',
+        kind: 'good',
+        baseUnitId: unitId,
+        purchasePriceMinor: 0,
+        salePriceMinor: 0,
+        priceCurrencyId: 1);
+
+    await openEditor(tester, db);
+    await tester.enterText(
+        find.byKey(const ValueKey('item_search_field')), '5280');
+    await settle(tester);
+
+    final suggests = find.byWidgetPredicate((w) =>
+        w.key is ValueKey &&
+        (w.key as ValueKey).value.toString().startsWith('item_suggest_'));
+    expect(suggests, findsWidgets);
+    expect(
+      (suggests.evaluate().first.widget.key as ValueKey).value,
+      'item_suggest_$itemId',
+      reason: 'صاحب الرمز أول النتائج وصاحب الاسم المشابه ثانياً — '
+          'ترتيب «الأقرب مطابقة» رأى الباركود أخيراً',
+    );
+  });
+
   testWidgets('D-297: الكتابة بالأرقام العربية-الهندية ١٠٠١ تجد الكود '
       'اللاتيني — وبلا مطابقة لا اقتراح زائف', (tester) async {
     bigView(tester);

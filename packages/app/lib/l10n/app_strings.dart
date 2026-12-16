@@ -1104,6 +1104,10 @@ abstract final class S {
   static String get itemsPickUnit => _code == 'en' ? SEn.itemsPickUnit : SAr.itemsPickUnit;
   static String get itemsPriceCurrency => _code == 'en' ? SEn.itemsPriceCurrency : SAr.itemsPriceCurrency;
   static String get itemsPricePositive => _code == 'en' ? SEn.itemsPricePositive : SAr.itemsPricePositive;
+  static String itemsNameTooLong(Object? p1) => _code == 'en' ? SEn.itemsNameTooLong(p1) : SAr.itemsNameTooLong(p1);
+  static String itemsSkuTooLong(Object? p1) => _code == 'en' ? SEn.itemsSkuTooLong(p1) : SAr.itemsSkuTooLong(p1);
+  static String itemsCategoryTooLong(Object? p1) => _code == 'en' ? SEn.itemsCategoryTooLong(p1) : SAr.itemsCategoryTooLong(p1);
+  static String itemsPriceAboveCeiling(Object? p1) => _code == 'en' ? SEn.itemsPriceAboveCeiling(p1) : SAr.itemsPriceAboveCeiling(p1);
   static String get itemsPurchaseBadge => _code == 'en' ? SEn.itemsPurchaseBadge : SAr.itemsPurchaseBadge;
   static String get itemsQtyPerUnit => _code == 'en' ? SEn.itemsQtyPerUnit : SAr.itemsQtyPerUnit;
   static String get itemsRecipeNote => _code == 'en' ? SEn.itemsRecipeNote : SAr.itemsRecipeNote;

@@ -2085,6 +2085,11 @@ String itemErrorText(ItemValidationError error) {
     ItemPriceInvalid() => S.itemsPricePositive,
     ItemNameControlChars() => S.partiesNameControlChars,
     ItemSkuInvalidFormat(:final sku) => S.itemsCodeCharset(sku),
+    // IT-3 (س345 — م8-2): حدود الأطوال والسقف المقترحة.
+    ItemNameTooLong() => S.itemsNameTooLong(kItemNameMaxLength),
+    ItemSkuTooLong() => S.itemsSkuTooLong(kItemSkuMaxLength),
+    ItemCategoryTooLong() => S.itemsCategoryTooLong(kItemCategoryMaxLength),
+    ItemPriceAboveCeiling() => S.itemsPriceAboveCeiling(kMaxItemPriceMinor),
     UnitNameRequired() => S.itemsUnitNameRequired,
     UnitNameTaken(:final existingName) =>
       S.itemsUnitNameMatchesExisting(existingName),

@@ -1138,6 +1138,10 @@ abstract final class SAr {
   static const String itemsPickUnit = 'اختر الوحدة';
   static const String itemsPriceCurrency = 'عملة السعر';
   static const String itemsPricePositive = 'السعر عدد موجب إن أُدخل — والفراغ يعني بلا سعر بعد';
+  static String itemsNameTooLong(Object? p1) => 'الاسم أطول من الحد (${p1} محرفاً) — اختصره ليُحفظ';
+  static String itemsSkuTooLong(Object? p1) => 'الكود أطول من الحد (${p1} محرفاً) — اختصره ليُحفظ';
+  static String itemsCategoryTooLong(Object? p1) => 'الفئة أطول من الحد (${p1} محرفاً) — اختصرها ليُحفظ';
+  static String itemsPriceAboveCeiling(Object? p1) => 'السعر فوق السقف المسموح (${p1} وحدة صغرى) — راجع الخانات الزائدة';
   static const String itemsPurchaseBadge = 'شراء';
   static const String itemsQtyPerUnit = 'الكمية لكل وحدة';
   static const String itemsRecipeNote = 'بيع التجميعي يسحب من رصيده الجاهز أولاً ويكمل النقص بفكك مكوناته بكمياتها — والمكوّن بضاعة أو خدمة حصراً لا تجميعي، وخدمة الوصفة تكلفتها اختيارية (فارغة بند بيعي ضمن السعر وبقيمة تدخل مجموع كلف الوصفة)';

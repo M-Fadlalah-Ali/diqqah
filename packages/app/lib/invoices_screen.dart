@@ -2068,6 +2068,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   /// بقارئ البلوتوث.
   Map<int, List<String>> _barcodesByItem = {};
 
+  /// IT-1/IT-4 (س345 — م8-2): فهرس البحث المطبَّع — يُبنى مرة مع تحميل
+  /// الأصناف والباركودات فلا يطبع البحث حرفاً بكل ضغطة مفتاح.
+  ItemSearchIndex? _itemSearchIndex;
+
   // ── D-284 (س272): حقل الصنف الموحد — لا بحث سريع مستقل بعد اليوم
   // (بكلمة المالك: «حقل إدخال الصنف هو بحث بالرقم والاسم والباركود،
   // ومن خلاله تعرض شاشة المنتقي لاختيار أكثر من صنف») ولا اقتراحات
@@ -2414,6 +2418,8 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
         for (final l in groupLevels) l.id: l.name,
       };
       _barcodesByItem = barcodes;
+      // IT-1/IT-4 (س345 — م8-2): الفهرس يُبنى مرة هنا مع كل تحميل — لا بكل ضغطة.
+      _itemSearchIndex = ItemSearchIndex.build(_items, _barcodesByItem);
       _stockAvail = avail;
       _reserveEnabled = reserveOn;
       _reservedQty = reserved;
@@ -2901,6 +2907,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
           barcodesByItem: _barcodesByItem,
           order: _searchOrder,
           subtitleOf: _itemSubtitle,
+          searchIndex: _itemSearchIndex,
         ),
       ),
     );
@@ -3861,6 +3868,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 items: _items,
                 barcodesByItem: _barcodesByItem,
                 order: _searchOrder,
+                searchIndex: _itemSearchIndex,
                 subtitleOf: _itemSubtitle,
                 onSelected: (it, prepareNext) =>
                     _fixItemLine(index, it, prepareNext: prepareNext),

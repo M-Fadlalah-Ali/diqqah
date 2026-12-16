@@ -98,6 +98,11 @@ enum DataIntegrityIssueKind {
   /// رمز باركود غير منقّى — يُصلَح آلياً بموافقة المالك.
   uncleanBarcode('بيانات غير منقّاة — باركود');
 
+  /// IT-3 (س345 — م8-2): حقل صنف فوق حده المقترح (الاسم/الكود/
+  /// الفئة بحدودها المقترحة أعلاه) — وصفي بلا إصلاح آلي: القصُّ
+  /// مساسٌ بالمعنى فقراره بيد المالك ببطاقة صاحبه.
+  excessiveLengthItemField('أطوال زائدة — صنف');
+
   final String label;
   const DataIntegrityIssueKind(this.label);
 }
@@ -140,7 +145,12 @@ class DataIntegrityReport {
   /// آلياً: دمج الأصناف مساس بتاريخها المالي، فقراره بيد المالك
   /// بطاقةً بطاقة.
   List<DataIntegrityIssue> get autoFixable => issues
-      .where((i) => i.affectedId != null && i.kind != DataIntegrityIssueKind.duplicateItemName && i.kind != DataIntegrityIssueKind.duplicateUnitName && i.kind != DataIntegrityIssueKind.duplicateBarcode)
+      .where((i) =>
+          i.affectedId != null &&
+          i.kind != DataIntegrityIssueKind.duplicateItemName &&
+          i.kind != DataIntegrityIssueKind.duplicateUnitName &&
+          i.kind != DataIntegrityIssueKind.duplicateBarcode &&
+          i.kind != DataIntegrityIssueKind.excessiveLengthItemField)
       .toList(growable: false);
 }
 
@@ -235,7 +245,30 @@ DataIntegrityReport auditDataIntegrity({
     ));
   }
 
-  // (4) غير المنقّى — صنف فصنفاً وحقلاً حقلاً، والوصف يسمي حقله.
+  // (4) IT-3 (س345 — م8-2): الأطوال الزائدة — الحدود المقترحة
+  // أعلاه بالثوابت، وصفي بلا إصلاح (القص مساس بالمعنى).
+  for (final item in items) {
+    if (item.name.length > kItemNameMaxLength ||
+        item.sku.length > kItemSkuMaxLength ||
+        (item.category?.length ?? 0) > kItemCategoryMaxLength) {
+      final parts = <String>[
+        if (item.name.length > kItemNameMaxLength)
+          'الاسم (${item.name.length} محرفاً)',
+        if (item.sku.length > kItemSkuMaxLength)
+          'الكود (${item.sku.length} محرفاً)',
+        if ((item.category?.length ?? 0) > kItemCategoryMaxLength)
+          'الفئة (${item.category!.length} محرفاً)',
+      ];
+      issues.add(DataIntegrityIssue(
+        kind: DataIntegrityIssueKind.excessiveLengthItemField,
+        description: 'حقول صنف فوق الحد المقترح: ${parts.join(' و')} '
+            'لـ${item.displayLabel} — قصارها بيدك ببطاقتها فالقصُّ '
+            'مساسٌ بالمعنى',
+      ));
+    }
+  }
+
+  // (5) غير المنقّى — صنف فصنفاً وحقلاً حقلاً، والوصف يسمي حقله.
   for (final item in items) {
     _uncleanField(
       issues,
@@ -265,7 +298,7 @@ DataIntegrityReport auditDataIntegrity({
     }
   }
 
-  // (5) غير المنقّى — الوحدات.
+  // (6) غير المنقّى — الوحدات.
   for (final unit in units) {
     _uncleanField(
       issues,
@@ -277,7 +310,7 @@ DataIntegrityReport auditDataIntegrity({
     );
   }
 
-  // (6) غير المنقّى — الباركود.
+  // (7) غير المنقّى — الباركود.
   for (final b in barcodes) {
     _uncleanField(
       issues,

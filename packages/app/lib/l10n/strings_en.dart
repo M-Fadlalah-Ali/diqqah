@@ -1128,6 +1128,10 @@ abstract final class SEn {
   static const String itemsPickUnit = 'Pick the unit';
   static const String itemsPriceCurrency = 'Price currency';
   static const String itemsPricePositive = 'The price is a positive number if entered — empty means no price yet';
+  static String itemsNameTooLong(Object? p1) => 'The name exceeds the limit (${p1} characters) — shorten it to save';
+  static String itemsSkuTooLong(Object? p1) => 'The code exceeds the limit (${p1} characters) — shorten it to save';
+  static String itemsCategoryTooLong(Object? p1) => 'The category exceeds the limit (${p1} characters) — shorten it to save';
+  static String itemsPriceAboveCeiling(Object? p1) => 'The price is above the allowed ceiling (${p1} minor units) — check the extra digits';
   static const String itemsPurchaseBadge = 'Purchase';
   static const String itemsQtyPerUnit = 'Quantity per unit';
   static const String itemsRecipeNote = 'Selling the composite draws from its ready stock first and covers the shortfall by exploding its components in their quantities — and a component is goods or service only, never a composite, and a recipe service has an optional cost (empty means a sales line within the price, and a value enters the recipe\'s total cost)';

@@ -31,6 +31,23 @@ import '../parties/party.dart';
 /// م1 الإدخال بالوحدة الأساسية فقط، والوحدة هنا «وحدة أساسية» باسمها
 /// وإلزاميتها (F-031) لا مجموعة تعبئة.
 
+/// س345 (موجة م8-2، بنود IT-3): حدود حقول الصنف المقترحة — أرقام
+/// سخية لا تمنع محتوى حقيقياً وتمنع الشطط واللصق المتضخم (أعمدة كاملة
+/// هبطت بحقل واحد)، والمالك بيده تعديل أيّها بكلمة فتغييره سطر واحد
+/// هنا وسطر بالفحص.
+///
+/// - الاسم: 160 محرفاً (بطاقة صنف بلسان تجاري كامل لا عنوان فرض).
+/// - الكود: 60 محرفاً (قائمة بيضاء D-171 ضيقة أصلاً فالحارس طولي).
+/// - الفئة: 80 محرفاً (تصنيف عرض لا وصف).
+/// - سقف السعر: 10^12 وحدة صغرى (ألف مليار — عشرة مليارات بمقياس
+///   خانتين، فوق أسعار التضخم السوري الحقيقي بمراحل وبعيد عن نافذة
+///   ن-32 الحسابية) — حارس الخانة الزائدة (15000 بدل 1500 بنقرة
+///   سهو) لا حد معنى اقتصادي.
+const int kItemNameMaxLength = 160;
+const int kItemSkuMaxLength = 60;
+const int kItemCategoryMaxLength = 80;
+const int kMaxItemPriceMinor = 1000000000000;
+
 /// نوع الصنف (05 §3.2): بضاعة تخزونية، أو خدمة بلا مخزون، أو تجميعي —
 /// `bundle` بنية مخطط جاهزة والواجهة في م1 تعرض البضاعة والخدمة حصراً
 /// (F-034 م2).
@@ -102,12 +119,47 @@ class ItemSearchFields {
   /// F-035) بلا تطبيع عربي: الرموز لاتينية/رقمية بقارئ الآلة.
   final List<String> barcodes;
 
+  /// IT-4 (س345 — م8-2): الحقول مطبَّعة سلفاً (بنيت بـ[normalized])
+  /// — فمقارناتها بلا تطبيع مكرر (التطبيع تطابق حتمي: تكراره ذاتي
+  /// النتيجة فلا انفصام بين الفهرس والمسار القائم).
+  final bool preNormalized;
+
   const ItemSearchFields({
     required this.name,
     required this.sku,
     this.category = '',
     this.barcodes = const [],
+    this.preNormalized = false,
   });
+
+  /// IT-1/IT-4 (س345 — م8-2): الفهرس المطبَّع — النسخة تُبنى **مرة
+  /// عند التحميل** فتُقارن [matchesQuery] قيمها كما هي بلا تطبيع
+  /// بكل ضغطة مفتاح (تطبيع الاستعلام وحده يبقى بكل نداء — نص
+  /// المستخدم كلمة قليلة)، وعشرات آلاف الأصناف تُمسح مسحاً رخيصاً
+  /// بلا إعادة عمل غالٍ بكل نداء. النقية الخام تبقى للمسار القائم
+  /// كما هي حرفاً.
+  ItemSearchFields normalized() => preNormalized
+      ? this
+      : ItemSearchFields(
+          name: normalizeArabicForSearch(name),
+          sku: normalizeArabicForSearch(sku),
+          category: normalizeArabicForSearch(category),
+          barcodes: [
+            for (final b in barcodes) normalizeArabicForSearch(b.trim()),
+          ],
+          preNormalized: true,
+        );
+
+  String get _nameN => preNormalized ? name : normalizeArabicForSearch(name);
+  String get _skuN => preNormalized ? sku : normalizeArabicForSearch(sku);
+  String get _categoryN =>
+      preNormalized ? category : normalizeArabicForSearch(category);
+
+  List<String> get _barcodeNs => preNormalized
+      ? barcodes
+      : [
+          for (final b in barcodes) normalizeArabicForSearch(b.trim()),
+        ].where((b) => b.isNotEmpty).toList(growable: false);
 
   /// مطابقة «كلمات متفرقة تلتقي» (D-064): كل كلمة مكتوبة تجد موضعها في
   /// الاسم أو الكود أو التصنيف أو الباركود بأي ترتيب — «زيت 100» تجيء
@@ -119,15 +171,13 @@ class ItemSearchFields {
         .where((t) => t.isNotEmpty)
         .toList(growable: false);
     if (tokens.isEmpty) return true;
-    final nameN = normalizeArabicForSearch(name);
-    final skuN = normalizeArabicForSearch(sku);
-    final categoryN = normalizeArabicForSearch(category);
+    final nameN = _nameN;
+    final skuN = _skuN;
+    final categoryN = _categoryN;
     // D-297 (س275): الرموز توحَّد بالتطبيع ذاته — فالباركود المكتوب
     // بأرقام عربية-هندية يجد رمزه اللاتيني، والباقي حرفي مقلم كما كان
     // (تفرد الجدول F-035 — واللوحة من لوحات المفاتيح لا من القارئ وحده).
-    final barcodeNs = [
-      for (final b in barcodes) normalizeArabicForSearch(b.trim()),
-    ].where((b) => b.isNotEmpty).toList(growable: false);
+    final barcodeNs = _barcodeNs;
     for (final token in tokens) {
       var hit = nameN.contains(token) ||
           skuN.contains(token) ||
@@ -144,6 +194,16 @@ class ItemSearchFields {
     }
     return true;
   }
+
+  /// ن-55 (س345 — م8-2): حقول الترتيب تشمل **الباركودات** — فالرمز
+  /// المكتوب يضع صنفه أول النتائج (درجته كانت صفر فلا يظهر بأول
+  /// خمسة أصلاً)، والدرجة بالتطبيع ذاته فاللوحتان أخوان.
+  List<String> rankingFields() => [
+        _nameN,
+        _skuN,
+        _categoryN,
+        ..._barcodeNs,
+      ];
 }
 
 /// س-132: مطابقة رمز باركود **كامل** يجلب الصنف مباشرة — قارئ
@@ -281,6 +341,26 @@ class ItemSkuInvalidFormat extends ItemValidationError {
   const ItemSkuInvalidFormat(this.sku);
 }
 
+/// IT-3 (س345 — م8-2): تجاوز طول الحقل — الاسم أو الكود أو الفئة
+/// فوق حده المقترح (حدود سخية تحرس الشطط واللصق المتضخم لا المعنى).
+class ItemNameTooLong extends ItemValidationError {
+  const ItemNameTooLong();
+}
+
+class ItemSkuTooLong extends ItemValidationError {
+  const ItemSkuTooLong();
+}
+
+class ItemCategoryTooLong extends ItemValidationError {
+  const ItemCategoryTooLong();
+}
+
+/// IT-3: سعر فوق السقف — 10^12 وحدة صغرى: حارس الخانة الزائدة
+/// (15000 بدل 1500 بنقرة سهو) لا حد معنى اقتصادي.
+class ItemPriceAboveCeiling extends ItemValidationError {
+  const ItemPriceAboveCeiling();
+}
+
 /// فهرس التفرد للأصناف القائمة: بالكود الحرفي بعد تقليم الفراغات حصراً
 /// (D-073) وبالاسم **المطبَّع** بعد توحيد الكتابة (س2 — موجة م8-1:
 /// «احمد» و«أحمد» صنف واحد لا اثنان؛ كانت حرفية بـD-074 قبل س2).
@@ -325,10 +405,17 @@ List<ItemValidationError> validateItemDraft(
 }) {
   final errors = <ItemValidationError>[];
   final name = sanitizeFreeName(draft.name);
-  final sku = draft.sku.trim();
+  // IT-3 (س345 — م8-2): الكود والفئة ينقّيان كالاسم — العلامات غير
+  // المرئية (D-170) تُجرَّد فلا يرفض قائمةُ بيضاءٍ كوداً غباره لصقُه
+  // خفي، ولا يسكن الفئةَ ما لا يُرى.
+  final sku = sanitizeFreeName(draft.sku);
+  final category = sanitizeFreeName(draft.category);
 
   if (name.isEmpty) errors.add(const ItemNameRequired());
   if (name.isNotEmpty && freeNameHasControlChars(name)) {
+    errors.add(const ItemNameControlChars());
+  }
+  if (category.isNotEmpty && freeNameHasControlChars(category)) {
     errors.add(const ItemNameControlChars());
   }
   if (sku.isEmpty) errors.add(const ItemSkuRequired());
@@ -336,6 +423,22 @@ List<ItemValidationError> validateItemDraft(
   if (draft.currencyId <= 0) errors.add(const ItemCurrencyMissing());
   if (draft.purchasePriceMinor < 0 || draft.salePriceMinor < 0) {
     errors.add(const ItemPriceInvalid());
+  }
+  // IT-3: السقف — الخانة الزائدة لا المعنى الاقتصادي (راجع الثوابت
+  // أعلاه بسقفها المقترح بكلمة المالك قابلة التعديل).
+  if (draft.purchasePriceMinor > kMaxItemPriceMinor ||
+      draft.salePriceMinor > kMaxItemPriceMinor) {
+    errors.add(const ItemPriceAboveCeiling());
+  }
+  // IT-3: حدود الأطوال المقترحة — الاسم والفئة على الجديد والقائم
+  // سواء (حقل عرض لا هوية)، والكود على الجديد أو المتغير حصراً
+  // (نمط استثناء D-171: الكود القائم غير المتغير لا يُحبس به تعديلُ
+  // اسمِ صنف قديم).
+  if (name.length > kItemNameMaxLength) {
+    errors.add(const ItemNameTooLong());
+  }
+  if (category.length > kItemCategoryMaxLength) {
+    errors.add(const ItemCategoryTooLong());
   }
 
   if (sku.isNotEmpty) {
@@ -347,6 +450,10 @@ List<ItemValidationError> validateItemDraft(
     final unchangedSelf = holder != null && holder.id == excludeItemId;
     if (!unchangedSelf && !isValidItemSku(sku)) {
       errors.add(ItemSkuInvalidFormat(sku));
+    }
+    // IT-3: طول الكود على الجديد أو المتغير حصراً (نمط D-171 ذاته).
+    if (!unchangedSelf && sku.length > kItemSkuMaxLength) {
+      errors.add(const ItemSkuTooLong());
     }
     if (holder != null && holder.id != excludeItemId) {
       errors.add(ItemSkuTaken(sku, holder.displayLabel));

@@ -1089,6 +1089,10 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
   // الصنف الموحد (الباركود الكامل يجلب الصنف — س-132 بعقد D-284).
   SearchResultOrder _searchOrder = SearchResultOrder.closest;
   Map<int, List<String>> _barcodesByItem = {};
+
+  /// IT-1/IT-4 (س345 — م8-2): فهرس البحث المطبَّع — يُبنى مرة مع تحميل
+  /// الأصناف والباركودات فلا يطبع البحث حرفاً بكل ضغطة مفتاح.
+  ItemSearchIndex? _itemSearchIndex;
   bool _busy = false;
 
   /// بوابة التحميل — النموذج لا يُبنى قبل اكتمال القوائم الأولية
@@ -1154,9 +1158,13 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       // س272: الترتيب الموحد والباركودات.
       _searchOrder = SearchResultOrder.fromStorage(searchOrderKey);
       _barcodesByItem = barcodes;
+      // IT-1/IT-4 (س345 — م8-2): الفهرس يُبنى مرة هنا مع كل تحميل — لا بكل ضغطة.
+      _itemSearchIndex = ItemSearchIndex.build(_items, _barcodesByItem);
       // س272: الترتيب الموحد والباركودات.
       _searchOrder = SearchResultOrder.fromStorage(searchOrderKey);
       _barcodesByItem = barcodes;
+      // IT-1/IT-4 (س345 — م8-2): الفهرس يُبنى مرة هنا مع كل تحميل — لا بكل ضغطة.
+      _itemSearchIndex = ItemSearchIndex.build(_items, _barcodesByItem);
       final base = _currencies.where((c) => c.isBase).toList();
       _currencyId = base.isEmpty ? 1 : base.first.id;
       _warehouseId = _warehouses.isEmpty ? null : _warehouses.first.id;
@@ -1381,6 +1389,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
           items: _items,
           barcodesByItem: _barcodesByItem,
           order: _searchOrder,
+          searchIndex: _itemSearchIndex,
           subtitleOf: _itemSubtitleFor,
         ),
       ),
@@ -1583,6 +1592,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
               items: _items,
               barcodesByItem: _barcodesByItem,
               order: _searchOrder,
+              searchIndex: _itemSearchIndex,
               subtitleOf: _itemSubtitleFor,
               onSelected: (it, _) => _setLineItem(line, it.id),
               onMultiSelected: _addItemsToLines,

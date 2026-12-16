@@ -1057,6 +1057,10 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
   // س272 (D-283/D-284): خيار الترتيب الموحد وفهرس الباركودات.
   SearchResultOrder _searchOrder = SearchResultOrder.closest;
   Map<int, List<String>> _barcodesByItem = {};
+
+  /// IT-1/IT-4 (س345 — م8-2): فهرس البحث المطبَّع — يُبنى مرة مع تحميل
+  /// الأصناف والباركودات فلا يطبع البحث حرفاً بكل ضغطة مفتاح.
+  ItemSearchIndex? _itemSearchIndex;
   bool _busy = false;
   bool _loaded = false;
 
@@ -1137,6 +1141,8 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
       // س272: الترتيب الموحد والباركودات مع القراءات الأولى.
       _searchOrder = SearchResultOrder.fromStorage(searchOrderKey);
       _barcodesByItem = barcodes;
+      // IT-1/IT-4 (س345 — م8-2): الفهرس يُبنى مرة هنا مع كل تحميل — لا بكل ضغطة.
+      _itemSearchIndex = ItemSearchIndex.build(_items, _barcodesByItem);
       final base = _currencies.where((c) => c.isBase).toList();
       _currencyId = base.isEmpty ? 1 : base.first.id;
       _loaded = true;
@@ -1321,6 +1327,7 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
           items: _items,
           barcodesByItem: _barcodesByItem,
           order: _searchOrder,
+          searchIndex: _itemSearchIndex,
           subtitleOf: _itemSubtitleFor,
         ),
       ),
@@ -1512,6 +1519,7 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
               items: _items,
               barcodesByItem: _barcodesByItem,
               order: _searchOrder,
+              searchIndex: _itemSearchIndex,
               subtitleOf: _itemSubtitleFor,
               onSelected: (it, _) => _setLineItem(line, it.id),
               onMultiSelected: _addItemsToLines,
