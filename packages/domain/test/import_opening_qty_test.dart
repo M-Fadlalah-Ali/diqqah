@@ -238,24 +238,36 @@ void main() {
       expect(p.receiptValueBaseMinor, 750000);
     });
 
-    test('الصنف القائم يُرفق به ووحدته المتباينة فرق معروض لا رفض', () {
+    test('IC-7 (س347): الصنف القائم بكمية بوحدة غير أساسه مرفوض صريحاً '
+        'لا فرقاً معروضاً — والموحدة كتابته تُرفق بلا فرق', () {
       final existing = ItemUniquenessIndex.build([
         const ExistingItem(id: 5, sku: 'SKU1', name: 'صنف قائم',
             isActive: true),
       ]);
-      final p = plan(['SKU1,صنف قائم,10,5000,كرتون,SYP,'],
-          existing: existing,
-          details: {
-            5: const ExistingItemImportRef(
-                id: 5, sku: 'SKU1', name: 'صنف قائم', unitName: 'قطعة',
-                purchasePriceMinor: 0, salePriceMinor: 0,
-                priceCurrencyId: 1),
-          });
-      expect(p.isApprovable, isTrue, reason: p.errors.toString());
-      expect(p.itemCreates, isEmpty);
-      expect(p.inventoryLines.single.itemId, 5);
-      expect(p.differences.single.columnKey, 'unit');
-      expect(p.differences.single.updated, isFalse);
+      final details = {
+        5: const ExistingItemImportRef(
+            id: 5, sku: 'SKU1', name: 'صنف قائم', unitName: 'قطعة',
+            purchasePriceMinor: 0, salePriceMinor: 0,
+            priceCurrencyId: 1),
+      };
+      // الوحدة المتباينة: كمية بكرتونة لصنف أساسه قطعة كانت تُقيَّد
+      // صامتة بفرق عرض — وهي فساد مخزون (IC-7 بس347) فتُرفض.
+      final mismatch = plan(['SKU1,صنف قائم,10,5000,كرتون,SYP,'],
+          existing: existing, details: details);
+      expect(mismatch.isApprovable, isFalse);
+      expect(mismatch.inventoryLines, isEmpty,
+          reason: 'الكمية بوحدة أخرى لا تُقيَّد قطعاً كرتونة');
+      expect(mismatch.errors.single.description,
+          contains('لا يحوّل الوحدات'));
+      // IC-12: «قطعه» هي «قطعة» بعد التوحيد فالكمية بوحدته القائمة
+      // تُرفق بلا فرق يُعرض.
+      final sameUnit = plan(['SKU1,صنف قائم,10,5000,قطعه,SYP,'],
+          existing: existing, details: details);
+      expect(sameUnit.isApprovable, isTrue,
+          reason: sameUnit.errors.toString());
+      expect(sameUnit.inventoryLines.single.itemId, 5);
+      expect(sameUnit.differences, isEmpty,
+          reason: 'الموحدة كتابته واحدة بعد التوحيد فلا فرق');
     });
 
     test('التكرار الداخلي بالكود وبالاسم فادح DQ-1022', () {

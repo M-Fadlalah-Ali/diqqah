@@ -92,10 +92,11 @@ void main() {
       }
     }
 
-    test('الحافظة إحدى عشرة حالة لكل قالب واثنتا عشرة للأرصدة الكاملة — سماً دائماً', () {
+    test('الحافظة عشر حالات لكل قالب وإحدى عشرة للأرصدة الكاملة — سماً دائماً'
+        ' (س347/ن-68: الفاصلة العربية انتقلت لحافظة القبول — قرار معلن)', () {
       for (final id in ImportTemplateId.values) {
         final files = buildPoisonedFiles(id);
-        expect(files, hasLength(id == ImportTemplateId.openingFull ? 12 : 11),
+        expect(files, hasLength(id == ImportTemplateId.openingFull ? 11 : 10),
             reason: 'حافظة $id ناقصة: ${files.map((f) => f.id)}');
       }
     });

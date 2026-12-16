@@ -115,7 +115,7 @@ void main() {
       final parse = parseOpeningFullFile(bytesOf([
         'dq-import:opening_full,1',
         'القسم,الكود,الاسم,النوع,الكمية,القيمة,الوحدة,العملة,سعر الصرف',
-        'مخزون,K1,زيت,,10,5000,كرتون,,',
+        'مخزون,K1,زيت,,10,5000,-1,,',
       ]));
       expect(parse.isRejected, isTrue);
       expect(parse.rows, isEmpty);
@@ -279,14 +279,14 @@ void main() {
         );
 
     test('صف ذمم بعمود عملة فارغ: يُقرأ أساسياً وتحذّر المعاينة', () {
-      final plan = planOf(['ذمم,C1,عميل,عميل,,150000,,,,']);
+      final plan = planOf(['ذمم,C1,عميل,عميل,,150000,,,']);
       expect(plan.errors, isEmpty, reason: '${plan.errors}');
       expect(plan.partyLines, hasLength(1));
       expect(plan.warnings.single, contains('عمود العملة فارغ'));
     });
 
     test('صف بعملة صريحة: لا تحذير فراغ', () {
-      final plan = planOf(['ذمم,C1,عميل,عميل,,150000,,SYP,,']);
+      final plan = planOf(['ذمم,C1,عميل,عميل,,150000,,SYP,']);
       expect(plan.warnings, isEmpty);
       expect(plan.partyLines, hasLength(1));
     });

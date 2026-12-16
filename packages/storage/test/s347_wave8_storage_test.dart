@@ -70,17 +70,17 @@ void main() {
       customerId = await db.insertParty(
           number: '0001', name: 'عميل الأمل', kind: 'customer',
           defaultCurrencyId: 1);
-      final boxId = (await db.customSelect(
-              'SELECT id FROM cash_boxes ORDER BY id LIMIT 1')
-          .getSingle())
-          .data['id'] as int;
+      final supplierId = await db.insertParty(
+          number: '0002', name: 'مورد الشرق', kind: 'supplier',
+          defaultCurrencyId: 1);
       final warehouseId = await firstWarehouseId();
 
-      // تموين المخزون نقدياً: شراء 10×10,000 (لا طرف للنقدي — س-03).
+      // تموين المخزون آجلاً من المورد: شراء 10×10,000 (لا صندوق للآجل
+      // س-07 — فلا حاجة لرصيد صندوق فارغ بلا ضخ).
       final purchaseId = await db.createInvoiceDraft(InvoiceDraft(
         kind: InvoiceKind.purchase,
         dateText: date1,
-        cashBoxId: boxId,
+        partyId: supplierId,
         warehouseId: warehouseId,
         lines: [
           InvoiceLineDraft(

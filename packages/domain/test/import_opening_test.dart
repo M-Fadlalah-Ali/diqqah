@@ -361,8 +361,8 @@ void main() {
       expect(p.inventoryLines.single.qtyBase, 10);
     });
 
-    test('الصنف القائم يُرفق به ووحدته المتباينة فرق معروض، والنقد '
-        'بجميع عملاته يمسك الميزان مع 332', () {
+    test('الصنف القائم يُرفق به بوحدته القائمة (IC-7 بس347: المتباينة رفض)، '
+        'والنقد بجميع عملاته يمسك الميزان مع 332', () {
       final existingItems = ItemUniquenessIndex.build([
         const ExistingItem(id: 5, sku: 'SKU1', name: 'صنف قائم',
             isActive: true),
@@ -370,7 +370,7 @@ void main() {
       final p = planOpeningFullImport(
         parseOpeningFullFile(openingFullBytes([
           'ذمم,C001,علي,عميل,,1000,,SYP,',
-          'مخزون,SKU1,صنف قائم,,10,5000,كرتون,SYP,',
+          'مخزون,SKU1,صنف قائم,,10,5000,قطعة,SYP,',
           'نقد,SYP,,,,250000,,,',
           'نقد,USD,,,,100,,USD,15000',
         ])),
@@ -388,7 +388,9 @@ void main() {
       );
       expect(p.isApprovable, isTrue, reason: p.errors.toString());
       expect(p.inventoryLines.single.itemId, 5);
-      expect(p.differences.single.columnKey, 'unit');
+      expect(p.differences, isEmpty,
+          reason: 'الوحدة القائمة المطبابقة بلا فرق — والمتباينة رفض '
+              'صريح بلا تقييد صامت (IC-7)');
       expect(p.receiptValueBaseMinor, 500000, reason: 'إذن الإدخال بقيمه');
       expect(p.cashLines, hasLength(2));
       expect(p.cashBaseMinor, 25000000 + 150000000);

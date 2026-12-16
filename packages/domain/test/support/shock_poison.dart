@@ -53,7 +53,9 @@ List<String> _cleanRows(ImportTemplateId id, int count) {
     case ImportTemplateId.items:
       return [
         for (var i = 1; i <= count; i++)
-          'P${pad(i)},صنف رقم $i,قطعة,,,',
+          // IC-11 (س347): القالب v2 بعموده السابع (الباركود) — عموده
+          // المثبت فراغاً في البذور النظيفة.
+          'P${pad(i)},صنف رقم $i,قطعة,,,,',
       ];
     case ImportTemplateId.partyBalances:
       return [
@@ -180,10 +182,10 @@ List<PoisonedFile> buildPoisonedFiles(ImportTemplateId id) {
   final nullByteName = _replaceField(base, nameCol, 'طرف\x00مسموم');
   final bellName = _replaceField(base, nameCol, 'طرف\u0007مسموم');
 
-  // SK-4: الفاصلة العشرية العربية «٫» بالمبلغ — مدخل سوري واقعي
-  // يومياً يرفضه المفسّر الصارم مرقماً (لا يُفسَّر خطأً ولا يمر صمتاً).
-  final arabicDecimalAmount =
-      _replaceField(base, amountCol, '10٫50');
+  // SK-4 ثم س347/ن-68: الفاصلة العربية «٫» كانت تُرفض مرقمة رفضاً
+  // غامضاً — وبن-68 (م8-3) صارت تُقبل بتحويل صريح بعين تحويل الأرقام
+  // الهندية، فانتقلت من حافظة الرفض إلى حافظة القبول أدناه (بيانات
+  // تُقرأ بقيمتها لا سماً يُرفض) — قرار معلن موثق لا رجوع صامت.
 
   final limitRows = _cleanRows(id, 10001); // الحد الصلب 10,000 + 1
 
@@ -259,13 +261,6 @@ List<PoisonedFile> buildPoisonedFiles(ImportTemplateId id) {
       expectedCodes: const ['DQ-1020'],
     ),
     PoisonedFile(
-      id: 'arabic_decimal_amount',
-      note: 'الفاصلة العشرية العربية «٫» بالمبلغ — مدخل واقعي يومي يرفض'
-          ' مرقماً لا يُفسَّر خطأً (SK-4 — رسالة الفهم بند ن-68 القادم)',
-      bytes: fileOf([arabicDecimalAmount]),
-      expectedCodes: const ['DQ-1020'],
-    ),
-    PoisonedFile(
       id: 'row_limit_breach',
       note: '10,001 صف فوق الحد الصلب — رفض بالرقم والحد',
       bytes: fileOf(limitRows),
@@ -335,11 +330,22 @@ List<AcceptedDataPoison> buildAcceptedDataPoisons(ImportTemplateId id) {
     AcceptedDataPoison(
       id: 'hindi_digits_amount',
       note: 'الأرقام الهندية بالمبلغ — تُقرأ بقيمتها الصحيحة (١٠٠ = 100)'
-          ' بلا رسالة فهم بعد (ن-68 القادم) — التثبيت يمنع الرجوع الصامت',
+          ' (ن-68/س347: التثبيت يمنع الرجوع الصامت)',
       bytes: utf8.encode(<String>[
         marker,
         labels,
         _replaceField(base, amountCol, '١٠٠'),
+      ].join('\n')),
+    ),
+    AcceptedDataPoison(
+      id: 'arabic_decimal_amount',
+      note: 'الفاصلة العشرية العربية «٫» بالمبلغ — تُقرأ «.» بعين تحويل '
+          'الأرقام الهندية (ن-68/IC-13 بس347: قبول بتحويل صريح لا رفض '
+          'صامت ولا تفسير خاطئ) — قرار معلن فتغييره قرار',
+      bytes: utf8.encode(<String>[
+        marker,
+        labels,
+        _replaceField(base, amountCol, '10٫50'),
       ].join('\n')),
     ),
   ];
@@ -366,5 +372,5 @@ List<int> buildCurrencyMismatchItemsFile() => utf8.encode(<String>[
           .columns
           .map((c) => c.label)
           .join(','),
-      'P000001,صنف رقم 1,قطعة,USD,10.50,',
+      'P000001,صنف رقم 1,قطعة,USD,10.50,,',
     ].join('\n'));
