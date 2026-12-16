@@ -69,11 +69,11 @@ void main() {
   group('س345/IT-4 — الفهرس المطبَّع: تطابق كامل مع المسار القائم', () {
     test('normalized() يطابق matchesQuery الخام على كل العينات '
         'والاستعلامات', () {
-      const samples = [
-        ('زيت محلي', '100', 'غذائيه', ['0123']),
-        ('إسمنت', 'C1', '', []),
-        ('احمد', 'أحمد', 'مواد غذائيه', []),
-        ('قطعة س275', '2002', '5280 شاي', ['٥٢٨٠', '99']),
+      final samples = <(String, String, String, List<String>)>[
+        ('زيت محلي', '100', 'غذائيه', const ['0123']),
+        ('إسمنت', 'C1', '', const []),
+        ('احمد', 'أحمد', 'مواد غذائيه', const []),
+        ('قطعة س275', '2002', '5280 شاي', const ['٥٢٨٠', '99']),
       ];
       const queries = [
         'زيت 100',
@@ -164,7 +164,7 @@ void main() {
 
     test('الكود القائم الطويل غير المتغير يمر عند تعديل غيره '
         '(استثناء D-171 ذاته)', () {
-      const longSku = 'K' * 65;
+      final longSku = 'K' * 65;
       final withOld = ItemUniquenessIndex.build(const [
         ExistingItem(id: 7, sku: longSku, name: 'صنف قديم', isActive: true),
       ]);

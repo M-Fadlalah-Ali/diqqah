@@ -3713,7 +3713,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         name: sanitizeFreeName(name),
         // IT-3 (س345 — م8-2): الفئة تنقّى كالاسم بالتخزين — حرس الحدود
         // (العلامات غير المرئية D-170) لا ينتظر الواجهة.
-        category: Value(_nullIfBlank(sanitizeFreeName(category))),
+        category: Value(_nullIfBlank(sanitizeFreeName(category ?? ''))),
         kind: kind,
         baseUnitId: baseUnitId,
         purchasePriceMinor: purchasePriceMinor,
