@@ -261,12 +261,14 @@ void main() {
       ],
     ));
 
-    // (4) إذن إخراج قطعة واحدة — بالمتوسط الجاري 28,750.
+    // (4) إذن إخراج قطعة واحدة — بالمتوسط الجاري 28,750. (ن-77 بس352:
+    //    مقابله مصروف حصراً — كانت البذرة تضع 43 إيراداً فصار مرفوضاً
+    //    بقاعدة الجديدة: الخروج تالف أو استهلاك أو هدية كله مدين مصروف.)
     final issueDocId = await db.stockIssuePost(StockIssueDraft(
       dateText: date,
       warehouseId: warehouseId,
       reason: 'استعمال داخلي',
-      counterAccountId: await _accountIdByCode(db, '43'),
+      counterAccountId: await _accountIdByCode(db, '596'),
       lines: [
         StockDocLineDraft(itemId: oilId, qtyBase: 1),
       ],

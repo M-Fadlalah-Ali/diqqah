@@ -646,13 +646,15 @@ Future<AgingReport> r_agingReport(DiqqahDatabase db, {
     variables: [Variable.withString(kind)],
   ).get();
   final now = DateTime.now();
-  final today = DateTime(now.year, now.month, now.day);
+  // ن-63 (م9): عدّ أيام التقويم الموحد — الفرق المحلي بين منتصفي
+  // ليلين عبر حدود التوقيت الصيفي يزيح inDays يوماً صامتاً فتصير
+  // الفوهج تصنيف يومٍ كامل زحزحت.
+  final todayIso = todayIsoDate(now: now);
   int dayOf(String dateText) {
-    final d = DateTime.parse(dateText);
     // أيام التجاوز = اليوم − موعد الاستحقاق: الماضي موجب (متأخر)
     // والمستقبل سالب (غير مستحق) — علة جولة CI 149 كانت الإشارة
     // معكوسة (فرق الاستحقاق عن اليوم) فولت الفوهج بلا أعمار.
-    return today.difference(DateTime(d.year, d.month, d.day)).inDays;
+    return calendarDaysBetween(dateText, todayIso);
   }
 
   // الفوهة صفراً لغير المستحق، و1..n للفوهج بالترتيب، وn+1 لما فاق

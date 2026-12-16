@@ -1230,6 +1230,13 @@ abstract final class SAr {
   static String ordersInlineRefPrice(Object? p1) => ' · السعر المرجعي ${p1}';
   static String ordersItemEntry(Object? p1) => 'الصنف ${p1}';
   static String ordersLineQtyInvalid(Object? p1) => 'كمية السطر ${p1} غير صالحة — موجبة ومتسقة مع مكافئها الأساسي';
+  // ن-74 (م9): ألسنة التاريخ والسعر والعملة للأوامر والعروض — المشترك بمفتاح مشترك (س239).
+  static const String ordersDateInvalid = 'تاريخ الأمر غير حقيقي — اكتب تاريخاً صالحاً (YYYY-MM-DD)';
+  static const String ordersExpectedDateInvalid = 'تاريخ التوريد المتوقع غير حقيقي — صححه أو اتركه فارغاً';
+  static String ordersLinePriceInvalid(Object? p1) => 'سعر السطر ${p1} سالب — السعر موجب أو صفر «بلا سعر مرجعي»';
+  static String ordersLinePriceAboveCeiling(Object? p1) => 'سعر السطر ${p1} فوق السقف — خانة زائدة لا معنى لها';
+  static const String ordersCurrencyInvalid = 'العملة المختارة غير معروفة — اختر عملة من القائمة';
+  static const String quotationsDateInvalid = 'تاريخ العرض غير حقيقي — اكتب تاريخاً صالحاً (YYYY-MM-DD)';
   static const String ordersLineValue = 'قيمة السطر';
   static const String ordersLinesCount = 'عدد الأسطر';
   static const String ordersLinesEmpty = 'أسطر الأمر فارغة — لا أمر بلا صنف واحد على الأقل';

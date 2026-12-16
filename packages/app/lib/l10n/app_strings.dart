@@ -1196,6 +1196,12 @@ abstract final class S {
   static String ordersInlineRefPrice(Object? p1) => _code == 'en' ? SEn.ordersInlineRefPrice(p1) : SAr.ordersInlineRefPrice(p1);
   static String ordersItemEntry(Object? p1) => _code == 'en' ? SEn.ordersItemEntry(p1) : SAr.ordersItemEntry(p1);
   static String ordersLineQtyInvalid(Object? p1) => _code == 'en' ? SEn.ordersLineQtyInvalid(p1) : SAr.ordersLineQtyInvalid(p1);
+  static String get ordersDateInvalid => _code == 'en' ? SEn.ordersDateInvalid : SAr.ordersDateInvalid;
+  static String get ordersExpectedDateInvalid => _code == 'en' ? SEn.ordersExpectedDateInvalid : SAr.ordersExpectedDateInvalid;
+  static String ordersLinePriceInvalid(Object? p1) => _code == 'en' ? SEn.ordersLinePriceInvalid(p1) : SAr.ordersLinePriceInvalid(p1);
+  static String ordersLinePriceAboveCeiling(Object? p1) => _code == 'en' ? SEn.ordersLinePriceAboveCeiling(p1) : SAr.ordersLinePriceAboveCeiling(p1);
+  static String get ordersCurrencyInvalid => _code == 'en' ? SEn.ordersCurrencyInvalid : SAr.ordersCurrencyInvalid;
+  static String get quotationsDateInvalid => _code == 'en' ? SEn.quotationsDateInvalid : SAr.quotationsDateInvalid;
   static String get ordersLineValue => _code == 'en' ? SEn.ordersLineValue : SAr.ordersLineValue;
   static String get ordersLinesCount => _code == 'en' ? SEn.ordersLinesCount : SAr.ordersLinesCount;
   static String get ordersLinesEmpty => _code == 'en' ? SEn.ordersLinesEmpty : SAr.ordersLinesEmpty;

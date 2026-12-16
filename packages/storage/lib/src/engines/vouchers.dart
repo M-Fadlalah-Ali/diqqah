@@ -1220,6 +1220,23 @@ Future<List<VoucherValidationError>> v_collectVoucherErrors(DiqqahDatabase db,
     }
   }
 
+  // ن-73 (م9): سند بعملة الأساسية لقطته سعرُ الأساس حصراً (D-082:
+  // التحويل المحايد 1,000,000 دائماً) — لقطة أجنبية تضخم مكافئه الأساسي
+  // أضعافاً فيولّد فرق صرف وهمياً عند المطابقة (المطبَّق يصفو بلقطة
+  // فاتورته والسند بلقطته المخالفة). فحص النوع بجدول العملات شأن
+  // المحرك حصراً (البنية لا تعرف الجدول — نمط س-أ1).
+  {
+    final curRow = await db.customSelect(
+      'SELECT is_base FROM currencies WHERE id = ? AND is_deleted = 0',
+      variables: [Variable.withInt(draft.currencyId)],
+    ).get();
+    if (curRow.isNotEmpty &&
+        (curRow.first.data['is_base'] as int) == 1 &&
+        draft.fxRate != baseCurrencyFxRate) {
+      errors.add(VoucherBaseCurrencyFxRateInvalid(draft.fxRate));
+    }
+  }
+
   if (draft.directAccountId != null) {
     final acc = await v_accountByIdTx(db, draft.directAccountId!);
     final label = acc == null

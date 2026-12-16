@@ -1220,6 +1220,13 @@ abstract final class SEn {
   static String ordersInlineRefPrice(Object? p1) => ' · reference price ${p1}';
   static String ordersItemEntry(Object? p1) => 'Item ${p1}';
   static String ordersLineQtyInvalid(Object? p1) => 'Line quantity ${p1} is invalid — positive and consistent with its base equivalent';
+  // N-74 (M9): date, price and currency messages for orders and quotations — shared keys for shared values (S239).
+  static const String ordersDateInvalid = 'The order date is not a real date — enter a valid date (YYYY-MM-DD)';
+  static const String ordersExpectedDateInvalid = 'The expected delivery date is not a real date — fix it or leave it empty';
+  static String ordersLinePriceInvalid(Object? p1) => 'Line ${p1} price is negative — price is positive or zero (no reference price)';
+  static String ordersLinePriceAboveCeiling(Object? p1) => 'Line ${p1} price is above the ceiling — an extra digit, not a meaning';
+  static const String ordersCurrencyInvalid = 'The chosen currency is unknown — pick a currency from the list';
+  static const String quotationsDateInvalid = 'The quote date is not a real date — enter a valid date (YYYY-MM-DD)';
   static const String ordersLineValue = 'Line value';
   static const String ordersLinesCount = 'Lines';
   static const String ordersLinesEmpty = 'Order lines are empty — no order without at least one item';

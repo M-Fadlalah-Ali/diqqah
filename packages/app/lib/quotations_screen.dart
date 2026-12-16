@@ -102,6 +102,17 @@ String quotationValidationErrorText(QuotationValidationError e) {
     case QuotationFrozen:
       // الرمز DQ-0902 للسجل والمرجع لا نص المستخدم (س204 — م03).
       return S.quotationsFrozen;
+    // ن-74 (م9): التاريخ والسعر والعملة — ألسن صريحة والمشترك بمفتاحه
+    // المشترك (س239) كلسان الكمية القائم.
+    case QuotationDateInvalid:
+      return S.quotationsDateInvalid;
+    case QuotationPriceInvalid:
+      return S.ordersLinePriceInvalid((e as QuotationPriceInvalid).lineIndex);
+    case QuotationPriceAboveCeiling:
+      return S.ordersLinePriceAboveCeiling(
+          (e as QuotationPriceAboveCeiling).lineIndex);
+    case QuotationCurrencyInvalid:
+      return S.ordersCurrencyInvalid;
     default:
       return S.ordersValidatorRejected;
   }
@@ -1441,6 +1452,8 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
       quoteDate: _date.text.trim(),
       validUntil:
           validUntil.isEmpty ? _date.text.trim() : validUntil,
+      // ن-74 (م9): العملة الصريحة للمدقق والمحرك — كالأمر حرفاً.
+      currencyId: _currencyId,
       lines: lines,
     );
   }

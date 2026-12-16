@@ -111,6 +111,18 @@ String orderValidationErrorText(OrderValidationError e) {
     case OrderFrozen:
       // الرمز DQ-0702 للسجل والمرجع لا نص المستخدم (س204 — م03).
       return S.ordersConfirmedFrozen;
+    // ن-74 (م9): التاريخ والسعر والعملة — ألسنة صريحة لا العام.
+    case OrderDateInvalid:
+      return S.ordersDateInvalid;
+    case OrderExpectedDateInvalid:
+      return S.ordersExpectedDateInvalid;
+    case OrderPriceInvalid:
+      return S.ordersLinePriceInvalid((e as OrderPriceInvalid).lineIndex);
+    case OrderPriceAboveCeiling:
+      return S.ordersLinePriceAboveCeiling(
+          (e as OrderPriceAboveCeiling).lineIndex);
+    case OrderCurrencyInvalid:
+      return S.ordersCurrencyInvalid;
     default:
       return S.ordersValidatorRejected;
   }
@@ -1504,6 +1516,9 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       orderDate: _date.text.trim(),
       expectedDate:
           _expected.text.trim().isEmpty ? null : _expected.text.trim(),
+      // ن-74 (م9): العملة الصريحة للمدقق والمحرك — كانت تفحص بالمحرك
+      // وحده بعد إدراج خام والمدقق لا يعرفها.
+      currencyId: _currencyId,
       lines: lines,
     );
   }

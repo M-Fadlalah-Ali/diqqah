@@ -1149,6 +1149,9 @@ Future<int> tCreateOrderDraft(DiqqahDatabase db, OrderDraft draft) async {
     partyId: draft.partyId,
     warehouseId: draft.warehouseId,
     expectedDate: draft.expectedDate,
+    // ن-74 (م9): العملة الخيار الصريح — يفحصها المدقق موجبةً
+    // والمحرك معروفةً بالجدول شأن الفواتير (س-أ1) حرفاً.
+    currencyId: draft.currencyId,
     lines: draft.lines
         .map((l) => OrderLineSpec(
               itemId: l.itemId,
@@ -1161,6 +1164,17 @@ Future<int> tCreateOrderDraft(DiqqahDatabase db, OrderDraft draft) async {
             ))
         .toList(),
   ));
+  // ن-74 (م9): فحص وجود العملة بجدول العملات شأن الفواتير — الغائب
+  // عنه يُرفض برسالة صريحة لا بكسر قيد غامض عند التحويل لفاتورة.
+  if (errors.isEmpty) {
+    final curRow = await db.customSelect(
+      'SELECT id FROM currencies WHERE id = ? AND is_deleted = 0',
+      variables: [Variable.withInt(draft.currencyId)],
+    ).get();
+    if (curRow.isEmpty) {
+      throw const OrderValidationException([OrderCurrencyInvalid()]);
+    }
+  }
   if (errors.isNotEmpty) {
     throw OrderValidationException(errors);
   }
@@ -1232,6 +1246,8 @@ Future<void> tUpdateOrderDraft(DiqqahDatabase db, int orderId, OrderDraft draft)
     partyId: draft.partyId,
     warehouseId: draft.warehouseId,
     expectedDate: draft.expectedDate,
+    // ن-74 (م9): عين فحص الإنشاء — العملة الصريحة بحرسيها.
+    currencyId: draft.currencyId,
     lines: draft.lines
         .map((l) => OrderLineSpec(
               itemId: l.itemId,
@@ -1244,6 +1260,16 @@ Future<void> tUpdateOrderDraft(DiqqahDatabase db, int orderId, OrderDraft draft)
             ))
         .toList(),
   ));
+  // ن-74 (م9): وجود العملة بالجدول — عين حراسة الإنشاء.
+  if (errors.isEmpty) {
+    final curRow = await db.customSelect(
+      'SELECT id FROM currencies WHERE id = ? AND is_deleted = 0',
+      variables: [Variable.withInt(draft.currencyId)],
+    ).get();
+    if (curRow.isEmpty) {
+      throw const OrderValidationException([OrderCurrencyInvalid()]);
+    }
+  }
   if (errors.isNotEmpty) {
     throw OrderValidationException(errors);
   }
@@ -1760,6 +1786,8 @@ Future<int> tCreateQuotationDraft(DiqqahDatabase db, QuotationDraft draft) async
     quoteDate: draft.quoteDate,
     validUntil: draft.validUntil,
     partyId: draft.partyId,
+    // ن-74 (م9): العملة الخيار الصريح بحرسيها كالأوامر والفواتير.
+    currencyId: draft.currencyId,
     lines: draft.lines
         .map((l) => QuotationLineSpec(
               itemId: l.itemId,
@@ -1772,6 +1800,19 @@ Future<int> tCreateQuotationDraft(DiqqahDatabase db, QuotationDraft draft) async
             ))
         .toList(),
   ));
+  // ن-74 (م9): فحص وجود العملة بجدول العملات شأن الفواتير — والوعد
+  // أصل الفاتورة فلا يصير بعملة غريبة.
+  if (errors.isEmpty) {
+    final curRow = await db.customSelect(
+      'SELECT id FROM currencies WHERE id = ? AND is_deleted = 0',
+      variables: [Variable.withInt(draft.currencyId)],
+    ).get();
+    if (curRow.isEmpty) {
+      throw const QuotationValidationException([
+        QuotationCurrencyInvalid(),
+      ]);
+    }
+  }
   if (errors.isNotEmpty) {
     throw QuotationValidationException(errors);
   }
@@ -1844,6 +1885,8 @@ Future<void> tUpdateQuotationDraft(DiqqahDatabase db,
     quoteDate: draft.quoteDate,
     validUntil: draft.validUntil,
     partyId: draft.partyId,
+    // ن-74 (م9): عين فحص الإنشاء — العملة الصريحة بحرسيها.
+    currencyId: draft.currencyId,
     lines: draft.lines
         .map((l) => QuotationLineSpec(
               itemId: l.itemId,
@@ -1856,6 +1899,18 @@ Future<void> tUpdateQuotationDraft(DiqqahDatabase db,
             ))
         .toList(),
   ));
+  // ن-74 (م9): وجود العملة بالجدول — عين حراسة الإنشاء.
+  if (errors.isEmpty) {
+    final curRow = await db.customSelect(
+      'SELECT id FROM currencies WHERE id = ? AND is_deleted = 0',
+      variables: [Variable.withInt(draft.currencyId)],
+    ).get();
+    if (curRow.isEmpty) {
+      throw const QuotationValidationException([
+        QuotationCurrencyInvalid(),
+      ]);
+    }
+  }
   if (errors.isNotEmpty) {
     throw QuotationValidationException(errors);
   }
@@ -4112,7 +4167,11 @@ Future<void> tStockCountPost(DiqqahDatabase db, int sessionId) async {
       throw StockCountValidationException(errors);
     }
     final now = DateTime.now().millisecondsSinceEpoch;
-    final dateText = session['count_date'] as String;
+    // ن-76 (م9): قيد التسوية بتاريخ الترحيل لا بتاريخ فتح الجلسة —
+    // جلسة تُعدّ على تاريخ قديم تُرحَّل بعد إقفال فترته فتفشل أو تدخل
+    // قيداً بأثر رجعي بلا حارس؛ اليوم الحاضر يحتويه، وحركات المخزون
+    // المادية تبقى بلقطتها (created_at) والجلسة بتاريخها القائم.
+    final postDateText = todayIsoDate();
     final acc113 = await v_accountIdByCodeTx(db, '113');
     final acc43 = await v_accountIdByCodeTx(db, '43');
     final acc56 = await v_accountIdByCodeTx(db, '56');
@@ -4283,7 +4342,8 @@ Future<void> tStockCountPost(DiqqahDatabase db, int sessionId) async {
     if (moveLines.isNotEmpty) {
       final moveId = await v_insertMoveDraftWithinTx(db, MoveDraft(
         journalId: journalId,
-        dateText: dateText,
+        // ن-76: تاريخ القيد يوم الترحيل — والجلسة نفسها بلا مساس.
+        dateText: postDateText,
         narration: session['narration'] as String? ??
             'تسوية جرد المستودع «${warehouse.name}»',
         refDocType: 'stock_count',
@@ -4745,17 +4805,35 @@ Future<List<StockDocValidationError>> t_collectStockDocErrors(DiqqahDatabase db,
         direction: direction));
   }
   final accRows = await db.customSelect(
-    'SELECT code, name, is_active FROM accounts '
+    'SELECT code, name, type, is_active FROM accounts '
     'WHERE id = ? AND is_deleted = 0',
     variables: [Variable.withInt(counterAccountId)],
   ).get();
   if (accRows.isEmpty) {
     errors.add(StockDocCounterAccountMissing(counterAccountId,
         direction: direction));
-  } else if ((accRows.first.data['is_active'] as int) != 1) {
-    final label = '${accRows.first.data['name']} '
-        '(${accRows.first.data['code']})';
-    errors.add(StockDocCounterAccountInactive(label, direction: direction));
+  } else {
+    final accRow = accRows.first.data;
+    final label = '${accRow['name']} (${accRow['code']})';
+    if ((accRow['is_active'] as int) != 1) {
+      errors.add(StockDocCounterAccountInactive(label, direction: direction));
+    }
+    // ن-77 (م9): قائمة أنواع للحساب المقابل بإذن الإخراج — المقابل
+    // مصروف حصراً (التصرفات المعلنة كلها مدين مصروف)، فحساب آخر نوعاً
+    // (كالمخزون 113 نفسه) يُخرج الكمية بلا مقابل مالي: مدين 113 ودائن
+    // 113 محوٌ لا قيد. الإدخال على صنفه القائم المقابلَ الافتراضي 43
+    // إيراداً — لا مساس بهذه القاعدة القائمة (بوابة النقد للفحص عند
+    // بابه إن اقتضى كلمة مالك لاحقة). واللسان عربي بلسان الدليل.
+    final accType = (accRow['type'] as String).trim();
+    final accTypeLabel = AccountType.values
+            .where((t) => t.name == accType)
+            .isEmpty
+        ? accType
+        : AccountType.values.byName(accType).label;
+    if (direction == 'issue' && accType != 'expense') {
+      errors.add(StockDocCounterAccountTypeInvalid(
+          label, accTypeLabel, direction: direction));
+    }
   }
   for (var i = 0; i < lines.length; i++) {
     final line = lines[i];

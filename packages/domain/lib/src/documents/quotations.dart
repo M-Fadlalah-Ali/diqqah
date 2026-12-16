@@ -36,7 +36,9 @@
 /// وعدٌ صُدِّق، والثاني وعدٌ أثمر.
 library;
 
-import '../common/dates.dart' show isValidIsoDate;
+import '../common/dates.dart'
+    show isValidIsoDate, addCalendarDays, calendarDaysBetween;
+import 'invoice/invoice.dart' show kMaxInvoiceLinePriceMinor;
 import 'orders.dart';
 
 /// اتجاه العرض — عمود الطلبات ذاته (D-263): عرض بيع لزبون وعرض شراء
@@ -110,31 +112,27 @@ const int kQuotationDefaultValidityDays = 10;
 /// الإرسال نفسُه من الصلاحية فاليوم صفر والانتهاء بعد `validityDays`
 /// يوماً كاملاً («10 أيام ← ينتهي 2026-12-12»).
 String computeValidUntil(String quoteDateIso, int validityDays) {
-  // ن-66 (المدقق الثامن): تقويم حقيقي قبل الحساب — DateTime.parse كان
-  // يطبِّع «2026-02-31» إلى 3 آذار فيُحسب انتهاء من تاريخ لم يوجد.
+  // ن-66 (المدقق الثامن): تقويم حقيقي قبل الحساب — و[addCalendarDays]
+  // (ن-63): إضافة تقويمية لا جمع Duration ساعات عبر التوقيت الصيفي
+  // فلا يزحزح الانتهاء يوماً صامتاً بحدود الساعة.
   if (!isValidIsoDate(quoteDateIso)) {
     throw ArgumentError(
         'تاريخ عرض غير صالح: «$quoteDateIso» — لا اختراع لتاريخ لم يُفهم');
   }
-  final base = DateTime.parse(quoteDateIso);
-  final end = base.add(Duration(days: validityDays));
-  final m = end.month.toString().padLeft(2, '0');
-  final d = end.day.toString().padLeft(2, '0');
-  return '${end.year}-$m-$d';
+  return addCalendarDays(quoteDateIso, validityDays);
 }
 
 /// العكس بابُ التقويم (D-264: انتقاء التقويم يُدخل التاريخ مباشرة
 /// فيُحسب عدد الأيام عكسه، فالبابان مفتوحان والاثنان متفقان دائماً):
 /// عدد الأيام من تاريخ العرض إلى تاريخ الانتهاء المختار.
 int validityDaysBetween(String quoteDateIso, String validUntilIso) {
-  // ن-66: الباب العكسي بالمدقق ذاته — الطرفان تاريخان حقيقيان.
+  // ن-66: الباب العكسي بالمدقق ذاته — ون-63: عدّ تقويمي لا فرق
+  // ساعات فلا يزيح التوقيت الصيفي الصلاحية المعروضة يوماً.
   if (!isValidIsoDate(quoteDateIso) || !isValidIsoDate(validUntilIso)) {
     throw ArgumentError(
         'تاريخ غير صالح: «$quoteDateIso»/«$validUntilIso» — لا اختراع لتاريخ لم يُفهم');
   }
-  final from = DateTime.parse(quoteDateIso);
-  final to = DateTime.parse(validUntilIso);
-  return to.difference(from).inDays;
+  return calendarDaysBetween(quoteDateIso, validUntilIso);
 }
 
 /// فحص الانتهاء الخامل عند القراءة (القاعدة 4): المُرسَل الذي مضت
@@ -184,6 +182,11 @@ class QuotationSpec {
 
   /// تاريخ انتهاء الصلاحية ISO «YYYY-MM-DD» — لقطة محسوبة من الأيام.
   final String validUntil;
+
+  /// ن-74 (م9): عملة أسعار العرض — خيار صريح لا افتراض صامت،
+  /// وفحصها بالمدقق (موجبة) وبالمحرك (معروفة بالجدول) شأن الفواتير.
+  final int currencyId;
+
   final List<QuotationLineSpec> lines;
 
   const QuotationSpec({
@@ -191,6 +194,7 @@ class QuotationSpec {
     required this.quoteDate,
     required this.validUntil,
     this.partyId,
+    this.currencyId = 1,
     this.lines = const [],
   });
 }
@@ -222,6 +226,38 @@ class QuotationQtyInvalid extends QuotationValidationError {
 /// ISO أو خارج حدَّي الأيام المقبولين بعد عكس الحساب.
 class QuotationValidityInvalid extends QuotationValidationError {
   const QuotationValidityInvalid();
+}
+
+/// ن-74 (م9): تاريخ العرض غير حقيقي — كان يُرفض عرضاً بصيغة الصلاحية
+/// (رسالة تتهم الصلاحية وهي بريئة) فصار له فحصه ولسانه الصريحان
+/// بتقويم ن-66 الحقيقي (ن-66 أغلقت «2026-02-31» للفواتير والسندات
+/// وبقي باب العروض والأوامر مفتوحاً — هذا بابه).
+class QuotationDateInvalid extends QuotationValidationError {
+  final String dateText;
+
+  const QuotationDateInvalid(this.dateText);
+}
+
+/// ن-74 (م9): سعر سطر سالب — لا وعد بسعر سالب (روح س6: الصفر مشروع
+/// «بلا سعر» والسالب مرفوض)، والوعد أصل الفاتورة فمقياسه مقياسها.
+class QuotationPriceInvalid extends QuotationValidationError {
+  final int lineIndex;
+
+  const QuotationPriceInvalid(this.lineIndex);
+}
+
+/// ن-74 (م9): سعر سطر فوق سقف ن-70 — عين سقف أسطر المستندات فلا
+/// وعد برقم يُفلّ نافذة الأعداد إذا صار فاتورة.
+class QuotationPriceAboveCeiling extends QuotationValidationError {
+  final int lineIndex;
+
+  const QuotationPriceAboveCeiling(this.lineIndex);
+}
+
+/// ن-74 (م9): عملة غير معروفة — لا صفر ولا سالب (ومعرفتها بالجدول
+/// فحص المحرك شأن الفواتير حرفاً).
+class QuotationCurrencyInvalid extends QuotationValidationError {
+  const QuotationCurrencyInvalid();
 }
 
 /// انتقال حالة غير مسموح (قاعدة 1) — يحمل الطرفين للعرض.
@@ -260,7 +296,9 @@ class QuotationValidationException implements Exception {
 
 /// التحقق النقي لمسودة عرض — يعيد القائمة فارغةً صحةً. القواعد: أسطر
 /// غير فارغة وطرف موجود وكمية كل سطر موجبة متسقة المكافئ وصلاحية
-/// سليمة (انتهاء بتاريخ العرض أو بعده وبصيغة ISO صحيحة).
+/// سليمة (انتهاء بتاريخ العرض أو بعده وبصيغة ISO صحيحة) — ون-74
+/// (م9): تاريخ العرض بتقويم حقيقي صريحاً لا عبر الصلاحية وحدها،
+/// وسعر كل سطر موجب تحت سقف ن-70، وعملته موجبة.
 List<QuotationValidationError> validateQuotationSpec(QuotationSpec spec) {
   final errors = <QuotationValidationError>[];
   if (spec.lines.isEmpty) {
@@ -268,6 +306,15 @@ List<QuotationValidationError> validateQuotationSpec(QuotationSpec spec) {
   }
   if (spec.partyId == null) {
     errors.add(const QuotationPartyRequired());
+  }
+  // ن-74: التاريخ بتقويم ن-66 الصريح — «2026-02-31» له لسانه لا
+  // قناع الصلاحية.
+  if (!isValidIsoDate(spec.quoteDate)) {
+    errors.add(QuotationDateInvalid(spec.quoteDate));
+  }
+  // ن-74: عملة موجبة — معرفتها بالجدول فحص المحرك.
+  if (spec.currencyId <= 0) {
+    errors.add(const QuotationCurrencyInvalid());
   }
   for (var i = 0; i < spec.lines.length; i++) {
     final l = spec.lines[i];
@@ -277,6 +324,12 @@ List<QuotationValidationError> validateQuotationSpec(QuotationSpec spec) {
     final baseConsistent = l.qtyBase > 0 && l.qtyBase == expectedBase;
     if (!qtyOk || !baseConsistent) {
       errors.add(QuotationQtyInvalid(i + 1));
+    }
+    // ن-74: لا وعد بسعر سالب (روح س6) ولا فوق سقف ن-70.
+    if (l.unitPriceMinor < 0) {
+      errors.add(QuotationPriceInvalid(i + 1));
+    } else if (l.unitPriceMinor > kMaxInvoiceLinePriceMinor) {
+      errors.add(QuotationPriceAboveCeiling(i + 1));
     }
   }
   // الصلاحية: صيغة ISO قويمة وانتهاء بتاريخ العرض أو بعده (أيام >= 1)

@@ -27,6 +27,9 @@
 /// تأخذ مرجع الأمر أبداً — التحويل ينشئ بيعاً أو شراءً مباشراً).
 library;
 
+import '../common/dates.dart' show isValidIsoDate;
+import 'invoice/invoice.dart' show kMaxInvoiceLinePriceMinor;
+
 /// اتجاه الأمر — موازٍ لنوع الفاتورة المولدة منه (بيع من بيع وشراء
 /// من شراء — لا انعكاس اتجاه في التحويل).
 enum OrderDirection {
@@ -126,6 +129,11 @@ class OrderSpec {
 
   /// تاريخ التوريد المتوقع — اختياري، علم عمل لا محاسبة.
   final String? expectedDate;
+
+  /// ن-74 (م9): عملة الأسعار المرجعية — خيار صريح يُفحص (موجب
+  /// بالمدقق ومعروف بالجدول بالمحرك شأن الفواتير) فلا يمر أمر
+  /// بعملة غريبة إلى فاتورته صامتاً.
+  final int currencyId;
   final List<OrderLineSpec> lines;
 
   const OrderSpec({
@@ -134,6 +142,7 @@ class OrderSpec {
     this.partyId,
     this.warehouseId,
     this.expectedDate,
+    this.currencyId = 1,
     this.lines = const [],
   });
 }
@@ -193,6 +202,45 @@ class OrderFrozen extends OrderValidationError {
   const OrderFrozen();
 }
 
+/// ن-74 (م9): تاريخ الأمر غير حقيقي — كان يمر بأي نص فيحمل السنة
+/// الغريبة للتسلسل وقيد الفترة بلا فحص؛ بتقويم ن-66 الحقيقي صريحاً
+/// (ن-66 أغلقت بابه للفواتير والسندات وبقي باب الأوامر — هذا بابه).
+class OrderDateInvalid extends OrderValidationError {
+  final String dateText;
+
+  const OrderDateInvalid(this.dateText);
+}
+
+/// ن-74 (م9): تاريخ التوريد المتوقع غير حقيقي — علم عمل لا محاسبة
+/// لكنه وعد معروض للطرف فلا يكون «2026-02-31» وعداً.
+class OrderExpectedDateInvalid extends OrderValidationError {
+  final String dateText;
+
+  const OrderExpectedDateInvalid(this.dateText);
+}
+
+/// ن-74 (م9): سعر سطر مرجعي سالب — لا تسعير معلوم بسالب (روح س6:
+/// الصفر مشروع «بلا سعر مرجعي» والسالب مرفوض).
+class OrderPriceInvalid extends OrderValidationError {
+  final int lineIndex;
+
+  const OrderPriceInvalid(this.lineIndex);
+}
+
+/// ن-74 (م9): سعر سطر مرجعي فوق سقف ن-70 — عين سقف أسطر المستندات
+/// فلا يحمل الأمر إلى فاتورته رقماً يُفلّ نافذة الأعداد.
+class OrderPriceAboveCeiling extends OrderValidationError {
+  final int lineIndex;
+
+  const OrderPriceAboveCeiling(this.lineIndex);
+}
+
+/// ن-74 (م9): عملة غير معروفة — لا صفر ولا سالب (ومعرفتها بالجدول
+/// فحص المحرك شأن الفواتير حرفاً).
+class OrderCurrencyInvalid extends OrderValidationError {
+  const OrderCurrencyInvalid();
+}
+
 /// استثناء التحقق — يحمل الأنواع للواجهة ويُرقَّم DQ-1016 عند العرض
 /// (نمط InvoiceValidationException حرفاً).
 class OrderValidationException implements Exception {
@@ -206,7 +254,9 @@ class OrderValidationException implements Exception {
 }
 
 /// التحقق النقي لمسودة أمر — يعيد القائمة فارغةً صحةً. القواعد:
-/// أسطر غير فارغة وطرف موجود وكمية كل سطر موجبة متسقة المكافئ.
+/// أسطر غير فارغة وطرف موجود وكمية كل سطر موجبة متسقة المكافئ —
+/// ون-74 (م9): تاريخ الأمر وتاريخ توريده المتوقع بتقويم ن-66
+/// الحقيقي، وسعر كل سطر مرجعياً موجباً تحت سقف ن-70، وعملة موجبة.
 List<OrderValidationError> validateOrderSpec(OrderSpec spec) {
   final errors = <OrderValidationError>[];
   if (spec.lines.isEmpty) {
@@ -214,6 +264,19 @@ List<OrderValidationError> validateOrderSpec(OrderSpec spec) {
   }
   if (spec.partyId == null) {
     errors.add(const OrderPartyRequired());
+  }
+  // ن-74: التاريخ بتقويم حقيقي — والأمر يحمل سنة تسلسله منه فلا
+  // تحمل تسلسلات سنةً من تاريخ لم يوجد.
+  if (!isValidIsoDate(spec.orderDate)) {
+    errors.add(OrderDateInvalid(spec.orderDate));
+  }
+  final expected = spec.expectedDate;
+  if (expected != null && !isValidIsoDate(expected)) {
+    errors.add(OrderExpectedDateInvalid(expected));
+  }
+  // ن-74: عملة موجبة — معرفتها بالجدول فحص المحرك.
+  if (spec.currencyId <= 0) {
+    errors.add(const OrderCurrencyInvalid());
   }
   for (var i = 0; i < spec.lines.length; i++) {
     final l = spec.lines[i];
@@ -225,6 +288,12 @@ List<OrderValidationError> validateOrderSpec(OrderSpec spec) {
     final baseConsistent = l.qtyBase > 0 && l.qtyBase == expectedBase;
     if (!qtyOk || !baseConsistent) {
       errors.add(OrderQtyInvalid(i + 1));
+    }
+    // ن-74: لا سعر مرجعي سالب (روح س6) ولا فوق سقف ن-70.
+    if (l.unitPriceMinor < 0) {
+      errors.add(OrderPriceInvalid(i + 1));
+    } else if (l.unitPriceMinor > kMaxInvoiceLinePriceMinor) {
+      errors.add(OrderPriceAboveCeiling(i + 1));
     }
   }
   return errors;

@@ -8345,54 +8345,111 @@ Future<List<OverCapPartyRow>> partiesOverCreditCap() async {
 }
 
 /// الأرصدة التي تجاوزت سقفها الأعلى زمناً — مدة السداد المحددة على
-/// الطرف (س74/D-184 «أو الزمن»): أقدم فاتورة بيع مفتوحة (مرحّلة أو
-/// جزئية بباقٍ موجب فوق تغطية السندات بعرف الأعمار س-151/D-149)
-/// عمرها من مرساتها (الاستحقاق وإلا التاريخ) تجاوز مدة السداد —
-/// والفاتورة المفتوحة هي المصدر حصراً (عرف الأعمار) فلا فلتر رصيد
-/// يكتم متأخراً مشروعاً.
+/// الطرف (س74/D-184 «أو الزمن»): أقدم فاتورة بيع مفتوحة عمرها من
+/// مرساتها (الاستحقاق وإلا التاريخ) تجاوز مدة السداد — والفاتورة
+/// المفتوحة هي المصدر حصراً (عرف الأعمار) فلا فلتر رصيد يكتم متأخراً
+/// مشروعاً.
+///
+/// ن-79 (م9) ثلاثتها الموثقة هنا: (أ) **المردودات تُطرح** — مردود
+/// البيع المفتوح المربوط بأصله يخصم من متبقي أصله (فتسقط الفاتورة
+/// المسدودة مردوداً من المرساة الصحيحة) واليتيمة (بلا أصل) تخصم من
+/// صافي الطرف بعرف مصالحة ن-37/CU-1 (البيع ومردوده للمستحق لك
+/// مطروداً منه) فلا يُنبَّه على من سدد بضاعته عائدة. (ب) **المدة
+/// تُحسب مرة** داخل الاستعلام بتقويم يولياني فلا تعدادان (استعلام
+/// ثم دارت) يختلفان — وهي عين عدّ التقويم بن-63 فلا يزيح التوقيت
+/// الصيفي العمر يوماً. (ج) **الترتيب بالأقدم قبل الحد** فلا يستهلك
+/// السقفُ الصفوفِ غيرَ المتجاوزة ويُسقط الأشد تجاوزاً صامتاً (كان
+/// LIMIT قبل أي فرز). والتغطية السندية هنا بعرف المصالحة ن-02/س104
+/// حرفاً: المرحّلة والمعلقة معاً (المعلق يحجز الذمة كالمرحّل — كانت
+/// هنا المرحّلة وحدها فتُنبَّه على من ماله بعهدة المندوب).
 Future<List<OverTermPartyRow>> partiesOverPaymentTerm(
     {DateTime? nowLocal}) async {
+  final today = nowLocal ?? DateTime.now();
+  final todayText = todayIsoDate(now: today);
   final rows = await customSelect(
     'SELECT p.id AS party_id, p.name AS party_name, '
     'p.payment_term_days AS term_days, '
-    'MIN(COALESCE(inv.due_date, inv.invoice_date)) AS oldest_anchor '
+    'MIN(COALESCE(inv.due_date, inv.invoice_date)) AS oldest_anchor, '
+    'CAST(julianday(?2) - julianday(MIN(COALESCE(inv.due_date, '
+    'inv.invoice_date))) AS INTEGER) AS age_days '
     'FROM parties p '
     'JOIN invoices inv ON inv.party_id = p.id '
     "AND inv.kind = 'sale' "
     "AND inv.state IN ('posted', 'partially_paid') "
     'AND inv.is_deleted = 0 '
+    // ن-79 (أ): المتبقي بعد التغطية السندية (بعرف المصالحة ن-02:
+    // مرحّلة ومعلقة معاً) ومردودات هذا الأصل المفتوحة حصراً.
+    'AND (inv.total_doc_minor - COALESCE(sale_cov.covered, 0) '
+    '- COALESCE(linked_rets.of_original, 0)) > 0 '
     'LEFT JOIN (SELECT va.invoice_id AS iid, '
     'SUM(va.applied_doc_minor) AS covered '
     'FROM voucher_allocations va '
     'JOIN vouchers v ON v.id = va.voucher_id '
-    "WHERE v.state = 'posted' AND v.is_deleted = 0 "
-    'AND va.is_deleted = 0 GROUP BY va.invoice_id) cov '
-    'ON cov.iid = inv.id '
+    "WHERE v.state IN ('posted', 'held') AND v.is_deleted = 0 "
+    'AND va.is_deleted = 0 GROUP BY va.invoice_id) sale_cov '
+    'ON sale_cov.iid = inv.id '
+    // ن-79 (أ): مردودات البيع المفتوحة المربوطة بأصلها — متبقي
+    // المردود بعد تغطيته السندية يخصم من متبقي أصله.
+    'LEFT JOIN (SELECT r.original_invoice_id AS oid, '
+    'SUM(r.total_doc_minor - COALESCE(ret_cov.covered, 0)) AS of_original '
+    'FROM invoices r '
+    'LEFT JOIN (SELECT va2.invoice_id AS iid2, '
+    'SUM(va2.applied_doc_minor) AS covered '
+    'FROM voucher_allocations va2 '
+    'JOIN vouchers v2 ON v2.id = va2.voucher_id '
+    "WHERE v2.state IN ('posted', 'held') AND v2.is_deleted = 0 "
+    'AND va2.is_deleted = 0 GROUP BY va2.invoice_id) ret_cov '
+    'ON ret_cov.iid2 = r.id '
+    "WHERE r.kind = 'sale_return' "
+    "AND r.state IN ('posted', 'partially_paid') "
+    "AND r.is_deleted = 0 AND r.original_invoice_id IS NOT NULL "
+    'GROUP BY r.original_invoice_id) linked_rets '
+    'ON linked_rets.oid = inv.id '
+    // ن-79 (أ): مردودات البيع المفتوحة اليتيمة (بلا أصل مربوط) —
+    // صافي الطرف لا متبقي فاتورة بعينها.
+    'LEFT JOIN (SELECT r.party_id AS pid, '
+    'SUM(r.total_doc_minor - COALESCE(un_cov.covered, 0)) AS unlinked_doc '
+    'FROM invoices r '
+    'LEFT JOIN (SELECT va3.invoice_id AS iid3, '
+    'SUM(va3.applied_doc_minor) AS covered '
+    'FROM voucher_allocations va3 '
+    'JOIN vouchers v3 ON v3.id = va3.voucher_id '
+    "WHERE v3.state IN ('posted', 'held') AND v3.is_deleted = 0 "
+    'AND va3.is_deleted = 0 GROUP BY va3.invoice_id) un_cov '
+    'ON un_cov.iid3 = r.id '
+    "WHERE r.kind = 'sale_return' "
+    "AND r.state IN ('posted', 'partially_paid') "
+    "AND r.is_deleted = 0 AND r.original_invoice_id IS NULL "
+    'GROUP BY r.party_id) unlinked_rets '
+    'ON unlinked_rets.pid = p.id '
     'WHERE p.is_deleted = 0 '
     'AND p.payment_term_days IS NOT NULL '
-    'AND inv.total_doc_minor - COALESCE(cov.covered, 0) > 0 '
     'GROUP BY p.id '
+    // ن-79 (أ/ب): صافي الطرف موجب بعد يتيمة المردودات، والعمر تجاوز
+    // المدة — كلاهما داخل الاستعلام فالحد لا يلمس إلا المتجاوزين.
+    'HAVING (SUM(inv.total_doc_minor - COALESCE(sale_cov.covered, 0) '
+    '- COALESCE(linked_rets.of_original, 0)) '
+    '- COALESCE(MAX(unlinked_rets.unlinked_doc), 0)) > 0 '
+    'AND CAST(julianday(?2) - julianday(MIN(COALESCE(inv.due_date, '
+    'inv.invoice_date))) AS INTEGER) > p.payment_term_days '
+    // ن-79 (ج): الأقدم مرساةً أولاً قبل الحد — فلا يسقط الأشد.
+    'ORDER BY oldest_anchor ASC '
     'LIMIT ?1',
-    variables: [Variable.withInt(dailyFollowUpsRowLimit)],
+    variables: [
+      Variable.withInt(dailyFollowUpsRowLimit),
+      Variable.withString(todayText),
+    ],
   ).get();
-  final today = nowLocal ?? DateTime.now();
-  final todayDay = DateTime(today.year, today.month, today.day);
   final result = <OverTermPartyRow>[];
   for (final r in rows) {
-    final anchor =
-        DateTime.tryParse('${r.data['oldest_anchor']}');
-    final term = r.data['term_days'] as int;
-    if (anchor == null) continue;
-    final ageDays = todayDay
-        .difference(DateTime(anchor.year, anchor.month, anchor.day))
-        .inDays;
-    if (ageDays <= term) continue;
+    // ن-79 (ب): المدة حُسبت مرة بالاستعلام — الدارت قراءة لا إعادة
+    // عدّ (فلا يختلف العددان بحدود التوقيت الصيفي — ن-63 عينها).
     result.add(OverTermPartyRow(
       partyId: r.data['party_id'] as int,
       partyName: r.data['party_name'] as String,
       oldestAnchorText: '${r.data['oldest_anchor']}',
-      oldestAgeDays: ageDays,
-      termDays: term,
+      oldestAgeDays: r.data['age_days'] as int,
+      termDays: r.data['term_days'] as int,
     ));
   }
   result.sort((a, b) => b.oldestAgeDays.compareTo(a.oldestAgeDays));

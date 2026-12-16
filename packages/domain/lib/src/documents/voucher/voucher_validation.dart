@@ -121,6 +121,10 @@ String describeVoucherValidationError(VoucherValidationError error) =>
         'حساب الصندوق «$boxLabel» معطل — يختفي من الاختيار',
       VoucherBoxCurrencyMismatch() =>
         'عملة السند تخالف عملة صندوقه — سند كل صندوق بعملته',
+      VoucherBaseCurrencyFxRateInvalid(:final fxRate) =>
+        'سند بعملة الأساسية لقطته سعرُ الأساس حصراً — اللقطة المكتوبة '
+            '$fxRate تخالف التحويل المحايد فتولّد فرق صرف وهمياً عند '
+            'المطابقة',
       VoucherDirectAccountNotLedgerable(:final accountLabel) =>
         'الحساب المباشر «$accountLabel» غير صالح للقيد — ورقي مفعّل حصراً',
       VoucherDirectAccountIsBox(:final accountLabel) =>

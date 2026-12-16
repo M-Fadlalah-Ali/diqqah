@@ -235,6 +235,21 @@ class StockDocCounterAccountInactive extends StockDocValidationError {
       {required super.direction});
 }
 
+/// ن-77 (م9): نوع الحساب المقابل غير مقبول بإذن الإخراج — المقابل
+/// قائمة أنواع لا باب مفتوح: الخروج للتصرفات المعلنة (تالف، استهلاك
+/// داخلي، هدية) كله مدين مصروف (نوع expense حصراً)، فحساب آخر نوعاً
+/// (كالمخزون 113 نفسه أو إيراد) يُخرج الكمية بلا مقابل مالي صادق —
+/// مدين 113 ودائن 113 محوه لا قيده.
+class StockDocCounterAccountTypeInvalid extends StockDocValidationError {
+  final String accountLabel;
+
+  /// لسان نوع الحساب المرفوض كما يُعرض لصاحبه (أصول/إيرادات/…).
+  final String typeLabel;
+
+  const StockDocCounterAccountTypeInvalid(this.accountLabel, this.typeLabel,
+      {required super.direction});
+}
+
 /// الفحص البنيوي الخالص للإدخال — قواعد F-209 التي لا تحتاج قاعدة بيانات.
 List<StockDocValidationError> validateStockReceiptStructure(
     StockReceiptDraft draft) {
@@ -362,6 +377,14 @@ String describeStockDocValidationError(StockDocValidationError error) =>
       StockDocCounterAccountInactive(:final accountLabel) =>
         'حساب المقابل «$accountLabel» غير مفعّل — الإذن من الحسابات '
             'المفعلة حصراً',
+      StockDocCounterAccountTypeInvalid(
+        :final accountLabel,
+        :final typeLabel,
+        :final docLabel,
+      ) =>
+        'حساب المقابل «$accountLabel» نوعُه $typeLabel — و$docLabel '
+            'مقابله مصروف حصراً (ن-77): الخروج تالف أو استهلاك أو هدية '
+            'كله مدين مصروف، فغيره يُخرج الكمية بلا مقابل مالي',
     };
 
 /// استثناء رفض الإذن — تحمل القائمة كاملة والعرض بأول وصف (نمط س-36).

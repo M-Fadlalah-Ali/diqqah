@@ -90,6 +90,17 @@ class VoucherBoxCurrencyMismatch extends VoucherValidationError {
   const VoucherBoxCurrencyMismatch();
 }
 
+/// ن-73 (م9): سند بعملة الأساسية يحمل لقطة سعر أجنبية — التحويل
+/// المحايد هو عقد الأساسية (D-082: لقطتها 1,000,000 دائماً) فلقطة
+/// أخرى تضخم مكافئه الأساسي أضعافاً فيولّد فرق صرف وهمياً عند
+/// المطابقة (المطبّق يصفو بلقطة فاتورته والسند بلقطته المخالفة)،
+/// ويكفي السند بالأساسية لقطة الأساس حرفاً.
+class VoucherBaseCurrencyFxRateInvalid extends VoucherValidationError {
+  final int fxRate;
+
+  const VoucherBaseCurrencyFxRateInvalid(this.fxRate);
+}
+
 /// الحساب المباشر غير موجود أو غير ورقي أو معطل (03 §1-2/§1-3).
 class VoucherDirectAccountNotLedgerable extends VoucherValidationError {
   final String accountLabel;
