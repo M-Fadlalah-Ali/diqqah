@@ -54,7 +54,7 @@ void main() {
     });
 
     test('السالب يُصفى مع الصفر — والحرس المجالي باقٍ على ما يعبر', () {
-      final rows = liveVoucherAllocations([(31, -500), (32, 100)]);
+      final rows = liveVoucherAllocations([(31, -500, null), (32, 100, null)]);
       expect(rows, hasLength(1));
       expect(rows.single.invoiceId, 32);
       expect(rows.single.appliedDocMinor, 100);

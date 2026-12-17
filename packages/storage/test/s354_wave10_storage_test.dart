@@ -26,15 +26,6 @@ void main() {
     return int.parse(rows.first.data['name'] as String);
   }
 
-  Future<int> partyIdByNumber(String number) async {
-    final rows = await db.customSelect(
-      'SELECT id FROM parties WHERE number = ?',
-      variables: [Variable.withString(number)],
-    ).get();
-    expect(rows, hasLength(1));
-    return rows.first.data['id'] as int;
-  }
-
   Future<int> invoiceNumberId(String number) async {
     final rows = await db.customSelect(
       'SELECT id FROM invoices WHERE number = ?',

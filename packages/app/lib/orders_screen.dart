@@ -2426,12 +2426,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   /// CSV أسطر الأمر (D-258 — س244): جدول الأسطر بباني المجال النقي
   /// ذاته — **بصورة المطبوع القائم حرفاً** (عرف F-166: المطبوع
-  /// [csvSeparator] ن-91 (م10): فاصل الإعدادات المختار.
   /// والمصدّر صورة العرض ذاتها فلا انحراف): أعمدته بذاتها وصفوفه
-  /// بمنشئها ذاته وخاتمته بخلاصة كمياته المجمعة.
-  Future<String> _orderLinesCsv(OrderListRow h) async {
+  /// بمنشئها ذاته وخاتمته بخلاصة كمياته المجمعة — و[csvSeparator]
+  /// ن-91 (م10): فاصل الإعدادات المختار.
+  Future<String> _orderLinesCsv(OrderListRow h, String csvSeparator) async {
     return buildCsvSnapshot(
       title: orderDisplayLabel(h),
+      separator: csvSeparator,
       columns: [
         S.ordersUnitAbbr,
         S.printItemCol,
