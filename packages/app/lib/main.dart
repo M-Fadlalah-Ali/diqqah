@@ -18,6 +18,7 @@ import 'auto_backup_prefs.dart';
 import 'backup_center.dart';
 import 'calendar_localizations.dart';
 import 'calendar_prefs.dart';
+import 'csv_export_prefs.dart';
 import 'db_key_vault.dart';
 import 'device_gate_screen.dart';
 import 'display_density.dart';
@@ -52,6 +53,10 @@ Future<void> main() async {
   // الدفعة 23 (F-167/D-183): خيار عرض الهجري بجانب الميلادي — قراءته
   // عند الإقلاع بالنمط ذاته، والافتراض مطفأ فلا شيء يتغير بلا طلب.
   await loadHijriDisplayPref();
+  // ن-91 (م10): فاصل ملفات CSV المختار — قراءته عند الإقلاع بالنمط
+  // ذاته، والافتراض الفاصلة (عقد الملفات القائمة) فلا ملف يتغير
+  // بلا طلب.
+  await loadCsvExportSeparatorPref();
   // س233 (D-231 — المرحلة أ/2): خيارا التقويم — أسماء الأشهر وأول
   // الأسبوع — قراءتهما عند الإقلاع بالنمط ذاته، والافتراض سلوك القائم.
   await loadCalendarPrefs();

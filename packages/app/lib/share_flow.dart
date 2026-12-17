@@ -43,6 +43,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'csv_export_prefs.dart';
 import 'dq_log.dart';
 import 'l10n/app_strings.dart';
 import 'print_service.dart';
@@ -78,13 +79,18 @@ enum DiqqahShareDestination { downloads, saveOnDevice }
 /// الواحد؛ وغير فارغة تعرض بلاطات نطاقات بترتيب الأوسع أولاً
 /// (الافتراضي بطلب المالك).
 ///
+/// ن-91 (م10): بناء CSV يستقبل فاصل الملف المختار من إعدادات الجهاز
+/// (csvExportSeparator) لحظة الطلب — فالباني الواحد يكتب بفاصل واحد
+/// والأرقام أرقام الشاشة حرفاً (F-166) بلا مساس.
+///
 /// [db] لتسجيل الأخطاء بالتشخيص (dqLog بعرف الشاشات) و[logContext]
 /// لسانُ مصدر الخطأ بالسجل.
 Future<void> showDiqqahShareFlow(
   BuildContext context, {
   required DiqqahDatabase db,
   required Future<Uint8List> Function(DiqqahShareScope scope) buildPdf,
-  required Future<String> Function(DiqqahShareScope scope) buildCsv,
+  required Future<String> Function(
+      DiqqahShareScope scope, String csvSeparator) buildCsv,
   required Future<Uint8List> Function(DiqqahShareScope scope) buildExcel,
   required String pdfName,
   required String csvName,
@@ -119,7 +125,10 @@ Future<void> showDiqqahShareFlow(
         ? await buildPdf(scope)
         : isExcel
             ? await buildExcel(scope)
-            : Uint8List.fromList(utf8.encode(await buildCsv(scope)));
+            // ن-91 (م10): الفاصل المختار من إعدادات الجهاز لحظة
+            // البناء — لا نسخة لكل شاشة ولا قيمة حرة.
+            : Uint8List.fromList(
+                utf8.encode(await buildCsv(scope, csvExportSeparator.value)));
     if (destination == DiqqahShareDestination.downloads) {
       final quiet = await downloadDocumentFile(bytes, fileName);
       if (quiet) {

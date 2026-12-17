@@ -593,8 +593,9 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
           format: resolvePageFormat(docKind: 'report'),
         );
       },
-      buildCsv: (scope) async {
+      buildCsv: (scope, csvSeparator) async {
         final scoped = await _shareScopeRows(scope);
+        // ن-91 (م10): الفاصل من الإعدادات.
         return buildCsvSnapshot(
           title: S.quotationsLog,
           columns: _archiveColumns,
@@ -603,6 +604,7 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
               const [false, false, false, false, true, false, false, false],
           rows: _archiveRows(scoped),
           footer: [(S.quotationsCount, '${scoped.length}')],
+          separator: csvSeparator,
         );
       },
       buildExcel: (scope) async {
@@ -2426,7 +2428,8 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
         levelNames: _levelNames,
         currencyCode: _currencyCode,
       ),
-      buildCsv: (scope) => _quotationLinesCsv(h),
+      buildCsv: (scope, csvSeparator) =>
+          _quotationLinesCsv(h, csvSeparator),
       buildExcel: (scope) async => buildXlsxSnapshot(
         title: quotationDisplayLabel(h),
         columns: [
@@ -2462,9 +2465,12 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
   }
 
   /// CSV أسطر العرض (D-258 عرف F-166: بصورة المطبوع القائم حرفاً).
-  Future<String> _quotationLinesCsv(QuotationListRow h) async {
+  Future<String> _quotationLinesCsv(QuotationListRow h,
+      String csvSeparator) async {
+    // ن-91 (م10): الفاصل من الإعدادات — العرض الواحد بعملته.
     return buildCsvSnapshot(
       title: quotationDisplayLabel(h),
+      separator: csvSeparator,
       columns: [
         S.ordersUnitAbbr,
         S.printItemCol,

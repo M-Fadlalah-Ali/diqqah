@@ -586,6 +586,11 @@ abstract final class SAr {
   static const String trialBalanceTitle = 'ميزان المراجعة';
   static const String trialBalanced = 'الميزان متوازن ✓';
   static const String trialBalancedFull = 'الميزان متوازن ✓ — مجموعا الجانبين متساويان';
+  // R-3 (م10): صف الحسابات المجهولة بالميزان — لا تخطياً صامتاً.
+  static String trialBalanceUnknownAccounts(Object? p1) =>
+      'حسابات مجهولة (${p1})';
+  static const String trialBalanceUnknownNoStatement =
+      'لا كشف حساب لحساب مجهول — يُصحّح من دليل الحسابات';
   static const String trialNotBalanced = 'الميزان غير متوازن — راجع فوراً!';
   static const String unspecifiedLabel = 'غير محدد';
   static const String valueLabel = 'القيمة';
@@ -764,6 +769,10 @@ abstract final class SAr {
   static String boxesRowLine(Object? p1, Object? p2, Object? p3, Object? p4) => '${p1}حساب ${p2} · ${p3}${p4}';
   static const String contextCopyId = 'نسخ المعرّف';
   static const String contextCopyIdDone = 'نُسخ المعرّف إلى الحافظة';
+  // ن-91 (م10): فاصل التصدير — تفضيل جهاز (بطاقة العرض والمظهر).
+  static const String csvSeparatorComma = 'فاصلة (,)';
+  static const String csvSeparatorSemicolon = 'منقوطة (؛)';
+  static const String csvSeparatorTitle = 'فاصل ملفات CSV';
   static const String currenciesAddAction = 'إضافة';
   static const String currenciesAddCurrency = 'إضافة عملة';
   static String currenciesAddedDone(Object? p1, Object? p2) => 'أُضيفت العملة ${p1} — ${p2}';
@@ -794,6 +803,12 @@ abstract final class SAr {
   static const String currenciesNonBaseField = 'العملة (غير الأساسية)';
   static String currenciesPerUnitOf(Object? p1) => '${p1} لكل 1 من العملة';
   static const String currenciesPickNonBaseFirst = 'اختَر عملة غير الأساسية أولاً — مقياس الكل لا يقاس';
+  // CU-3 (م10): سقف الخانة المطلق وحارس الخانة مع آخر سعر — بسانهما
+  // المقروء (displayRateToBase) عند الواجهة.
+  static String currenciesRateCeiling(Object? p1) =>
+      'السعر «${p1}» فوق السقف المعقول (مليون وحدة أساس لكل وحدة عملة) — راجع خانة زائدة';
+  static String currenciesRateDigitGuard(Object? p1, Object? p2) =>
+      'السعر «${p1}» يخالف آخر سعر مسجّل «${p2}» بعشرة أضعاف أو أكثر — راجع خانة زائدة أو زائلة';
   static const String currenciesRateLabel = 'السعر';
   static const String currenciesRatePositive = 'السعر عدد صحيح موجب مكبَّر — الصفر والسالب بلا معنى صرفي';
   static String currenciesRateSaved(Object? p1, Object? p2) => 'حُفظ سعر ${p1} بتاريخ ${p2} — الأسعار المحفوظة لا تُعدل أبداً';
@@ -802,6 +817,8 @@ abstract final class SAr {
   static const String currenciesSavedBadge = 'محفوظة';
   static const String currenciesSearchHint = 'ابحث بالكود أو بالاسم (عربي/إنجليزي)';
   static const String currenciesTab = 'العملات';
+  // ن-91 (م10): عمود العملة المستقل بتصدير التقارير (كود الأساسية).
+  static const String currencyColumnLabel = 'العملة';
   static const String currencySypAbbr = 'ل.س';
   static const String datePickerTitle = 'اختيار التاريخ';
   static const String deliveryAllDelivered = 'لا أسطر غير مستلمة — كل البيع سُلِّم';

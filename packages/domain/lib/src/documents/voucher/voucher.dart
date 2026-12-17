@@ -30,6 +30,9 @@
 
 import '../invoice/invoice.dart' show baseCurrencyFxRate, convertToBaseMinor;
 import '../../common/dates.dart' show isValidIsoDate;
+import '../../money/money.dart'
+    show MessageCurrency, messageMinorAmount;
+import '../../money/currencies.dart' show displayRateToBase;
 
 export '../invoice/invoice.dart' show baseCurrencyFxRate, convertToBaseMinor;
 // ن-66: المقياس صار من مصدره الواحد لا من الفاتورة — الاسم للعقد لا للملف.
@@ -99,9 +102,16 @@ class VoucherAllocationDraft {
   final int invoiceId;
   final int appliedDocMinor;
 
+  /// ن-78 (م10): رقم الفاتورة الظاهر — تحمله المسودة من صف المرشحين
+  /// فتذكر رسائل المدقق رقمَ فاتورته لا معرفها الداخلي. والغائب
+  /// (بذور الاختبارات القائمة ومسارات بلا مرشحين) يُبقي الرسالة
+  /// بالمعرف الخام الصادق كما كانت.
+  final String? invoiceNumber;
+
   const VoucherAllocationDraft({
     required this.invoiceId,
     required this.appliedDocMinor,
+    this.invoiceNumber,
   });
 }
 

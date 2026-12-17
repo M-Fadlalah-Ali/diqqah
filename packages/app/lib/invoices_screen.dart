@@ -44,6 +44,37 @@ import 'items_screen.dart' show ItemEditScreen;
 import 'parties_screen.dart' show PartyEditScreen;
 import 'l10n/app_strings.dart';
 
+/// ن-78 (م10): لسان عملة لرسائل المدقق من صفوف العملات —
+/// بالمعرف أو بالكود الظاهر (أرشيف القائمة يحمل الكود حصراً)،
+/// والغائب بلا لسان فتبقى الأرقام خاماً صادقة.
+MessageCurrency? _messageCurrencyById(List<CurrencyRow> rows, int id) {
+  for (final c in rows) {
+    if (c.id == id) {
+      return MessageCurrency(code: c.code, minorUnits: c.minorUnits);
+    }
+  }
+  return null;
+}
+
+MessageCurrency? _archiveMessageCurrency(
+    List<CurrencyRow> rows, String code) {
+  for (final c in rows) {
+    if (c.code == code) {
+      return MessageCurrency(code: c.code, minorUnits: c.minorUnits);
+    }
+  }
+  return null;
+}
+
+MessageCurrency? _baseOf(List<CurrencyRow> rows) {
+  for (final c in rows) {
+    if (c.isBase) {
+      return MessageCurrency(code: c.code, minorUnits: c.minorUnits);
+    }
+  }
+  return null;
+}
+
 /// قراءة بايتات صورة صنف للمطبوع — المسار النسبي مع جذر المجلد، والغائب
 /// null فتعرض الصورة النائب البصري (س-127: بلا صورة يعرض النائب).
 Future<Uint8List?> loadItemImageBytes(String? relativePath) async {
@@ -900,12 +931,19 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       await showInvoicePrintCopiesDialog(context, widget.db, row.id);
     } on InvoiceValidationException catch (e) {
       await dqLog(widget.db, e, context: 'invoices.post');
-      // الرمز DQ-1001 للسجل والمرجع لا نص المستخدم (س204 — م03).
+      // الرمز DQ-1001 للسجل والمرجع لا نص المستخدم (س204 — م03) —
+      // ن-78 (م10): ومبالغ الرسائل بلسان عملتي المستند والأساس
+      // (كود الفاتورة الظاهر يفتح خاناته من جدول العملات).
+      final currencies = await widget.db.currenciesOf();
+      final doc = _archiveMessageCurrency(currencies, row.currencyCode);
+      final base = _baseOf(currencies);
       messenger.showSnackBar(SnackBar(
         content: Text(
           S.postRejected(
-            [for (final err in e.errors) describeInvoiceValidationError(err)]
-                .join(' · ')
+            [
+              for (final err in e.errors)
+                describeInvoiceValidationError(err, doc: doc, base: base)
+            ].join(' · ')
           ),
         ),
         duration: const Duration(seconds: 5),
@@ -1336,8 +1374,10 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
           format: resolvePageFormat(docKind: 'report'),
         );
       },
-      buildCsv: (scope) async {
+      buildCsv: (scope, csvSeparator) async {
         final scoped = await _shareScopeRows(scope);
+        // ن-91 (م10): الفاصل من الإعدادات — والعملة بلسان المبلغ
+        // القائم (رسم الشاشة حرفاً F-166).
         return buildCsvSnapshot(
           title: S.invoicesLog,
           columns: _archiveColumns,
@@ -1345,6 +1385,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
           textColumns: const [false, false, false, true, false, false, false],
           rows: _archiveRows(scoped),
           footer: [(S.invoicesCount, '${scoped.length}')],
+          separator: csvSeparator,
         );
       },
       buildExcel: (scope) async {
@@ -1929,6 +1970,27 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   int? _partyId;
   int? _warehouseId;
   int _currencyId = 1;
+
+  /// ن-78 (م10): لسان عملة المستند لرسائل المدقق — من صفوف العملات
+  /// الحية المحملة، والغائب بلا لسان فتبقى الأرقام خاماً صادقة.
+  MessageCurrency? _messageCurrencyOf(int id) {
+    for (final c in _currencies) {
+      if (c.id == id) {
+        return MessageCurrency(code: c.code, minorUnits: c.minorUnits);
+      }
+    }
+    return null;
+  }
+
+  /// ن-78 (م10): لسان عملة الأساس — رصيد الصندوق بالأساسية.
+  MessageCurrency? get _baseMessageCurrency {
+    for (final c in _currencies) {
+      if (c.isBase) {
+        return MessageCurrency(code: c.code, minorUnits: c.minorUnits);
+      }
+    }
+    return null;
+  }
 
   final TextEditingController _date = TextEditingController();
   final TextEditingController _due = TextEditingController();
@@ -3204,10 +3266,16 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       await dqLog(widget.db, e, context: 'invoice.save');
       if (!mounted) return;
       // D-288: أخطاء المحرك بالإشعار الموحد كذلك — الزر لا يفشل
-      // صامتاً أبداً.
+      // صامتاً أبداً — ن-78 (م10): ومبالغها بلسان عملتيها.
       setState(() => _busy = false);
-      showSaveErrorsBar(context,
-          [for (final err in e.errors) describeInvoiceValidationError(err)]);
+      showSaveErrorsBar(
+          context,
+          [
+            for (final err in e.errors)
+              describeInvoiceValidationError(err,
+                  doc: _messageCurrencyOf(draft.currencyId),
+                  base: _baseMessageCurrency)
+          ]);
     } catch (e) {
       await dqLog(widget.db, e, context: 'invoice.save');
       if (!mounted) return;
@@ -3220,8 +3288,12 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   /// عدد البقية، وكل خطأ يوسم حقل نفسه (الرأس أو سطره)، والكشف
   /// التلقائي إلى أول حقل موسوم (بحسب ترتيب الأخطاء ذاته).
   void _applySaveErrors(List<InvoiceValidationError> errors) {
+    // ن-78 (م10): مبالغ الرسائل بلسان عملتي المستند والأساس.
     final texts = [
-      for (final e in errors) describeInvoiceValidationError(e)
+      for (final e in errors)
+        describeInvoiceValidationError(e,
+            doc: _messageCurrencyOf(_currencyId),
+            base: _baseMessageCurrency)
     ];
     final ordered = <GlobalKey<State<StatefulWidget>>>[];
     setState(() {
@@ -4795,7 +4867,8 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
       logContext: 'invoice.share',
       buildPdf: (scope) =>
           buildInvoicePrintoutBytes(widget.db, widget.invoiceId),
-      buildCsv: (scope) => _invoiceLinesCsv(invoice),
+      buildCsv: (scope, csvSeparator) =>
+          _invoiceLinesCsv(invoice, csvSeparator),
       buildExcel: (scope) async => buildXlsxSnapshot(
         title: invoiceDisplayLabel(invoice),
         columns: [
@@ -4823,9 +4896,12 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
   /// وسعره وخصمه وصافيه — والوحدة اسم مستوى التعبئة عند الدخول بها.
   /// وD-313: أكسل أسطر المستند بالبنية ذاتها (شبكة الأسطر نفسها
   /// بباني المجال النقي XLSX) — فالثلاثة صورٌ واحدة لعرضٍ واحد (F-166).
-  Future<String> _invoiceLinesCsv(InvoiceDocument invoice) async {
+  Future<String> _invoiceLinesCsv(InvoiceDocument invoice,
+      String csvSeparator) async {
+    // ن-91 (م10): الفاصل من الإعدادات — المستند الواحد بعملته.
     return buildCsvSnapshot(
       title: invoiceDisplayLabel(invoice),
+      separator: csvSeparator,
       columns: [
         S.itemLabel,
         S.unitLabel,
@@ -4898,11 +4974,20 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
       await dqLog(widget.db, e, context: 'invoice.post');
       if (!mounted) return;
       setState(() => _busy = false);
+      // ن-78 (م10): مبالغ الرسائل بلسان عملتي المستند والأساس.
+      final currencies = await widget.db.currenciesOf();
+      final invoice = _invoice;
+      final doc = invoice == null
+          ? null
+          : _messageCurrencyById(currencies, invoice.currencyId);
+      final base = _baseOf(currencies);
       messenger.showSnackBar(SnackBar(
         content: Text(
           S.postRejectedWithReason(
-            [for (final err in e.errors) describeInvoiceValidationError(err)]
-                .join(' · ')
+            [
+              for (final err in e.errors)
+                describeInvoiceValidationError(err, doc: doc, base: base)
+            ].join(' · ')
           , dqTag(e)),
         ),
         duration: const Duration(seconds: 5),

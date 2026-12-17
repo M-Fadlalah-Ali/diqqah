@@ -32,21 +32,25 @@ void main() {
   group('س202 م1: تصفية صفوف التوزيع الصفرية — علّة الدفع الجزئي', () {
     test('الصفرية تُصفى والموجبة تبقى بترتيبها وبقيمها', () {
       final rows = liveVoucherAllocations([
-        (11, 0),
-        (12, 32500),
-        (13, 0),
-        (14, 750),
+        (11, 0, null),
+        (12, 32500, 'ب 2026/12'),
+        (13, 0, null),
+        (14, 750, null),
       ]);
       expect(rows, hasLength(2),
           reason: 'الصفان الملموسان حصراً — والصفرية لا تُرسل');
       expect(rows[0].invoiceId, 12);
       expect(rows[0].appliedDocMinor, 32500);
+      // ن-78 (م10): الرقم الظاهر يحمله الصف فتذكره رسائل المدقق.
+      expect(rows[0].invoiceNumber, 'ب 2026/12');
       expect(rows[1].invoiceId, 14);
       expect(rows[1].appliedDocMinor, 750);
+      expect(rows[1].invoiceNumber, isNull);
     });
 
     test('الكل صفرية ← مسودة بلا توزيعات فلا رفض «أكبر من صفر»', () {
-      expect(liveVoucherAllocations([(21, 0), (22, 0)]), isEmpty);
+      expect(liveVoucherAllocations([(21, 0, null), (22, 0, null)]),
+          isEmpty);
     });
 
     test('السالب يُصفى مع الصفر — والحرس المجالي باقٍ على ما يعبر', () {

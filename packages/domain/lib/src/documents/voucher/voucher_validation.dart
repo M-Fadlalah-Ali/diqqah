@@ -26,10 +26,12 @@ List<VoucherValidationError> validateVoucherDraftStructure(VoucherDraft draft) {
   final seen = <int>{};
   for (final a in draft.allocations) {
     if (a.appliedDocMinor <= 0) {
-      errors.add(VoucherAllocationAmountInvalid(a.invoiceId));
+      errors.add(VoucherAllocationAmountInvalid(a.invoiceId,
+          invoiceNumber: a.invoiceNumber));
     }
     if (!seen.add(a.invoiceId)) {
-      errors.add(VoucherAllocationDuplicated(a.invoiceId));
+      errors.add(VoucherAllocationDuplicated(a.invoiceId,
+          invoiceNumber: a.invoiceNumber));
     }
   }
   if (draft.appliedDocTotal > draft.amountDocMinor) {
@@ -80,7 +82,12 @@ List<VoucherAllocationDraft> proposeOldestAllocations({
     if (left <= 0) break;
     if (c.remainingDocMinor <= 0) continue;
     final take = left < c.remainingDocMinor ? left : c.remainingDocMinor;
-    out.add(VoucherAllocationDraft(invoiceId: c.invoiceId, appliedDocMinor: take));
+    // ن-78 (م10): المرشح يحمل رقمه الظاهر فتذكره رسائل المدقق.
+    out.add(VoucherAllocationDraft(
+      invoiceId: c.invoiceId,
+      appliedDocMinor: take,
+      invoiceNumber: c.number,
+    ));
     left -= take;
   }
   return out;
@@ -93,7 +100,13 @@ int allocationBaseMinor(int appliedDocMinor, int invoiceFxRate) =>
     convertToBaseMinor(appliedDocMinor, invoiceFxRate);
 
 /// وصف عربي لصفوف الفشل حصراً — الواجهة حرية صياغتها المعروضة (F-162).
-String describeVoucherValidationError(VoucherValidationError error) =>
+///
+/// ن-78 (م10): [doc] و[base] لسانا عملتي المستند والأساس — بهما
+/// تُنسّق مبالغ الرسائل بخانات عملتها وكودها («4,500.00 USD»)
+/// وتُذكر الفواتير بأرقامها الظاهرة، وبغيابهما تبقى الأرقام خاماً
+/// صادقة كما كتبها عقد الجولات القائمة حرفاً (الاختبارات تحرسها).
+String describeVoucherValidationError(VoucherValidationError error,
+        {MessageCurrency? doc, MessageCurrency? base}) =>
     switch (error) {
       VoucherDateInvalid(:final dateText) =>
         'تاريخ السند «$dateText» ليس بتاريخ صالح (YYYY-MM-DD)',
@@ -103,15 +116,16 @@ String describeVoucherValidationError(VoucherValidationError error) =>
         'السند إما لطرف معروف وإما على حساب مباشر بغير طرف — ولا يجوز الاثنان معاً ولا تفويتهما',
       VoucherAllocationWithDirectAccount() =>
         'المطابقات للسند الطرفي حصراً — والسند بغير طرف يقيد كله على حسابه المباشر',
-      VoucherAllocationAmountInvalid(:final invoiceId) =>
-        'مطبَّق الفاتورة رقم $invoiceId يجب أن يكون أكبر من صفر',
-      VoucherAllocationDuplicated(:final invoiceId) =>
-        'الفاتورة رقم $invoiceId وردت في صفين — صف واحد لكل فاتورة',
+      VoucherAllocationAmountInvalid(:final invoiceId, :final invoiceNumber) =>
+        'مطبَّق الفاتورة رقم ${invoiceNumber ?? invoiceId} يجب أن يكون أكبر من صفر',
+      VoucherAllocationDuplicated(:final invoiceId, :final invoiceNumber) =>
+        'الفاتورة رقم ${invoiceNumber ?? invoiceId} وردت في صفين — صف واحد لكل فاتورة',
       VoucherAllocationsExceedAmount(
         :final appliedDocMinor,
         :final amountDocMinor,
       ) =>
-        'مجموع المطابقات $appliedDocMinor تجاوز مبلغ السند $amountDocMinor',
+        'مجموع المطابقات ${messageMinorAmount(appliedDocMinor, doc)} تجاوز '
+            'مبلغ السند ${messageMinorAmount(amountDocMinor, doc)}',
       VoucherNoPeriod(:final dateText) =>
         'تاريخ السند $dateText خارج كل الفترات — لا فترة حاضنة له',
       VoucherClosedPeriod(:final dateText) =>
@@ -123,29 +137,42 @@ String describeVoucherValidationError(VoucherValidationError error) =>
         'عملة السند تخالف عملة صندوقه — سند كل صندوق بعملته',
       VoucherBaseCurrencyFxRateInvalid(:final fxRate) =>
         'سند بعملة الأساسية لقطته سعرُ الأساس حصراً — اللقطة المكتوبة '
-            '$fxRate تخالف التحويل المحايد فتولّد فرق صرف وهمياً عند '
+            '${doc == null && base == null ? fxRate : displayRateToBase(fxRate)} '
+            'تخالف التحويل المحايد فتولّد فرق صرف وهمياً عند '
             'المطابقة',
       VoucherDirectAccountNotLedgerable(:final accountLabel) =>
         'الحساب المباشر «$accountLabel» غير صالح للقيد — ورقي مفعّل حصراً',
       VoucherDirectAccountIsBox(:final accountLabel) =>
         'الحساب المباشر «$accountLabel» حساب صندوق — التحويل بين الصناديق مستنده الخاص',
-      VoucherAllocationInvoiceUnknown(:final invoiceId) =>
-        'مطابقة على فاتورة غير موجودة (رقم $invoiceId)',
-      VoucherAllocationInvoiceNotCommitted(:final invoiceId, :final stateLabel) =>
-        'مطابقة على فاتورة لا تزال مسودة (رقم $invoiceId، حالتها $stateLabel)',
-      VoucherAllocationInvoicePaid(:final invoiceId) =>
-        'الفاتورة رقم $invoiceId مغطاة كلياً — مطابقة إضافية عليها مرفوضة',
-      VoucherAllocationWrongParty(:final invoiceId) =>
-        'الفاتورة رقم $invoiceId لطرف آخر — المطابقة لفواتير الطرف نفسه',
-      VoucherAllocationWrongKind(:final invoiceId) =>
-        'اتجاه المطابقة خاطئ للفاتورة رقم $invoiceId — القبض على بيعاته والدفع على مشترياته',
-      VoucherAllocationCurrencyMismatch(:final invoiceId) =>
-        'الفاتورة رقم $invoiceId بعملة تخالف عملة السند',
+      VoucherAllocationInvoiceUnknown(:final invoiceId, :final invoiceNumber) =>
+        'مطابقة على فاتورة غير موجودة (رقم ${invoiceNumber ?? invoiceId})',
+      VoucherAllocationInvoiceNotCommitted(
+        :final invoiceId,
+        :final stateLabel,
+        :final invoiceNumber,
+      ) =>
+        'مطابقة على فاتورة لا تزال مسودة '
+            '(رقم ${invoiceNumber ?? invoiceId}، حالتها $stateLabel)',
+      VoucherAllocationInvoicePaid(:final invoiceId, :final invoiceNumber) =>
+        'الفاتورة رقم ${invoiceNumber ?? invoiceId} مغطاة كلياً — '
+            'مطابقة إضافية عليها مرفوضة',
+      VoucherAllocationWrongParty(:final invoiceId, :final invoiceNumber) =>
+        'الفاتورة رقم ${invoiceNumber ?? invoiceId} لطرف آخر — '
+            'المطابقة لفواتير الطرف نفسه',
+      VoucherAllocationWrongKind(:final invoiceId, :final invoiceNumber) =>
+        'اتجاه المطابقة خاطئ للفاتورة رقم ${invoiceNumber ?? invoiceId} — '
+            'القبض على بيعاته والدفع على مشترياته',
+      VoucherAllocationCurrencyMismatch(
+        :final invoiceId,
+        :final invoiceNumber,
+      ) =>
+        'الفاتورة رقم ${invoiceNumber ?? invoiceId} بعملة تخالف عملة السند',
       VoucherAllocationExceedsRemaining(
         :final invoiceLabel,
         :final remainingDocMinor,
       ) =>
-        'مطبَّق الفاتورة «$invoiceLabel» تجاوز متبقيها $remainingDocMinor',
+        'مطبَّق الفاتورة «$invoiceLabel» تجاوز متبقيها '
+            '${messageMinorAmount(remainingDocMinor, doc)}',
       VoucherStateNotDraft(:final stateLabel) =>
         'السند مرحّل أصلاً (حالته $stateLabel) — بلا رجوع ولا تعديل',
       // س104: أوصاف القبض المعلق — بلسان الواقع لا المصطلح.
@@ -157,15 +184,17 @@ String describeVoucherValidationError(VoucherValidationError error) =>
             'لا يمر بحساب الطريق',
       VoucherStateNotHeld(:final stateLabel) =>
         'العملية على التحصيل المعلق حصراً (حالة السند $stateLabel)',
-      // س105: لسان سقف العهدة — الأرقام بوحدات صغرى من العملة الأساسية
-      // بعرف رسائل المدقق (نمط VoucherAllocationExceedsRemaining).
+      // س105: لسان سقف العهدة — الأرقام بلسان عملة الأساس حين يحمله
+      // المستدعي (ن-78 م10)، وبالخام الصادق بدونه.
       VoucherCustodyCapExceeded(
         :final custodyBaseMinor,
         :final capBaseMinor,
         :final incomingBaseMinor,
       ) =>
-        'تجاوز سقف العهدة: السقف $capBaseMinor وعهدة المانِح الحالية '
-            '$custodyBaseMinor والتحصيل الجديد $incomingBaseMinor — '
+        'تجاوز سقف العهدة: السقف ${messageMinorAmount(capBaseMinor, base)} '
+            'وعهدة المانِح الحالية '
+            '${messageMinorAmount(custodyBaseMinor, base)} والتحصيل الجديد '
+            '${messageMinorAmount(incomingBaseMinor, base)} — '
             'سلّم التحصيلات المعلقة للصندوق أولاً (الاعتماد بيد صاحب '
             'الصلاحية)',
     };
@@ -297,7 +326,10 @@ List<CashTransferValidationError> validateCashTransferStructure(
   return errors;
 }
 
-String describeCashTransferValidationError(CashTransferValidationError error) =>
+/// ن-78 (م10): [base] لسان عملة الأساس — به يُنسّق رصيد المرسل
+/// ومبلغ التحويل بخاناتها وكودها، وبغيابه خاماً صادقاً كما كان.
+String describeCashTransferValidationError(CashTransferValidationError error,
+        {MessageCurrency? base}) =>
     switch (error) {
       TransferDateInvalid(:final dateText) =>
         'تاريخ التحويل «$dateText» ليس بتاريخ صالح (YYYY-MM-DD)',
@@ -314,7 +346,9 @@ String describeCashTransferValidationError(CashTransferValidationError error) =>
       TransferCurrencyMismatch() =>
         'التحويل بين صندوقين بعملتين مختلفتين مؤجل مع تعدد العملات',
       TransferSenderInsufficient(:final balanceBaseMinor, :final amountBaseMinor) =>
-        'رصيد صندوق المرسل $balanceBaseMinor لا يكفي عن مبلغ التحويل $amountBaseMinor — منع السالب',
+        'رصيد صندوق المرسل ${messageMinorAmount(balanceBaseMinor, base)} '
+            'لا يكفي عن مبلغ التحويل ${messageMinorAmount(amountBaseMinor, base)} '
+            '— منع السالب',
       TransferStateNotDraft(:final stateLabel) =>
         'التحويل مرحّل أصلاً (حالته $stateLabel) — بلا رجوع ولا تعديل',
     };

@@ -282,11 +282,15 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
         .where((c) => c.id == cid)
         .map((c) => (isBase: c.isBase, code: c.code))
         .toList();
+    // CU-3 (م10): آخر سعر مسجّل للعملة — به يَحرس المدقق خطأَ الخانة
+    // (15000 بدل 1500)، والغائب (بلا سجل سابق) يعول على السقف المطلق.
+    final latest = await widget.db.latestExchangeRate(cid);
     final errors = validateExchangeRateRecord(
       rateToBase: rate,
       date: date,
       todayIso: todayIsoDate(),
       isBase: cur.isNotEmpty && cur.first.isBase,
+      previousRateToBase: latest?.rateToBase,
     );
     if (errors.isNotEmpty) {
       setState(() => _error = describeCurrencyError(errors.first));
@@ -510,6 +514,15 @@ String describeCurrencyError(CurrencyValidationError error) {
   }
   if (error is CurrencyRateInvalid) {
     return S.currenciesRatePositive;
+  }
+  if (error is CurrencyRateImplausible) {
+    // CU-3 (م10): السقف المطلق أو حارس الخانة مع السابق — بسانهما
+    // المقروء لا المكبَّر الخام.
+    final rate = displayRateToBase(error.rateToBase);
+    final previous = error.previousRateToBase;
+    return previous == null
+        ? S.currenciesRateCeiling(rate)
+        : S.currenciesRateDigitGuard(rate, displayRateToBase(previous));
   }
   if (error is CurrencyRateDateInvalid) {
     return S.currenciesDateInvalid(error.raw);

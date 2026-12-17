@@ -1,4 +1,6 @@
-import '../../money/money.dart' show fxRateScale;
+import '../../money/money.dart'
+    show fxRateScale, MessageCurrency, messageMinorAmount;
+import '../../money/currencies.dart' show displayRateToBase;
 import '../../common/dates.dart' show isValidIsoDate;
 
 // س325 (موجة التنظيم): أجزاء المكتبة الواحدة — النموذج هنا والأخطاء المنفصلة (IV-11) والمدقق — والسلوك والعقد نفسهما.

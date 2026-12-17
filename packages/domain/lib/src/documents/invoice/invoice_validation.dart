@@ -125,7 +125,13 @@ List<InvoiceValidationError> validateInvoiceDraftStructure(
 
 /// الوصف العربي لأخطاء التحقق — يخدم الاختبارات ورسائل الفشل في جولة
 /// التنفيذ حصراً؛ الواجهة حرية صياغتها (نمط س-36: رسالة واحدة أول خطأ).
-String describeInvoiceValidationError(InvoiceValidationError error) {
+///
+/// ن-78 (م10): [doc] و[base] لسانا عملتي المستند والأساس — بهما
+/// تُنسّق مبالغ الرسائل ولقطة السعر بخانات عملتها وكودها، وبغيابهما
+/// تبقى خاماً صادقة كما كتبها عقد الجولات القائمة حرفاً (تحرسها
+/// الاختبارات المسلّمة).
+String describeInvoiceValidationError(InvoiceValidationError error,
+    {MessageCurrency? doc, MessageCurrency? base}) {
   switch (error) {
     case InvoiceLineDescriptionRequired(:final lineIndex):
       return 'وصف السطر الحر إلزامي (السطر ${lineIndex + 1})';
@@ -140,7 +146,11 @@ String describeInvoiceValidationError(InvoiceValidationError error) {
       return 'عملة غير معرفة بجدول العملات (المعرف $currencyId) — '
           'أضفها من شاشة العملات أو اختر عملة قائمة';
     case InvoiceFxRateInvalid(:final fxRate):
-      return 'لقطة السعر «$fxRate» غير صالحة — موجبة، ولعملة الأساسية 1,000,000 دائماً';
+      // ن-78 (م10): اللقطة بلسانها المقروء حين حضر لسان عملة —
+      // وبالخام الصادق بغيابه (عقد الجولات القائمة).
+      return 'لقطة السعر '
+          '«${doc == null && base == null ? fxRate : displayRateToBase(fxRate)}» '
+          'غير صالحة — موجبة، ولعملة الأساسية 1,000,000 دائماً';
     case InvoiceNoLines():
       return 'الفاتورة بلا أسطر — سطر واحد فأكثر';
     case InvoiceLineQtyInvalid(:final lineIndex, :final qtyBase):
@@ -154,8 +164,10 @@ String describeInvoiceValidationError(InvoiceValidationError error) {
       return 'تاريخ الاستحقاق «$raw» ليس بتاريخ صالح (YYYY-MM-DD) — '
           'أفرغه «بلا استحقاق» أو صحّحه';
     case InvoiceLinePriceAboveCeiling(:final lineIndex, :final priceMinor):
-      // ن-70 (م8-4): عين سقف سعر البطاقة (م8-2) فمقياس السعر واحد.
-      return 'السطر ${lineIndex + 1}: السعر «$priceMinor» فوق السقف '
+      // ن-70 (م8-4): عين سقف سعر البطاقة (م8-2) فمقياس السعر واحد —
+      // ن-78 (م10): والمبلغ بلسان عملة المستند حين تحضر.
+      return 'السطر ${lineIndex + 1}: السعر '
+          '«${messageMinorAmount(priceMinor, doc)}» فوق السقف '
           '(10^12 وحدة صغرى) — راجع خانة زائدة';
     case InvoiceLinePriceInvalid(:final lineIndex):
       return 'السطر ${lineIndex + 1}: السعر سالب — والصفر مشروع';
@@ -170,12 +182,14 @@ String describeInvoiceValidationError(InvoiceValidationError error) {
       return 'نسبة خصم الفاتورة «${formatPercentRate(rate)}» خارج 0..100';
     case InvoiceDiscountFixedInvalid(:final fixedDocMinor, :final discountRate):
       if (fixedDocMinor != null && fixedDocMinor < 0) {
-        return 'خصم الفاتورة مبلغاً «$fixedDocMinor» سالب';
+        return 'خصم الفاتورة مبلغاً '
+            '«${messageMinorAmount(fixedDocMinor, doc)}» سالب';
       }
       if (discountRate > 0) {
         return 'خصم الفاتورة اجتمع مبلغاً ونسبة — أحدهما حصراً';
       }
-      return 'خصم الفاتورة مبلغاً «$fixedDocMinor» يتجاوز مجموع الفاتورة';
+      return 'خصم الفاتورة مبلغاً '
+          '«${messageMinorAmount(fixedDocMinor, doc)}» يتجاوز مجموع الفاتورة';
     case InvoiceZeroTotal():
       return 'صافي الفاتورة صفر — لا قيد بلا مبالغ';
     case InvoiceClosedPeriod(:final dateText):
@@ -257,7 +271,10 @@ String describeInvoiceValidationError(InvoiceValidationError error) {
       ):
       return 'السطر ${lineIndex + 1}: كمية «$itemLabel» تتجاوز رصيد المستودع ($availableQty) — منع السالب';
     case InvoiceBoxInsufficient(:final boxLabel, :final availableBaseMinor):
-      return 'رصيد الصندوق «$boxLabel» ($availableBaseMinor) لا يكفي — منع السالب الموحد';
+      // ن-78 (م10): الرصيد بلسان عملة الأساس حين تحضر.
+      return 'رصيد الصندوق «$boxLabel» '
+          '(${messageMinorAmount(availableBaseMinor, base)}) لا يكفي — '
+          'منع السالب الموحد';
     case InvoiceStateNotDraft(:final currentState):
       return 'الفاتورة حالتها «$currentState» — الترحيل للمسودة حصراً';
   }

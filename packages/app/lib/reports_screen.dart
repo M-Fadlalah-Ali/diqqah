@@ -302,6 +302,12 @@ Future<void> _shareReportDoc(
   List<(String, String)> footer = const [],
   List<(String, String)> headerPairs = const [],
 
+  /// ن-91 (م10): عمود العملة المستقل بتصدير CSV وأكسل عند طلبه —
+  /// كود الأساسية بصف أخير والأرقام أرقام الشاشة حرفاً (F-166)
+  /// فلا يُنقض القرار: الحل المأمور بالسجل المؤقت بعينه — والمطبوع
+  /// والمعروض كما كانا بلا عمود زائد.
+  bool withCurrencyColumn = false,
+
   /// وسائط PDF المتأخرة (س-128/D-123): تُقرأ حصراً حين يُختار PDF
   /// — لا قبله بلا سبب — وتُقرأ حصراً بمفتاح مفعّل (الافتراضي معطل
   /// فلا قراءة ملفات أبداً) — عين كسل الطباعة القائم حرفاً.
@@ -332,19 +338,50 @@ Future<void> _shareReportDoc(
         format: resolvePageFormat(docKind: 'report'),
       );
     },
-    buildCsv: (_) => Future.value(buildCsvSnapshot(
-      title: title,
-      columns: columns,
-      textColumns: textColumns,
-      rows: rows,
-      footer: footer,
-    )),
-    buildExcel: (_) => Future.value(buildXlsxSnapshot(
-      title: title,
-      columns: columns,
-      rows: rows,
-      footer: footer,
-    )),
+    buildCsv: (_, csvSeparator) => Future(() async {
+      // ن-91 (م10): الفاصل المختار من الإعدادات — وبطلبه عمودُ العملة
+      // المستقل (كود الأساسية) والأرقام أرقام الشاشة حرفاً (F-166).
+      if (!withCurrencyColumn) {
+        return buildCsvSnapshot(
+          title: title,
+          columns: columns,
+          textColumns: textColumns,
+          rows: rows,
+          footer: footer,
+          separator: csvSeparator,
+        );
+      }
+      final baseCode = await db.baseCurrencyCode();
+      return buildCsvSnapshot(
+        title: title,
+        columns: [...columns, S.currencyColumnLabel],
+        textColumns:
+            textColumns == null || textColumns.length != columns.length
+                ? textColumns
+                : [...textColumns, false],
+        rows: [for (final row in rows) [...row, baseCode ?? '—']],
+        footer: footer,
+        separator: csvSeparator,
+      );
+    }),
+    buildExcel: (_) => Future(() async {
+      // ن-91 (م10): أكسل بصورة الملف ذاته — عمود العملة معه عند طلبه.
+      if (!withCurrencyColumn) {
+        return buildXlsxSnapshot(
+          title: title,
+          columns: columns,
+          rows: rows,
+          footer: footer,
+        );
+      }
+      final baseCode = await db.baseCurrencyCode();
+      return buildXlsxSnapshot(
+        title: title,
+        columns: [...columns, S.currencyColumnLabel],
+        rows: [for (final row in rows) [...row, baseCode ?? '—']],
+        footer: footer,
+      );
+    }),
   );
 }
 
@@ -398,7 +435,12 @@ class _TrialBalanceView extends StatelessWidget {
           final docRows = [
             for (final row in report.rows)
               [
-                '${row.account.code} ${row.account.name}',
+                // R-3 (م10): صف «حسابات مجهولة» بلسانه المسمّى بعدده —
+                // لا تخطياً صامتاً — والميزان يصدّق بمجاميعه كاملة.
+                row.isUnknownAccounts
+                    ? S.trialBalanceUnknownAccounts(
+                        row.unknownAccountsCount)
+                    : '${row.account!.code} ${row.account!.name}',
                 formatMinorAmount(row.debitSumMinor),
                 formatMinorAmount(row.creditSumMinor),
                 formatMinorAmount(row.balanceMinor),
@@ -455,6 +497,8 @@ class _TrialBalanceView extends StatelessWidget {
                         // ن-45 (س322): الحساب (0) نص حر.
                         textColumns: const [true, false, false, false],
                         footer: docFooter,
+                        // ن-91 (م10): عمود العملة المستقل بتصدير CSV.
+                        withCurrencyColumn: true,
                       ),
                     ),
                     // م07 جداول التقارير (س205): صفوف الميزان أعمدةً
@@ -472,10 +516,21 @@ class _TrialBalanceView extends StatelessWidget {
                             numericColumns: const {1, 2, 3},
                             onRowTap: (index) {
                               final row = report.rows[index];
+                              // R-3 (م10): المجهولة بلا كشف حساب — إفصاح
+                              // لا سكوتاً ولا طريق مسدوداً.
+                              if (row.isUnknownAccounts) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                      content:
+                                          Text(S.trialBalanceUnknownNoStatement),
+                                  ),
+                                );
+                                return;
+                              }
                               Navigator.of(context).push(
                                 MaterialPageRoute<void>(
                                   builder: (_) => AccountStatementScreen(
-                                      db: db, accountId: row.account.id),
+                                      db: db, accountId: row.account!.id),
                                 ),
                               );
                             },
@@ -538,6 +593,8 @@ class _CashBoxesView extends StatelessWidget {
                   rows: docRows,
                   // ن-45 (س322): اسم الصندوق (0) نص حر.
                   textColumns: const [true, false, false, false, false],
+                  // ن-91 (م10): عمود العملة المستقل بتصدير CSV.
+                  withCurrencyColumn: true,
                 ),
               ),
               // م07 (س205): صفوف الصناديق أعمدةً — وخلاياها سلاسل
@@ -620,18 +677,34 @@ class _ReceivablesPayablesViewState extends State<_ReceivablesPayablesView> {
         footerPairs: const [],
         format: resolvePageFormat(docKind: 'report'),
       ),
-      buildCsv: (scope) => Future.value(buildCsvSnapshot(
-        title: _scopedTitle(scope),
-        columns: _docColumns,
-        // ن-45 (س322): الطرف (0) عمود اسم حر.
-        textColumns: const [true, false, false],
-        rows: _scopedDocRows(scope, all),
-      )),
-      buildExcel: (scope) => Future.value(buildXlsxSnapshot(
-        title: _scopedTitle(scope),
-        columns: _docColumns,
-        rows: _scopedDocRows(scope, all),
-      )),
+      buildCsv: (scope, csvSeparator) => Future(() async {
+        // ن-91 (م10): الفاصل من الإعدادات + عمود العملة المستقل
+        // (كود الأساسية) — والأرقام أرقام الشاشة حرفاً (F-166).
+        final baseCode = await widget.db.baseCurrencyCode();
+        return buildCsvSnapshot(
+          title: _scopedTitle(scope),
+          columns: [..._docColumns, S.currencyColumnLabel],
+          // ن-45 (س322): الطرف (0) عمود اسم حر — والعملة (3) نص.
+          textColumns: const [true, false, false, false],
+          rows: [
+            for (final row in _scopedDocRows(scope, all))
+              [...row, baseCode ?? '—'],
+          ],
+          separator: csvSeparator,
+        );
+      }),
+      buildExcel: (scope) => Future(() async {
+        // ن-91 (م10): أكسل بصورة الملف ذاتها — عمود العملة معه.
+        final baseCode = await widget.db.baseCurrencyCode();
+        return buildXlsxSnapshot(
+          title: _scopedTitle(scope),
+          columns: [..._docColumns, S.currencyColumnLabel],
+          rows: [
+            for (final row in _scopedDocRows(scope, all))
+              [...row, baseCode ?? '—'],
+          ],
+        );
+      }),
     );
   }
 
@@ -923,22 +996,27 @@ class _AgingViewState extends State<_AgingView> {
           format: resolvePageFormat(docKind: 'report'),
         );
       },
-      buildCsv: (scope) async {
+      buildCsv: (scope, csvSeparator) async {
         final scoped = await _scopedReport(scope, report);
+        // ن-91 (م10): الفاصل من الإعدادات + عمود العملة المستقل.
+        final baseCode = await widget.db.baseCurrencyCode();
         return buildCsvSnapshot(
           title: _scopedTitle(scope),
-          columns: _agingColumns(scoped),
+          columns: [..._agingColumns(scoped), S.currencyColumnLabel],
           // ن-45 (س322): الطرف (0) حر والبقية اتجاه وفوهج ومجاميع.
           textColumns: [
             true,
             false,
-            ...List<bool>.filled(scoped.thresholds.length + 1, false),
+            ...List<bool>.filled(scoped.thresholds.length + 2, false),
           ],
-          rows: _agingRows(scoped),
+          rows: [
+            for (final row in _agingRows(scoped)) [...row, baseCode ?? '—'],
+          ],
           footer: [
             (S.agingPeriods, agingPresetLabel(scoped.thresholds)),
             ..._agingFooter(scoped),
           ],
+          separator: csvSeparator,
         );
       },
       buildExcel: (scope) async {
@@ -1263,16 +1341,22 @@ class _JournalBookViewState extends State<_JournalBookView> {
           format: resolvePageFormat(docKind: 'report'),
         );
       },
-      buildCsv: (scope) async {
+      buildCsv: (scope, csvSeparator) async {
         final scoped = await _scopedReport(scope, report);
+        // ن-91 (م10): الفاصل من الإعدادات + عمود العملة المستقل.
+        final baseCode = await widget.db.baseCurrencyCode();
         return buildCsvSnapshot(
           title: S.journalBookTitle,
-          columns: _journalColumns,
+          columns: [..._journalColumns, S.currencyColumnLabel],
           // ن-45 (س322): الدفتر (2) والحساب (3) والطرف (4) أسماء.
-          textColumns:
-              const [false, false, true, true, true, false, false],
-          rows: _journalRows(scoped),
+          textColumns: const [
+            false, false, true, true, true, false, false, false,
+          ],
+          rows: [
+            for (final row in _journalRows(scoped)) [...row, baseCode ?? '—'],
+          ],
           footer: _journalFooter(scoped),
+          separator: csvSeparator,
         );
       },
       buildExcel: (scope) async {
@@ -1643,23 +1727,34 @@ class _IncomeStatementViewState extends State<IncomeStatementView> {
           format: resolvePageFormat(docKind: 'report'),
         );
       },
-      buildCsv: (scope) async {
+      buildCsv: (scope, csvSeparator) async {
         final scoped = await _scopedReport(scope, statement);
+        // ن-91 (م10): الفاصل من الإعدادات + عمود العملة المستقل.
+        final baseCode = await widget.db.baseCurrencyCode();
         return buildCsvSnapshot(
           title: S.incomeStatementTitle,
-          columns: _docColumns,
+          columns: [..._docColumns, S.currencyColumnLabel],
           // ن-45 (س322): اسم الحساب (1) نص.
-          textColumns: const [false, true, false],
-          rows: _scopedDocRows(scoped),
+          textColumns: const [false, true, false, false],
+          rows: [
+            for (final row in _scopedDocRows(scoped))
+              [...row, baseCode ?? '—'],
+          ],
           footer: _scopedFooter(scoped),
+          separator: csvSeparator,
         );
       },
       buildExcel: (scope) async {
         final scoped = await _scopedReport(scope, statement);
+        // ن-91 (م10): أكسل بصورة الملف ذاتها — عمود العملة معه.
+        final baseCode = await widget.db.baseCurrencyCode();
         return buildXlsxSnapshot(
           title: S.incomeStatementTitle,
-          columns: _docColumns,
-          rows: _scopedDocRows(scoped),
+          columns: [..._docColumns, S.currencyColumnLabel],
+          rows: [
+            for (final row in _scopedDocRows(scoped))
+              [...row, baseCode ?? '—'],
+          ],
           footer: _scopedFooter(scoped),
         );
       },
@@ -1987,23 +2082,34 @@ class _BalanceSheetViewState extends State<BalanceSheetView> {
           format: resolvePageFormat(docKind: 'report'),
         );
       },
-      buildCsv: (scope) async {
+      buildCsv: (scope, csvSeparator) async {
         final scoped = await _scopedReport(scope, sheet);
+        // ن-91 (م10): الفاصل من الإعدادات + عمود العملة المستقل.
+        final baseCode = await widget.db.baseCurrencyCode();
         return buildCsvSnapshot(
           title: S.balanceSheetTitle,
-          columns: _docColumns,
+          columns: [..._docColumns, S.currencyColumnLabel],
           // ن-45 (س322): اسم الحساب (1) نص.
-          textColumns: const [false, true, false, false],
-          rows: _scopedDocRows(scoped),
+          textColumns: const [false, true, false, false, false],
+          rows: [
+            for (final row in _scopedDocRows(scoped))
+              [...row, baseCode ?? '—'],
+          ],
           footer: _scopedFooter(scoped),
+          separator: csvSeparator,
         );
       },
       buildExcel: (scope) async {
         final scoped = await _scopedReport(scope, sheet);
+        // ن-91 (م10): أكسل بصورة الملف ذاتها — عمود العملة معه.
+        final baseCode = await widget.db.baseCurrencyCode();
         return buildXlsxSnapshot(
           title: S.balanceSheetTitle,
-          columns: _docColumns,
-          rows: _scopedDocRows(scoped),
+          columns: [..._docColumns, S.currencyColumnLabel],
+          rows: [
+            for (final row in _scopedDocRows(scoped))
+              [...row, baseCode ?? '—'],
+          ],
           footer: _scopedFooter(scoped),
         );
       },
@@ -2264,6 +2370,9 @@ class _InventoryViewState extends State<InventoryView> {
                       : S.balanceInStock(widget.isolatedItemName ?? ''),
                   columns: docColumns,
                   rows: docRows,
+                  // ن-91 (م10): عمود العملة المستقل بتصدير CSV —
+                  // القيم بالتكلفة أساسية والمطبوع كما كان.
+                  withCurrencyColumn: true,
                   // ن-45 (س322): الصنف (0) والمستودع (1) نصان حران.
                   textColumns: const [true, true, false, false, false],
                   // س-128/D-123: الصور تُقرأ حصراً حين يُختار PDF
@@ -2536,14 +2645,17 @@ class _MovementViewState extends State<MovementView> {
           format: resolvePageFormat(docKind: 'report'),
         );
       },
-      buildCsv: (scope) async {
+      buildCsv: (scope, csvSeparator) async {
         final scoped = await _scopedRows(scope);
+        // ن-91 (م10): الفاصل من الإعدادات — الكميات لا عملة لها فلا
+        // عمود عملة بحركة الصنف.
         return buildCsvSnapshot(
           title: title,
           columns: _movementColumns,
           // ن-45 (س322): عنوان الصف (الصنف) وتفصيله نصان حران.
           textColumns: const [true, true, false],
           rows: _movementDocRows(scoped),
+          separator: csvSeparator,
         );
       },
       buildExcel: (scope) async {
@@ -2717,6 +2829,8 @@ class _TaxStatementView extends StatelessWidget {
                   title: S.taxStatementTitle,
                   columns: docColumns,
                   rows: docRows,
+                  // ن-91 (م10): عمود العملة المستقل بتصدير CSV.
+                  withCurrencyColumn: true,
                   footer: footer,
                 ),
               ),

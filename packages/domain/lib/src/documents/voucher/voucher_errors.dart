@@ -39,14 +39,22 @@ class VoucherAllocationWithDirectAccount extends VoucherValidationError {
 class VoucherAllocationAmountInvalid extends VoucherValidationError {
   final int invoiceId;
 
-  const VoucherAllocationAmountInvalid(this.invoiceId);
+  /// ن-78 (م10): رقم الفاتورة الظاهر — رسائل المدقق تذكره، والغائب
+  /// يُبقي المعرف الخام كما كان (عقد الجولات القائمة).
+  final String? invoiceNumber;
+
+  const VoucherAllocationAmountInvalid(this.invoiceId,
+      {this.invoiceNumber});
 }
 
 /// فاتورة واحدة في صفين بمطابقات السند — الصف الواحد لكل فاتورة.
 class VoucherAllocationDuplicated extends VoucherValidationError {
   final int invoiceId;
 
-  const VoucherAllocationDuplicated(this.invoiceId);
+  /// ن-78 (م10): رقم الفاتورة الظاهر — رسائل المدقق تذكره.
+  final String? invoiceNumber;
+
+  const VoucherAllocationDuplicated(this.invoiceId, {this.invoiceNumber});
 }
 
 /// مجموع المطابقات تجاوز مبلغ السند — الفائض نتيجة السند لا المطابقة.
@@ -119,7 +127,12 @@ class VoucherDirectAccountIsBox extends VoucherValidationError {
 class VoucherAllocationInvoiceUnknown extends VoucherValidationError {
   final int invoiceId;
 
-  const VoucherAllocationInvoiceUnknown(this.invoiceId);
+  /// ن-78 (م10): الرقم الظاهر الذي ادّعته المسودة — والصف غير موجود
+  /// فالمعرف يبقى الجواب الصادق عند غيابه.
+  final String? invoiceNumber;
+
+  const VoucherAllocationInvoiceUnknown(this.invoiceId,
+      {this.invoiceNumber});
 }
 
 /// مطابقة على فاتورة مسودة — المطابقة للمرحّلة حصراً.
@@ -127,35 +140,52 @@ class VoucherAllocationInvoiceNotCommitted extends VoucherValidationError {
   final int invoiceId;
   final String stateLabel;
 
-  const VoucherAllocationInvoiceNotCommitted(this.invoiceId, this.stateLabel);
+  /// ن-78 (م10): رقم الفاتورة الظاهر — رسائل المدقق تذكره.
+  final String? invoiceNumber;
+
+  const VoucherAllocationInvoiceNotCommitted(this.invoiceId, this.stateLabel,
+      {this.invoiceNumber});
 }
 
 /// مطابقة على فاتورة مغطاة كلياً — مدفوعة أصلاً (F-063).
 class VoucherAllocationInvoicePaid extends VoucherValidationError {
   final int invoiceId;
 
-  const VoucherAllocationInvoicePaid(this.invoiceId);
+  /// ن-78 (م10): رقم الفاتورة الظاهر — رسائل المدقق تذكره.
+  final String? invoiceNumber;
+
+  const VoucherAllocationInvoicePaid(this.invoiceId, {this.invoiceNumber});
 }
 
 /// مطابقة على فاتورة لطرف آخر.
 class VoucherAllocationWrongParty extends VoucherValidationError {
   final int invoiceId;
 
-  const VoucherAllocationWrongParty(this.invoiceId);
+  /// ن-78 (م10): رقم الفاتورة الظاهر — رسائل المدقق تذكره.
+  final String? invoiceNumber;
+
+  const VoucherAllocationWrongParty(this.invoiceId, {this.invoiceNumber});
 }
 
 /// مطابقة خاطئة الاتجاه: قبض على شراء أو دفع على بيع (س-12/س-14).
 class VoucherAllocationWrongKind extends VoucherValidationError {
   final int invoiceId;
 
-  const VoucherAllocationWrongKind(this.invoiceId);
+  /// ن-78 (م10): رقم الفاتورة الظاهر — رسائل المدقق تذكره.
+  final String? invoiceNumber;
+
+  const VoucherAllocationWrongKind(this.invoiceId, {this.invoiceNumber});
 }
 
 /// مطابقة على فاتورة بعملة تخالف عملة السند (D-084 معروض).
 class VoucherAllocationCurrencyMismatch extends VoucherValidationError {
   final int invoiceId;
 
-  const VoucherAllocationCurrencyMismatch(this.invoiceId);
+  /// ن-78 (م10): رقم الفاتورة الظاهر — رسائل المدقق تذكره.
+  final String? invoiceNumber;
+
+  const VoucherAllocationCurrencyMismatch(this.invoiceId,
+      {this.invoiceNumber});
 }
 
 /// المطبَّق تجاوز متبقي الفاتورة بعد مطابقات السندات المرحّلة.

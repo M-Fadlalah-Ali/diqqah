@@ -70,6 +70,18 @@ class CurrencyRateInvalid extends CurrencyValidationError {
   const CurrencyRateInvalid();
 }
 
+/// CU-3 (م10): السعر خارج المعقول — فوق سقف الخانة المطلق، أو
+/// يخالف آخر سعر مسجّل بعشرة أضعاف أو أكثر (خطأ خانة زائدة أو
+/// زائلة: 15000 بدل 1500). يحمل السعر المسجّل وآخر سعر سابقه
+/// حين وجد، واللسان بلسانهما المقروء عند الواجهة — والتخفيف بيد
+/// المالك بكلمة (بوابة موثقة بالسجل المؤقت) لا استثناء خفيا.
+class CurrencyRateImplausible extends CurrencyValidationError {
+  final int rateToBase;
+  final int? previousRateToBase;
+
+  const CurrencyRateImplausible(this.rateToBase, {this.previousRateToBase});
+}
+
 /// تاريخ السعر ليس ISO «YYYY-MM-DD» صالحاً (D-077 الاصطلاح الموحد).
 class CurrencyRateDateInvalid extends CurrencyValidationError {
   final String raw;
@@ -182,9 +194,23 @@ List<CurrencyValidationError> validateExchangeRateRecord({
   required String date,
   required String todayIso,
   required bool isBase,
+  int? previousRateToBase,
 }) {
   final errors = <CurrencyValidationError>[];
   if (rateToBase <= 0) errors.add(const CurrencyRateInvalid());
+  // CU-3 (م10): سقف الخانة المطلق — مليون وحدة أساس لكل وحدة العملة
+  // (مكبّراً: 10^12) فوق أعلى سعر حقيقي (الريال الإيراني بأضعافه)،
+  // وتحته يمر كل شيء.
+  if (rateToBase > manualFxRateCeiling) {
+    errors.add(CurrencyRateImplausible(rateToBase));
+  } else if (previousRateToBase != null &&
+      (rateToBase >= previousRateToBase * 10 ||
+          rateToBase * 10 <= previousRateToBase)) {
+    // CU-3 (م10): حارس الخانة مع السابق — الزيادة أو النقص بعشرة
+    // أضعاد فأكثر خطأُ خانة حتى يثبت غيره (15000 بدل 1500).
+    errors.add(CurrencyRateImplausible(rateToBase,
+        previousRateToBase: previousRateToBase));
+  }
   if (!currencyDateValid(date)) {
     errors.add(CurrencyRateDateInvalid(date));
   } else if (currencyDateAfter(date, todayIso)) {
@@ -324,3 +350,10 @@ String displayRateToBase(int? scaledRate) {
 /// كان تكراراً موثقاً لتجنب دورة استيراد، والآن مصدره money.dart
 /// (fxRateScale) وهذا اسمه القديم الباقي بوجهه الواجهة.
 const int fxRateScaleConst = fxRateScale;
+
+/// CU-3 (م10): سقف سعر الصرف اليدوي المطلق — مليون وحدة أساس لكل
+/// وحدة العملة (مكبَّراً بمقياس F-121: 10^6 × 10^6 = 10^12). فوقه
+/// لا زوج عملات حقيقي (أعلاها قريب من نصف المليون بالواقع) فما
+/// تجاوزه خانةٌ زائدة بيقين، وتخفيفه بيد المالك بكلمة لا استثناء
+/// خفياً (بوابة موثقة بالسجل المؤقت).
+const int manualFxRateCeiling = 1000000 * fxRateScale;

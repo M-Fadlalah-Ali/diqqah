@@ -580,6 +580,8 @@ abstract final class S {
   static String get trialBalanceTitle => _code == 'en' ? SEn.trialBalanceTitle : SAr.trialBalanceTitle;
   static String get trialBalanced => _code == 'en' ? SEn.trialBalanced : SAr.trialBalanced;
   static String get trialBalancedFull => _code == 'en' ? SEn.trialBalancedFull : SAr.trialBalancedFull;
+  static String trialBalanceUnknownAccounts(Object? p1) => _code == 'en' ? SEn.trialBalanceUnknownAccounts(p1) : SAr.trialBalanceUnknownAccounts(p1);
+  static String get trialBalanceUnknownNoStatement => _code == 'en' ? SEn.trialBalanceUnknownNoStatement : SAr.trialBalanceUnknownNoStatement;
   static String get trialNotBalanced => _code == 'en' ? SEn.trialNotBalanced : SAr.trialNotBalanced;
   static String get unspecifiedLabel => _code == 'en' ? SEn.unspecifiedLabel : SAr.unspecifiedLabel;
   static String get valueLabel => _code == 'en' ? SEn.valueLabel : SAr.valueLabel;
@@ -732,6 +734,9 @@ abstract final class S {
   static String boxesRowLine(Object? p1, Object? p2, Object? p3, Object? p4) => _code == 'en' ? SEn.boxesRowLine(p1, p2, p3, p4) : SAr.boxesRowLine(p1, p2, p3, p4);
   static String get contextCopyId => _code == 'en' ? SEn.contextCopyId : SAr.contextCopyId;
   static String get contextCopyIdDone => _code == 'en' ? SEn.contextCopyIdDone : SAr.contextCopyIdDone;
+  static String get csvSeparatorComma => _code == 'en' ? SEn.csvSeparatorComma : SAr.csvSeparatorComma;
+  static String get csvSeparatorSemicolon => _code == 'en' ? SEn.csvSeparatorSemicolon : SAr.csvSeparatorSemicolon;
+  static String get csvSeparatorTitle => _code == 'en' ? SEn.csvSeparatorTitle : SAr.csvSeparatorTitle;
   static String get currenciesAddAction => _code == 'en' ? SEn.currenciesAddAction : SAr.currenciesAddAction;
   static String get currenciesAddCurrency => _code == 'en' ? SEn.currenciesAddCurrency : SAr.currenciesAddCurrency;
   static String currenciesAddedDone(Object? p1, Object? p2) => _code == 'en' ? SEn.currenciesAddedDone(p1, p2) : SAr.currenciesAddedDone(p1, p2);
@@ -762,6 +767,8 @@ abstract final class S {
   static String get currenciesNonBaseField => _code == 'en' ? SEn.currenciesNonBaseField : SAr.currenciesNonBaseField;
   static String currenciesPerUnitOf(Object? p1) => _code == 'en' ? SEn.currenciesPerUnitOf(p1) : SAr.currenciesPerUnitOf(p1);
   static String get currenciesPickNonBaseFirst => _code == 'en' ? SEn.currenciesPickNonBaseFirst : SAr.currenciesPickNonBaseFirst;
+  static String currenciesRateCeiling(Object? p1) => _code == 'en' ? SEn.currenciesRateCeiling(p1) : SAr.currenciesRateCeiling(p1);
+  static String currenciesRateDigitGuard(Object? p1, Object? p2) => _code == 'en' ? SEn.currenciesRateDigitGuard(p1, p2) : SAr.currenciesRateDigitGuard(p1, p2);
   static String get currenciesRateLabel => _code == 'en' ? SEn.currenciesRateLabel : SAr.currenciesRateLabel;
   static String get currenciesRatePositive => _code == 'en' ? SEn.currenciesRatePositive : SAr.currenciesRatePositive;
   static String currenciesRateSaved(Object? p1, Object? p2) => _code == 'en' ? SEn.currenciesRateSaved(p1, p2) : SAr.currenciesRateSaved(p1, p2);
@@ -770,6 +777,7 @@ abstract final class S {
   static String get currenciesSavedBadge => _code == 'en' ? SEn.currenciesSavedBadge : SAr.currenciesSavedBadge;
   static String get currenciesSearchHint => _code == 'en' ? SEn.currenciesSearchHint : SAr.currenciesSearchHint;
   static String get currenciesTab => _code == 'en' ? SEn.currenciesTab : SAr.currenciesTab;
+  static String get currencyColumnLabel => _code == 'en' ? SEn.currencyColumnLabel : SAr.currencyColumnLabel;
   static String get currencySypAbbr => _code == 'en' ? SEn.currencySypAbbr : SAr.currencySypAbbr;
   static String get datePickerTitle => _code == 'en' ? SEn.datePickerTitle : SAr.datePickerTitle;
   static String get deliveryAllDelivered => _code == 'en' ? SEn.deliveryAllDelivered : SAr.deliveryAllDelivered;

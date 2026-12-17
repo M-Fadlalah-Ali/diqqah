@@ -33,15 +33,32 @@ import 'l10n/app_strings.dart';
 /// يجب أن يكون أكبر من صفر» — فيُعاد النموذج وما أراده المالك دفعَ
 /// جزءٍ حصراً (شكواه الموثقة: دفع 325 فأُلزم إعادة الإدخال مرات).
 /// فالصفرية تُصفّى هنا ولا يُرسل إلا ما دخل المالك فعلاً، والحرس
+/// ن-78 (م10): لسان عملة الأساس لرسائل المدقق بلا صفوف محملة —
+/// قراءة لحظية من جدول العملات حيث يطلبها المستدعي.
+Future<MessageCurrency?> _baseMessageCurrencyOf(DiqqahDatabase db) async {
+  final rows = await db.currenciesOf();
+  for (final c in rows) {
+    if (c.isBase) {
+      return MessageCurrency(code: c.code, minorUnits: c.minorUnits);
+    }
+  }
+  return null;
+}
+
 /// المجالي (voucher.dart) باقٍ حارساً لما يعبر إليه — والفائض غير
 /// المطابق رصيد مقدَّم على الذمة بعرفه القائم (س-12/س5).
+/// ن-78 (م10): الصف الثالث رقم الفاتورة الظاهر — تحمله المطابقة
+/// فتذكر رسائل المدقق رقمَ فاتورته لا معرفها الداخلي.
 List<VoucherAllocationDraft> liveVoucherAllocations(
-        List<(int invoiceId, int appliedDocMinor)> rows) =>
+        List<(int invoiceId, int appliedDocMinor, String? invoiceNumber)>
+            rows) =>
     [
-      for (final (invoiceId, applied) in rows)
+      for (final (invoiceId, applied, invoiceNumber) in rows)
         if (applied > 0)
           VoucherAllocationDraft(
-              invoiceId: invoiceId, appliedDocMinor: applied),
+              invoiceId: invoiceId,
+              appliedDocMinor: applied,
+              invoiceNumber: invoiceNumber),
     ];
 
 /// د6 (س315 — طابور ما بعد الهوية): مشاركة سند أو تحويل أو تسوية
@@ -73,7 +90,7 @@ Future<void> _shareVoucherDoc(
       footerPairs: [(S.printAmountCol, amountLabel)],
       format: resolvePageFormat(docKind: 'voucher'),
     ),
-    buildCsv: (scope) async => buildCsvSnapshot(
+    buildCsv: (scope, csvSeparator) async => buildCsvSnapshot(
       title: title,
       columns: [S.descriptionLabel, S.valueLabel],
       // ن-45 (س322): عمود القيمة حر (اسم الطرف/البيان) — عمود
@@ -83,6 +100,8 @@ Future<void> _shareVoucherDoc(
         for (final pair in headerPairs) [pair.$1, pair.$2],
       ],
       footer: [(S.printAmountCol, amountLabel)],
+      // ن-91 (م10): الفاصل من الإعدادات.
+      separator: csvSeparator,
     ),
     buildExcel: (scope) async => buildXlsxSnapshot(
       title: title,
@@ -152,14 +171,16 @@ Future<void> _shareVoucherArchive<T>({
         format: resolvePageFormat(docKind: 'report'),
       );
     },
-    buildCsv: (scope) async {
+    buildCsv: (scope, csvSeparator) async {
       final scoped = await scopeRows(scope);
+      // ن-91 (م10): الفاصل من الإعدادات — والعملة بلسان صفها القائم.
       return buildCsvSnapshot(
         title: logTitle,
         columns: columns,
         textColumns: textColumns,
         rows: rowGrid(scoped),
         footer: [(countLabel, '${scoped.length}')],
+        separator: csvSeparator,
       );
     },
     buildExcel: (scope) async {
@@ -1009,10 +1030,14 @@ class _VouchersTabState extends State<_VouchersTab>
     } on VoucherValidationException catch (e) {
       await dqLog(widget.db, e, context: 'voucher.approve');
       // الرمز DQ-1002 للسجل والمرجع لا نص المستخدم (س204 — م03).
+      // ن-78 (م10): مبالغ سقف العهدة بلسان عملة الأساس.
+      final base = await _baseMessageCurrencyOf(widget.db);
       messenger.showSnackBar(SnackBar(
         content: Text(
-          [for (final err in e.errors) describeVoucherValidationError(err)]
-              .join('\n'),
+          [
+            for (final err in e.errors)
+              describeVoucherValidationError(err, base: base)
+          ].join('\n'),
         ),
       ));
     } catch (e) {
@@ -1076,10 +1101,14 @@ class _VouchersTabState extends State<_VouchersTab>
     } on VoucherValidationException catch (e) {
       await dqLog(widget.db, e, context: 'voucher.reject');
       // الرمز DQ-1002 للسجل والمرجع لا نص المستخدم (س204 — م03).
+      // ن-78 (م10): مبالغ سقف العهدة بلسان عملة الأساس.
+      final base = await _baseMessageCurrencyOf(widget.db);
       messenger.showSnackBar(SnackBar(
         content: Text(
-          [for (final err in e.errors) describeVoucherValidationError(err)]
-              .join('\n'),
+          [
+            for (final err in e.errors)
+              describeVoucherValidationError(err, base: base)
+          ].join('\n'),
         ),
       ));
     } catch (e) {
@@ -2107,12 +2136,16 @@ class AdjustmentDetailScreen extends StatelessWidget {
 /// أو المقترح الآلي بالأقدمية.
 class _AllocationUi {
   final int invoiceId;
+
+  /// ن-78 (م10): رقم الفاتورة الظاهر — رسائل المدقق تذكره.
+  final String? invoiceNumber;
   final String label;
   final int remainingDocMinor;
   final TextEditingController applied = TextEditingController();
 
   _AllocationUi({
     required this.invoiceId,
+    required this.invoiceNumber,
     required this.label,
     required this.remainingDocMinor,
   });
@@ -2296,6 +2329,27 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
     super.dispose();
   }
 
+  /// ن-78 (م10): لسان عملة المستند لرسائل المدقق — من صفوف العملات
+  /// الحية المحملة، والغائب بلا لسان فتبقى الأرقام خاماً صادقة.
+  MessageCurrency? _messageCurrencyOf(int id) {
+    for (final c in _currencies) {
+      if (c.id == id) {
+        return MessageCurrency(code: c.code, minorUnits: c.minorUnits);
+      }
+    }
+    return null;
+  }
+
+  /// ن-78 (م10): لسان عملة الأساس — مبالغ العهدة والصناديق بها.
+  MessageCurrency? get _baseMessageCurrency {
+    for (final c in _currencies) {
+      if (c.isBase) {
+        return MessageCurrency(code: c.code, minorUnits: c.minorUnits);
+      }
+    }
+    return null;
+  }
+
   /// عملة الصندوق المختار — سند الصندوق بعملته حصراً (D-086 معتمد).
   CashBoxReportRow? get _box {
     for (final b in _boxes) {
@@ -2369,6 +2423,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
         for (final c in open)
           _AllocationUi(
             invoiceId: c.invoiceId,
+            invoiceNumber: c.number,
             label: S.vouchersPartyBalanceLine(
                 c.number,
                 formatMinorAmount(c.remainingDocMinor),
@@ -2468,6 +2523,8 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
             // 114: رسالة المدقق الحرفية «مطبَّق الفاتورة رقم 2 يجب أن
             // يكون أكبر من صفر» كشفتها بطاقة الرسائل المعادة للنافذة)
             parseGroupedInt(a.applied.text.trim()),
+            // ن-78 (م10): رقم الفاتورة الظاهر — لسان رسائل المدقق.
+            a.invoiceNumber,
           )
       ]),
     );
@@ -2478,8 +2535,12 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
     final draft = _buildDraft();
     final structure = validateVoucherDraftStructure(draft);
     if (structure.isNotEmpty) {
+      // ن-78 (م10): مبالغ الرسائل بلسان عملتيها (المستند والأساس).
       setState(() => _errors = [
-            for (final e in structure) describeVoucherValidationError(e)
+            for (final e in structure)
+              describeVoucherValidationError(e,
+                  doc: _messageCurrencyOf(draft.currencyId),
+                  base: _baseMessageCurrency)
           ]);
       return;
     }
@@ -2510,9 +2571,13 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
     } on VoucherValidationException catch (e) {
       await dqLog(widget.db, e, context: 'voucher.save');
       if (!mounted) return;
+      // ن-78 (م10): مبالغ الرسائل بلسان عملتيها (المستند والأساس).
       setState(() {
         _errors = [
-          for (final err in e.errors) describeVoucherValidationError(err)
+          for (final err in e.errors)
+            describeVoucherValidationError(err,
+                doc: _messageCurrencyOf(draft.currencyId),
+                base: _baseMessageCurrency)
         ];
         _busy = false;
       });
@@ -2972,13 +3037,26 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
     );
   }
 
+  /// ن-78 (م10): لسان عملة الأساس لرسائل مدقق التحويل — رصيد
+  /// المرسل ومبلغ التحويل بالأساسية.
+  MessageCurrency? get _baseMessageCurrency {
+    for (final c in _currencies) {
+      if (c.isBase) {
+        return MessageCurrency(code: c.code, minorUnits: c.minorUnits);
+      }
+    }
+    return null;
+  }
+
   Future<void> _save() async {
     if (_busy) return;
     final draft = _buildDraft();
     final structure = validateCashTransferStructure(draft);
     if (structure.isNotEmpty) {
       setState(() => _errors = [
-            for (final e in structure) describeCashTransferValidationError(e)
+            for (final e in structure)
+              describeCashTransferValidationError(e,
+                  base: _baseMessageCurrency)
           ]);
       return;
     }
@@ -2994,9 +3072,12 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
     } on CashTransferValidationException catch (e) {
       await dqLog(widget.db, e, context: 'box.transfer');
       if (!mounted) return;
+      // ن-78 (م10): مبالغ الرسائل بلسان عملة الأساس.
       setState(() {
         _errors = [
-          for (final err in e.errors) describeCashTransferValidationError(err)
+          for (final err in e.errors)
+            describeCashTransferValidationError(err,
+                base: _baseMessageCurrency)
         ];
         _busy = false;
       });

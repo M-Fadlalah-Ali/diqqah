@@ -5415,6 +5415,18 @@ Future<List<CurrencyRow>> currenciesOf() async {
   ];
 }
 
+/// ن-91 (م10): كود العملة الأساسية الحية — لسان عمود العملة المستقل
+/// بتصدير التقارير (المبالغ أرقام الشاشة حرفاً F-166 والعملة تُسمّى
+/// بصفها) — ويعود null بلا أساسية فالعمود «—» صادق. مصدر واحد لا
+/// تكراراً (روح ن-40: من يطلب كود الأساسية يقرؤه من هنا).
+Future<String?> baseCurrencyCode() async {
+  final rows = await customSelect(
+    'SELECT code FROM currencies WHERE is_base = 1 AND is_deleted = 0 '
+    'ORDER BY id LIMIT 1',
+  ).get();
+  return rows.isEmpty ? null : rows.first.data['code'] as String;
+}
+
 // ═══ الدفعة 34 — تعدد العملات الفعلي (F-120/F-121/F-124، D-194) ═══
 // الإدارة الكاملة بلا مساس بالبنية القائمة من م1 (D-070/F-122/F-123):
 // إضافة عملات جديدة حصراً — لا تعديل بعد الحفظ — والتعطيل بحرستيه
@@ -5520,11 +5532,21 @@ Future<int> exchangeRateRecord({
   if (cur.isEmpty) {
     throw StateError('لا عملة حية بالمعرف $currencyId');
   }
+  // CU-3 (م10): آخر سعر مسجّل للعملة — به يَحرس المدققُ خطأَ الخانة
+  // (15000 بدل 1500) فلا يدخل الدفتر سعرٌ ينزاح بعشرة أضعاف عن آخره.
+  final prev = await customSelect(
+    'SELECT rate_to_base FROM exchange_rate '
+    'WHERE currency_id = ? AND is_deleted = 0 '
+    'ORDER BY date DESC, id DESC LIMIT 1',
+    variables: [Variable.withInt(currencyId)],
+  ).get();
   final errors = validateExchangeRateRecord(
     rateToBase: rateToBase,
     date: date,
     todayIso: todayIsoDate(),
     isBase: (cur.first.data['is_base'] as int) == 1,
+    previousRateToBase:
+        prev.isEmpty ? null : prev.first.data['rate_to_base'] as int,
   );
   if (errors.isNotEmpty) {
     throw StateError('سعر غير سليم — ${errors.first.runtimeType}');

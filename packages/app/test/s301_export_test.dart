@@ -50,7 +50,7 @@ void main() {
                   scopes: DiqqahShareScope.values,
                   buildPdf: (scope) async =>
                       Uint8List.fromList(const [1, 2, 3, 4]),
-                  buildCsv: (scope) async => '',
+                  buildCsv: (scope, csvSeparator) async => '',
                   buildExcel: (scope) async =>
                       Uint8List.fromList(const [1, 2, 3, 4]),
                 ),

@@ -204,7 +204,7 @@ void main() {
     expect(trial.isBalanced, isTrue, reason: 'F-068: متوازن بالبناء');
     expect(trial.totalDebitMinor, 805000);
     expect(trial.totalCreditMinor, 805000);
-    final byCode = {for (final r in trial.rows) r.account.code: r};
+    final byCode = {for (final r in trial.rows) r.account!.code: r};
     expect(byCode.keys, containsAll(['1111', '112', '113', '211', '311', '411', '51', '57']));
     expect(byCode['1111']!.balanceMinor, 545000);
     expect(byCode['112']!.balanceMinor, 40000);

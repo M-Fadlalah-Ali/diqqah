@@ -595,8 +595,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
           format: resolvePageFormat(docKind: 'report'),
         );
       },
-      buildCsv: (scope) async {
+      buildCsv: (scope, csvSeparator) async {
         final scoped = await _shareScopeRows(scope);
+        // ن-91 (م10): الفاصل من الإعدادات.
         return buildCsvSnapshot(
           title: S.ordersLog,
           columns: _archiveColumns,
@@ -604,6 +605,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
           textColumns: const [false, false, false, true, false, false],
           rows: _archiveRows(scoped),
           footer: [(S.ordersCount, '${scoped.length}')],
+          separator: csvSeparator,
         );
       },
       buildExcel: (scope) async {
@@ -2379,7 +2381,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         levelNames: _levelNames,
         warehouseName: _warehouseName,
       ),
-      buildCsv: (scope) => _orderLinesCsv(h),
+      buildCsv: (scope, csvSeparator) =>
+          _orderLinesCsv(h, csvSeparator),
       buildExcel: (scope) async => buildXlsxSnapshot(
         title: orderDisplayLabel(h),
         columns: [
@@ -2423,6 +2426,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   /// CSV أسطر الأمر (D-258 — س244): جدول الأسطر بباني المجال النقي
   /// ذاته — **بصورة المطبوع القائم حرفاً** (عرف F-166: المطبوع
+  /// [csvSeparator] ن-91 (م10): فاصل الإعدادات المختار.
   /// والمصدّر صورة العرض ذاتها فلا انحراف): أعمدته بذاتها وصفوفه
   /// بمنشئها ذاته وخاتمته بخلاصة كمياته المجمعة.
   Future<String> _orderLinesCsv(OrderListRow h) async {

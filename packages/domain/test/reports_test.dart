@@ -58,7 +58,7 @@ void main() {
       expect(report.totalDebitMinor, 695000);
       expect(report.totalCreditMinor, 695000);
 
-      final byCode = {for (final r in report.rows) r.account.code: r};
+      final byCode = {for (final r in report.rows) r.account!.code: r};
       expect(byCode['1111']!.balanceMinor, 540000,
           reason: 'الأصل المدين طبيعته: مدين − دائن');
       expect(byCode['112']!.balanceMinor, 40000);
@@ -67,20 +67,35 @@ void main() {
       expect(byCode['411']!.balanceMinor, 90000);
       expect(byCode['51']!.balanceMinor, 60000);
       expect(
-          report.rows.map((r) => r.account.code).toList(),
+          report.rows.map((r) => r.account!.code).toList(),
           ['1111', '112', '211', '311', '411', '51'],
           reason: 'الفرز المعجمي للكود — نمط الفهرس');
     });
 
-    test('حساب بلا حركة لا يُعرض وحساب غائب عن الدليل يُتجاهل صامتاً', () {
+    test('حساب بلا حركة لا يُعرض والغائب عن الدليل بصف «مجهولة» (R-3 م10)', () {
       final report = buildTrialBalance([
         line(1, 100, 0),
         line(1, 0, 0), // سطر أصفار لا يوقظ الحساب
         line(99, 50, 0), // حساب ليس بالدليل
+        line(77, 0, 20), // غائب آخر — يجتمع بمجهولة واحدة
       ], accounts);
-      expect(report.rows, hasLength(1));
-      expect(report.rows.first.account.code, '1111');
-      expect(report.totalDebitMinor, 100);
+      expect(report.rows, hasLength(2),
+          reason: 'صف الحساب الحي وصف المجهولة الختامي حصراً');
+      expect(report.rows.first.account!.code, '1111');
+      // R-3 (م10): صف الحسابات المجهولة بدل التخطي الصامت — الميزان
+      // يُظهر ما لا يعرفه لا يُسكته.
+      final unknown = report.rows.last;
+      expect(unknown.isUnknownAccounts, isTrue);
+      expect(unknown.account, isNull);
+      expect(unknown.unknownAccountsCount, 2);
+      expect(unknown.debitSumMinor, 50);
+      expect(unknown.creditSumMinor, 20);
+      expect(unknown.balanceMinor, 30,
+          reason: 'ميزانه المدين — لا طبيعة معلنة لمجهول');
+      expect(report.unknownAccountIds, [99, 77]);
+      // المجاميع تشمل أرجل المجهولة — فالميزان صدق المرحّل كله.
+      expect(report.totalDebitMinor, 150);
+      expect(report.totalCreditMinor, 20);
     });
 
     test('رصيد عكسي يظهر سالباً لا يُقلب خفية', () {

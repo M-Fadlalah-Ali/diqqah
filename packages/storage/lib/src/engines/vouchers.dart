@@ -1256,28 +1256,38 @@ Future<List<VoucherValidationError>> v_collectVoucherErrors(DiqqahDatabase db,
     for (final a in draft.allocations) {
       final inv = await v_invoiceRowTx(db, a.invoiceId);
       if (inv == null) {
-        errors.add(VoucherAllocationInvoiceUnknown(a.invoiceId));
+        // ن-78 (م10): الرقم الظاهر الذي ادّعته المسودة — والمعرف
+        // الصادق حين تغيب (بذور الاختبارات القائمة).
+        errors.add(VoucherAllocationInvoiceUnknown(a.invoiceId,
+            invoiceNumber: a.invoiceNumber));
         continue;
       }
       if (inv.state == 'draft') {
-        errors.add(
-            VoucherAllocationInvoiceNotCommitted(a.invoiceId, inv.state));
+        errors.add(VoucherAllocationInvoiceNotCommitted(a.invoiceId,
+            inv.state,
+            // ن-78 (م10): رقم الفاتورة الظاهر — لسان رسائل المدقق.
+            invoiceNumber: inv.number));
         continue;
       }
       if (inv.state == 'paid') {
-        errors.add(VoucherAllocationInvoicePaid(a.invoiceId));
+        errors.add(VoucherAllocationInvoicePaid(a.invoiceId,
+            // ن-78 (م10): رقم الفاتورة الظاهر — لسان رسائل المدقق.
+            invoiceNumber: inv.number));
         continue;
       }
       if (inv.partyId != draft.partyId) {
-        errors.add(VoucherAllocationWrongParty(a.invoiceId));
+        errors.add(VoucherAllocationWrongParty(a.invoiceId,
+            invoiceNumber: inv.number));
         continue;
       }
       if (inv.kind != expectedKind) {
-        errors.add(VoucherAllocationWrongKind(a.invoiceId));
+        errors.add(VoucherAllocationWrongKind(a.invoiceId,
+            invoiceNumber: inv.number));
         continue;
       }
       if (inv.currencyId != draft.currencyId) {
-        errors.add(VoucherAllocationCurrencyMismatch(a.invoiceId));
+        errors.add(VoucherAllocationCurrencyMismatch(a.invoiceId,
+            invoiceNumber: inv.number));
         continue;
       }
       final remaining = inv.totalDocMinor - (coverage[a.invoiceId]?.$1 ?? 0);

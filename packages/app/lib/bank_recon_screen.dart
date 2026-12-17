@@ -242,11 +242,13 @@ class _BankReconScreenState extends State<BankReconScreen> {
         footerPairs: [(S.reconCount, '${rows.length}')],
         format: resolvePageFormat(docKind: 'report'),
       ),
-      buildCsv: (scope) async => buildCsvSnapshot(
+      buildCsv: (scope, csvSeparator) async => buildCsvSnapshot(
         title: logTitle,
         columns: _reconLogColumns,
         rows: _reconLogRows(rows),
         footer: [(S.reconCount, '${rows.length}')],
+        // ن-91 (م10): الفاصل من الإعدادات.
+        separator: csvSeparator,
       ),
       buildExcel: (scope) async => buildXlsxSnapshot(
         title: logTitle,

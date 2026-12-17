@@ -14,10 +14,23 @@ library;
 /// Excel العربية سليمة بلا فكّ مشوّه.
 const String csvUtf8Bom = '\uFEFF';
 
-/// تهريب حقل CSV واحد: ما يحمل فاصلة أو تنصيصاً أو نهاية سطر يُقتبس
-/// ويُضاعف التنصيص الداخلي — والباقي يمر كما هو بلا علامات زائدة.
-String csvEscapeField(String field) {
-  final needsQuotes = field.contains(',') ||
+/// ن-91 (م10): فواصل التصدير المسموحة — الفاصلة الافتراضية (RFC 4180)
+/// والمنقوطة العربية عين فاصل الاستيراد (importSeparatorSemicolon بكشف
+/// الدفتر الكاشف د-5) فالكتابة والقراءة بلسان واحد: ملف كتبته بمنقوطة
+/// يقرأه المحرك بمنقوطة، وقائمة مسموحة لا قيمة حرة.
+const String csvExportSeparatorComma = ',';
+const String csvExportSeparatorSemicolon = '؛';
+const List<String> kCsvExportSeparators = [
+  csvExportSeparatorComma,
+  csvExportSeparatorSemicolon,
+];
+
+/// تهريب حقل CSV واحد: ما يحمل الفاصل المختار أو تنصيصاً أو نهاية
+/// سطر يُقتبس ويُضاعف التنصيص الداخلي — والباقي يمر كما هو بلا
+/// علامات زائدة. [separator] ن-91 (م10): فاصل الملف المختار —
+/// والافتراض الفاصلة (عقد الاستدعاءات القائمة حرفاً).
+String csvEscapeField(String field, {String separator = ','}) {
+  final needsQuotes = field.contains(separator) ||
       field.contains('"') ||
       field.contains('\n') ||
       field.contains('\r');
@@ -52,30 +65,48 @@ String csvNeutralizeText(String field) {
 /// (أسماء الأصناف والأطراف والأوصاف الحرة: اسم صنف «=1+1» كان
 /// يفتح معادلةً في Excel). الغياب (null) سلوك الافتراضي القديم
 /// حرفاً — والأعمدة الرقمية والتواريخ لا تُمس إطلاقاً.
+/// [separator] (ن-91 م10): فاصل الحقول المختار — من
+/// [kCsvExportSeparators] حصراً (الفاصلة الافتراضية والمنقوطة
+/// العربية)، وغيرهما يُرفض بArgumentError صريحاً فلا فاصل حر
+/// يفسد الملف. الأرقام أرقام الشاشة حرفاً (F-166) — الفاصل تغيير
+/// حقل لا مساس بالمحتوى.
 String buildCsvSnapshot({
   required String title,
   required List<String> columns,
   required List<List<String>> rows,
   List<(String, String)> footer = const [],
   List<bool>? textColumns,
+  String separator = csvExportSeparatorComma,
 }) {
+  if (!kCsvExportSeparators.contains(separator)) {
+    throw ArgumentError.value(
+        separator, 'separator', 'فاصل تصدير غير مسموح — ن-91 (م10)');
+  }
   String cell(int column, String value) =>
       csvEscapeField(
           (textColumns != null &&
                   column < textColumns.length &&
                   textColumns[column])
               ? csvNeutralizeText(value)
-              : value);
+              : value,
+          separator: separator);
   final buffer = StringBuffer(csvUtf8Bom);
-  buffer.writeln(csvEscapeField(title));
+  buffer.writeln(csvEscapeField(title, separator: separator));
   buffer.writeln();
-  buffer.writeln([for (final column in columns) csvEscapeField(column)].join(','));
+  buffer.writeln([
+    for (final column in columns)
+      csvEscapeField(column, separator: separator)
+  ].join(separator));
   for (final row in rows) {
-    buffer
-        .writeln([for (var c = 0; c < row.length; c++) cell(c, row[c])].join(','));
+    buffer.writeln([
+      for (var c = 0; c < row.length; c++) cell(c, row[c])
+    ].join(separator));
   }
   for (final pair in footer) {
-    buffer.writeln('${csvEscapeField(pair.$1)},${csvEscapeField(pair.$2)}');
+    buffer.writeln(
+        '${csvEscapeField(pair.$1, separator: separator)}'
+        '$separator'
+        '${csvEscapeField(pair.$2, separator: separator)}');
   }
   return buffer.toString();
 }

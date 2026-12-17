@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""مولّد كتالوج العملات ISO 4217 المضمّن — س146/D-209.
+"""مولّد كتالوج العملات ISO 4217 المضمّن — س146/D-209، وتحديثه
+بأمر ن-58 (م10): أسّ الدقة الرسمي ورموز مميِّزة وأسماء كاملة.
 
 التشغيل: python3 scripts/gen_iso4217_catalog.py
 المتطلبات: pip install babel (المولَّد بbabel 2.18/CLDR 45 — 2026-11-15)
@@ -8,19 +9,28 @@
 المصادر:
 - قائمة العملات النشطة: ISO 4217 (عملات الدفع النقدي حصراً — بلا أكواد
   الأموال BOV/CLF/MXV.. وبلا المعادن XAU/XAG.. وبلا الأكواد الخاصة
-  XDR/XTS/XXX وبلا المتقادمة).
-- الأسماء العربية والإنجليزية والرموز: CLDR عبر Babel (locale ar/en)
-  بتطبيع الرمز: نزع بادئة الحروف اللاتينية (JP¥→¥) ونزع النقطة الختامية
-  (ر.س.→ر.س).
-- الخانات الافتراضية (دقة الفواصل العشرية): دقة CLDR (get_currency_precision
-  — KWD/BHD/OMR/TND/JOD/IQD/LYD=3 وJPY/KRW=0 والباقي 2) مع تجاوزات
-  معتمدة: SYP=2 (الوحدة الصغرى ISO والاعتماد المثبت D-017).
-- أسماء الجزء العربية: جدول منقَّح يدوياً للشائع — الغائب سلوك عام
+  XDR/XTS/XXX وبلا المتقادمة، وبلا المحتفظ بها للحساب بلا تداول SVC).
+- الأسماء العربية والإنجليزية والرموز: CLDR عبر Babel (locale ar/en).
+- الخانات الافتراضية (دقة الفواصل العشرية): **أسّ ISO 4217 الرسمي**
+  حصراً (ن-58 م10 — جدول A.1 بتحديث 2026-01-01): CLDR يعطي صفراً
+  عملياً لاثنتي عشرة عملة أسُّها الرسمي 2/3 (مراجعة كلود: «اليوم 12
+  عملة بدقة خاطئة») فالتجاوزات الموثقة أدناه هي عين الجدول الرسمي،
+  ومعها SYP=2 (الوحدة الصغرى ISO والاعتماد المثبت D-017).
+- الرموز المطبَّعة: نزع علامات الاتجاه والنقطة الختامية كدأب — وبطيّ
+  نزع البادئة اللاتينية حين يخلق النزع تشابكاً (ن-58 م10): عائلة
+  الدولار التسع (US$/CA$/AU$/NZ$/MX$/R$/HK$/NT$/EC$) وعائلة الين
+  (JP¥/CN¥) تحتفظ ببادئتها المميِّزة من CLDR — فكل رمز يعرف صاحبه
+  (مراجعة كلود: «$ رمز لتسع عملات»).
+- أسماء الجزء العربية: جدول منقَّح يدوياً للشائع — والغائب سلوك عام
   موثق بالتققيط («وX من المئة»).
+- الأسماء العربية الكاملة (ن-58 م10): عملتان أحدث من قاموس CLDR
+  العربي (VED وZWG) اسمهما منقَّح يدوياً بجدول الأسماء أدناه —
+  وبقية الأكواد من CLDR، وحارس الاختبار «الاسم ليس الكود» يمنع
+  رجوع اسمٍ بالكود الخام.
 
-الناتج: packages/domain/lib/src/iso4217_catalog.dart — توليد آلي كامل،
-لا تحرير يدوي عليه. مسار التحديث عند تغيّرات ISO: تشغيل هذا السكربت
-ثم مراجعة الفروق بالgit.
+الناتج: packages/domain/lib/src/money/iso4217_catalog.dart — توليد
+آلي كامل، لا تحرير يدوي عليه. مسار التحديث عند تغيّرات ISO: تشغيل
+هذا السكربت ثم مراجعة الفروق بالgit.
 """
 
 from babel.numbers import (
@@ -31,7 +41,8 @@ from babel.numbers import (
 
 # عملات الدفع النشطة وفق ISO 4217 (2026-11) — بلا أكواد الأموال والمعادن
 # والاختبار (BOV/CHE/CHW/CLF/COU/MXV/SUC/USN/UYI/UYW/XAU/XAG/XPD/XPT/
-# XDR/XTS/XXX/XSU/XUA/XBD) وبلا المتقادم (CUC/MRO/STD/SLL/ZWL/VEF..).
+# XDR/XTS/XXX/XSU/XUA/XAD/XBD) وبلا المتقادم (CUC/MRO/STD/SLL/ZWL/VEF..)
+# وبلا المحتفظ بها للحساب بلا تداول (SVC — الإل سلفادور بالدولار).
 ACTIVE_CODES = [
     "AED", "AFN", "ALL", "AMD", "ANG", "AOA", "ARS", "AUD", "AWG", "AZN",
     "BAM", "BBD", "BDT", "BGN", "BHD", "BIF", "BMD", "BND", "BOB", "BRL",
@@ -86,13 +97,35 @@ SUBUNITS_AR = {
     "PKR": "بيسة",
 }
 
-
-# تجاوزات الخانات الاعتمادة — CLDR يعطي SYP=0 عملياً بينما الوحدة
-# الصغرى ISO=2 والاعتماد المثبت بالمشروع D-017 «SYP=2» — فالكتالوج
-# يعكس الاعتماد لا الاستعمال العملي (والعملة الأساسية مزروعة أصلاً
-# بقيمها فلا تضاف من الكتالوج أبداً).
+# تجاوزات الخانات الموثقة (ن-58 م10) — **أسّ ISO 4217 الرسمي** (جدول
+# A.1 — تحديث 2026-01-01) حيث يعطي CLDR صفراً عملياً: CLDR يحذف الجزء
+# المهجور من الاستعمال، والأسّ الرسمي مقياس العملة عند ISO — فالكتالوج
+# يحمل الأسّ الرسمي: AFN/ALL/IRR/KPW/LAK/LBP/MGA/MMK/RSD/SOS/YER أسّها
+# 2، وIQD أسّه 3 (فلس)، وSYP=2 (الوحدة الصغرى ISO والاعتماد المثبت
+# D-017 «SYP=2» — فالعملة الأساسية مزروعة أصلاً بقيمها فلا تضاف من
+# الكتالوج أبداً).
 PRECISION_OVERRIDES = {
+    "AFN": 2,
+    "ALL": 2,
+    "IQD": 3,
+    "IRR": 2,
+    "KPW": 2,
+    "LAK": 2,
+    "LBP": 2,
+    "MGA": 2,
+    "MMK": 2,
+    "RSD": 2,
+    "SOS": 2,
     "SYP": 2,
+    "YER": 2,
+}
+
+# أسماء عربية منقَّحة يدوياً (ن-58 م10) — عملتان أحدث من قاموس CLDR
+# العربي كان اسمهما يظهر بالكود الخام: إصلاحهما هنا، وحارس
+# «الاسم ليس الكود» بالاختبار يمنع رجوع مثلها مستقبلاً.
+NAMES_AR = {
+    "VED": "بوليفار رقمي فنزويلي",
+    "ZWG": "ذهب زيمبابوي",
 }
 
 
@@ -100,15 +133,19 @@ def normalize_symbol(raw: str) -> str:
     s = raw.strip()
     # نزع علامات الاتجاه المحصورة داخل الرمز (ل.س.\u200f → ل.س.)
     s = s.replace("\u200f", "").replace("\u200e", "").strip()
-    # نزع بادئة الحروف اللاتينية: JP¥→¥، CN¥→¥، US$→$
+    # نزع النقطة الختامية العرفية بالرموز العربية: ر.س.→ر.س
+    while s.endswith("."):
+        s = s[:-1]
+    return s
+
+
+def strip_latin_prefix(s: str) -> str:
+    # نزع بادئة الحروف اللاتينية: JP¥→¥، US$→$
     i = 0
     while i < len(s) and "A" <= s[i] <= "Z":
         i += 1
     if 0 < i < len(s):
-        s = s[i:]
-    # نزع النقطة الختامية العرفية بالرموز العربية: ر.س.→ر.س
-    while s.endswith("."):
-        s = s[:-1]
+        return s[i:]
     return s
 
 
@@ -123,13 +160,17 @@ def dart_escape(s: str) -> str:
 def main() -> None:
     rows = []
     for code in ACTIVE_CODES:
-        name_ar = get_currency_name(code, locale="ar").strip()
+        name_ar = NAMES_AR.get(code) or get_currency_name(
+            code, locale="ar").strip()
         name_en = get_currency_name(code, locale="en").strip()
-        symbol = normalize_symbol(get_currency_symbol(code, locale="ar"))
+        raw_symbol = normalize_symbol(get_currency_symbol(code, locale="ar"))
         precision = get_currency_precision(code)
         precision = PRECISION_OVERRIDES.get(code, precision)
         if not name_ar:
             raise SystemExit(f"{code}: اسم عربي فارغ بالـCLDR — راجع يدوياً")
+        if name_ar == code:
+            raise SystemExit(
+                f"{code}: CLDR يعطي الاسم بالكود حرفاً — نقّحه بNAMES_AR")
         if not name_en:
             raise SystemExit(f"{code}: اسم إنجليزي فارغ")
         if precision is None or precision < 0 or precision > 3:
@@ -139,7 +180,9 @@ def main() -> None:
                 code,
                 name_ar,
                 name_en,
-                symbol,
+                # الرمز الخام المحتفظ ببادئته — نزع البادئة يتم بالمرحلة
+                # التالية بشرط عدم التشابك (ن-58 م10).
+                raw_symbol,
                 precision,
                 SUBUNITS_AR.get(code),
             )
@@ -150,6 +193,32 @@ def main() -> None:
         raise SystemExit("تكرار كود بالقائمة النشطة")
     if not (155 <= len(rows) <= 165):
         raise SystemExit(f"عدد العملات خارج المدى المتوقع: {len(rows)}")
+
+    # ن-58 (م10): تفريق الرموز المتشابكة — نزع البادئة اللاتينية حرفاً
+    # كدأب س146، وما تشابك bare بعد النزع (عائلة الدولار التسع وعائلة
+    # الين) يعود كاملاً بمميِّزه من CLDR فلا رمز واحد لعملتين: «الرمز
+    # يعرف صاحبه» — ولو تشابك الكامل أيضاً (لم يقع) فالكود هو الرمز.
+    bare = {}
+    for i, r in enumerate(rows):
+        bare.setdefault(strip_latin_prefix(r[3]), []).append(i)
+    symbols = []
+    for i, r in enumerate(rows):
+        stripped = strip_latin_prefix(r[3])
+        if len(bare[stripped]) > 1:
+            # متشابك بعد النزع — الكامل المميِّز، أو الكود حصيناً.
+            symbols.append(r[3] if r[3] != stripped else r[0])
+        else:
+            symbols.append(stripped)
+    seen = {}
+    for s in symbols:
+        seen.setdefault(s, []).append(s)
+    for s, n in seen.items():
+        if len(n) > 1:
+            raise SystemExit(f"رمز '{s}' ما زال لعملات متعددة — راجع يدوياً")
+    rows = [
+        (r[0], r[1], r[2], symbols[i], r[4], r[5])
+        for i, r in enumerate(rows)
+    ]
 
     rows.sort(key=lambda r: r[0])
 
@@ -162,12 +231,17 @@ def main() -> None:
     lines.append("//")
     lines.append("// - العملات: ISO 4217 نشطة بعملات الدفع حصراً")
     lines.append("//   (بلا أكواد الأموال والمعادن والاختبار والمتقادمة).")
-    lines.append("// - nameAr/nameEn/symbol: CLDR (locale ar/en) بتطبيع الرمز")
-    lines.append("//   (نزع بادئة الحروف اللاتينية والنقطة الختامية).")
-    lines.append("// - minorUnits: دقة الفواصل العشرية الافتراضية من CLDR")
-    lines.append("//   (تعكس ISO عملياً) مع تجاوز معتمد SYP=2 — الاقتراح")
-    lines.append("//   المعرض للمستخدم قابل للتعديل قبل الحفظ (D-209)")
-    lines.append("//   وبعد الحفظ لا تعديل (D-194).")
+    lines.append("// - nameAr/nameEn: CLDR (locale ar/en) — ن-58 (م10):")
+    lines.append("//   والمنقَّح يدوياً حيث يتأخر CLDR (VED/ZWG).")
+    lines.append("// - symbol: CLDR مطبَّعاً — ن-58 (م10): نزع البادئة")
+    lines.append("//   اللاتينية كدأب، وما تشابك bare (عائلة الدولار التسع")
+    lines.append("//   وعائلة الين) يبقى بمميِّزه (US$ وCA$ وJP¥ وCN¥..)")
+    lines.append("//   فكل رمز يعرف صاحبه.")
+    lines.append("// - minorUnits: أسّ ISO 4217 الرسمي (جدول A.1 — تحديث")
+    lines.append("//   2026-01-01) ن-58 (م10): CLDR يعطي صفراً عملياً لعملات")
+    lines.append("//   أسّها الرسمي 2/3 فالكتالوج يحمل الأسّ الرسمي —")
+    lines.append("//   الاقتراح المعرض للمستخدم قابل للتعديل قبل الحفظ")
+    lines.append("//   (D-209) وبعد الحفظ لا تعديل (D-194).")
     lines.append("// - subunitAr: اسم الجزء العربي المنقَّح يدوياً للشائع،")
     lines.append("//   والغائب سلوك عام موثق بالتققيط («وX من المئة»).")
     lines.append("//")
@@ -225,12 +299,13 @@ def main() -> None:
     lines.append("];")
     lines.append("")
 
-    out_path = "packages/domain/lib/src/iso4217_catalog.dart"
+    out_path = "packages/domain/lib/src/money/iso4217_catalog.dart"
     with open(out_path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
     print(f"وُلِّد {out_path}: {len(rows)} عملة")
     # عينات مرجعية للمراجعة اليدوية السريعة
-    for probe in ("SAR", "USD", "KWD", "JPY", "EUR", "TRY", "TND"):
+    for probe in ("SAR", "USD", "CAD", "JPY", "CNY", "IQD", "AFN",
+                  "VED", "ZWG", "BRL", "XCD", "TWD"):
         r = next(x for x in rows if x[0] == probe)
         print(" ", r)
 

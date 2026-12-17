@@ -579,6 +579,11 @@ abstract final class SEn {
   static const String trialBalanceTitle = 'Trial balance';
   static const String trialBalanced = 'Trial balanced ✓';
   static const String trialBalancedFull = 'Trial balanced ✓ — both side totals are equal';
+  // R-3 (م10): صف الحسابات المجهولة بالميزان — لا تخطياً صامتاً.
+  static String trialBalanceUnknownAccounts(Object? p1) =>
+      'Unknown accounts (${p1})';
+  static const String trialBalanceUnknownNoStatement =
+      'Unknown accounts have no statement — fix them in the chart of accounts';
   static const String trialNotBalanced = 'Trial out of balance — review now!';
   static const String unspecifiedLabel = 'Unspecified';
   static const String valueLabel = 'Value';
@@ -754,6 +759,10 @@ abstract final class SEn {
   static String boxesRowLine(Object? p1, Object? p2, Object? p3, Object? p4) => '${p1}account ${p2} · ${p3}${p4}';
   static const String contextCopyId = 'Copy id';
   static const String contextCopyIdDone = 'The id was copied to the clipboard';
+  // ن-91 (م10): فاصل التصدير — تفضيل جهاز (بطاقة العرض والمظهر).
+  static const String csvSeparatorComma = 'Comma (,)';
+  static const String csvSeparatorSemicolon = 'Semicolon (؛)';
+  static const String csvSeparatorTitle = 'CSV file separator';
   static const String currenciesAddAction = 'Add';
   static const String currenciesAddCurrency = 'Add currency';
   static String currenciesAddedDone(Object? p1, Object? p2) => 'Currency ${p1} added — ${p2}';
@@ -784,6 +793,12 @@ abstract final class SEn {
   static const String currenciesNonBaseField = 'Currency (non-base)';
   static String currenciesPerUnitOf(Object? p1) => '${p1} per 1 of the currency';
   static const String currenciesPickNonBaseFirst = 'Pick a non-base currency first — the measure of everything is not measured';
+  // CU-3 (م10): سقف الخانة المطلق وحارس الخانة مع آخر سعر — بسانهما
+  // المقروء (displayRateToBase) عند الواجهة.
+  static String currenciesRateCeiling(Object? p1) =>
+      'Rate "${p1}" is above the sensible ceiling (one million base units per currency unit) — check an extra digit';
+  static String currenciesRateDigitGuard(Object? p1, Object? p2) =>
+      'Rate "${p1}" differs from the last saved rate "${p2}" by tenfold or more — check an extra or missing digit';
   static const String currenciesRateLabel = 'Rate';
   static const String currenciesRatePositive = 'The rate is a positive whole number scaled — zero and negative have no exchange meaning';
   static String currenciesRateSaved(Object? p1, Object? p2) => 'Rate for ${p1} saved dated ${p2} — saved rates are never edited';
@@ -792,6 +807,8 @@ abstract final class SEn {
   static const String currenciesSavedBadge = 'Saved';
   static const String currenciesSearchHint = 'Search by code or name (Arabic/English)';
   static const String currenciesTab = 'Currencies';
+  // ن-91 (م10): عمود العملة المستقل بتصدير التقارير (كود الأساسية).
+  static const String currencyColumnLabel = 'Currency';
   static const String currencySypAbbr = 'SYP';
   static const String datePickerTitle = 'Pick a date';
   static const String deliveryAllDelivered = 'No undelivered lines — all sales delivered';

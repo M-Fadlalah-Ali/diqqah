@@ -116,7 +116,7 @@ void main() {
       () async {
     final tb = await db.trialBalanceReport();
     final acc112 = await accountIdByCode(db, '112');
-    final tbRow = tb.rows.singleWhere((r) => r.account.id == acc112);
+    final tbRow = tb.rows.singleWhere((r) => r.account?.id == acc112);
     expect(tbRow.debitSumMinor, 90000);
     expect(tbRow.creditSumMinor, 50000);
     expect(tbRow.balanceMinor, 40000);
@@ -143,7 +143,7 @@ void main() {
       'بصيغة الدائن — 100,000', () async {
     final tb = await db.trialBalanceReport();
     final acc211 = await accountIdByCode(db, '211');
-    final tbRow = tb.rows.singleWhere((r) => r.account.id == acc211);
+    final tbRow = tb.rows.singleWhere((r) => r.account?.id == acc211);
     expect(tbRow.balanceMinor, 100000, reason: 'دائن الطبيعة');
 
     final statement = await db.accountStatementReport(acc211);

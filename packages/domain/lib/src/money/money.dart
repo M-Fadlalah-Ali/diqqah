@@ -18,6 +18,39 @@ library;
 /// المصدر الواحد — لا قيماً متكررة تتفق صدفة.
 const int fxRateScale = 1000000;
 
+/// ن-78 (م10): لسان عملة لرسائل المدقق — كوده الظاهر ودقة وحداته
+/// الصغرى فحسب. يُبنى من صف عملة حي عند الاستدعاء (لا استعلام ولا
+/// حالة داخل الوصف)، والغائب يُبقي المبالغ خاماً صادقة كما كانت
+/// (عقد الجولات القائمة حرفاً — الاختبارات تثبّت الخام).
+class MessageCurrency {
+  /// الكود الظاهر (ISO 4217 ألفا-3 حصراً بجدول العملات).
+  final String code;
+
+  /// دقة الوحدات الصغرى (0..8 بعقد جدول العملات F-120).
+  final int minorUnits;
+
+  const MessageCurrency({required this.code, required this.minorUnits});
+}
+
+/// ن-78 (م10): مبلغ رسالة بلسان عملته — وحداته الصغرى إلى رقم مقروء
+/// بخانات عملته وفواصل آلاف وكودها («4,500.00 USD» والصفرية «0.00 USD»
+/// وبلا خانات «4,500 JPY») — وبلا لسان تبقى خاماً كما كُتبت عقودُ
+/// الجولات القائمة (عقد الاختبارات المسلَّم حرفاً). والحمولة الغائبة
+/// تعرض «null» بعين ما كان يعرضه التركيب القائم فلا يمس عقداً.
+String messageMinorAmount(int? minor, MessageCurrency? currency) {
+  if (minor == null) return 'null';
+  if (currency == null) return minor.toString();
+  final sign = minor < 0 ? '-' : '';
+  final abs = minor.abs().toString().padLeft(currency.minorUnits + 1, '0');
+  final cut = abs.length - currency.minorUnits;
+  final whole = abs.substring(0, cut).replaceAllMapped(
+        RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+        (m) => '${m[1]},',
+      );
+  final fraction = currency.minorUnits == 0 ? '' : '.${abs.substring(cut)}';
+  return '$sign$whole$fraction ${currency.code}';
+}
+
 /// يُرمى عند محاولة طرح تنتج رصيداً سالباً بلا تصريح من المسؤول (س6).
 class NegativeBalanceException implements Exception {
   const NegativeBalanceException();

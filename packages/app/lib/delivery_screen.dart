@@ -254,10 +254,12 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
         final scoped = await _shareScopeRows(scope);
         return _buildDeliveryPdf(scoped);
       },
-      buildCsv: (scope) async {
+      buildCsv: (scope, csvSeparator) async {
         final scoped = await _shareScopeRows(scope);
+        // ن-91 (م10): الفاصل من الإعدادات — قسيمة التسليم كميات.
         return buildCsvSnapshot(
           title: S.deliveryTitle,
+          separator: csvSeparator,
           columns: _deliveryShareColumns,
           // ن-45 (س322): الصنف (0) والطرف (4) والمورد (5) والملاحظة (6)
           // نصوص حرة.

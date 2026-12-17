@@ -505,13 +505,13 @@ void main() {
           r.data['id'] as int: (r.data['d'] as int, r.data['c'] as int),
       };
       for (final row in trial.rows) {
-        final raw = rawByAccount[row.account.id];
+        final raw = rawByAccount[row.account!.id];
         expect(raw, isNotNull,
-            reason: 'حساب الميزان ${row.account.code} من المرحّل حصراً');
+            reason: 'حساب الميزان ${row.account!.code} من المرحّل حصراً');
         expect(row.debitSumMinor, raw!.$1,
-            reason: 'مدين ${row.account.code} يطابق الدفتر');
+            reason: 'مدين ${row.account!.code} يطابق الدفتر');
         expect(row.creditSumMinor, raw.$2,
-            reason: 'دائن ${row.account.code} يطابق الدفتر');
+            reason: 'دائن ${row.account!.code} يطابق الدفتر');
       }
       expect(
           trial.totalDebitMinor,
@@ -547,7 +547,7 @@ void main() {
       final customerAging = aging.parties
           .firstWhere((p) => p.partyId == customerId);
       final saleRow = trial.rows
-          .firstWhere((r) => r.account.code == '112');
+          .firstWhere((r) => r.account!.code == '112');
       // صافي 112 عند هذا الطرف: 400 − 100 دولاراً = 300 × 15,000
       // = 450,000,000 أساساً — والأعمار بالمفتوح المتبقي لا الإجمالي.
       expect(customerAging.totalMinor, 450000000,

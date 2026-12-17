@@ -76,6 +76,21 @@ void main() {
       expect(isoCurrencyByCode('JPY')!.minorUnits, 0);
     });
 
+    test('أسّ الدقة الرسمي لعملات CLDR الصفرية العملية (ن-58 م10)', () {
+      // CLDR يعطي صفراً عملياً — والأسّ الرسمي (جدول A.1 بتحديث
+      // 2026-01-01) هو المقياس: 2 لاثنتي عشرة، و3 للدينار العراقي.
+      const officialTwo = [
+        'AFN', 'ALL', 'IRR', 'KPW', 'LAK', 'LBP',
+        'MGA', 'MMK', 'RSD', 'SOS', 'SYP', 'YER',
+      ];
+      for (final code in officialTwo) {
+        expect(isoCurrencyByCode(code)!.minorUnits, 2,
+            reason: 'أسّ $code الرسمي 2 (ن-58 م10)');
+      }
+      expect(isoCurrencyByCode('IQD')!.minorUnits, 3,
+          reason: 'أسّ IQD الرسمي 3 (فلس) — ن-58 (م10)');
+    });
+
     test('أسماء الجزء المنقّحة للشائع والغائب بلا جزء', () {
       expect(isoCurrencyByCode('SAR')!.subunitAr, 'هللة');
       expect(isoCurrencyByCode('KWD')!.subunitAr, 'فلس');
@@ -86,15 +101,40 @@ void main() {
       expect(isoCurrencyByCode('JPY')!.subunitAr, isNull);
     });
 
-    test('الرموز المطبّعة: بلا بادئة لاتينية ولا نقطة ختامية ولا علامة اتجاه',
+    test('الرموز المميِّزة: لا رمزاً واحداً لعملتين (ن-58 م10)',
         () {
-      expect(isoCurrencyByCode('USD')!.symbol, r'$');
+      expect(isoCurrencyByCode('USD')!.symbol, 'US\$');
+      expect(isoCurrencyByCode('CAD')!.symbol, 'CA\$');
+      expect(isoCurrencyByCode('JPY')!.symbol, 'JP¥');
+      expect(isoCurrencyByCode('CNY')!.symbol, 'CN¥');
       expect(isoCurrencyByCode('EUR')!.symbol, '€');
-      expect(isoCurrencyByCode('JPY')!.symbol, '¥');
       expect(isoCurrencyByCode('SAR')!.symbol, 'ر.س');
+      const dollarFamily = [
+        'USD', 'CAD', 'AUD', 'NZD', 'MXN', 'BRL', 'HKD', 'TWD', 'XCD',
+      ];
+      final dollarSymbols = {
+        for (final code in dollarFamily) isoCurrencyByCode(code)!.symbol,
+      };
+      expect(dollarSymbols.length, dollarFamily.length,
+          reason: 'كل دولار برمز مميِّز فلا التباس (ن-58 م10)');
+      // لا رمزاً مشتركاً بين عملتين على الإطلاق — والرمز بلا نقطة
+      // ختامية ولا علامة اتجاه كدأب س146.
+      final all = [for (final c in kIso4217Currencies) c.symbol];
+      expect(all.toSet().length, all.length, reason: 'تفرد الرموز كافة');
       for (final c in kIso4217Currencies) {
         expect(c.symbol.endsWith('.'), isFalse, reason: c.code);
         expect(c.symbol.contains('\u200f'), isFalse, reason: c.code);
+      }
+    });
+
+    test('الاسم العربي ليس الكود الخام — بلا ترجمة ناقصة (ن-58 م10)', () {
+      // VED وZWG أحدث من قاموس CLDR العربي — أسماؤهما المنقَّحة
+      // يدوياً، والحارس يمنع رجوع اسمٍ بالكود الخام مستقبلاً.
+      expect(isoCurrencyByCode('VED')!.nameAr, 'بوليفار رقمي فنزويلي');
+      expect(isoCurrencyByCode('ZWG')!.nameAr, 'ذهب زيمبابوي');
+      for (final c in kIso4217Currencies) {
+        expect(c.nameAr.trim() == c.code, isFalse,
+            reason: 'اسم عربي بالكود الخام: ${c.code}');
       }
     });
   });

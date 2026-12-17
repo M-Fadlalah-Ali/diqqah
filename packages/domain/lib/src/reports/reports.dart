@@ -44,7 +44,18 @@ class TrialBalanceRawLine {
 /// صف حساب في ميزان المراجعة — والميزان بالاتجاه الطبيعي للنوع (03 §2):
 /// الأصول والمصروفات مدينتها وغيرها دائنها، والعكسية بطبيعتها المعلنة.
 class TrialBalanceRow {
-  final AccountInfo account;
+  /// R-3 (م10): الحساب — null وحده بصف «حسابات مجهولة» الذي يجمع
+  /// أرجل من فُقد حسابه من الدليل فلا يُتخطى شيء صامتاً، ولسانُ
+  /// الصف من مفاتيح الواجهة بعدد ما جمع.
+  final AccountInfo? account;
+
+  /// R-3 (م10): صف الحسابات المجهولة حصراً — ورصيده بميزانه المدين
+  /// (مدين−دائن) إذ لا طبيعة معلنة لمجهول، وإن سالباً فدائن ظاهر.
+  final bool isUnknownAccounts;
+
+  /// R-3 (م10): عدد الحسابات المجهولة المجمَّعة بالصف.
+  final int unknownAccountsCount;
+
   final int debitSumMinor;
   final int creditSumMinor;
 
@@ -57,6 +68,8 @@ class TrialBalanceRow {
     required this.debitSumMinor,
     required this.creditSumMinor,
     required this.balanceMinor,
+    this.isUnknownAccounts = false,
+    this.unknownAccountsCount = 0,
   });
 }
 
@@ -67,10 +80,16 @@ class TrialBalanceReport {
   final int totalDebitMinor;
   final int totalCreditMinor;
 
+  /// R-3 (م10): معرفات الحسابات الغائبة عن الدليل وأرجلها مجموعة
+  /// بصف «حسابات مجهولة» — فارغة حين سلم الميزان، ودخولها المجاميعَ
+  /// يجعل التوازن صدقاً للمرحّل كله لا لما عرفه الدليل وحده.
+  final List<int> unknownAccountIds;
+
   const TrialBalanceReport({
     required this.rows,
     required this.totalDebitMinor,
     required this.totalCreditMinor,
+    this.unknownAccountIds = const [],
   });
 
   bool get isBalanced => totalDebitMinor == totalCreditMinor;
@@ -80,6 +99,10 @@ class TrialBalanceReport {
 /// والصفوف بترتيب الكود المعجمي (فرز ISO الصحيح لأكواد الدليل — نمط
 /// LedgerAccountIndex)، والأرصدة بدالة المجال النقية ذاتها المستعملة
 /// بالاختبارات (نمط س-50).
+///
+/// R-3 (م10): الأرجل التي فُقد حسابها من الدليل تُجمَّع بصف واحد
+/// ختامي «حسابات مجهولة» بدل التخطي الصامت — فالميزان يُظهر ما لا
+/// يعرفه لا يُسكته، ومجاميعه تشمل أرجلها كاملة.
 TrialBalanceReport buildTrialBalance(
   List<TrialBalanceRawLine> lines,
   List<AccountInfo> accounts,
@@ -92,11 +115,20 @@ TrialBalanceReport buildTrialBalance(
         (current.$1 + line.debitMinor, current.$2 + line.creditMinor);
   }
   final rows = <TrialBalanceRow>[];
+  // R-3 (م10): مجاميع المجهولة ومعرفاتها لصفها الختامي.
+  var unknownDebit = 0;
+  var unknownCredit = 0;
+  final unknownIds = <int>[];
   for (final entry in sums.entries) {
-    final account = byId[entry.key];
-    if (account == null) continue;
     final (debitSum, creditSum) = entry.value;
     if (debitSum == 0 && creditSum == 0) continue;
+    final account = byId[entry.key];
+    if (account == null) {
+      unknownIds.add(entry.key);
+      unknownDebit += debitSum;
+      unknownCredit += creditSum;
+      continue;
+    }
     final balance = account.normalSide == NormalSide.debit
         ? debitSum - creditSum
         : creditSum - debitSum;
@@ -107,7 +139,17 @@ TrialBalanceReport buildTrialBalance(
       balanceMinor: balance,
     ));
   }
-  rows.sort((a, b) => a.account.code.compareTo(b.account.code));
+  rows.sort((a, b) => a.account!.code.compareTo(b.account!.code));
+  if (unknownIds.isNotEmpty) {
+    rows.add(TrialBalanceRow(
+      account: null,
+      debitSumMinor: unknownDebit,
+      creditSumMinor: unknownCredit,
+      balanceMinor: unknownDebit - unknownCredit,
+      isUnknownAccounts: true,
+      unknownAccountsCount: unknownIds.length,
+    ));
+  }
   var totalDebit = 0;
   var totalCredit = 0;
   for (final row in rows) {
@@ -118,6 +160,7 @@ TrialBalanceReport buildTrialBalance(
     rows: rows,
     totalDebitMinor: totalDebit,
     totalCreditMinor: totalCredit,
+    unknownAccountIds: List<int>.unmodifiable(unknownIds),
   );
 }
 

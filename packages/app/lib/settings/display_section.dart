@@ -8,10 +8,15 @@ library;
 
 import 'package:flutter/material.dart';
 
-import 'package:diqqah_domain/diqqah_domain.dart' show todayIsoDate;
+import 'package:diqqah_domain/diqqah_domain.dart'
+    show
+        todayIsoDate,
+        csvExportSeparatorComma,
+        kCsvExportSeparators;
 
 import '../app_theme.dart';
 import '../calendar_prefs.dart';
+import '../csv_export_prefs.dart';
 import '../display_density.dart';
 import '../hijri_display.dart';
 import '../l10n/app_strings.dart';
@@ -145,6 +150,45 @@ class _DisplaySectionState extends State<DisplaySection> {
                       ),
                     ),
                   ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        // ── ن-91 (م10): فاصل ملفات CSV المختار ── تفضيل جهاز عرضي
+        // (نمط الهجري): الفاصلة افتراضاً (عقد الملفات القائمة) أو
+        // المنقوطة العربية (عين فاصل الاستيراد المقبول — الدفتر الكاشف
+        // د-5) فالكتابة والقراءة بلسان واحد — ويسري على كل تصدير CSV
+        // بلا مساس بأرقامه (F-166).
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  S.csvSeparatorTitle,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                // د2 (س309): الشرح الثابت حُذف — لا شرح داخل الواجهة.
+                const SizedBox(height: 8),
+                ValueListenableBuilder<String>(
+                  valueListenable: csvExportSeparator,
+                  builder: (context, separator, _) => Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final choice in kCsvExportSeparators)
+                        ChoiceChip(
+                          key: ValueKey('settings_csv_separator_$choice'),
+                          label: Text(choice == csvExportSeparatorComma
+                              ? S.csvSeparatorComma
+                              : S.csvSeparatorSemicolon),
+                          selected: separator == choice,
+                          onSelected: (_) => setCsvExportSeparator(choice),
+                        ),
+                    ],
+                  ),
                 ),
               ],
             ),
