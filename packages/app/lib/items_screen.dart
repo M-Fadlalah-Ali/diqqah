@@ -1092,9 +1092,13 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
       final raw = await picker(fromCamera: fromCamera);
       if (raw == null || !mounted) return; // إلغاء المستخدم — لم يحدث شيء
       setState(() => _imageBusy = true);
-      // فاسد يُرفض هنا قبل أي شاشة (س-123: صورة فاسدة تُرفض ولا تُفسد
-      // البطاقة) — والأبعاد المُدرّاة تسبق شاشة الإطار فلا فك مزدوج.
-      final size = inspectItemImage(raw);
+      // ن-59 (س359): فك الصور العملاقة (كاميرا 50 ميغابكسل بسيناريو
+      // س-ج1) بمعزل عن خيط الواجهة (نمط س217: «Isolate.run يعمل
+      // بالنمطين») فالمؤشّر يُرسم فعلاً والشاشة لا تتجمد ثوانيَ عند
+      // أضعف جهاز — والمحرك نقي حصراً (F-010) فيعزل بلا قنوات.
+      // فاسد يُرفض هنا قبل أي شاشة (س-123) — والأبعاد المُدرّاة تسبق
+      // شاشة الإطار فلا فك مزدوج.
+      final size = await inspectItemImageInBackground(raw);
       if (!mounted) return;
       final crop = await Navigator.of(context).push<ItemImageCrop>(
         MaterialPageRoute<ItemImageCrop>(
@@ -1109,7 +1113,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
         if (mounted) setState(() => _imageBusy = false);
         return;
       }
-      final result = ingestItemImage(raw, crop: crop);
+      final result = await ingestItemImageInBackground(raw, crop: crop);
       if (!mounted) return;
       setState(() {
         _pendingOriginal = result.originalJpeg;

@@ -184,6 +184,9 @@ void main() {
     await _scrollToText(tester, 'من المعرض');
     await tester.tap(find.text('من المعرض'));
     await tester.pump();
+    // ن-59 (س359): فك الأبعاد صار بمعزل (Isolate.run) — قفزات العزل
+    // الحقيقية بنمط س219 قبل فتح شاشة الإطار.
+    await pumpIsolateHops(tester, hops: 3, settleFrames: false);
     await tester.pump(const Duration(milliseconds: 300));
     // شاشة الإطار المربع (D-121) مفتوحة — والافتراضي الصورة كاملة
     expect(find.text('إطار صورة الصنف'), findsOneWidget);
@@ -199,6 +202,9 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('تأكيد الإطار'));
     await tester.pump();
+    // ن-59 (س359): الترحيل بالمحرك صار بمعزل كذلك — قفزات العزل قبل
+    // عودة البطاقة بحقلَي الصورة.
+    await pumpIsolateHops(tester, hops: 3, settleFrames: false);
     await tester.pump(const Duration(milliseconds: 300));
 
     // العودة لأعلى البطاقة كي تُبنى حقول الكود والاسم والوحدة (درس

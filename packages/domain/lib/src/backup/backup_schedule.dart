@@ -340,10 +340,20 @@ class BackupCatalog {
 
   /// تسجيل نجاح نوع — حارس الرتابة: القيمة لا تتراجع أبداً (تكليف
   /// §8-2) فيمنع تقادم زائف بضبط ساعة الجهاز الحذفَ المبكر.
-  void recordSuccess(BackupScheduleKind kind, DateTime atUtc) {
+  /// ن-62 (س359): **إلا عند رجوع الساعة الحقيقي** — الماضيةُ المخزنة
+  /// (أحدث من «الآن» نفسها) دليلٌ أن الساعة رجعت فتتبعها الخريطة
+  /// هابطاً بعد نسخة اللحاق الأولى، فلا يستحق العصرُ كل نبضة ولا
+  /// تتوقف الحماية حتى تلحق الساعة — والرجوع هنا آمن معلناً: خطة
+  /// الحذف والتدوير تقرأ ملفات الكتالوج لا هذه الخريطة.
+  void recordSuccess(BackupScheduleKind kind, DateTime atUtc,
+      {DateTime? nowUtc}) {
     final prev = lastSuccess[kind];
-    lastSuccess[kind] =
-        prev == null || atUtc.isAfter(prev) ? atUtc : prev;
+    if (prev == null) {
+      lastSuccess[kind] = atUtc;
+      return;
+    }
+    final rolledBack = nowUtc != null && prev.isAfter(nowUtc);
+    lastSuccess[kind] = !rolledBack && prev.isAfter(atUtc) ? prev : atUtc;
   }
 
   /// صفوف نوع بترتيب الأحدث أولاً.
@@ -411,8 +421,11 @@ List<BackupCatalogEntry> planCapTrim({
 }
 
 /// القابلة للحذف من التلقائية بعد سريان الأرضية (د-4): لكل نوع مجدول
-/// (h/d/w/m) كل ما عدا أحدثه — الأرضية (آخر نسخة من النوع) مستثناة
-/// وحدها، والقائمة ترجع بالأقدم أولاً لترتيب الحذف.
+/// (h/d/w/m) كل ما عدا أرضيته — والأرضية (ن-61 — س359) أحدثُه وأحدثَ
+/// سليمته معاً: فالأحدث الفاشلة لا تعمي الحارس عن سليمةٍ أقدم تحته.
+/// والقائمة **بالفاشلة أولاً ثم بالأقدم** — فالفاشلة حجم ميت وحذفه
+/// أولاً يفرج السقف بلا خسارة (ن-61 بعينها: لا يُحذف السليم وتُبقى
+/// الفاسدة).
 List<BackupCatalogEntry> _beyondFloorScheduled(
     List<BackupCatalogEntry> entries) {
   final byKind = <BackupScheduleKind, List<BackupCatalogEntry>>{};
@@ -423,10 +436,23 @@ List<BackupCatalogEntry> _beyondFloorScheduled(
   final out = <BackupCatalogEntry>[];
   for (final list in byKind.values) {
     list.sort((a, b) => b.atUtc.compareTo(a.atUtc)); // الأحدث أولاً
-    if (list.length <= 1) continue; // النسخة الوحيدة أرضية
-    out.addAll(list.sublist(1)); // كل ما عدا الأحدث
+    final floor = <String>{list.first.fileName}; // الأحدث دوماً (د-4)
+    for (final e in list) {
+      // أحدث سليمة أرضية كذلك (ن-61) — الفاشلة لا تحرس شيئاً.
+      if (e.verifyState != BackupVerifyState.failed) {
+        floor.add(e.fileName);
+        break;
+      }
+    }
+    out.addAll([for (final e in list) if (!floor.contains(e.fileName)) e]);
   }
-  out.sort((a, b) => a.atUtc.compareTo(b.atUtc)); // الأقدم أولاً للحذف
+  // الفاشلة أولاً (حجم ميت يُفرج به بلا خسارة) ثم الأقدم فالأقدم.
+  out.sort((a, b) {
+    final aFailed = a.verifyState == BackupVerifyState.failed ? 0 : 1;
+    final bFailed = b.verifyState == BackupVerifyState.failed ? 0 : 1;
+    if (aFailed != bFailed) return aFailed - bFailed;
+    return a.atUtc.compareTo(b.atUtc);
+  });
   return out;
 }
 
@@ -434,13 +460,25 @@ List<BackupCatalogEntry> _beyondFloorScheduled(
 /// حاضر بالكتالوج (تلقائية وسنوية وحدثية ويدوية) — لا تُحذف من داخل
 /// التطبيق مطلقاً. تعيد أسماء ملفاتها المحمية؛ الحذف المُدار (فردياً
 /// أو بتنظيف ذكي) يرفضها حائطاً صلباً تحت أي واجهة.
+/// ن-61 (س359): **وبعين السلامة** — أحدثُ السليمة (غير الفاشلة
+/// تحققاً) أرضيةُ كذلك: فالأحدث الفاشلة لا تحرس بيانات، فلا يعمي
+/// قِدمُها الحارسَ عن سليمةٍ أقدم تحتها تمسك الحماية كلها.
 Set<String> protectedFloorFileNames(List<BackupCatalogEntry> entries) {
   final newest = <BackupScheduleKind, BackupCatalogEntry>{};
+  final newestSound = <BackupScheduleKind, BackupCatalogEntry>{};
   for (final e in entries) {
     final cur = newest[e.kind];
     if (cur == null || e.atUtc.isAfter(cur.atUtc)) newest[e.kind] = e;
+    if (e.verifyState == BackupVerifyState.failed) continue;
+    final sound = newestSound[e.kind];
+    if (sound == null || e.atUtc.isAfter(sound.atUtc)) {
+      newestSound[e.kind] = e;
+    }
   }
-  return {for (final e in newest.values) e.fileName};
+  return {
+    for (final e in newest.values) e.fileName,
+    for (final e in newestSound.values) e.fileName,
+  };
 }
 
 /// اقتراح التنظيف الذكي (د-8 — §25.8، س136): **اقتراح معروض لا حذف** —
@@ -487,6 +525,12 @@ DateTime startOfLocalMonth(DateTime local) =>
 /// الدورات المستحقة الآن — سياسة اللحاق بنسخة واحدة (تكليف §8-1):
 /// لا نعيد كل الفائت بل ننظر: هل آخر نجاح قبل حدود اليوم/الأسبوع/الشهر
 /// المحلية؟ فالمجموعة تُنفَّذ مرة واحدة عند أول تشغيل ثم تهدأ الحدود.
+/// ن-62 (س359): **ورجوع الساعة استحقاقٌ** — آخرُ نجاحٍ «قادمٌ» (أحدث
+/// من «الآن» نفسها) دليلٌ أن الساعة رجعت والحدودُ المحلية صارت خلف
+/// المخزن فتوقفت الدورات التقويمية حتى تلحق الساعة — فالاستحقاق يُعاد
+/// صراحةً ونسخةُ اللحاق تحمي ما تغيّر أيامَ الرجوع، ثم تتبع خريطةُ
+/// النجاح الساعةَ هابطاً (recordSuccess) فتهدأ ولا تتكرر كل نبضة.
+/// والساعية بمنأى أصلاً: فرقُ المدة يكبر بالرجوع فيبقى استحقاقها قائماً.
 Set<BackupScheduleKind> dueAutoKinds({
   required DateTime nowUtc,
   required DateTime nowLocal,
@@ -494,23 +538,31 @@ Set<BackupScheduleKind> dueAutoKinds({
 }) {
   final due = <BackupScheduleKind>{};
   final hourlyLast = lastSuccess[BackupScheduleKind.hourly];
+  // ن-62: فرقُ المدة يصير سالباً بالرجوع فيتعطل — فالقادمةُ استحقاق.
   if (hourlyLast == null ||
+      hourlyLast.isAfter(nowUtc) ||
       nowUtc.difference(hourlyLast) >= const Duration(hours: 1)) {
     due.add(BackupScheduleKind.hourly);
   }
   final dayStart = startOfLocalDay(nowLocal);
   final dailyLast = lastSuccess[BackupScheduleKind.daily];
-  if (dailyLast == null || dailyLast.isBefore(dayStart.toUtc())) {
+  if (dailyLast == null ||
+      dailyLast.isBefore(dayStart.toUtc()) ||
+      dailyLast.isAfter(nowUtc)) {
     due.add(BackupScheduleKind.daily);
   }
   final weekStart = startOfLocalWeekSaturday(nowLocal);
   final weeklyLast = lastSuccess[BackupScheduleKind.weekly];
-  if (weeklyLast == null || weeklyLast.isBefore(weekStart.toUtc())) {
+  if (weeklyLast == null ||
+      weeklyLast.isBefore(weekStart.toUtc()) ||
+      weeklyLast.isAfter(nowUtc)) {
     due.add(BackupScheduleKind.weekly);
   }
   final monthStart = startOfLocalMonth(nowLocal);
   final monthlyLast = lastSuccess[BackupScheduleKind.monthly];
-  if (monthlyLast == null || monthlyLast.isBefore(monthStart.toUtc())) {
+  if (monthlyLast == null ||
+      monthlyLast.isBefore(monthStart.toUtc()) ||
+      monthlyLast.isAfter(nowUtc)) {
     due.add(BackupScheduleKind.monthly);
   }
   return due;

@@ -19,6 +19,7 @@
 /// للناتج توافقاً مع PDF الطباعة بلا إعادة ضغط.
 library;
 
+import 'dart:isolate' show Isolate;
 import 'dart:math' as math;
 import 'dart:typed_data' show Uint8List;
 
@@ -95,6 +96,22 @@ ItemImageSize inspectItemImage(List<int> raw) {
   return ItemImageSize(width: decoded.width, height: decoded.height);
 }
 
+/// ن-59 (س359): الفحص بعزل خلفي — بنمط hashInBackground (س219) حرفاً:
+/// صورة الكاميرا العملاقة (50 ميغابكسل بسيناريو س-ج1) تفك ثوانيَ عند
+/// أضعف جهاز فتفكُّها على خيط الواجهة تجميد صريح — والمحرك نقي حصراً
+/// (F-010) فالعزل بلا قنوات منصة والإغلاق يلتقط قيماً بسيطة قابلة
+/// للإرسال حصراً (بايتات خام) والناتج كذلك.
+Future<ItemImageSize> inspectItemImageInBackground(List<int> raw) =>
+    Isolate.run(() => inspectItemImage(raw));
+
+/// ن-59 (س359): الترحيل بالمحرك بعزل خلفي — عين عزل الفحص: القص
+/// المختار إطارُه ثلاثية أرقام قابلة للإرسال فلا استثناء أبداً.
+Future<ItemImageIngestResult> ingestItemImageInBackground(
+  List<int> raw, {
+  ItemImageCrop? crop,
+}) =>
+    Isolate.run(() => ingestItemImage(raw, crop: crop));
+
 /// يحسب مستطيل القص من حالة إطار المعاينة التفاعلي — دالة نقية
 /// مختبرة بلا Flutter (إطار المعاينة مربع، واللوحة المربعة تُعرض به
 /// بحشو «احتواء» فالطفح صفر عند التقريب الواحد).
@@ -135,10 +152,16 @@ class ItemImageIngestResult {
   final List<int> thumbJpeg;
   final int quality;
 
+  /// IM-2 (س359): جودة المشتق الفعلية بعد سلّمه — عين سقف الأصل
+  /// يحرسه (kItemImageMaxBytes) فادعاء «مضمون البنية» صار محروساً لا
+  /// افتراضاً صامتاً.
+  final int thumbQuality;
+
   const ItemImageIngestResult({
     required this.originalJpeg,
     required this.thumbJpeg,
     required this.quality,
+    required this.thumbQuality,
   });
 
   int get originalBytes => originalJpeg.length;
@@ -245,15 +268,23 @@ ItemImageIngestResult ingestItemImage(
     height: kItemImageThumbSide,
     interpolation: img.Interpolation.cubic,
   );
-  final thumbBytes = img.encodeJpg(
-    thumb,
-    quality: kItemImageThumbQuality,
-  );
+  // IM-2 (س359): المصغّر عين سقف الأصل (kItemImageMaxBytes) بسلّم
+  // تنازلي عينه — فادعاء الحجم صار حرساً محروساً لا ثقة عمياء: ما
+  // ندر عن السقف عند الأرضية يُقبل كما هو بلسان الأصل المعلن نفسه
+  // (سياسة «التوازن لا الصرامة» حرفاً).
+  var thumbQuality = kItemImageThumbQuality;
+  var thumbBytes = img.encodeJpg(thumb, quality: thumbQuality);
+  while (thumbBytes.length > kItemImageMaxBytes &&
+      thumbQuality - kItemImageQualityStep >= kItemImageQualityFloor) {
+    thumbQuality -= kItemImageQualityStep;
+    thumbBytes = img.encodeJpg(thumb, quality: thumbQuality);
+  }
 
   return ItemImageIngestResult(
     originalJpeg: originalBytes,
     thumbJpeg: thumbBytes,
     quality: quality,
+    thumbQuality: thumbQuality,
   );
 }
 

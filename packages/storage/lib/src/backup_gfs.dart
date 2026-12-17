@@ -430,7 +430,9 @@ class GfsBackupStore {
       throw GfsBackupException('فشل تحقق النسخة الجديدة: ${verify.reason}');
     }
     catalog.addEntry(entry);
-    catalog.recordSuccess(kind, at);
+    // ن-62 (س359): «الآن» عين لحظة الخلق — فإذا كانت المخزنة أحدث
+    // منها فقد رجعت الساعة وتتبعها الخريطة هابطاً (recordSuccess).
+    catalog.recordSuccess(kind, at, nowUtc: at);
     await saveCatalog();
     await _rotate(kind);
     return entry;
