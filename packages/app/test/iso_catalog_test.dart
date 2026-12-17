@@ -154,10 +154,11 @@ void main() {
     // التجاوز المثبت م1 باقٍ حرفاً.
     expect(currencySymbol('SYP'), 'ل.س');
     expect(currencySymbol('usd'), r'$');
-    // الكتالوج يغذي البقية وتُطبَّع الرموز.
+    // الكتالوج يغذي البقية وتُطبَّع الرموز — ن-58 (م10): الرمز
+    // المشترك يبقى بمميِّزه من CLDR فالرمز يعرف صاحبه (JP¥ لا ¥).
     expect(currencySymbol('SAR'), 'ر.س');
     expect(currencySymbol('EUR'), '€');
-    expect(currencySymbol('JPY'), '¥');
+    expect(currencySymbol('JPY'), 'JP¥');
     // الغريب عن الكتالوج والتجاوز معاً بكوده حرفاً (نمط س50/D-156).
     expect(currencySymbol('XYZ'), 'XYZ');
     expect(currencySymbol(null), '');
