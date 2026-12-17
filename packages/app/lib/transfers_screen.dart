@@ -427,7 +427,7 @@ class _TransfersScreenState extends State<TransfersScreen> {
                     transfer.lineCount,
                     formatMinorAmount(transfer.totalValueMinor))),
                 onTap: () => showStockTransferDetails(
-                    context, widget.db, transfer),
+                    context, widget.db, transfer, onChanged: _reload),
               ),
             if (_transfers.length > _displayLimit)
               listDisplayExpandButton(

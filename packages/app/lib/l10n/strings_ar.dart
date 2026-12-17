@@ -2015,6 +2015,31 @@ abstract final class SAr {
   static const String itemViewMovesTab = 'حركة الصنف';
   static String assemblyDetailsOf(Object? p1) => 'تفاصيل التجميع ${p1}';
 
+  // ===== س358 — ن-75: عكس التحويل/التجميع والإغلاق الجزئي للأمر =====
+  static String assemblyReversalDetailsOf(Object? p1) =>
+      'عكس التجميع ${p1} — فكّ الجاهز وعودة المكونات';
+  static String assemblyReversalRowMark(Object? p1) => 'عكس: ${p1}';
+  static const String assemblyReverseAction = 'عكس التجميع';
+  static String assemblyReverseBody(Object? p1) =>
+      'سيُفكّ تجميع ${p1}: الجاهز يخرج من المخزون ومكوناته تعود إليه — مستند جديد بتاريخ اليوم والأصل لا يُمس.';
+  static String assemblyReverseDone(Object? p1) =>
+      'أُنشئ عكس التجميع برقم ${p1} — الجاهز فُكّ ومكوناته عادت';
+  static const String assemblyReverseTitle = 'عكس التجميع';
+  static const String ordersPartialCloseAction = 'إغلاق جزئي';
+  static String ordersPartialCloseBody(Object? p1) =>
+      'سيُغلق ${p1} والمتبقي معفىً صراحةً: ما نُفّذ يبقى بفواتيره وما لم يُنفّذ لا يبقى معلقاً أبداً — هذا عفاءٌ نهائي بالمتبقي.';
+  static const String ordersPartialCloseDone =
+      'أُغلق الأمر جزئياً — المتبقي معفى';
+  static const String ordersPartialCloseNothingFulfilled =
+      'لا إغلاق جزئي لأمر لم يُنفّذ منه شيء — طريقه الإلغاء';
+  static const String ordersPartialCloseTitle = 'إغلاق جزئي';
+  static const String transfersReverseAction = 'عكس التحويل';
+  static String transfersReverseBody(Object? p1) =>
+      'سيُنشأ تحويل جديد بالاتجاه المعاكس (من المستلِم إلى المُرسِل) بأسطر التحويل ${p1} نفسها ويُرحّل بتاريخ اليوم — العكس مستند جديد والأصل لا يُمس.';
+  static String transfersReverseDone(Object? p1) =>
+      'أُنشئ التحويل المعاكس برقم ${p1} — والأصل باقٍ بسجله';
+  static const String transfersReverseTitle = 'عكس التحويل';
+
   // ===== س303 — الموجة 6 الدفعة 3: آلية الكلفة المشتقة (D-310/D-312) =====
   static const String costMechanismCardTitle = 'الكلفة المشتقة وآليتها';
   static const String costMechanismSettingLabel = 'آلية الكلفة';

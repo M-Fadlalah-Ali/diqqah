@@ -432,13 +432,17 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
                             label: S.warehousesTransferDetails,
                             icon: Icons.description_outlined,
                             onSelected: () =>
-                                showStockTransferDetails(context, widget.db, transfer),
+                                showStockTransferDetails(
+                                    context, widget.db, transfer,
+                                    onChanged: _reload),
                           ),
                           copyIdAction(context, transfer.id),
                         ],
                         child: ListTile(
                           onTap: () =>
-                              showStockTransferDetails(context, widget.db, transfer),
+                              showStockTransferDetails(
+                                  context, widget.db, transfer,
+                                  onChanged: _reload),
                           leading: const Icon(Icons.swap_horiz),
                           title: Text(
                               '${transfer.number} — '

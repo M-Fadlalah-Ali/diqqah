@@ -29,6 +29,8 @@
 library;
 
 import '../common/dates.dart' show isValidIsoDate;
+import '../documents/invoice/invoice.dart'
+    show roundHalfAwayFromZeroRatioProduct;
 
 /// مسودة مستند تجميع — تُرحَّل مباشرة بلا مسودة (نمط س-18).
 ///
@@ -118,6 +120,44 @@ class AssemblyBundleItemNotBundle extends AssemblyValidationError {
 /// تجميعي بلا وصفة — لا جمّع بلا وصفة (س-09/F-034).
 class AssemblyRecipeRequired extends AssemblyValidationError {
   const AssemblyRecipeRequired();
+}
+
+/// ن-75 (س358): مستند التجميع المطلوب عكسه غير معروف — لا عكس
+/// إلا لتجميع مرحّل قائم.
+class AssemblyReverseTargetMissing extends AssemblyValidationError {
+  final int assemblyId;
+
+  const AssemblyReverseTargetMissing(this.assemblyId);
+}
+
+/// ن-75 (س358): التجميع عُكس من قبل — عكسٌ واحد لكل مستند حصراً
+/// (حرس المرة الواحدة)، وعكسُ العكس جائز فصوابُ خطأ العكس
+/// (وثيقة العكس مستند قائم يُعكس كغيره).
+class AssemblyReverseAlreadyReversed extends AssemblyValidationError {
+  final String number;
+
+  const AssemblyReverseAlreadyReversed(this.number);
+}
+
+/// ن-75 (س358): رصيد الجاهز لا يكفي لعكس تجميعه — بيعَ الجاهزَ أو
+/// نقص فلا تُفكّ ما ليس بالمخزون (منع السالب F-042 بعينه).
+class AssemblyReverseBundleInsufficient extends AssemblyValidationError {
+  final String bundleLabel;
+  final int neededQty;
+  final int onHandQty;
+
+  const AssemblyReverseBundleInsufficient({
+    required this.bundleLabel,
+    required this.neededQty,
+    required this.onHandQty,
+  });
+}
+
+/// ن-75 (س358): عكس تجميعٍ صافي قيم أوزانه صفر والجاهز له قيمة
+/// قائمة — لا وجه صادقاً لتوزيع قيمة الخروج على أوزان معدومة فتسرب
+/// القيمة خارج 113 — فالرفض الصريح خير من تلف صامت (F-178 حارس).
+class AssemblyReverseZeroValueConflict extends AssemblyValidationError {
+  const AssemblyReverseZeroValueConflict();
 }
 
 class AssemblyComponentMissing extends AssemblyValidationError {
@@ -231,6 +271,22 @@ String describeAssemblyValidationError(AssemblyValidationError error) =>
         'مستوى التعبئة للناتج «$bundleLabel» غير صالح — لا ينتمي '
             'لمجموعة الصنف أو العدد المدخل لا يطابق عامل المستوى '
             '— والوصفة بالأساسية ثابتة',
+      AssemblyReverseTargetMissing(:final assemblyId) =>
+        'مستند التجميع المطلوب عكسه (المعرف $assemblyId) غير معروف — '
+            'لا عكس إلا لتجميع مرحّل قائم',
+      AssemblyReverseAlreadyReversed(:final number) =>
+        'التجميع رقم $number عُكس من قبل — عكسٌ واحد لكل مستند، '
+            'فعكس وثيقة العكس طريق تصحيحه',
+      AssemblyReverseBundleInsufficient(
+        :final bundleLabel,
+        :final neededQty,
+        :final onHandQty,
+      ) =>
+        'رصيد الجاهز «$bundleLabel» بالمستودع $onHandQty والمطلوب '
+            'لعكسه $neededQty — منع السالب',
+      AssemblyReverseZeroValueConflict() =>
+        'لا يُعكس تجميعٌ مكوناته بلا قيمة والجاهز له قيمة قائمة — '
+            'توزيع قيمة الخروج على أوزان صفر يفسد ثبات قيمة المخزون',
     };
 
 /// استثناء رفض التجميع — تحمل القائمة كاملة والعرض بأول وصف (نمط س-36).
@@ -251,3 +307,115 @@ String firstAssemblyError(List<AssemblyValidationError> errors) =>
     errors.isEmpty
         ? 'لا خطأ'
         : describeAssemblyValidationError(errors.first);
+
+// ═══════════════════════════════════════════════════════════════════
+// ن-75 (س358): خطة عكس التجميع — «المرآة النسبية» (روح D-199).
+// ═══════════════════════════════════════════════════════════════════
+
+/// مدخل مكوّن لخطة عكس التجميع — بكميته وأوزانه المطلقة من أسطر
+/// المستند المعكوس (اتجاه الحركة يقرره رأس المستند لا خطوطه، فسطرا
+/// العكس والمعكوس وجهان بأعداد واحدة).
+class AssemblyReverseLineInput {
+  final int componentItemId;
+
+  /// الكمية العائدة للمكوّن — |qty_base| لسطر المستند المعكوس.
+  final int qtyBack;
+
+  /// وزن الحصة — |value_base_minor| لسطر المستند المعكوس (قيمته
+  /// الأصلية لحظة التجميع هي ميزان حصته من قيمة الخروج اليوم).
+  final int weightMinor;
+
+  const AssemblyReverseLineInput({
+    required this.componentItemId,
+    required this.qtyBack,
+    required this.weightMinor,
+  });
+}
+
+/// حصة مكوّن واحد من خطة العكس — الكمية العائدة وقيمتها (موجبتان).
+class AssemblyReverseComponentPlan {
+  final int componentItemId;
+  final int qtyBack;
+  final int valueMinor;
+
+  const AssemblyReverseComponentPlan({
+    required this.componentItemId,
+    required this.qtyBack,
+    required this.valueMinor,
+  });
+}
+
+/// خطة عكس التجميع كاملة — الجاهز يخرج بمتوسطه الجاري وقيمة خروجه
+/// تتوزع على مكوناته بنسب أوزانها الأصلية.
+class AssemblyReversePlan {
+  /// |qty_base| لرأس المستند المعكوس — عدد الجاهز المفكوك.
+  final int bundleQty;
+
+  /// قيمة خروج الجاهز بمتوسطه الجاري (wacExitValue) — موجبة.
+  final int bundleExitValueMinor;
+
+  final List<AssemblyReverseComponentPlan> components;
+
+  const AssemblyReversePlan({
+    required this.bundleQty,
+    required this.bundleExitValueMinor,
+    required this.components,
+  });
+}
+
+/// توزيع قيمة خروج الجاهز على مكوناته بنسب أوزانها الأصلية —
+/// «المرآة النسبية» عين قرار مردود التجميعي (D-199) مادةً ومقصوداً:
+/// ما خرج بالآلة يعود بالآلة، والحصص متناسبة مع قيم الأسطر الأصلية
+/// لا مع وصفة اليوم (فالوصفة قد تتغير والعكس يتبع مستنده)،
+/// والمجموع عين قيمة الخروج حرفاً بامتصاص فرق التقريب على صاحب
+/// أكبر وزن — فثابت 113 محفوظ (F-178).
+///
+/// عقد الدخول (يحرسه المستدعي قبل النداء): كل خطوط التجميع المعكوس
+/// بوزن إجمالي موجب أو قيمة خروج صفر — وإلا فالتوزيع على أوزان
+/// معدومة يعني تسرب القيمة خارج المخزون فيرفضه المحرك قبل الوصول
+/// هنا ([AssemblyReverseZeroValueConflict] بسيلة).
+AssemblyReversePlan planAssemblyReverse({
+  required int bundleQty,
+  required int bundleExitValueMinor,
+  required List<AssemblyReverseLineInput> lines,
+}) {
+  assert(bundleQty > 0, 'عدد الجاهز المفكوك موجب حصراً');
+  assert(bundleExitValueMinor >= 0, 'قيمة الخروج غير سالبة');
+  assert(
+      bundleExitValueMinor == 0 ||
+          lines.fold<int>(0, (sum, l) => sum + l.weightMinor) > 0,
+      'قيمة الخروج الموجبة توزَّع على أوزان موجبة حصراً');
+  var totalWeight = 0;
+  for (final l in lines) {
+    totalWeight += l.weightMinor;
+  }
+  final shares = <int>[];
+  var heaviest = 0; // صاحب أكبر وزن — الأول عند التعادل (قرار حتمي)
+  var sharesTotal = 0;
+  for (var i = 0; i < lines.length; i++) {
+    final w = lines[i].weightMinor;
+    if (w > lines[heaviest].weightMinor) heaviest = i;
+    final share = totalWeight == 0 || bundleExitValueMinor == 0
+        ? 0
+        : roundHalfAwayFromZeroRatioProduct(
+            w, bundleExitValueMinor, totalWeight);
+    shares.add(share);
+    sharesTotal += share;
+  }
+  // امتصاص فرق التقريب على صاحب أكبر وزن — فالمجموع عين قيمة الخروج.
+  if (shares.isNotEmpty) {
+    shares[heaviest] += bundleExitValueMinor - sharesTotal;
+  }
+  return AssemblyReversePlan(
+    bundleQty: bundleQty,
+    bundleExitValueMinor: bundleExitValueMinor,
+    components: [
+      for (var i = 0; i < lines.length; i++)
+        AssemblyReverseComponentPlan(
+          componentItemId: lines[i].componentItemId,
+          qtyBack: lines[i].qtyBack,
+          valueMinor: shares[i],
+        ),
+    ],
+  );
+}

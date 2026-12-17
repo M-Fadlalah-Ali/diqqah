@@ -357,14 +357,20 @@ class _AssemblyScreenState extends State<AssemblyScreen> {
               key: ValueKey('assembly_row_${doc.id}'),
               dense: true,
               leading: const Icon(Icons.precision_manufacturing_outlined),
-              // س115: لقطة الناتج بالتعبئة ظاهرة بالسجل (نمط س113).
-              title: Text('${doc.number} — '
-                  '${doc.bundleName != null ? itemDisplayLabel(doc.bundleName!, doc.bundleSku ?? '') : S.stockCountQuestionAlone}'
-                  '${doc.unitLevelId == null ? ' × ${doc.qtyBase}' : S.assemblyLevelEqSuffix(doc.qtyDoc, doc.qtyBase)}'),
+              // س115: لقطة الناتج بالتعبئة ظاهرة بالسجل (نمط س113) —
+              // ون-75 (س358): صف العكس مرآة سالبة فيُوسَم بلسانه
+              // ومقاديره بالمطلق فلا يُلتبس فكٌ بتجميع.
+              title: Text(doc.qtyBase < 0
+                  ? '${doc.number} — ${S.assemblyReversalRowMark(doc.bundleName != null ? itemDisplayLabel(doc.bundleName!, doc.bundleSku ?? '') : S.stockCountQuestionAlone)} × ${doc.qtyBase.abs()}'
+                  : '${doc.number} — '
+                      '${doc.bundleName != null ? itemDisplayLabel(doc.bundleName!, doc.bundleSku ?? '') : S.stockCountQuestionAlone}'
+                      '${doc.unitLevelId == null ? ' × ${doc.qtyBase}' : S.assemblyLevelEqSuffix(doc.qtyDoc, doc.qtyBase)}'),
               subtitle: Text(S.assemblyRowSummary(doc.assemblyDate, doc.warehouseName ?? S.stockCountQuestionAlone, doc.lineCount, formatMinorAmount(doc.totalValueMinor))),
               // س330 (موافقة المالك السابقة): كل تجميع مرحّل ينقر حيث
-              // يُرى — فتُفتح تفاصيله بأسطره بنمط أخواته (س328).
-              onTap: () => showAssemblyDetails(context, widget.db, doc),
+              // يُرى — فتُفتح تفاصيله بأسطره بنمط أخواته (س328) —
+              // ون-75: العكس من موقعه ذاته (فتصحيح خطأ العكس طريقه).
+              onTap: () => showAssemblyDetails(context, widget.db, doc,
+                  onChanged: _reload),
             ),
         ],
       ),

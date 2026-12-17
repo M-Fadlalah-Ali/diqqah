@@ -232,15 +232,31 @@ void main() {
     expect(order.data['number'], '26000001');
 
     // المؤكدة: خلاصة الوفاء بالأرقام الحية وزر التحويل — والإغلاق
-    // معطل بنص سببه (المتبقي أكبر من صفر).
+    // معطل بنص سببه (المتبقي أكبر من صفر). ن-75 (س358): زر الإغلاق
+    // الجزئي الجديد زاد ارتفاع الصفحة فالتلميح صار أسفل الطية —
+    // تمرير السرد الكسول حتى يظهر (عين درس س35/س36).
     expect(find.textContaining('خلاصة الوفاء'), findsOneWidget);
     expect(find.text('تحويل لفاتورة'), findsOneWidget);
+    for (var i = 0;
+        i < 12 &&
+            find.textContaining('الإغلاق معطل').evaluate().isEmpty;
+        i++) {
+      await tester.drag(find.byType(ListView), const Offset(0, -250));
+      await tester.pump();
+    }
     expect(find.textContaining('الإغلاق معطل'), findsOneWidget);
     final closeBtn = find.widgetWithText(OutlinedButton, 'إغلاق الأمر');
     expect(closeBtn, findsOneWidget);
     final outBtn = tester.widget<OutlinedButton>(closeBtn);
     expect(outBtn.onPressed, isNull,
         reason: 'لا إغلاق والمتبقي أكبر من صفر — DQ-0706 بالواجهة');
+    // ن-75 (س358): الإغلاق الجزئي حاضر ببابه — وبلا تنفيذ فمعطل
+    // بلسانه (بابه ما نُفِّذ بعضه).
+    final partialBtn =
+        find.widgetWithText(OutlinedButton, 'إغلاق جزئي');
+    expect(partialBtn, findsOneWidget);
+    expect(tester.widget<OutlinedButton>(partialBtn).onPressed, isNull,
+        reason: 'لا إغلاق جزئياً لأمر لم يُنفَّذ منه شيء');
   });
 
   testWidgets('س123-4: التحويل النافذ يبذر نموذج الفاتورة بالمتبقي '

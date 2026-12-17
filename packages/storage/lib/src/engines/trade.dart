@@ -1520,6 +1520,58 @@ Future<void> tCloseOrder(DiqqahDatabase db, int orderId) async {
   });
 }
 
+/// ن-75 (س358): الإغلاق الجزئي لأمر نُفِّذ بعضه — بكلمة المالك فُتح
+/// بابه: المتبقي يُعفى صراحةً بحدث موثق (closed_partial) فلا يبقى
+/// معلقاً أبداً، والوفاء محسوب لحظة الإغلاق من فواتير الأمر المرجعة
+/// (عرف س102 — الحساب لا التخزين)، وما لم يُنفَّذ منه شيء فإلغاؤه
+/// طريقه ([OrderPartialCloseNothingFulfilled] حارسه)، والفاتورة
+/// المرجعة القائمة لا يُمس قيدُها بشيء (الأمر عقد تشغيلي فوق
+/// الفاتورة — 07 §3.2) فالإغلاق الجزئي تهمة حالة لا حركة مال.
+Future<void> tCloseOrderPartially(DiqqahDatabase db, int orderId) async {
+  return db.transaction(() async {
+    final orderRow = await db.customSelect(
+      'SELECT state FROM orders WHERE id = ? AND is_deleted = 0',
+      variables: [Variable.withInt(orderId)],
+    ).getSingleOrNull();
+    if (orderRow == null) {
+      throw OrderValidationException(const [OrderFrozen()]);
+    }
+    final state = OrderState.fromStorage(orderRow.data['state'] as String);
+    if (!isOrderTransitionAllowed(state, OrderState.closed)) {
+      throw OrderValidationException(
+          [OrderTransitionInvalid(state, OrderState.closed)]);
+    }
+    final lines = await db.customSelect(
+      'SELECT * FROM order_lines WHERE order_id = ? AND is_deleted = 0',
+      variables: [Variable.withInt(orderId)],
+    ).get();
+    final fulfilled = await db.orderFulfilledQtyByItem(orderId);
+    final fulfilment = computeOrderFulfilment(
+      lines
+          .map((r) => OrderLineSpec(
+                itemId: r.data['item_id'] as int,
+                unitId: r.data['unit_id'] as int,
+                unitLevelId: r.data['unit_level_id'] as int?,
+                factorAtEntry: (r.data['factor_at_entry'] as num).toInt(),
+                qty: (r.data['qty'] as num).toInt(),
+                qtyBase: (r.data['qty_base'] as num).toInt(),
+              ))
+          .toList(),
+      fulfilled,
+    );
+    final closeErrors = validateOrderPartialClose(fulfilment);
+    if (closeErrors.isNotEmpty) {
+      throw OrderValidationException(closeErrors);
+    }
+    await db.customStatement(
+      "UPDATE orders SET state = 'closed', updated_at = ? WHERE id = ?",
+      [DateTime.now().millisecondsSinceEpoch, orderId],
+    );
+    await t_recordOrderEvent(
+        db, orderId: orderId, action: 'closed_partial');
+  });
+}
+
 /// س121: قائمة الطلبات بالأحدث — بفلتر الاتجاه والحالة اختيارياً
 /// (والقائمة تُعرض للدور صاحب وحدة «طلبات الشراء والبيع» حصراً —
 /// المفتاح جاهز بpermissions منذ اليوم الأول).
@@ -3495,7 +3547,13 @@ Future<int> tStockTransferPost(DiqqahDatabase db, StockTransferDraft draft) asyn
   if (structural.isNotEmpty) {
     throw StockTransferValidationException(structural);
   }
-  return db.transaction(() async {
+  return db.transaction(() => t_stockTransferPostWithinTx(db, draft));
+}
+
+  /// ن-75 (س358): الشطر الداخلي لترحيل التحويل — داخل معاملة قائمة
+  /// حصراً: عكس التحويل يمر به داخل معاملته الواحدة فلا مسار كتابة
+  /// ثانٍ ولا عكس بلا حراسه (روح س141 لإذن الإدخال — 07 §1.1).
+Future<int> t_stockTransferPostWithinTx(DiqqahDatabase db, StockTransferDraft draft) async {
     final errors = await t_collectStockTransferErrors(db, draft);
     if (errors.isNotEmpty) {
       throw StockTransferValidationException(errors);
@@ -3598,7 +3656,90 @@ Future<int> tStockTransferPost(DiqqahDatabase db, StockTransferDraft draft) asyn
       action: 'posted',
     );
     return transferId;
+}
+
+  /// ن-75 (س358): عكس تحويل مرحّل — مستند جديد كامل الأركان بأسطر
+  /// الأصل ولقطاته واتجاهين معكوسين (المستلِم مصدراً والمُرسِل مورداً)
+  /// يُرحَّل بمحرك التحويل ذاته وحراسه كافة (كفايته بالمستلِم بعد
+  /// الحجز — ن-35)، وملاحظته تصل بأصله (لا عمود ربط فالملاحظة
+  /// سنده)، وعكسٌ واحد لكل تحويل حصراً (حرس حدث «reversed» على
+  /// الأصل — سجل الأحداث ملحق لا يُمس D-005)، وعكسُ العكس جائز
+  /// فوثيقة العكس مستند قائم كغيره — وبلا أي مساس للمستند الأصلي
+  /// (F-140: لا تعديل ولا حذف — العكس بمستند لا بمحو).
+Future<int> tStockTransferReverse(DiqqahDatabase db, {
+  required int transferId,
+  required String dateText,
+}) async {
+  final structuralDate = isValidIsoDate(dateText);
+  if (!structuralDate) {
+    throw StockTransferValidationException(
+        [StockTransferDateInvalid(dateText)]);
+  }
+  return db.transaction(() async {
+    final row = await db.customSelect(
+      'SELECT * FROM stock_transfers WHERE id = ? AND is_deleted = 0',
+      variables: [Variable.withInt(transferId)],
+    ).getSingleOrNull();
+    if (row == null) {
+      throw StockTransferValidationException(
+          [StockTransferReverseTargetMissing(transferId)]);
+    }
+    final number = row.data['number'] as String;
+    if (await t_docReversedTx(db,
+        entityType: 'stock_transfer', entityId: transferId)) {
+      throw StockTransferValidationException(
+          [StockTransferReverseAlreadyReversed(number)]);
+    }
+    final lineRows = await db.customSelect(
+      'SELECT * FROM stock_transfer_lines '
+      'WHERE transfer_id = ? AND is_deleted = 0 ORDER BY id',
+      variables: [Variable.withInt(transferId)],
+    ).get();
+    final draft = StockTransferDraft(
+      dateText: dateText,
+      fromWarehouseId: row.data['to_warehouse_id'] as int,
+      toWarehouseId: row.data['from_warehouse_id'] as int,
+      narration: reversedTransferNarration(number),
+      lines: [
+        for (final l in lineRows)
+          TransferLineDraft(
+            itemId: l.data['item_id'] as int,
+            qtyBase: l.data['qty_base'] as int,
+            unitLevelId: l.data['unit_level_id'] as int?,
+            qtyDoc: l.data['qty_doc'] as int?,
+            factorAtEntry: l.data['factor_at_entry'] as int?,
+          ),
+      ],
+    );
+    final structural = validateStockTransferStructure(draft);
+    if (structural.isNotEmpty) {
+      throw StockTransferValidationException(structural);
+    }
+    final reverseId = await t_stockTransferPostWithinTx(db, draft);
+    await v_recordDocEventTx(db, 
+      entityType: 'stock_transfer',
+      table: 'stock_transfers',
+      entityId: transferId,
+      action: 'reversed',
+    );
+    return reverseId;
   });
+}
+
+  /// ن-75 (س358): هل عُكس المستند من قبل؟ — سؤال سجل الأحداث
+  /// (action = 'reversed' بكيانه) فلا عمود جديد ولا ترحيلة: الملحق
+  /// هو الذاكرة (D-005).
+Future<bool> t_docReversedTx(DiqqahDatabase db, {
+  required String entityType,
+  required int entityId,
+}) async {
+  final rows = await db.customSelect(
+    "SELECT COUNT(*) AS n FROM events "
+    "WHERE entity_type = ? AND entity_id = ? AND action = 'reversed' "
+    'AND is_deleted = 0',
+    variables: [Variable.withString(entityType), Variable.withInt(entityId)],
+  ).getSingle();
+  return (rows.data['n'] as int) > 0;
 }
 
 /// فحوص التحويل بقاعدة البيانات — س-18: المستودعان موجودان نشطان،
@@ -5433,5 +5574,274 @@ Future<List<AssemblyLineRow>> tAssemblyLinesOf(DiqqahDatabase db, int assemblyId
         valueBaseMinor: r.data['value_base_minor'] as int,
       ),
   ];
+}
+
+  /// ن-75 (س358): عكس مستند تجميع مرحّل — «فك التجميع»: الجاهز يخرج
+  /// بمتوسطه الجاري والمكونات تعود لخطوط مستنده (لا وصفة اليوم —
+  /// الوصفة قد تتغير والعكس يتبع مستنده) بقيم «المرآة النسبية»
+  /// (روح D-199): حصص متناسبة مع قيم أسطر المستند الأصلية والمجموع
+  /// عين قيمة الخروج حرفاً — فثابت 113 محفوظ (F-178) وبلا أي قيد
+  /// محاسبي (F-211). والمستند الجديد مرآة سالبة لأعداد معكوسه بكل
+  /// حقوله (رأسٌ وكميات وقيم بإشارات معاكسة) فلا يُلتبس فكٌ بتجميع،
+  /// وعكسٌ واحد لكل مستند حصراً (حرس حدث «reversed» — D-005)، وعكسُ
+  /// العكس جائز فتصحيح خطأ العكس طريقه (وهو إعادة تجميع بمتوسطات
+  /// اليوم: المكونات تخرج بمتوسطها الجاري والجاهز يدخل بمجموعها —
+  /// عين منطق التجميع القائم). والأصل لا يُمس (F-140: لا تعديل ولا
+  /// حذف — العكس بمستند لا بمحو)، وحد صادق: تجميعٌ مكوناته بلا قيمة
+  /// والجاهز له قيمة قائمة يُرفض صراحةً [AssemblyReverseZeroValueConflict]
+  /// — فتوزيع قيمة على أوزان صفر تسريبٌ لا يعوَّض.
+Future<int> tAssemblyReverse(DiqqahDatabase db, {
+  required int assemblyId,
+  required String dateText,
+}) async {
+  if (!isValidIsoDate(dateText)) {
+    throw AssemblyValidationException([AssemblyDateInvalid(dateText)]);
+  }
+  return db.transaction(() async {
+    final doc = await db.customSelect(
+      'SELECT * FROM assemblies WHERE id = ? AND is_deleted = 0',
+      variables: [Variable.withInt(assemblyId)],
+    ).getSingleOrNull();
+    if (doc == null) {
+      throw AssemblyValidationException(
+          [AssemblyReverseTargetMissing(assemblyId)]);
+    }
+    final number = doc.data['number'] as String;
+    if (await t_docReversedTx(db,
+        entityType: 'assembly', entityId: assemblyId)) {
+      throw AssemblyValidationException(
+          [AssemblyReverseAlreadyReversed(number)]);
+    }
+    final qty = doc.data['qty_base'] as int;
+    final qtyAbs = qty.abs();
+    final warehouseId = doc.data['warehouse_id'] as int;
+    final bundleItemId = doc.data['bundle_item_id'] as int;
+    final lineRows = await db.customSelect(
+      'SELECT * FROM assembly_lines '
+      'WHERE assembly_id = ? AND is_deleted = 0 ORDER BY id',
+      variables: [Variable.withInt(assemblyId)],
+    ).get();
+    final bundleRow = await t_itemByIdTx(db, bundleItemId);
+    final bundleLabel = bundleRow == null
+        ? '$bundleItemId'
+        : itemDisplayLabel(bundleRow['name'] as String,
+            bundleRow['sku'] as String? ?? '');
+    // حصص المكونات: (معرف، كمية موقعة، قيمة موقعة) — الإشارة اتجاه
+    // الحركة (عودة موجبة لفك التجميع وسالبة لإعادة تجميع العكس).
+    final components = <(int, int, int)>[];
+    int bundleMoveValue;
+    if (qty > 0) {
+      // فك تجميع: الجاهز يخرج بمتوسطه الجاري (بعد الحجز — ن-35) —
+      // والمكونات تعود بحصص «المرآة النسبية» من قيمة الخروج.
+      final (bundleQty, bundleValue) =
+          await t_stockBalanceTx(db, bundleItemId, warehouseId);
+      final (bundleAvailable, _) = await t_availableQtyTx(db,
+          itemId: bundleItemId, warehouseId: warehouseId);
+      if (qtyAbs > bundleAvailable) {
+        throw AssemblyValidationException([AssemblyReverseBundleInsufficient(
+          bundleLabel: bundleLabel,
+          neededQty: qtyAbs,
+          onHandQty: bundleAvailable,
+        )]);
+      }
+      final exitValue = wacExitValue(bundleValue, bundleQty, qtyAbs);
+      var totalWeight = 0;
+      for (final l in lineRows) {
+        totalWeight += (l.data['value_base_minor'] as int).abs();
+      }
+      if (exitValue > 0 && totalWeight == 0) {
+        throw const AssemblyValidationException(
+            [AssemblyReverseZeroValueConflict()]);
+      }
+      final plan = planAssemblyReverse(
+        bundleQty: qtyAbs,
+        bundleExitValueMinor: exitValue,
+        lines: [
+          for (final l in lineRows)
+            AssemblyReverseLineInput(
+              componentItemId: l.data['item_id'] as int,
+              qtyBack: (l.data['qty_base'] as int).abs(),
+              weightMinor: (l.data['value_base_minor'] as int).abs(),
+            ),
+        ],
+      );
+      for (final c in plan.components) {
+        components.add((c.componentItemId, c.qtyBack, c.valueMinor));
+      }
+      bundleMoveValue = -exitValue;
+    } else {
+      // عكس العكس — إعادة تجميع: المكونات تخرج بمتوسطاتها الجارية
+      // (بعد الحجز) والجاهز يدخل بمجموعها (عين منطق التجميع F-211).
+      var bundleTotal = 0;
+      for (var i = 0; i < lineRows.length; i++) {
+        final l = lineRows[i];
+        final compId = l.data['item_id'] as int;
+        final needed = (l.data['qty_base'] as int).abs();
+        final compRow = await t_itemByIdTx(db, compId);
+        final compLabel = compRow == null
+            ? '$compId'
+            : itemDisplayLabel(compRow['name'] as String,
+                compRow['sku'] as String? ?? '');
+        final (compAvailable, _) = await t_availableQtyTx(db,
+            itemId: compId, warehouseId: warehouseId);
+        if (needed > compAvailable) {
+          throw AssemblyValidationException([AssemblyComponentInsufficient(
+            index: i,
+            componentLabel: compLabel,
+            neededQty: needed,
+            onHandQty: compAvailable,
+          )]);
+        }
+        final (compQty, compValue) =
+            await t_stockBalanceTx(db, compId, warehouseId);
+        final exit = wacExitValue(compValue, compQty, needed);
+        components.add((compId, -needed, -exit));
+        bundleTotal += exit;
+      }
+      bundleMoveValue = bundleTotal;
+    }
+    // المستند الجديد: مرآة سالبة لأعداد معكوسه — رأسٌ وكميات وقيم
+    // (total_value عين القيمة المنقولة على الجاهز بإشارتها: فكٌ يخصم
+    // وإعادةُ تجميع تضيف).
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final year = yearOfIsoDate(dateText);
+    final newNumber = formatDocumentNumber(
+        year,
+        await v_advanceSequenceWithinTx(db, 'assembly', year),
+        counterWidth: await v_counterWidth(db, ));
+    final newQty = -qty;
+    await db.customStatement(
+      "INSERT INTO assemblies (number, assembly_date, warehouse_id, "
+      "bundle_item_id, qty_base, unit_level_id, qty_doc, factor_at_entry, "
+      "total_value_minor, state, uuid, created_at, updated_at, is_deleted) "
+      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'posted', ?, ?, ?, 0)",
+      [
+        newNumber,
+        dateText,
+        warehouseId,
+        bundleItemId,
+        newQty,
+        doc.data['unit_level_id'] as int?,
+        doc.data['qty_doc'] as int?,
+        doc.data['factor_at_entry'] as int?,
+        bundleMoveValue,
+        const Uuid().v4(),
+        now,
+        now,
+      ],
+    );
+    final newId = (await db.customSelect(
+      'SELECT last_insert_rowid() AS id',
+    ).getSingle()).data['id'] as int;
+    // حركة الجاهز بإشارة رأس المستند الجديد وقيمته المنقولة معه —
+    // والاتجاه بعرف الحركات (05 §117): الخروج من المستودع إلى العدم
+    // والدخول من العدم إليه (عين صورتي التجميع القائم).
+    if (newQty < 0) {
+      await db.customStatement(
+        "INSERT INTO stock_moves (item_id, qty_base, from_warehouse_id, "
+        "to_warehouse_id, value_base_minor, unit_cost_base_minor, state, "
+        "ref_doc_type, ref_doc_id, uuid, created_at, updated_at, "
+        "is_deleted) VALUES (?, ?, ?, NULL, ?, ?, 'posted', "
+        "'assembly', ?, ?, ?, ?, 0)",
+        [
+          bundleItemId,
+          newQty,
+          warehouseId,
+          bundleMoveValue,
+          qtyAbs > 0
+              ? roundHalfAwayFromZeroRatio(bundleMoveValue.abs(), qtyAbs)
+              : 0,
+          newId,
+          const Uuid().v4(),
+          now,
+          now,
+        ],
+      );
+    } else {
+      await db.customStatement(
+        "INSERT INTO stock_moves (item_id, qty_base, from_warehouse_id, "
+        "to_warehouse_id, value_base_minor, unit_cost_base_minor, state, "
+        "ref_doc_type, ref_doc_id, uuid, created_at, updated_at, "
+        "is_deleted) VALUES (?, ?, NULL, ?, ?, ?, 'posted', "
+        "'assembly', ?, ?, ?, ?, 0)",
+        [
+          bundleItemId,
+          newQty,
+          warehouseId,
+          bundleMoveValue,
+          qtyAbs > 0
+              ? roundHalfAwayFromZeroRatio(bundleMoveValue.abs(), qtyAbs)
+              : 0,
+          newId,
+          const Uuid().v4(),
+          now,
+          now,
+        ],
+      );
+    }
+    await t_upsertStockBalance(db,
+      itemId: bundleItemId,
+      warehouseId: warehouseId,
+      qtyBaseDelta: newQty,
+      valueMinorDelta: bundleMoveValue,
+      now: now,
+    );
+    // حركات المكونات وأرصدتها — الكمية والقيمة بإشارتيهما معاً
+    // (عودة موجبة لفك التجميع وسالبته لإعادة تجميع العكس)، والاتجاه
+    // بعرف الحركات كالجاهز: الخروج من المستودع والدخول إليه.
+    for (final (compId, qtySigned, valueSigned) in components) {
+      final unitCost = qtySigned != 0
+          ? roundHalfAwayFromZeroRatio(valueSigned.abs(), qtySigned.abs())
+          : 0;
+      await db.customStatement(
+        'INSERT INTO assembly_lines (assembly_id, item_id, qty_base, '
+        'unit_cost_base_minor, value_base_minor, uuid, created_at, '
+        'updated_at, is_deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)',
+        [newId, compId, qtySigned, unitCost, valueSigned,
+         const Uuid().v4(), now, now],
+      );
+      if (qtySigned < 0) {
+        await db.customStatement(
+          "INSERT INTO stock_moves (item_id, qty_base, from_warehouse_id, "
+          "to_warehouse_id, value_base_minor, unit_cost_base_minor, state, "
+          "ref_doc_type, ref_doc_id, uuid, created_at, updated_at, "
+          "is_deleted) VALUES (?, ?, ?, NULL, ?, ?, 'posted', "
+          "'assembly', ?, ?, ?, ?, 0)",
+          [compId, qtySigned, warehouseId, valueSigned, unitCost,
+           newId, const Uuid().v4(), now, now],
+        );
+      } else {
+        await db.customStatement(
+          "INSERT INTO stock_moves (item_id, qty_base, from_warehouse_id, "
+          "to_warehouse_id, value_base_minor, unit_cost_base_minor, state, "
+          "ref_doc_type, ref_doc_id, uuid, created_at, updated_at, "
+          "is_deleted) VALUES (?, ?, NULL, ?, ?, ?, 'posted', "
+          "'assembly', ?, ?, ?, ?, 0)",
+          [compId, qtySigned, warehouseId, valueSigned, unitCost,
+           newId, const Uuid().v4(), now, now],
+        );
+      }
+      await t_upsertStockBalance(db,
+        itemId: compId,
+        warehouseId: warehouseId,
+        qtyBaseDelta: qtySigned,
+        valueMinorDelta: valueSigned,
+        now: now,
+      );
+    }
+    await v_recordDocEventTx(db,
+      entityType: 'assembly',
+      table: 'assemblies',
+      entityId: newId,
+      action: 'posted',
+    );
+    await v_recordDocEventTx(db,
+      entityType: 'assembly',
+      table: 'assemblies',
+      entityId: assemblyId,
+      action: 'reversed',
+    );
+    return newId;
+  });
 }
 

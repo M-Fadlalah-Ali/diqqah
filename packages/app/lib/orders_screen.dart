@@ -106,6 +106,9 @@ String orderValidationErrorText(OrderValidationError e) {
     case OrderCloseIncomplete:
       // الرمز DQ-0706 للسجل والمرجع لا نص المستخدم (س204 — م03).
       return S.ordersCloseBlockedByRemaining;
+    // ن-75 (س358): لا إغلاق جزئي بلا تنفيذ — الإلغاء طريق ما لم يُنفّذ.
+    case OrderPartialCloseNothingFulfilled:
+      return S.ordersPartialCloseNothingFulfilled;
     case OrderNotConvertible:
       return S.ordersConvertNotConfirmed((e as OrderNotConvertible).state.label);
     case OrderFrozen:
@@ -2165,6 +2168,54 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     _reload();
   }
 
+  /// ن-75 (س358): الإغلاق الجزئي — عفى المتبقي صراحةً بعد تأكيد
+  /// يُسمّي ما يُعفى (عين نمط تأكيد الإغلاق الكامل القائم).
+  Future<void> _closePartially() async {
+    final h = _head;
+    if (h == null || _busy) return;
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title:       Text(S.ordersPartialCloseTitle),
+        content: Text(
+          S.ordersPartialCloseBody(orderDisplayLabel(h)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child:       Text(S.priceUpdateBack),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child:       Text(S.ordersPartialCloseAction),
+          ),
+        ],
+      ),
+    );
+    if (proceed != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await widget.db.closeOrderPartially(widget.orderId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(S.ordersPartialCloseDone)));
+    } on OrderValidationException catch (e) {
+      await dqLog(widget.db, e, context: 'order.close_partial');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content:
+              Text(orderValidationErrorsText(e).join(S.periodsJoinSemicolon) + dqTag(e))));
+    } catch (e) {
+      await dqLog(widget.db, e, context: 'order.close_partial');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$e${dqTag(e)}')));
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    _reload();
+  }
+
   Future<void> _delete() async {
     final h = _head;
     if (h == null || _busy) return;
@@ -2496,6 +2547,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final preview = _preview;
     final fullyFulfilled =
         preview == null || isOrderFullyFulfilled(preview.fulfilment);
+    // ن-75 (س358): الإغلاق الجزئي بابُه منفّذٌ بعضُه — بلا تنفيذ فالإلغاء
+    // طريقه والزر معطّل بلسانه.
+    final anyFulfilled =
+        preview != null && preview.fulfilment.any((f) => f.fulfilledQtyBase > 0);
     return Scaffold(
       // د3 (توحيد الشريط العلوي لشاشات التحرير والتفصيل): التسمية
       // القائمة بالنوع والرقم — والطباعة والمشاركة أيقونتا الشريط
@@ -2670,6 +2725,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         icon: const Icon(Icons.check_circle_outline),
                         label:       Text(S.ordersCloseAction),
                       ),
+                      // ن-75 (س358): الإغلاق الجزئي — عفى المتبقي
+                      // صراحةً لأمر نُفّذ بعضه (وبقاؤه معلقاً كان أبوابه
+                      // موصودة كلها قبلها).
+                      if (!fullyFulfilled)
+                        OutlinedButton.icon(
+                          onPressed: anyFulfilled ? _closePartially : null,
+                          icon: const Icon(Icons.done_all_outlined),
+                          label:       Text(S.ordersPartialCloseAction),
+                        ),
                       OutlinedButton.icon(
                         onPressed: _cancel,
                         icon: const Icon(Icons.block_outlined),

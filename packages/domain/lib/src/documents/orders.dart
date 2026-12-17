@@ -186,6 +186,13 @@ class OrderCloseIncomplete extends OrderValidationError {
   const OrderCloseIncomplete();
 }
 
+/// ن-75 (س358): الإغلاق الجزئي لأمر لم يُنفَّذ منه شيء — طريق ما لم
+/// يُنفَّذ الإلغاءُ لا الإغلاق (بكلمة المالك: الإغلاق الجزئي لأمر
+/// نُفِّذ بعضه حصراً، فالمؤكد بلا تنفيذ إلغاؤه أصدق من إغلاقه).
+class OrderPartialCloseNothingFulfilled extends OrderValidationError {
+  const OrderPartialCloseNothingFulfilled();
+}
+
 /// التحويل لفاتورة يتطلب أمراً مؤكداً (DQ-0707) — المسودة والملغاة
 /// والمغلقة لا تُحوَّل: المسودة التزام غير معلن، والمغلقة وفّى
 /// كاملاً، والملغاة عُفيت.
@@ -349,6 +356,18 @@ List<OrderValidationError> validateOrderClose(
     List<OrderItemFulfilment> fulfilment) {
   if (!isOrderFullyFulfilled(fulfilment)) {
     return [const OrderCloseIncomplete()];
+  }
+  return const [];
+}
+
+/// ن-75 (س358): التحقق النقي قبل الإغلاق الجزئي — لا إغلاق جزئي
+/// إلا لأمر نُفِّذ بعضه (سطرٌ واحد منفَّذ يكفي)، فالمتبقي يُعفى
+/// صراحةً بالمستند لا يبقى معلقاً أبداً. المتبقي إن كان صفراً فالإغلاق
+/// الكامل طريقه الأصيل (والواجهة لا تعرض الجزئي إلا والمتبقي قائم).
+List<OrderValidationError> validateOrderPartialClose(
+    List<OrderItemFulfilment> fulfilment) {
+  if (fulfilment.every((f) => f.fulfilledQtyBase <= 0)) {
+    return [const OrderPartialCloseNothingFulfilled()];
   }
   return const [];
 }

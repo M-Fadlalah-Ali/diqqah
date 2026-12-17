@@ -143,6 +143,29 @@ class StockTransferStockInsufficient extends StockTransferValidationError {
   });
 }
 
+/// ن-75 (س358): التحويل المطلوب عكسه غير معروف — لا عكس لتحويل
+/// غائب أو محذوف (والمحذوف لا يكون أصلاً: التحويل لا يُحذف F-140).
+class StockTransferReverseTargetMissing extends StockTransferValidationError {
+  final int transferId;
+
+  const StockTransferReverseTargetMissing(this.transferId);
+}
+
+/// ن-75 (س358): التحويل عُكس من قبل — عكسٌ واحد لكل تحويل حصراً
+/// (حرس المرة الواحدة)، فمن أخطأ العكسَ مرتين فعكسُّ العكس طريقه
+/// (عكس وثيقة العكس جائز — وثيقة العكس مستند قائم كغيره).
+class StockTransferReverseAlreadyReversed extends StockTransferValidationError {
+  final String number;
+
+  const StockTransferReverseAlreadyReversed(this.number);
+}
+
+/// ن-75 (س358): ملاحظة تحويل العكس — تُخزَّن ملاحظةَ المستند الجديد
+/// فيصل الأصلُ بعكسه بلسان مقروء (لا عمود ربط فتُحوَّل الملاحظة
+/// سنداً — نمط سند الفاتورة المرجع بالترويسة).
+String reversedTransferNarration(String originalNumber) =>
+    'عكس التحويل رقم $originalNumber';
+
 /// الفحص البنيوي الخالص — قواعد س-18 التي لا تحتاج قاعدة بيانات.
 List<StockTransferValidationError> validateStockTransferStructure(
     StockTransferDraft draft) {
@@ -206,6 +229,12 @@ String describeStockTransferValidationError(
       ) =>
         'رصيد الصنف «$itemLabel» بالمستودع المصدر $onHandQty والمطلوب '
             '$requestedQty — منع السالب',
+      StockTransferReverseTargetMissing(:final transferId) =>
+        'التحويل المطلوب عكسه (المعرف $transferId) غير معروف — '
+            'لا عكس إلا لتحويل مرحّل قائم',
+      StockTransferReverseAlreadyReversed(:final number) =>
+        'التحويل رقم $number عُكس من قبل — عكسٌ واحد لكل تحويل، '
+            'فأنشئ تحويلاً جديداً إن أردت النقل مجدداً',
     };
 
 /// استثناء رفض التحويل — تحمل القائمة كاملة والعرض بأول وصف (نمط س-36).

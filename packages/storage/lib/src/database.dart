@@ -8585,6 +8585,10 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   Future<void> closeOrder(int orderId) async => tCloseOrder(this, orderId);
 
+  // ن-75 (س358): الإغلاق الجزئي — عفى المتبقي صراحةً لأمر نُفِّذ بعضه.
+  Future<void> closeOrderPartially(int orderId) async =>
+      tCloseOrderPartially(this, orderId);
+
   Future<List<OrderListRow>> listOrders({ OrderDirection? direction, OrderState? state, String? dateFrom, String? dateTo, int limit = 200, }) async => tListOrders(this, direction: direction, state: state, dateFrom: dateFrom, dateTo: dateTo, limit: limit);
 
   Future<Map<int, List<(int, String)>>> orderQtyPairsByOrder( List<int> orderIds) async => tOrderQtyPairsByOrder(this, orderIds);
@@ -8659,6 +8663,11 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   Future<int> stockTransferPost(StockTransferDraft draft) async => tStockTransferPost(this, draft);
 
+  // ن-75 (س358): عكس تحويل مرحّل — مستند معاكس كامل الأركان بحراس
+  // المحرك ذاته، وعكسٌ واحد لكل تحويل (حرس الحدث).
+  Future<int> stockTransferReverse({ required int transferId, required String dateText, }) async =>
+      tStockTransferReverse(this, transferId: transferId, dateText: dateText);
+
   Future<List<StockTransferListRow>> stockTransfersOf() async => tStockTransfersOf(this);
 
   Future<List<StockTransferLineRow>> stockTransferLinesOf( int transferId) async => tStockTransferLinesOf(this, transferId);
@@ -8694,6 +8703,11 @@ Future<void> saveCloudArchiveStateText(String text) =>
   Future<AssemblyPreviewResult> assemblyPreview({ required String dateText, required int warehouseId, required int bundleItemId, required int qtyBundles, int? unitLevelId, int? qtyDoc, int? factorAtEntry, }) async => tAssemblyPreview(this, dateText: dateText, warehouseId: warehouseId, bundleItemId: bundleItemId, qtyBundles: qtyBundles, unitLevelId: unitLevelId, qtyDoc: qtyDoc, factorAtEntry: factorAtEntry);
 
   Future<int> assemblyPost(AssemblyDraft draft) async => tAssemblyPost(this, draft);
+
+  // ن-75 (س358): عكس تجميع مرحّل — فكُّ الجاهز وعودة المكونات
+  // بمرآة نسبية تحفظ ثابت 113، وعكسٌ واحد لكل مستند (حرس الحدث).
+  Future<int> assemblyReverse({ required int assemblyId, required String dateText, }) async =>
+      tAssemblyReverse(this, assemblyId: assemblyId, dateText: dateText);
 
   Future<List<AssemblyListRow>> assembliesOf() async => tAssembliesOf(this);
 

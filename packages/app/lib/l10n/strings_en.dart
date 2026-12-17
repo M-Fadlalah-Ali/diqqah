@@ -2005,6 +2005,31 @@ abstract final class SEn {
   static const String itemViewMovesTab = 'Item movement';
   static String assemblyDetailsOf(Object? p1) => 'Assembly ${p1} details';
 
+  // ===== س358 — ن-75: عكس التحويل/التجميع والإغلاق الجزئي للأمر =====
+  static String assemblyReversalDetailsOf(Object? p1) =>
+      'Reversal of assembly ${p1} — output disassembled, components returned';
+  static String assemblyReversalRowMark(Object? p1) => 'Reversal: ${p1}';
+  static const String assemblyReverseAction = 'Reverse assembly';
+  static String assemblyReverseBody(Object? p1) =>
+      'Assembly ${p1} will be undone: the ready output leaves stock and its components return — a new document at today’s date, the original untouched.';
+  static String assemblyReverseDone(Object? p1) =>
+      'The assembly reversal was created with number ${p1} — output disassembled and components returned';
+  static const String assemblyReverseTitle = 'Reverse assembly';
+  static const String ordersPartialCloseAction = 'Partial close';
+  static String ordersPartialCloseBody(Object? p1) =>
+      '${p1} will be closed with its remainder explicitly waived: what was executed stays with its invoices, and what was not will no longer hang open — this is a final waiver of the remainder.';
+  static const String ordersPartialCloseDone =
+      'The order was partially closed — the remainder is waived';
+  static const String ordersPartialCloseNothingFulfilled =
+      'No partial close for an order with nothing executed — cancel it instead';
+  static const String ordersPartialCloseTitle = 'Partial close';
+  static const String transfersReverseAction = 'Reverse transfer';
+  static String transfersReverseBody(Object? p1) =>
+      'A new transfer will be created in the opposite direction (from the receiving to the sending warehouse) with the same lines of transfer ${p1}, posted at today’s date — the reversal is a new document and the original is untouched.';
+  static String transfersReverseDone(Object? p1) =>
+      'The reverse transfer was created with number ${p1} — the original remains on record';
+  static const String transfersReverseTitle = 'Reverse transfer';
+
   // ===== س303 — الموجة 6 الدفعة 3: آلية الكلفة المشتقة (D-310/D-312) =====
   static const String costMechanismCardTitle =
       'Derived cost & its mechanism';
