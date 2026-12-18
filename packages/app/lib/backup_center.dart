@@ -28,6 +28,12 @@ class BackupHealth {
   final bool noBackupFor30Days;
   final bool attachmentsStale;
 
+  /// ن-44 (س-أ3 — كلمة المالك «التحذير الدائم» 2026-12-18): خزنة الجهاز
+  /// غير مقروءة فنسخ الجاري تُكتب بانخفاض موثق إلى مفتاح البرنامج
+  /// (جيل v2 — «ستارة خصوصية لا صندوق أمان» بعرف D-060) — الراية
+  /// قائمة ما دام الانخفاض قائماً فتحذير الرئيسية دائم لا وميض.
+  final bool vaultDowngrade;
+
   /// أحدث نسخة تضم المرفقات — لسان رسالة تذكير المرفقات بالواجهة
   /// الأغنى (دفعة 2): تاريخ آخر احتواء لا عبارات عامة.
   final DateTime? latestWithImagesUtc;
@@ -41,6 +47,7 @@ class BackupHealth {
     this.lastAnyUtc,
     this.noBackupFor30Days = false,
     this.attachmentsStale = false,
+    this.vaultDowngrade = false,
     this.latestWithImagesUtc,
     this.quotaUsedFraction = 0,
     this.hourlySkippedQuota = false,
@@ -265,6 +272,14 @@ class BackupCenter {
   DateTime Function() nowLocal = () => DateTime.now();
   Future<int?> Function() battery = batteryLevel;
 
+  /// ن-44 (س362): مخزن أسرار الخزنة المحقون (أو الافتراضي) — يُحتفظ
+  /// به لفحص حي بالصحة فالتحذير الدائم يقرأ الحال لا لقطة افتتاح.
+  BackupSecretsStore? _secretsStore;
+
+  /// ن-44 (س362): مواد مفاتيح الخزنة — تُقرأ قراءةً (load لا
+  /// loadOrCreate) في فحص الصحة فلا توليد بفحص.
+  VaultBackupKeys? _vaultKeys;
+
   final ValueNotifier<BackupHealth?> health = ValueNotifier(null);
 
   BackupCenter._({required this.db, required this.dbPath});
@@ -317,6 +332,10 @@ class BackupCenter {
     ImageFileCipher? imagesCipher,
   }) async {
     final secrets = secretsStore ?? BackupSecretsStore();
+    // ن-44 (س362): الاحتفاظ بالمعرّضين لفحص الصحة الحي أدناه — فحص
+    // التحذير الدائم يمر بالحقن نفسه لا بخزنة جديدة تُبعد الاختبار.
+    _secretsStore = secrets;
+    _vaultKeys = VaultBackupKeys();
     store = await GfsBackupStore.open(
       backupsDir: Directory('${Directory(dbPath).parent.path}'
           '${Platform.pathSeparator}backups'),
@@ -333,7 +352,7 @@ class BackupCenter {
       },
       loadVaultKeys: () async {
         try {
-          return await VaultBackupKeys().loadOrCreate();
+          return await _vaultKeys!.loadOrCreate();
         } catch (_) {
           return null;
         }
@@ -537,6 +556,20 @@ class BackupCenter {
     }
     final usage = await store!.usageBytes();
     final prev = health.value;
+    // ن-44 (س362 — س-أ3 «التحذير الدائم»): فحص حي لخزنة الجهاز —
+    // قراءتها الفاشلة هي عين الانخفاض الصامت لمفتاح البرنامج (v2)
+    // فترفع الراية ويظهر تحذير الرئيسية ما دامت قائمة، وتشفى فتشفيه
+    // (قراءة عينها لا توليد — load لا loadOrCreate).
+    var vaultDowngrade = prev?.vaultDowngrade ?? false;
+    if (_secretsStore != null && _vaultKeys != null) {
+      try {
+        await _secretsStore!.loadLock();
+        await _vaultKeys!.load();
+        vaultDowngrade = false;
+      } catch (_) {
+        vaultDowngrade = true;
+      }
+    }
     health.value = BackupHealth(
       lastAnyUtc: latestAny,
       noBackupFor30Days: noBackupFor30Days(
@@ -545,6 +578,7 @@ class BackupCenter {
         latestAttachmentChangeUtc: latestImage,
         latestWithImagesUtc: catalog.latestWithImagesUtc(),
       ),
+      vaultDowngrade: vaultDowngrade,
       latestWithImagesUtc: catalog.latestWithImagesUtc(),
       quotaUsedFraction:
           quotaBytes > 0 ? usage / quotaBytes : 0,

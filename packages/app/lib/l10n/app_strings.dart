@@ -2043,4 +2043,7 @@ abstract final class S {
   static String agingDetailTotalOf(Object? p1) => _code == 'en' ? SEn.agingDetailTotalOf(p1) : SAr.agingDetailTotalOf(p1);
   static String get agingDetailBucketsLabel => _code == 'en' ? SEn.agingDetailBucketsLabel : SAr.agingDetailBucketsLabel;
   static String get agingDetailInvoicesLabel => _code == 'en' ? SEn.agingDetailInvoicesLabel : SAr.agingDetailInvoicesLabel;
+  static String get homeVaultDowngradeWarning => _code == 'en' ? SEn.homeVaultDowngradeWarning : SAr.homeVaultDowngradeWarning;
+  static String get priceUpdateStaleTitle => _code == 'en' ? SEn.priceUpdateStaleTitle : SAr.priceUpdateStaleTitle;
+  static String get priceUpdateStaleBody => _code == 'en' ? SEn.priceUpdateStaleBody : SAr.priceUpdateStaleBody;
 }

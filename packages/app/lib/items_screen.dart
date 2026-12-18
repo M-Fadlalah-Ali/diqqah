@@ -1091,6 +1091,10 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
     try {
       final raw = await picker(fromCamera: fromCamera);
       if (raw == null || !mounted) return; // إلغاء المستخدم — لم يحدث شيء
+      // س362 (كلمة المالك «لنضع لها حداً 10 ميغا»): سقف القبول قبل أي
+      // فك — الملف الأضخم يُرفض فوراً برسالة عربية (مسار العرض القائم)
+      // فلا فحص أبعاد ولا معاينة له أصلاً.
+      ensureItemImageWithinAcceptLimit(raw);
       setState(() => _imageBusy = true);
       // ن-59 (س359): فك الصور العملاقة (كاميرا 50 ميغابكسل بسيناريو
       // س-ج1) بمعزل عن خيط الواجهة (نمط س217: «Isolate.run يعمل

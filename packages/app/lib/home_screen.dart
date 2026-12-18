@@ -105,6 +105,20 @@ List<HomeAlert> homeAlerts({
       action: HomeAlertAction.closeViolations,
     ));
   }
+  // ن-44 (س-أ3 — كلمة المالك «التحذير الدائم»): خزنة الجهاز غائبة
+  // فحماية النسخ انخفضت لمفتاح البرنامج — لافتة دائمة (لا وميض) ما
+  // دام الانخفاض قائماً، بلسان الخطأ إذ البيانات على المحك، وفعلها
+  // فتح الإعدادات حيث مركز النسخ وتشخيصه.
+  if (health != null && health.vaultDowngrade) {
+    alerts.add(HomeAlert(
+      priority: 2,
+      message: S.homeVaultDowngradeWarning,
+      color: cs.errorContainer,
+      onColor: cs.onErrorContainer,
+      actionLabel: S.homeDetailsAction,
+      action: HomeAlertAction.settings,
+    ));
+  }
   if (health != null && health.noBackupFor30Days) {
     alerts.add(HomeAlert(
       priority: 3,

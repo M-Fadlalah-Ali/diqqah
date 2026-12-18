@@ -14,6 +14,7 @@
 /// - DQ-05xx الإذنان والتجميع وأسعار الصرف (receipts/issues/assemblies)
 /// - DQ-06xx الإقفال السنوي (حواجز الفترات المقفلة)
 /// - DQ-07xx طلبات البيع والشراء (orders/order_lines — س121/D-026)
+/// - DQ-09xx عروض الأسعار (quotations — ن-57/س362: وعد لا قيد)
 /// - DQ-10xx فحوص المجال النقي (استثناءات validation المحاسبية)
 /// - DQ-11xx البنية والتخزين (المخطط والنسخ الاحتياطي)
 /// - DQ-0999 خطأ غير مصنف — الفاصلة الآمنة لكل ما ليس بالسجل
@@ -31,6 +32,7 @@ import '../money/money.dart';
 import '../sync/sync_cloud_archive.dart';
 import '../sync/sync_membership.dart';
 import '../documents/orders.dart';
+import '../documents/quotations.dart';
 import '../accounting/periods.dart';
 import '../reports/reports.dart';
 import '../inventory/stock_count.dart';
@@ -286,6 +288,16 @@ const List<DiqqahErrorCode> diqqahErrorCodes = <DiqqahErrorCode>[
   DiqqahErrorCode('DQ-1016', 'فحص الطلبات بالمحرك',
       'الأمر لم يجتز فحص المحرك. راجع تفصيل الرفض المعروض معه.'),
 
+  // ── ن-57 (س362): عروض الأسعار (docs/21 — الوعد وعدٌ لا قيد) ──
+  DiqqahErrorCode('DQ-0901', 'رفض فحص عرض الأسعار',
+      'العرض لم يجتز فحصه. راجع تفصيل الرفض المعروض معه.'),
+  DiqqahErrorCode('DQ-0902', 'انتقال حالة العرض غير مسموح',
+      'العرض ينتقل: مسودة فإرسال فقبول أو رفض، والمقبول يتحوّل وحده. لا رجوع من النهائي.'),
+  DiqqahErrorCode('DQ-0903', 'عرض غير قابل للتحويل لفاتورة',
+      'التحويل من المقبول حصراً. أرسل العرض وانتظر قبوله ثم حوّله.'),
+  DiqqahErrorCode('DQ-0904', 'عرض ما بعد المسودة مجمّد',
+      'ما خرج للطرف لا يُمسّ. أنشئ عرضاً جديداً إن احتجت تعديلاً.'),
+
   // ── استيراد البيانات (D-208/§25 — الدفعة الأولى: النواة) ──
   DiqqahErrorCode('DQ-1017', 'ملف الاستيراد ليس UTF-8 سليماً',
       'الترميز صارم بلا تخمين معنى. من Excel: حفظ باسم ← CSV UTF-8 ثم أعد المحاولة.'),
@@ -346,6 +358,16 @@ String? dqCodeForDomainError(Object error) {
   if (error is BackupCipherException) return 'DQ-1014';
   if (error is ItemImageException) return 'DQ-1015';
   if (error is OrderValidationException) return 'DQ-1016';
+  // ن-57 (س362): أخطاء العروض — حسم بأولوية أخطاء الحالة (تُرمى
+  // مفردة عملياً) ثم محتوى المسودة، فلا التباس في الرمز المعروض.
+  if (error is QuotationValidationException) {
+    for (final e in error.errors) {
+      if (e is QuotationFrozen) return 'DQ-0904';
+      if (e is QuotationNotConvertible) return 'DQ-0903';
+      if (e is QuotationTransitionInvalid) return 'DQ-0902';
+    }
+    return 'DQ-0901';
+  }
   if (error is SyncBundleEnvelopeException) return 'DQ-1109';
   if (error is SyncBundleTamperException) return 'DQ-1110';
   if (error is SyncBundleStructureException) return 'DQ-1111';

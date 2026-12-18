@@ -2142,4 +2142,12 @@ abstract final class SEn {
   static const String agingDetailBucketsLabel =
       'Distribution across aging buckets';
   static const String agingDetailInvoicesLabel = 'Open invoices';
+
+  // ── س362: this round's batch — permanent vault warning (ن-44/س-أ3)
+  // and the bulk price preview guard (س-ج2, approved fix) ──
+  static const String homeVaultDowngradeWarning =
+      'Device vault unavailable — backup protection fell back to the program key';
+  static const String priceUpdateStaleTitle = 'Prices changed since the preview';
+  static const String priceUpdateStaleBody =
+      'Some item prices changed after the preview was built. Press "Preview" then execute again.';
 }

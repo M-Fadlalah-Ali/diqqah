@@ -9,6 +9,42 @@ import 'form_guard.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'l10n/app_strings.dart';
 
+/// س362 (علاج س-ج2 المعتمد — الشطر ب): حارس التنفيذ — هل مالت
+/// المعاينة عن الواقع؟ يقارن أسعار الأصناف (الأساس ومستويات التعبئة)
+/// لحظة بناء المعاينة بأحوالها الآن؛ أي انحراف أو صنف غادر أو تعطّل
+/// = معاينة قديمة فلا تنفيذ قبل معاينة جديدة. نقية بلا قاعدة —
+/// تُختبر مباشرة، والشاشة تستدعيها قبل الكتابة.
+List<int> staleBulkPreviewItemIds({
+  required Map<int, (int, int)> previewBasePrices,
+  required Map<int, (int, int)> currentBasePrices,
+  required Map<int, Map<int, (int, int)>> previewLevelPrices,
+  required Map<int, Map<int, (int, int)>> currentLevelPrices,
+}) {
+  final stale = <int>[];
+  for (final id in previewBasePrices.keys) {
+    final was = previewBasePrices[id]!;
+    final now = currentBasePrices[id];
+    if (now == null || now.$1 != was.$1 || now.$2 != was.$2) {
+      stale.add(id);
+      continue;
+    }
+    final wasLevels = previewLevelPrices[id] ?? const {};
+    final nowLevels = currentLevelPrices[id] ?? const {};
+    if (wasLevels.length != nowLevels.length) {
+      stale.add(id);
+      continue;
+    }
+    for (final e in wasLevels.entries) {
+      final n = nowLevels[e.key];
+      if (n == null || n.$1 != e.value.$1 || n.$2 != e.value.$2) {
+        stale.add(id);
+        break;
+      }
+    }
+  }
+  return stale;
+}
+
 /// الترقية الجماعية للأسعار بالتصنيف — F-165 (الدفعة 23/D-183).
 ///
 /// المواصفة حرفاً: شاشة تختار التصنيف والنسبة وتعرض معاينة قبل
@@ -32,7 +68,8 @@ class PriceUpdateScreen extends StatefulWidget {
   State<PriceUpdateScreen> createState() => _PriceUpdateScreenState();
 }
 
-class _PriceUpdateScreenState extends State<PriceUpdateScreen> {
+class _PriceUpdateScreenState extends State<PriceUpdateScreen>
+    with WidgetsBindingObserver {
   String? _category;
   BulkPriceTarget _target = BulkPriceTarget.sale;
   final TextEditingController _percent = TextEditingController();
@@ -54,13 +91,30 @@ class _PriceUpdateScreenState extends State<PriceUpdateScreen> {
   @override
   void initState() {
     super.initState();
+    // س362 (علاج س-ج2 المعتمد — الشطر أ): مراقب دورة الحياة — العودة
+    // للتطبيق تعيد التحميل وتُفرغ المعاينة (أدناه).
+    WidgetsBinding.instance.addObserver(this);
     _loadItems();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _percent.dispose();
     super.dispose();
+  }
+
+  /// س362 (الشطر أ): العودة للتطبيق بعد غياب تعيد تحميل الأصناف
+  /// وأسعارها وتُفرغ المعاينة — فما عُدّل في بطاقة صنف أثناء الغياب
+  /// (سيناريو س-ج2) لا يُنفّذ على أساس قديم، والمعاينة تبقى بيد
+  /// زرّها حتى تُبنى من جديد (وبوابة فقدان د7 لا تُوقف العودة —
+  /// إفراغ المعاينة ليس فقدان محتوى مكتوب بيد المستخدم).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _loaded) {
+      _loadItems();
+      setState(() => _preview = const []);
+    }
   }
 
   Future<void> _loadItems() async {
@@ -231,6 +285,45 @@ class _PriceUpdateScreenState extends State<PriceUpdateScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    // س362 (الشطر ب): حارس التنفيذ — الأسعار الآن تُقارن بأسعار المعاينة
+    // (النشط حصراً: من تعطّل أو غاب يظهر انحرافاً)؛ أي ميل = لا كتابة،
+    // والقائمة تُعاد والمعاينة تُفرغ فلا يُكتب على أساس قديم أبداً —
+    // صدق «ما رأى المالك هو ما كُتب» (D-183) يبقى محروساً.
+    final previewIds = [for (final r in _preview) r.itemId];
+    final currentRows = await widget.db.select(widget.db.items).get();
+    final currentActiveBase = <int, (int, int)>{
+      for (final r in currentRows)
+        if (r.isActive) r.id: (r.salePriceMinor, r.purchasePriceMinor),
+    };
+    final currentLevels =
+        await widget.db.itemLevelPricesForItems(previewIds);
+    final stale = staleBulkPreviewItemIds(
+      previewBasePrices: {
+        for (final r in _preview)
+          r.itemId: (r.oldSalePriceMinor, r.oldPurchasePriceMinor),
+      },
+      currentBasePrices: currentActiveBase,
+      previewLevelPrices: _levelPricesByItem,
+      currentLevelPrices: currentLevels,
+    );
+    if (stale.isNotEmpty) {
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(S.priceUpdateStaleTitle),
+          content: Text(S.priceUpdateStaleBody),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(S.priceUpdateBack)),
+          ],
+        ),
+      );
+      await _loadItems();
+      if (mounted) setState(() => _preview = const []);
+      return;
+    }
     final updates = [
       for (final r in _preview)
         if (r.newSalePriceMinor != r.oldSalePriceMinor ||

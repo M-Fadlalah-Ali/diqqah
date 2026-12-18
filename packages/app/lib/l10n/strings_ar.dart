@@ -2148,4 +2148,12 @@ abstract final class SAr {
   static String agingDetailTotalOf(Object? p1) => 'ذمته المفتوحة: ${p1}';
   static const String agingDetailBucketsLabel = 'التوزيع على فوهج الأعمار';
   static const String agingDetailInvoicesLabel = 'الفواتير المفتوحة';
+
+  // ── س362: دفعة الجولة — التحذير الدائم (ن-44/س-أ3) وحارس معاينة
+  // الأسعار الجماعية (س-ج2/علاج معتمد) ──
+  static const String homeVaultDowngradeWarning =
+      'خزنة الجهاز غير متاحة — حماية النسخ الاحتياطية انخفضت لمفتاح البرنامج';
+  static const String priceUpdateStaleTitle = 'الأسعار تغيّرت منذ المعاينة';
+  static const String priceUpdateStaleBody =
+      'تغيّرت أسعار بعض الأصناف بعد بناء المعاينة. اضغط «معاينة» ثم نفّذ من جديد.';
 }
