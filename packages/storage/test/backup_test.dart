@@ -665,19 +665,26 @@ void main() {
     return out;
   }
 
-  test('P1-أ: نسخة مقفلة v3 — تُفك بأسرار القفل ولا تُفك بلاها',
+  test('P1-أ (ن-15/ن-43): نسخة مقفلة v7 — تُفك بأسرار القفل ولا تُفك بلاها',
       () async {
     const lock = BackupLock(password: 'كلمة-المالك', recoveryCode: 'ABCD-EFGH-JK2M-NP4Q');
     final target = p.join(tempDir.path, 'locked.diqqah');
-    await backupTo(db, target, lock: lock);
+    // تكرارات مخفوضة لسرعة الاختبار — والافتراضي الإنتاجي 600,000.
+    final cipher =
+        BackupCipher(iterations: 500, lockedV7Iterations: 500);
+    await backupTo(db, target, lock: lock, cipher: cipher);
     final bytes = await File(target).readAsBytes();
-    expect(bytes[7], BackupCipher.lockedFormatVersion);
+    expect(bytes[7], BackupCipher.lockedHeaderIterationsFormatVersion);
 
-    // بأسرار القفل: فتح كامل والفحوص تجري.
+    // بأسرار القفل: فتح كامل والفحوص تجري — وبقارئ عداداه مختلفان
+    // كلاهما عن كاتب الملف: جيل v7 يأخذ عدّاده من الترويسة (ن-15/ن-43).
+    final variantReader =
+        BackupCipher(iterations: 100000, lockedV7Iterations: 600000);
     final candidate = await prepareRestore(target,
         password: lock.password,
         recoveryCode: lock.recoveryCode,
-        appSchemaVersion: db.schemaVersion);
+        appSchemaVersion: db.schemaVersion,
+        cipher: variantReader);
     expect(candidate.schemaVersion, db.schemaVersion);
     candidate.dispose();
 
@@ -698,19 +705,23 @@ void main() {
     );
   });
 
-  test('P1-أ: ملف الصور المجاور يُقفل بجيل v3 ذاته — ويفك بالمواد ذاتها',
+  test('P1-أ (ن-15/ن-43): ملف الصور المجاور يُقفل بجيل v7 ذاته — ويفك بالمواد ذاتها',
       () async {
     const lock = BackupLock(password: 'كلمة-المالك', recoveryCode: 'ABCD-EFGH-JK2M-NP4Q');
     final imagesRoot = await seedImagesDir('locked_images');
     final target = p.join(tempDir.path, 'locked-full.diqqah');
+    // تكرارات مخفوضة لسرعة الاختبار — والافتراضي الإنتاجي 600,000.
+    final cipher =
+        BackupCipher(iterations: 500, lockedV7Iterations: 500);
     await backupTo(db, target,
         includeImages: true,
         imagesDir: imagesRoot,
         lock: lock,
+        cipher: cipher,
         imagesCipher: ImageFileCipher(kekOf('جهاز-مشفّر')));
-    // ملف الصور بجيل v3 أيضاً.
+    // ملف الصور بجيل v7 أيضاً — غلاف القفل ذاته.
     final siblingBytes = await File(imagesSiblingPath(target)).readAsBytes();
-    expect(siblingBytes[7], BackupCipher.lockedFormatVersion);
+    expect(siblingBytes[7], BackupCipher.lockedHeaderIterationsFormatVersion);
     // الاستعادة الكاملة بالمفتاح والقفل: ملفات الصور تعود — ومكتوبة
     // مشفرة على القرص بمفتاح الجهاز الهابط.
     final candidate = await prepareRestore(target,

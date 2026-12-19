@@ -246,7 +246,7 @@ class _BackupSectionState extends State<BackupSection> {
 
   /// تعيين القفل: كلمة (8 محارف فأكثر بتأكيدها) + توليد رمز استرداد
   /// عشوائي يُعرض للنسخ الخارجي ثم يُحفظ بالخزنة — وبعده النسخ الجديدة
-  /// تُكتب بجيل v3 المقفل حصراً.
+  /// تُكتب بجيل v7 المقفل حصراً (ن-15/ن-43 — س363).
   Future<void> _setBackupLock() async {
     _lockPass1.clear();
     _lockPass2.clear();
@@ -520,11 +520,11 @@ class _BackupSectionState extends State<BackupSection> {
       // س-129/D-124: الصور ملف ثانٍ مجاور بنفس المفتاح — ملف القاعدة
       // كما وُلد لا يُلمس (VACUUM INTO/س-01) فلا انتفاخ ولا كسر ذرية.
       // P1-أ/P1-ب (س149): قفل الخزنة موجود = النسخة وملف صورها بجيل
-      // v3 المقفل، ومفتاح الصور يفك الملفات المشفرة عند الجمع.
+      // v7 المقفل (ن-15/ن-43)، ومفتاح الصور يفك الملفات المشفرة عند الجمع.
       // د11 (س229): وبلا قفل ومواد الخزنة حاضرة = جيل v4 (فتح صامت
       // هنا وبرمز الاسترداد على جهاز آخر — N-005 يلتئم).
       // د11 الجزء الثاني (س230): والجذر الحي حاضراً يرتفع الجيل إلى
-      // السجل الرابع (v6 مع القفل / v5 بلا) فتسافر سجلات القاعدة معها.
+      // السجل الرابع (v7 بعلمه بالترويسة مع القفل — ن-15/ن-43 — / v5 بلا) فتسافر سجلات القاعدة معها.
       final liveLogRoot = await loadLiveLogRootOrNull();
       await backupTo(
         widget.db,
@@ -556,7 +556,10 @@ class _BackupSectionState extends State<BackupSection> {
               Text(!_encryptBackup
                   ? S.backupFilePlain
                   : _backupLock != null
-                      ? S.backupFileLocked(liveLogRoot != null ? 'v6' : 'v3')
+                      // ن-15/ن-43 (س363): النسخة المقفلة تُكتب بجيل v7
+                      // دائماً — سجل السجلات حاضرُه علمٌ بالترويسة لا
+                      // بايتة إصدار، فالتسمية جيلٌ واحد لا جيلان.
+                      ? S.backupFileLocked('v7')
                       : _vaultKeys != null
                           ? S.backupFileVaulted(liveLogRoot != null ? 'v5' : 'v4')
                           : S.backupFileProgramKey),
@@ -1098,7 +1101,7 @@ class _BackupSectionState extends State<BackupSection> {
                 ),
                 // ── P1-أ (س149/D-210): قفل النسخ بكلمة مستخدم اختيارية
                 // ورمز استرداد — بلا قفل الجيل v4 بمفاتيح الخزنة (د11)
-                // وبقفل الجيل v3 المقفل بكلمة المالك نفسها.
+                // وبقفل الجيل v7 المقفل بكلمة المالك نفسها.
                 const Divider(height: 24),
                 Row(
                   children: [

@@ -483,7 +483,8 @@ void main() {
           loadLock: loadLock,
         );
 
-    test('قفل موجود: النسخة المجدولة تُكتب v3 والتحقق الكامل ينجح بأسراره',
+    test('قفل موجود: النسخة المجدولة تُكتب v7 (ن-15/ن-43) والتحقق الكامل '
+        'ينجح بأسراره — بتكلفة الاشتقاق الإنتاجية الصادقة 600,000',
         () async {
       const lock = BackupLock(
           password: 'كلمة-الجدولة', recoveryCode: 'ABCD-EFGH-JK2M-NP4Q');
@@ -495,7 +496,7 @@ void main() {
       );
       final path = p.join(tempDir.path, 'backups', entry.fileName);
       final bytes = await File(path).readAsBytes();
-      expect(bytes[7], BackupCipher.lockedFormatVersion);
+      expect(bytes[7], BackupCipher.lockedHeaderIterationsFormatVersion);
       final full = await store.verifyFull(path);
       expect(full.ok, isTrue);
       expect(full.state, BackupVerifyState.full);
@@ -504,7 +505,7 @@ void main() {
 
     test('بلا أسرار محمّلة: النسخة المقفلة يرفض التحقق صراحةً — لا صمت',
         () async {
-      // الإنشاء بقفل موجود = v3، والتحقق بمستودع فُتح بلا أسرار
+      // الإنشاء بقفل موجود = v7 (ن-15/ن-43)، والتحقق بمستودع فُتح بلا أسرار
       // (خزنة ضائعة مثلاً) = رفض صريح لا فشل غامض ولا سكات.
       const lock = BackupLock(
           password: 'كلمة-الجدولة', recoveryCode: 'ABCD-EFGH-JK2M-NP4Q');
@@ -516,7 +517,7 @@ void main() {
       );
       final path = p.join(tempDir.path, 'backups', entry.fileName);
       expect((await File(path).readAsBytes())[7],
-          BackupCipher.lockedFormatVersion);
+          BackupCipher.lockedHeaderIterationsFormatVersion);
       final blind = await openLockedStore(loadLock: () async => null);
       final q = await blind.verifyQuick(path);
       expect(q.ok, isFalse);

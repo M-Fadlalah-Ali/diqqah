@@ -54,6 +54,22 @@ import '../accounting/setup.dart';
 /// المزامنة m4 تُقرأ بعد الاستعادة حرفاً. الأجيال الجديدة: v5
 /// (الخزنة + سجل السجلات) وv6 (المقفلة + سجل السجلات) — والقديمة
 /// v1..v4 تُقرأ حرفاً بعقدها القائم.
+///
+/// ن-15/ن-43 (م5 — س363): الجيل السابع v7 للنسخ المقفلة — رفع
+/// تكرارات الاشتقاق إلى 600,000 (توصية OWASP لPBKDF2-HMAC-SHA256 —
+/// عرف س150 للدخول) **وتخزينها بالترويسة نفسها**: رفعُها بالنص
+/// الشيفري يكسر فك كل نسخة قائمة (القارئ يشتق بعدادٍ لم تُكتب به)،
+/// فصار العدد مسافراً بالملف كتاريخ الجواز — كل نسخة تُقرأ بعدّادها
+/// الذي وُلدت به، ورفعُه غداً بلا جيل جديد. سجل السجلات حاضرُه علمٌ
+/// بالترويسة (البت الأدنى) لا بايتةُ إصدارٍ ثامنة، والأعلام المجهولة
+/// والتكرارات خارج المدى [1، maxStoredIterations] رفضٌ كامل قبل أي
+/// فك (لا تخمين صامت). والأجيال القديمة كلها تُقرأ بعقدها القائم
+/// (100,000 الثابتة — عرف النسخ القائم) — وعائلة الخزنة v4/v5 لم
+/// تُمسّ: مادتها جذر عشوائي 256-بت ورمز استرداد عالي الإنتروبي فلا
+/// يقوى التخمين عليها أصلاً ليُثقل عليها، والنقطة نصّت على «النسخ
+/// المقفلة» حصراً. والتكلفة الصادقة الموثقة: الكتابة مشتقّان بجيل
+/// v7 داخل عزل الخلفية (س216) فلا تجميد للواجهة، والقراءة على خيط
+/// المستدعي — مرشّحة لعزلٍ لاحق بأمرٍ من المالك (نمط س219/س216).
 class BackupCipher {
   /// ترويسة النسخة المشفرة — «DIQQENC» (D-053: التسمية الموحدة).
   static final List<int> magic = utf8.encode('DIQQENC');
@@ -92,6 +108,22 @@ class BackupCipher {
   /// المقفلة على جهاز آخر — علة مؤجلة حُسمت من يوم الجذر.
   static const int lockedLogFormatVersion = 6;
 
+  /// إصدار الجيل المقفل بتكرارات الاشتقاق بالترويسة (ن-15/ن-43 —
+  /// م5/س363): الكاتب الجديد للنسخ المقفلة حصراً — بنية سلفه ذاتها
+  /// (سجلان 77 + سجل السجلات 61 إن حضر + البيانات) يسبقها امتداد
+  /// ترويسة: علمٌ واحد (البت الأدنى لسجل السجلات — والبقية صفر
+  /// إلزاماً فالمجهولة رفضٌ كامل) وأربع بايتات تكرارات كبيرة النهاية
+  /// بمدى [1، PasswordHasher.maxStoredIterations] وخارجه بنية تالفة.
+  /// يُقرأ مع كل الأجيال، ويُكتب دون سلفَيه (v3/v6 قارئا إرث من بعده
+  /// — نمط B-2: لا باب انحدار صامت يولّد نسخاً بجيلٍ قديم).
+  static const int lockedHeaderIterationsFormatVersion = 7;
+
+  /// تكرارات جيل v7 الافتراضية عند الكتابة — توصية OWASP لـ
+  /// PBKDF2-HMAC-SHA256 (عرف س150 للدخول). تُخزّن بالملف فلا
+  /// تحتاجها القراءة أبداً (القارئ يأخذها من الترويسة)، ورفعُها
+  /// غداً تغييرُ هذا الثابت وحده — لا جيل جديد ولا كسر لقائمة.
+  static const int lockedV7DefaultIterations = 600000;
+
   /// إصدار الجيل القديم بكلمة المرور (أيام D-050) — للقراءة حصراً.
   static const int legacyFormatVersion = 1;
 
@@ -125,6 +157,22 @@ class BackupCipher {
   /// وسم GCM (16) + DEK المشفر (32) = 77 بايتة ثابتة.
   static const int _recordLen = 1 + _saltLen + _nonceLen + _macLen + _dekLen;
 
+  /// علم سجل السجلات بترويسة جيل v7 (ن-15/ن-43) — البت الأدنى
+  /// وحده، وكل بت آخر مجهول فيرفض رفضاً كاملاً قبل أي اشتقاق.
+  static const int _v7FlagLogRecord = 0x01;
+
+  /// طول امتداد ترويسة v7 قبل العداد: العلم (1) + التكرارات (4).
+  static const int _v7HeaderLen = 5;
+
+  /// كتابة تكرارات جيل v7 بالترويسة — أربع بايتات كبيرة النهاية
+  /// (ترتيب الشبكة الموحد) يقرؤها القارئ من الملف لا من الشيفرة.
+  static void _appendV7Iterations(BytesBuilder out, int value) {
+    out.addByte((value >> 24) & 0xFF);
+    out.addByte((value >> 16) & 0xFF);
+    out.addByte((value >> 8) & 0xFF);
+    out.addByte(value & 0xFF);
+  }
+
   /// سياق اشتقاق مفتاح الملف — ثابت يعزل هذا الاستعمال عن غيره.
   static final List<int> _hkdfInfo = utf8.encode('diqqah-backup-v2');
 
@@ -144,23 +192,32 @@ class BackupCipher {
     136, 199, 89, 137, 19, 240, 136, 91, //
   ];
 
-  /// تكرارات اشتقاق الجيل القديم v1 — لا تُستعمل إلا بقراءة النسخ القديمة.
+  /// تكرارات اشتقاق الجيل القديم v1 — لا تُستعمل إلا بقراءة النسخ القديمة
+  /// (ومعه سجل الرمز بعائلة الخزنة v4/v5 — عرف النسخ القائم 100,000).
   final int iterations;
+
+  /// تكرارات كتابة القفل بجيل v7 (ن-15/ن-43) — تُخزّن بالملف فلا
+  /// تحتاجها القراءة أبداً؛ والاختبارات تحقنها صغيرة نمط `iterations`.
+  final int lockedV7Iterations;
 
   final AesGcm _aes;
   final Hkdf _hkdf;
 
-  BackupCipher({this.iterations = 100000})
-      : _aes = AesGcm.with256bits(),
+  BackupCipher({
+    this.iterations = 100000,
+    this.lockedV7Iterations = lockedV7DefaultIterations,
+  })  : _aes = AesGcm.with256bits(),
         _hkdf = Hkdf(hmac: Hmac.sha256(), outputLength: 32);
 
-  /// هل النسخة مقفلة (v3 — أو v6 بسجل السجلات س230) وتحتاج كلمة
-  /// مرور أو رمز استرداد لفكها؟ — نداء قبل prepareRestore كي يمرّر
-  /// المستدعى أسرار الخزنة أو يطلبها.
+  /// هل النسخة مقفلة (v3 — أو v6 بسجل السجلات س230 — أو v7 بتكرارات
+  /// الترويسة ن-15/ن-43) وتحتاج كلمة مرور أو رمز استرداد لفكها؟ —
+  /// نداء قبل prepareRestore كي يمرّر المستدعى أسرار الخزنة أو يطلبها.
   static bool needsUnlock(List<int> blob) {
     if (identify(blob) != BackupKind.encrypted) return false;
     final ver = encryptedVersion(blob);
-    return ver == lockedFormatVersion || ver == lockedLogFormatVersion;
+    return ver == lockedFormatVersion ||
+        ver == lockedLogFormatVersion ||
+        ver == lockedHeaderIterationsFormatVersion;
   }
 
   /// هل النسخة من جيل الخزنة (v4 — أو v5 بسجل السجلات س230)؟ — تُفك
@@ -261,28 +318,38 @@ class BackupCipher {
   }
 
   // ═══════════════════════════════════════════════════════════════
-  // الجيل المقفل v3 — P1-أ (س149/D-210).
+  // الجيل المقفل — P1-أ (س149/D-210) ثم ن-15/ن-43 (م5/س363).
   //
-  // البنية: الترويسة DIQQENC (7) ← بايتة الإصدار 3 ← عدّاد السجلات (1)
-  // ← سجلات التغليف (77 بايتة لكل سجل: النوع 1 + الملح 16 + النونس 12
-  // + وسم GCM 16 + DEK مشفر 32) ← نونس البيانات (12) ← النص المشفر
-  // ← وسم GCM للبيانات (16).
+  // البنية المشتركة لكل الأجيال المقفلة: الترويسة DIQQENC (7) ← بايتة
+  // الإصدار ← عدّاد السجلات (1) ← سجلات التغليف (77 بايتة لكل سجل:
+  // النوع 1 + الملح 16 + النونس 12 + وسم GCM 16 + DEK مشفر 32) ←
+  // [سجل السجلات 61 إن حضر] ← نونس البيانات (12) ← النص المشفر ←
+  // وسم GCM للبيانات (16).
+  //
+  // وجيل v7 (ن-15/ن-43) يمدّ الترويسة قبل العدّاد: علمٌ واحد (البت
+  // الأدنى = سجل السجلات حاضر) وأربع بايتات تكرارات الاشتقاق كبيرة
+  // النهاية بمدى [1، maxStoredIterations] — القارئ يأخذ عدّاده من الملف
+  // لا من الشيفرة، والكاتب يكتب بعداد [BackupCipher.lockedV7Iterations].
   //
   // النمط DEK/KEK الموثق بمستوى النسخ أيضاً: مفتاح بيانات عشوائي 32
   // بايتة لكل ملف، تُشفّر البيانات به حصراً، ويُغلّف بسجلات مستقلة
-  // بمفاتيح اشتقاق منفصلة: PBKDF2-HMAC-SHA256 (100,000 تكرار — عرف
-  // النسخ القائم) لكلمة المستخدم ورمز الاسترداد، والرمز يُطبّع قبل
-  // الاشتقاق (أحرف كبيرة وبلا شرطات ولا فراغات) فكتابته بأي هيئة
-  // تعمل. وسم GCM في كل سجل هو المُحقّق: خاطئ = رفض السجل لا القبول.
+  // بمفاتيح اشتقاق منفصلة: PBKDF2-HMAC-SHA256 لكلمة المستخدم ورمز
+  // الاسترداد (بعداد الجيل: 100,000 الثابتة بأجيال الإرث — عرف النسخ
+  // القائم — وبعداد الترويسة بجيل v7)، والرمز يُطبّع قبل الاشتقاق
+  // (أحرف كبيرة وبلا شرطات ولا فراغات) فكتابته بأي هيئة تعمل. وسم
+  // GCM في كل سجل هو المُحقّق: خاطئ = رفض السجل لا القبول.
   // ═══════════════════════════════════════════════════════════════
 
-  /// يكتب نسخة مقفلة (v3 — أو v6 بسجل السجلات س230): البيانات بمفتاح
-  /// عشوائي لكل ملف، والمفتاح مغلّف بسجلين — كلمة المستخدم ورمز
-  /// الاسترداد — بلا سجل مفتاح البرنامج عمداً (توثيق الصنف: الكلمة
-  /// فوق قفل مفتوح لا معنى لها). و[logRootKey] الحاضر (س230 — د11
+  /// يكتب نسخة مقفلة (**v7 — ن-15/ن-43**): البيانات بمفتاح عشوائي
+  /// لكل ملف، والمفتاح مغلف بسجلين — كلمة المستخدم ورمز الاسترداد —
+  /// بلا سجل مفتاح البرنامج عمداً (توثيق الصنف: الكلمة فوق قفل مفتوح
+  /// لا معنى لها). والاشتقاق بعداد جيل v7 (600,000 افتراضاً —
+  /// [BackupCipher.lockedV7Iterations]) مخزوناً بالترويسة، فالقارئ
+  /// آخذه من الملف لا من الشيفرة. و[logRootKey] الحاضر (س230 — د11
   /// الجزء الثاني) يكتب سجلاً رابعاً نوع 4 يحمل جذر سجلات الجهاز تحت
-  /// DEK فنسخة جهاز آخر تُستعاد بسجلاتها حية — وغيابه يعيد الكتابة
-  /// v3 بعقد الانخفاض الموثق (أحداث مختومة إرثياً فلا سجل لها).
+  /// DEK فنسخة جهاز آخر تستعاد بسجلاتها حية — وحضوره علم بالترويسة
+  /// (البت الأدنى) لا بايتة إصدار ثامنة. وكتابة الأجيال القديمة
+  /// (v3/v6) انقضت بهذا الجيل — بقيا قارئي إرث من بعده (نمط B-2).
   Future<List<int>> encryptLocked(
     List<int> plain, {
     required String password,
@@ -291,18 +358,21 @@ class BackupCipher {
     Random? rng,
   }) async {
     final dek = _random(_dekLen, rng);
-    // سجل كلمة المستخدم — ملح ونونس مستقلان لكل سجل.
+    // سجل كلمة المستخدم — ملح ونونس مستقلان لكل سجل، والاشتقاق
+    // بعداد جيل v7 (ن-15/ن-43) لا بعداد الإرث.
     final pwSalt = _random(_saltLen, rng);
     final pwBox = await _aes.encrypt(
       dek,
-      secretKey: await _deriveKey(password, pwSalt),
+      secretKey:
+          await _deriveKey(password, pwSalt, iterations: lockedV7Iterations),
       nonce: _aes.newNonce(),
     );
-    // سجل رمز الاسترداد — بالمُطبَّع فأي هيئة كتابة تعمل عند الفك.
+    // سجل رمز الاسترداد — بالمطبَّع فأي هيئة كتابة تعمل عند الفك.
     final recSalt = _random(_saltLen, rng);
     final recBox = await _aes.encrypt(
       dek,
-      secretKey: await _deriveKey(_normalizeRecovery(recoveryCode), recSalt),
+      secretKey: await _deriveKey(_normalizeRecovery(recoveryCode), recSalt,
+          iterations: lockedV7Iterations),
       nonce: _aes.newNonce(),
     );
     // البيانات — بمفتاح الملف العشوائي لا بأي مفتاح مشتق من أسرار.
@@ -314,8 +384,11 @@ class BackupCipher {
     final out = BytesBuilder();
     out.add(magic);
     final withLog = logRootKey != null && logRootKey.isNotEmpty;
-    out.addByte(
-        withLog ? lockedLogFormatVersion : lockedFormatVersion);
+    // ترويسة v7 (ن-15/ن-43): الإصدار 7 ← العلم (البت الأدنى لسجل
+    // السجلات) ← التكرارات أربع بايتات كبيرة النهاية ← العداد.
+    out.addByte(lockedHeaderIterationsFormatVersion);
+    out.addByte(withLog ? _v7FlagLogRecord : 0);
+    _appendV7Iterations(out, lockedV7Iterations);
     out.addByte(2); // سجلا التغليف حصراً: الكلمة والرمز.
     out.addByte(_recPassword);
     out.add(pwSalt);
@@ -353,9 +426,11 @@ class BackupCipher {
     return out.toBytes();
   }
 
-  /// يفك نسخة مقفلة (v3 — أو v6 بسجل السجلات س230) — بالمواد المتاحة:
-  /// كلمة المرور و/أو رمز الاسترداد. كل سجل يُجرّب بمادته المطابقة ووسم
-  /// GCM حاكم؛ أول فك ناجح لـDEK يفتح البيانات وسجل السجلات تحته.
+  /// يفك نسخة مقفلة (v3 — أو v6 بسجل السجلات س230 — أو v7 بتكرارات
+  /// الترويسة ن-15/ن-43) — بالمواد المتاحة: كلمة المرور و/أو رمز
+  /// الاسترداد. كل سجل يجرب بمادته المطابقة ووسم GCM حاكم؛ أول فك
+  /// ناجح لـDEK يفتح البيانات وسجل السجلات تحته. جيل v7 يأخذ عداد
+  /// اشتقاقه من الترويسة (لا من الشيفرة) وسجل سجلاته من علمه الأدنى.
   /// لا مواد = رسالة الطلب، وكل المواد خاطئة = رفض واحد صريح قبل أي
   /// لمس للقاعدة (روح F-013). يعاد (النص الصريح، جذر سجلات النسخة —
   /// null بجيل v3 الذي لا يحمله).
@@ -368,23 +443,58 @@ class BackupCipher {
       throw const BackupCipherException('الملف ليس نسخة مشفرة أصلاً');
     }
     final version = encryptedVersion(blob);
-    if (version != lockedFormatVersion && version != lockedLogFormatVersion) {
+    if (version != lockedFormatVersion &&
+        version != lockedLogFormatVersion &&
+        version != lockedHeaderIterationsFormatVersion) {
       throw BackupCipherException(version == formatVersion
-          ? 'هذه نسخة بمفتاح البرنامج — تُفتح مباشرة بلا كلمة مرور'
+          ? 'هذه نسخة بمفتاح البرنامج — تفتح مباشرة بلا كلمة مرور'
           : version == vaultFormatVersion || version == vaultLogFormatVersion
-              ? 'هذه نسخة من جيل الخزنة (v4/v5) — تُفك بمفتاح هذا الجهاز '
+              ? 'هذه نسخة من جيل الخزنة (v4/v5) — تفك بمفتاح هذا الجهاز '
                   'أو برمز الاسترداد'
               : 'إصدار تنسيق غير معروف: $version');
+    }
+    var expectLog = version == lockedLogFormatVersion;
+    var headerExtra = 0;
+    int? v7Iterations;
+    if (version == lockedHeaderIterationsFormatVersion) {
+      // ترويسة v7 (ن-15/ن-43): الطول أولاً ثم الأعلام ثم التكرارات —
+      // كله قبل أي اشتقاق: المجهول رفض كامل لا تخمين صامت.
+      if (blob.length < magic.length + 1 + _v7HeaderLen) {
+        throw const BackupCipherException(
+            'بنية النسخة المقفلة (جيل v7) تالفة — الملف غير سليم');
+      }
+      final flags = blob[magic.length + 1];
+      if (flags & ~_v7FlagLogRecord != 0) {
+        throw const BackupCipherException(
+            'بنية النسخة المقفلة (جيل v7) تالفة — أعلام مجهولة بالترويسة');
+      }
+      final at = magic.length + 2;
+      final iterations = (blob[at] << 24) |
+          (blob[at + 1] << 16) |
+          (blob[at + 2] << 8) |
+          blob[at + 3];
+      if (iterations < 1 ||
+          iterations > PasswordHasher.maxStoredIterations) {
+        throw const BackupCipherException(
+            'بنية النسخة المقفلة (جيل v7) تالفة — تكرارات الاشتقاق '
+            'خارج المدى');
+      }
+      v7Iterations = iterations;
+      expectLog = (flags & _v7FlagLogRecord) != 0;
+      headerExtra = _v7HeaderLen;
     }
     final (dataOffset, records, logRecord) = _readWrapRecords(
       blob,
       allowedKinds: const {_recPassword, _recRecovery},
-      expectLogRecord: version == lockedLogFormatVersion,
+      expectLogRecord: expectLog,
+      headerExtra: headerExtra,
       structureError: 'بنية النسخة المقفلة تالفة — الملف غير سليم',
       kindError: 'نوع سجل غير معروف بالنسخة المقفلة — الملف غير سليم',
     );
     final dek = await _unwrapDek(records,
-        password: password, recoveryCode: recoveryCode);
+        password: password,
+        recoveryCode: recoveryCode,
+        pbkdf2Iterations: v7Iterations);
     if (dek == null) {
       throw BackupCipherException(
           (password == null || password.isEmpty) &&
@@ -448,6 +558,7 @@ class BackupCipher {
     String? password,
     String? recoveryCode,
     List<int>? vaultRootKey,
+    int? pbkdf2Iterations,
   }) async {
     for (final (kind, salt, nonce, mac, wrapped) in records) {
       try {
@@ -461,7 +572,8 @@ class BackupCipher {
           final keyText = kind == _recRecovery
               ? _normalizeRecovery(material)
               : material;
-          key = await _deriveKey(keyText, salt);
+          key = await _deriveKey(keyText, salt,
+              iterations: pbkdf2Iterations);
         }
         final dekBytes = await _aes.decrypt(
           SecretBox(wrapped, nonce: nonce, mac: Mac(mac)),
@@ -553,7 +665,9 @@ class BackupCipher {
     final version = encryptedVersion(blob);
     if (version != vaultFormatVersion && version != vaultLogFormatVersion) {
       throw BackupCipherException(
-          version == lockedFormatVersion || version == lockedLogFormatVersion
+          version == lockedFormatVersion ||
+                  version == lockedLogFormatVersion ||
+                  version == lockedHeaderIterationsFormatVersion
               ? 'هذه نسخة مقفلة بكلمة مرور — تُفك بالكلمة أو رمز الاسترداد'
               : version == formatVersion
                   ? 'هذه نسخة بمفتاح البرنامج — تُفتح مباشرة بلا كلمة مرور'
@@ -629,6 +743,7 @@ class BackupCipher {
         return (await decrypt(blob), null);
       case lockedFormatVersion:
       case lockedLogFormatVersion:
+      case lockedHeaderIterationsFormatVersion:
         return await decryptLockedWithLogRoot(blob,
             password: password, recoveryCode: recoveryCode);
       case vaultFormatVersion:
@@ -647,6 +762,8 @@ class BackupCipher {
   /// والعدّاد بعد بايتة الإصدار، والأنواع المقبولة بمعرفة الجيل
   /// المستدعي. [expectLogRecord] (س230) يجعل سجل مفتاح السجلات
   /// (نوع 4، 61 بايتة) واجباً بعد سجلات التغليف قبل قسم البيانات.
+  /// [headerExtra] (ن-15/ن-43) إزاحة إضافية قبل العداد — جيل v7
+  /// يمرر علمه وتكراراته (خمس بايتات) بين الإصدار والعداد.
   /// يعاد (إزاحة قسم البيانات، السجلات، أجزاء سجل السجلات إن حضر)
   /// — وأي بنية ناقصة أو نوع شاذ رفض كامل (لا تخمين صامت) برسالة
   /// الجيل المستدعي.
@@ -658,9 +775,10 @@ class BackupCipher {
     required bool expectLogRecord,
     required String structureError,
     required String kindError,
+    int headerExtra = 0,
   }) {
     final headerLen = magic.length;
-    var i = headerLen + 1;
+    var i = headerLen + 1 + headerExtra;
     final count = blob[i];
     i += 1;
     if (i + count * _recordLen > blob.length - _nonceLen - _macLen) {
@@ -800,9 +918,12 @@ class BackupCipher {
   }
 
   /// اشتقاق الجيل القديم v1 — PBKDF2-HMAC-SHA256 بكلمة المستخدم.
-  Future<SecretKey> _deriveKey(String password, List<int> salt) async {
+  Future<SecretKey> _deriveKey(String password, List<int> salt,
+      {int? iterations}) async {
+    // ن-15/ن-43: الجيل v7 يمرر عداد ترويسته؛ والأجيال القديمة كلها
+    // (v1 وv3/v6 وسجل الرمز بالخزنة v4/v5) تبقى بعداد الإرث 100,000.
     final key = PasswordHasher.pbkdf2Bytes(
-        utf8.encode(password), salt, iterations, 32);
+        utf8.encode(password), salt, iterations ?? this.iterations, 32);
     return SecretKeyData(Uint8List.fromList(key));
   }
 

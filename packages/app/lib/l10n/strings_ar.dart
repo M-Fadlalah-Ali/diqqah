@@ -363,7 +363,7 @@ abstract final class SAr {
   static String itemImagesSummary(Object? p1, Object? p2) => 'صور الأصناف: ${p1}${p2} — في ملف ثانٍ مجاور بنفس المفتاح';
   static String kilobytesCount(Object? p1) => '${p1} كيلوبايت';
   static const String lockAfterIdle = 'قفل الجلسة بعد خمول';
-  static const String lockBackupExplainer = 'النسخ الجديدة تُكتب بجيل v3 المقفل: تُفك بكلمة المرور أو رمز الاسترداد على أي جهاز — فضع كلمة تعرفها وحداً وسجّل الرمز خارج الجهاز. نسخك القديمة تبقى كما هي.';
+  static const String lockBackupExplainer = 'النسخ الجديدة تُكتب بجيل v7 المقفل: تُفك بكلمة المرور أو رمز الاسترداد على أي جهاز — فضع كلمة تعرفها وحداً وسجّل الرمز خارج الجهاز. نسخك القديمة تبقى كما هي.';
   static const String lockBackupWithPassword = 'قفل النسخ بكلمة مرور';
   static const String lockSwitchUser = 'قفل وتبديل المستخدم';
   static String megabytesCount(Object? p1) => '${p1} ميغابايت';
@@ -437,11 +437,11 @@ abstract final class SAr {
   static const String unencryptedBackup = 'نسخة بدون تشفير';
   static const String unencryptedWarning = 'كل من يملك الملف سيقرأ القاعدة كاملة بدون كلمة مرور. إلغاء التشفير قرار واعٍ — متابعة بدون تشفير؟';
   static const String v2PlainSummary = 'النسخ بلا كلمة مرور (جيل v2 بمفتاح البرنامج) — القفل اختياري';
-  static const String v3LockedSummary = 'النسخ مقفلة بكلمة مرور (جيل v3) — تُفك بالكلمة أو رمز الاسترداد';
+  static const String v3LockedSummary = 'النسخ مقفلة بكلمة مرور (جيل v7) — تُفك بالكلمة أو رمز الاسترداد';
   static const String v4VaultSummary = 'النسخ بمفتاح هذا الجهاز (جيل الخزنة v4) — تُفك هنا صمتاً وبرمز الاسترداد على جهاز آخر — القفل بكلمة اختياري فوقها';
   static String vaultLockFailed(Object? p1, Object? p2) => 'فشل حفظ القفل بالخزنة — لم يُعيّن — ${p1}${p2}';
   static const String vaultRecoveryCode = 'رمز استرداد الخزنة';
-  static const String vaultRecoveryCodeBody = 'يفك نسخ الجيل الرابع والخامس على جهاز آخر غير هذا — والمقفلة (v3/v6) بالكلمة أو هذا الرمز: ثبّت التطبيق ثم اكتب الرمز بحقل كلمة المرور عند الاستعادة.\nاكتبه ورقياً خارج الجهاز — نسخ هذا الجهاز تُفك صامتة بلا أي رمز.';
+  static const String vaultRecoveryCodeBody = 'يفك نسخ الجيل الرابع والخامس على جهاز آخر غير هذا — والمقفلة (v7 وما قبلها) بالكلمة أو هذا الرمز: ثبّت التطبيق ثم اكتب الرمز بحقل كلمة المرور عند الاستعادة.\nاكتبه ورقياً خارج الجهاز — نسخ هذا الجهاز تُفك صامتة بلا أي رمز.';
   static const String vaultRecoverySummary = 'رمز استرداد الخزنة — يُطلب مرة واحدة عند أول تشغيل، ويعاد عرضه من هنا (يفك نسخ v4 على جهاز آخر)';
 
   static const String weekStartLabel = 'أول الأسبوع';

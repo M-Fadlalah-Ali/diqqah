@@ -514,7 +514,7 @@ void main() {
   });
 
   group('CA-1 — مدقق الأرشيف السحابي: v2 مرفوضة صراحة والأجيال السرية '
-      'مقبولة وv7 يلحق بها', () {
+      'مقبولة وv7 أُلحق بها (ن-15/ن-43)', () {
     test('v2 (مفتاح البرنامج العام) مرفوضة صراحة — لا صعود بلا سرية',
         () async {
       final payload = await BackupCipher().encrypt([1, 2, 3, 4, 5, 6, 7, 8]);
@@ -529,19 +529,29 @@ void main() {
       }
     });
 
-    test('الجيل المقفل بكلمة (v3 حقيقية) يجتاز — سرية حقيقية بالسحابة',
+    test('الجيل المقفل بكلمة (v7 حقيقية من كاتبها) يجتاز — وv3 الإرث '
+        'ببنية معروفة (ن-15/ن-43)',
         () async {
-      final payload = await BackupCipher().encryptLocked(
+      // تكرارات مخفوضة لسرعة الاختبار — والافتراضي الإنتاجي 600,000.
+      final cipher =
+          BackupCipher(iterations: 500, lockedV7Iterations: 500);
+      final payload = await cipher.encryptLocked(
         [1, 2, 3, 4, 5, 6, 7, 8],
         password: 'كلمة-النسخة',
         recoveryCode: 'RECOVERY-CODE-1',
         rng: Random(9),
       );
-      expect(BackupCipher.encryptedVersion(payload), 3);
+      expect(BackupCipher.encryptedVersion(payload), 7);
       validateCloudArchivePayload(payload);
+      // عينة الإرث v3 ببايتة إصدارها كما عينة v1 المرفوضة — البوابة
+      // تفحص الجيل لا الفك (نمط B-2: كاتب v3 صار v7 بس363).
+      final v3 = [...BackupCipher.magic, 3, 9, 9, 9];
+      expect(BackupCipher.encryptedVersion(v3), 3);
+      validateCloudArchivePayload(v3);
     });
 
-    test('أجيال الخزنة والسجلات السرية تجتاز: v4 وv5 وv6 حقيقية',
+    test('أجيال الخزنة والسجلات السرية تجتاز: v4 وv5 حقيققتين '
+        'وv6 الإرث ببنية معروفة (ن-15/ن-43)',
         () async {
       final root = List<int>.generate(32, (i) => i);
       final v4 = await BackupCipher().encryptVaulted(
@@ -561,20 +571,16 @@ void main() {
       );
       expect(BackupCipher.encryptedVersion(v5), 5);
       validateCloudArchivePayload(v5);
-      final v6 = await BackupCipher().encryptLocked(
-        [1, 2, 3],
-        password: 'كلمة-النسخة',
-        recoveryCode: 'RECOVERY-CODE-4',
-        logRootKey: root,
-        rng: Random(12),
-      );
+      // كاتب v6 صار v7 (س363) فعينة الإرث ببايتة إصدارها — كما v1
+      // المرفوضة: البوابة تفحص الجيل لا الفك (نمط B-2).
+      final v6 = [...BackupCipher.magic, 6, 9, 9, 9];
       expect(BackupCipher.encryptedVersion(v6), 6);
       validateCloudArchivePayload(v6);
     });
 
-    test('مجموعة القبول الموثقة: {3,4,5,6} حصراً — وجيل v7 يلحق بها '
+    test('مجموعة القبول الموثقة: {3,4,5,6,7} حصراً — جيل v7 أُلحق بها '
         'بموجة م5 (ن-15/ن-43)', () {
-      expect(cloudArchiveAcceptedVersions, {3, 4, 5, 6});
+      expect(cloudArchiveAcceptedVersions, {3, 4, 5, 6, 7});
       expect(cloudArchiveAcceptedVersions.contains(2), isFalse,
           reason: 'مفتاح البرنامج العام لا سرية له سحابياً');
       expect(cloudArchiveAcceptedVersions.contains(1), isFalse,

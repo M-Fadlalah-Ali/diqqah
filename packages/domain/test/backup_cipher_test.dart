@@ -32,11 +32,57 @@ Future<List<int>> buildV1BackupFixture(List<int> plain, String password,
   ];
 }
 
+/// ن-15/ن-43 (س363 — نمط B-2): عينة جيل الإرث v3 ببنية التنسيق الموثقة
+/// (P1-أ س149): الترويسة + بايتة 3 + العداد + سجلا التغليف 77 لكل منهما
+/// + البيانات. كاتب v3 صار v7 فالعينة تُبنى هنا بمعرفة القارئ ذاته —
+/// والرمز يُمرر مُطبَّعاً (أحرف كبيرة بلا شرطات) فالتطبيع خاص بالصنف.
+Future<List<int>> buildLockedV3BackupFixture(
+  List<int> plain,
+  String password,
+  String normalizedRecoveryCode, {
+  int iterations = 100000,
+}) async {
+  final dek = List<int>.generate(32, (i) => (i * 3 + 11) % 256);
+  Future<List<int>> rec(int type, String material, int seed) async {
+    final salt = List<int>.generate(16, (i) => (i * 7 + seed) & 0xFF);
+    final nonce = List<int>.generate(12, (i) => (i * 5 + seed) & 0xFF);
+    final key = PasswordHasher.pbkdf2Bytes(
+        utf8.encode(material), salt, iterations, 32);
+    final box = await AesGcm.with256bits().encrypt(
+      dek,
+      secretKey: SecretKeyData(Uint8List.fromList(key)),
+      nonce: Uint8List.fromList(nonce),
+    );
+    return [type, ...salt, ...box.nonce, ...box.mac.bytes, ...box.cipherText];
+  }
+
+  final recPw = await rec(1, password, 3);
+  final recCode = await rec(2, normalizedRecoveryCode, 5);
+  final dataNonce = List<int>.generate(12, (i) => (i * 11 + 7) & 0xFF);
+  final dataBox = await AesGcm.with256bits().encrypt(
+    plain,
+    secretKey: SecretKeyData(Uint8List.fromList(dek)),
+    nonce: Uint8List.fromList(dataNonce),
+  );
+  return [
+    ...BackupCipher.magic,
+    BackupCipher.lockedFormatVersion,
+    2,
+    ...recPw,
+    ...recCode,
+    ...dataBox.nonce,
+    ...dataBox.cipherText,
+    ...dataBox.mac.bytes,
+  ];
+}
+
 void main() {
   // تكرارات اشتقاق الجيل القديم v1 منخفضة لسرعة الاختبار — الرياضيات
   // واحدة والافتراضي الإنتاجي 100000. جيل v2 (مفتاح البرنامج) اشتقاقه
-  // HKDF سريع لا يتأثر بالتكرارات.
-  final cipher = BackupCipher(iterations: 500);
+  // HKDF سريع لا يتأثر بالتكرارات. ون-15/ن-43 (س363): تكرارات كتابة
+  // القفل بجيل v7 محقونة كذلك — والافتراضي الإنتاجي 600,000 (OWASP).
+  final cipher =
+      BackupCipher(iterations: 500, lockedV7Iterations: 500);
 
   test('D-060: تدوير كامل بمفتاح البرنامج — تشفير ثم فك بلا أي كلمة مرور',
       () async {
@@ -135,9 +181,9 @@ void main() {
     expect(back, equals(plain));
   });
 
-  // ═══ الجيل المقفل v3 — P1-أ (س149/D-210) ═══
+  // ═══ الجيل المقفل v7 — P1-أ (س149) ثم ن-15/ن-43 (س363) ═══
 
-  test('v3: تغليف بكلمة المستخدم ورمز الاسترداد — فك بالكلمة أو بالرمز',
+  test('v7: تغليف بكلمة المستخدم ورمز الاسترداد — فك بالكلمة أو بالرمز',
       () async {
     final plain = utf8.encode('نسخة مقفلة تجريبية ' * 100);
     final blob = await cipher.encryptLocked(
@@ -147,13 +193,13 @@ void main() {
     );
     expect(BackupCipher.identify(blob), BackupKind.encrypted);
     expect(BackupCipher.encryptedVersion(blob),
-        BackupCipher.lockedFormatVersion);
+        BackupCipher.lockedHeaderIterationsFormatVersion);
     expect(BackupCipher.needsUnlock(blob), isTrue);
     expect(await cipher.decryptLocked(blob, password: 'كلمة-المالك-القوية'),
         equals(plain));
   });
 
-  test('v3: رمز الاسترداد يفك حصراً — وأي هيئة كتابة تصل للمفتاح ذاته',
+  test('v7: رمز الاسترداد يفك حصراً — وأي هيئة كتابة تصل للمفتاح ذاته',
       () async {
     final plain = utf8.encode('البيانات بالرمز');
     const code = 'ABCD-EFGH-JK2M-NP4Q';
@@ -173,7 +219,7 @@ void main() {
         equals(plain));
   });
 
-  test('v3: الكلمة الخاطئة والرمز الصحيح — تجربة السجلات تنجو بالرمز',
+  test('v7: الكلمة الخاطئة والرمز الصحيح — تجربة السجلات تنجو بالرمز',
       () async {
     final plain = utf8.encode('فشل سجل لا يمنع التالي');
     const code = 'WWWW-XXXX-YYYY-ZZZZ';
@@ -185,7 +231,7 @@ void main() {
         equals(plain));
   });
 
-  test('v3: بلا مواد أو كل المواد خاطئة — رفض صريح برسالة الطلب والخطأ',
+  test('v7: بلا مواد أو كل المواد خاطئة — رفض صريح برسالة الطلب والخطأ',
       () async {
     final blob = await cipher.encryptLocked(
         utf8.encode('مقفلة'), password: 'الكلمة', recoveryCode: 'ABCD-EFGH-JK2M-NP4Q');
@@ -202,19 +248,27 @@ void main() {
     );
   });
 
-  test('v3: بنية الغلاف — ترويسة الجيل 3 وسجلان 77 بايتة لكل منهما',
+  test('v7: بنية الغلاف — الإصدار 7 والأعلام والتكرارات بالترويسة '
+      'وسجلان 77 بايتة لكل منهما',
       () async {
     final plain = utf8.encode('ب');
     final blob = await cipher.encryptLocked(
         plain, password: 'كلمة-كاملة-الثمانية', recoveryCode: 'ABCD-EFGH-JK2M-NP4Q');
     expect(utf8.decode(blob.sublist(0, 7)), 'DIQQENC');
-    expect(blob[7], BackupCipher.lockedFormatVersion);
-    expect(blob[8], 2); // سجلان حصراً: الكلمة والرمز
-    // 9 (ترويسة+إصدار+عدّاد) + 154 (سجلان) + 12 (نونس) + 1 (نص) + 16 (وسم)
-    expect(blob.length, 9 + 2 * 77 + 12 + plain.length + 16);
+    expect(blob[7], BackupCipher.lockedHeaderIterationsFormatVersion);
+    expect(blob[8], 0, reason: 'بلا جذر سجلات فالعلم صفر');
+    // التكرارات المسافرة بالترويسة: 500 المحقونة = 0x000001F4.
+    expect(blob[9], 0x00);
+    expect(blob[10], 0x00);
+    expect(blob[11], 0x01);
+    expect(blob[12], 0xF4);
+    expect(blob[13], 2); // سجلان حصراً: الكلمة والرمز
+    // 14 (ترويسة+إصدار+علم+تكرارات+عداد) + 154 (سجلان) + 12 (نونس)
+    // + 2 (نص «ب») + 16 (وسم) = 198.
+    expect(blob.length, 14 + 2 * 77 + 12 + plain.length + 16);
   });
 
-  test('v3: لا سجل مفتاح البرنامج — مسار v2 يرفضه والعبث يُكتشف', () async {
+  test('v7: لا سجل مفتاح البرنامج — مسار v2 يرفضه والعبث يُكتشف', () async {
     final blob = await cipher.encryptLocked(
         utf8.encode('مقفلة'), password: 'الكلمة-الصحيحة', recoveryCode: 'ABCD-EFGH-JK2M-NP4Q');
     // مسار v2 يرفض الجيل المقفل بتوجيه صريح — لا فك صامت بمفتاح البرنامج.
@@ -225,7 +279,8 @@ void main() {
     // عبث بايت داخل DEK المشفر في سجل الكلمة يكسر الفك بالكلمة —
     // ويجبر مسار الرمز وحده.
     final tampered = List<int>.of(blob);
-    tampered[10] ^= 0xFF; // أول بايتات ملح سجل الكلمة (بعد النوع)
+    // بنية v7: النوع عند 14 فملح سجل الكلمة يبدأ عند 15.
+    tampered[15] ^= 0xFF; // أول بايتات ملح سجل الكلمة (بعد النوع)
     expect(
       () => cipher.decryptLocked(tampered, password: 'الكلمة-الصحيحة'),
       throwsA(isA<BackupCipherException>()),
@@ -234,7 +289,7 @@ void main() {
         equals(utf8.encode('مقفلة')));
   });
 
-  test('v3: نسختان لنفس المدخل تختلفان — DEK وملح ونونس عشوائيان', () async {
+  test('v7: نسختان لنفس المدخل تختلفان — DEK وملح ونونس عشوائيان', () async {
     final a = await cipher.encryptLocked(
         utf8.encode('نفسها'), password: 'كلمة-واحدة', recoveryCode: 'ABCD-EFGH-JK2M-NP4Q');
     final b = await cipher.encryptLocked(
@@ -244,15 +299,45 @@ void main() {
         await cipher.decryptLocked(b, password: 'كلمة-واحدة'));
   });
 
-  test('needsUnlock يفرق الأجيال الثلاثة بلا أي فك', () async {
+  test('needsUnlock يفرق الأجيال بلا أي فك — إرث v3 وجديد v7 معاً',
+      () async {
     final v2 = await cipher.encrypt(utf8.encode('جيل مفتوح'));
     expect(BackupCipher.needsUnlock(v2), isFalse);
     final v1 = await buildV1BackupFixture(
         utf8.encode('جيل قديم'), 'كلمة', iterations: 500);
     expect(BackupCipher.needsUnlock(v1), isFalse);
-    final v3 = await cipher.encryptLocked(
-        utf8.encode('جيل مقفل'), password: 'كلمة-طويلة', recoveryCode: 'ABCD-EFGH-JK2M-NP4Q');
+    // قارئ الإرث v3 (ن-15/ن-43): كاتبه صار v7 فعينته تُبنى هنا (B-2).
+    final v3 = await buildLockedV3BackupFixture(
+        utf8.encode('إرث مقفل'), 'كلمة-طويلة', 'ABCDEFGHJKMNP4Q',
+        iterations: 500);
+    expect(BackupCipher.encryptedVersion(v3), 3);
     expect(BackupCipher.needsUnlock(v3), isTrue);
+    final v7 = await cipher.encryptLocked(
+        utf8.encode('جيل سابع'), password: 'كلمة-طويلة', recoveryCode: 'ABCD-EFGH-JK2M-NP4Q');
+    expect(BackupCipher.encryptedVersion(v7), 7);
+    expect(BackupCipher.needsUnlock(v7), isTrue);
+  });
+
+  test('قارئ الإرث v3 (ن-15/ن-43 — نمط B-2): عينة ببنية التنسيق تُفك '
+      'بكلمتها ورمزها — والتزام القراءة الدائم',
+      () async {
+    final plain = utf8.encode('نسخة مقفلة من أيام P1-أ');
+    final blob = await buildLockedV3BackupFixture(
+        plain, 'كلمة-الإرث-8محارف', 'ABCDEFGHJKMNP4Q',
+        iterations: 500);
+    expect(BackupCipher.encryptedVersion(blob),
+        BackupCipher.lockedFormatVersion);
+    expect(await cipher.decryptLocked(blob, password: 'كلمة-الإرث-8محارف'),
+        equals(plain));
+    // الرمز بأي هيئة كتابة — القارئ يطبّعه قبل الاشتقاق.
+    expect(
+        await cipher.decryptLocked(blob, recoveryCode: 'abcd-efgh-jk2m-np4q'),
+        equals(plain));
+    // والكلمة الخاطئة رفض صريح لا بيانات مشوهة.
+    expect(
+      () => cipher.decryptLocked(blob, password: 'خاطئة'),
+      throwsA(isA<BackupCipherException>()),
+    );
   });
 
   test('generateRecoveryCode: الصيغة 4×4 بشرطات وألفباء بلا متشابهات',

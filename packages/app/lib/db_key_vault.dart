@@ -13,7 +13,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 /// فوق Keystore، وويندوز DPAPI — افتراضات حزمة flutter_secure_storage
 /// المستقرة 10.x على المنصتين بلا إعدادات يدوية. قرار المالك د-٣ (س147):
 /// «مفتاح الخزنة وحده بالجيل الأول» — لا كلمة مستخدم في هذا الجيل (P1-أ
-/// لاحقاً بتغليف المفتاح ورمز استرداد بجيل v3).
+/// لاحقاً بتغليف المفتاح ورمز استرداد بجيل v7 — ن-15/ن-43).
 class SecureStorageKeyVault implements DatabaseKeyVault {
   /// مفتاح التخزين داخل الخزنة — لاحقة .v1 تُهيئ جيلاً للمفتاح.
   final String _storageKey;

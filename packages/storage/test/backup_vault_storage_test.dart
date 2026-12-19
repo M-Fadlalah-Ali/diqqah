@@ -21,7 +21,10 @@ void main() {
       List<int>.generate(32, (i) => (i * 17 + 3) % 256);
   const code = 'ABCD-2345-FGHI-6789';
   final vaultA = BackupVaultKeys(rootKey: rootA, recoveryCode: code);
-  final cipher = BackupCipher(iterations: 500);
+  // ن-15/ن-43 (س363): تكرارات كتابة القفل بجيل v7 محقونة 500 كسائر
+  // الجولات — والافتراضي الإنتاجي 600,000 (OWASP).
+  final cipher =
+      BackupCipher(iterations: 500, lockedV7Iterations: 500);
 
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp('diqqah_v4_test_');
@@ -93,8 +96,9 @@ void main() {
     );
   });
 
-  test('د11: الأولوية — القفل v3 يتقدم على مواد الخزنة (الكلمة فوق قفل '
-      'مفتوح لا معنى لها)، وبمواد الخزنة معاً تُكتب v3 لا v4', () async {
+  test('د11 (ون-15/ن-43): الأولوية — القفل v7 يتقدم على مواد الخزنة '
+      '(الكلمة فوق قفل مفتوح لا معنى لها)، وبمواد الخزنة معاً تُكتب v7 '
+      'لا v4', () async {
     final target = p.join(tempDir.path, 'prio.dqk');
     const lock = BackupLock(
         password: 'كلمة-القفل-8محارف', recoveryCode: code);
@@ -102,8 +106,8 @@ void main() {
         lock: lock, vaultKeys: vaultA, cipher: cipher);
     final blob = await File(target).readAsBytes();
     expect(BackupCipher.encryptedVersion(blob),
-        BackupCipher.lockedFormatVersion,
-        reason: 'v3 المقفل أولوية على v4 — لا سجل مفتاح تحت كلمة');
+        BackupCipher.lockedHeaderIterationsFormatVersion,
+        reason: 'v7 المقفل أولوية على v4 — لا سجل مفتاح تحت كلمة');
     final candidate = await prepareRestore(
       target,
       password: lock.password,

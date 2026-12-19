@@ -35,11 +35,70 @@ Future<List<int>> buildV1BackupFixture(List<int> plain, String password,
   ];
 }
 
+/// ن-15/ن-43 (س363 — نمط B-2): عينة جيلَي الإرث المقفلين (v3 بلا جذر
+/// / v6 به) ببنية التنسيق الموثقة — كاتبهما صار v7 فالعينتان تُبنى
+/// هنا بمعرفة القارئ ذاته. الرمز يُمرر مُطبَّعاً (بلا شرطات).
+Future<List<int>> buildLockedLegacyFixture(
+  List<int> plain,
+  String password,
+  String normalizedRecoveryCode, {
+  int iterations = 500,
+  List<int>? logRootKey,
+}) async {
+  final dek = List<int>.generate(32, (i) => (i * 3 + 11) % 256);
+  Future<List<int>> rec(int type, String material, int seed) async {
+    final salt = List<int>.generate(16, (i) => (i * 7 + seed) & 0xFF);
+    final nonce = List<int>.generate(12, (i) => (i * 5 + seed) & 0xFF);
+    final key = PasswordHasher.pbkdf2Bytes(
+        utf8.encode(material), salt, iterations, 32);
+    final box = await AesGcm.with256bits().encrypt(
+      dek,
+      secretKey: SecretKeyData(Uint8List.fromList(key)),
+      nonce: Uint8List.fromList(nonce),
+    );
+    return [type, ...salt, ...box.nonce, ...box.mac.bytes, ...box.cipherText];
+  }
+
+  final recPw = await rec(1, password, 3);
+  final recCode = await rec(2, normalizedRecoveryCode, 5);
+  List<int>? logRec;
+  if (logRootKey != null) {
+    final nonce = List<int>.generate(12, (i) => (i * 9 + 2) & 0xFF);
+    final box = await AesGcm.with256bits().encrypt(
+      logRootKey,
+      secretKey: SecretKeyData(Uint8List.fromList(dek)),
+      nonce: Uint8List.fromList(nonce),
+    );
+    logRec = [4, ...box.nonce, ...box.mac.bytes, ...box.cipherText];
+  }
+  final dataNonce = List<int>.generate(12, (i) => (i * 11 + 7) & 0xFF);
+  final dataBox = await AesGcm.with256bits().encrypt(
+    plain,
+    secretKey: SecretKeyData(Uint8List.fromList(dek)),
+    nonce: Uint8List.fromList(dataNonce),
+  );
+  return [
+    ...BackupCipher.magic,
+    logRootKey != null
+        ? BackupCipher.lockedLogFormatVersion
+        : BackupCipher.lockedFormatVersion,
+    2,
+    ...recPw,
+    ...recCode,
+    if (logRec != null) ...logRec,
+    ...dataBox.nonce,
+    ...dataBox.cipherText,
+    ...dataBox.mac.bytes,
+  ];
+}
+
 void main() {
   // تكرارات منخفضة لسرعة الاختبار (نمط backup_cipher_test) — جيل v4
   // لا يستعمل PBKDF2 إلا لسجل الرمز، ورياضياته واحدة بالافتراضي
-  // الإنتاجي 100000.
-  final cipher = BackupCipher(iterations: 500);
+  // الإنتاجي 100000. ون-15/ن-43 (س363): تكرارات كتابة القفل بجيل v7
+  // محقونة كذلك — والافتراضي الإنتاجي 600,000 (OWASP).
+  final cipher =
+      BackupCipher(iterations: 500, lockedV7Iterations: 500);
 
   // جذر خزنة الجهاز الأول — 32 بايتة عشوائية (نمط التوليد بالإنتاج).
   final rootA = List<int>.generate(32, (i) => (i * 7 + 13) % 256);
@@ -195,7 +254,8 @@ void main() {
   test('د11: المسارات الثلاثة ترفض الجيل المعاكس بتوجيه صريح — لا فشل صامت',
       () async {
     final v2 = await cipher.encrypt(utf8.encode('مفتاح البرنامج'));
-    final v3 = await cipher.encryptLocked(
+    // ن-15/ن-43 (س363): المقفلة تُكتب v7 — عينة العائلة الحية.
+    final locked = await cipher.encryptLocked(
       utf8.encode('مقفلة بكلمة'),
       password: 'كلمة-القفل-8محارف',
       recoveryCode: code,
@@ -211,7 +271,7 @@ void main() {
           .having((e) => e.message, 'message', contains('مفتاح البرنامج'))),
     );
     expect(
-      () => cipher.decryptVaulted(v3, vaultRootKey: rootA),
+      () => cipher.decryptVaulted(locked, vaultRootKey: rootA),
       throwsA(isA<BackupCipherException>()
           .having((e) => e.message, 'message', contains('مقفلة'))),
     );
@@ -302,13 +362,15 @@ void main() {
         equals(utf8.encode('بلا جذر')));
   });
 
-  test('س230: v6 المقفلة بالجذر — الإصدار 6 والجذر يسافر بالكلمة والرمز',
+  test('س230 (قارئ الإرث — ن-15/ن-43): v6 المقفلة بالجذر — الإصدار 6 '
+      'والجذر يسافر بالكلمة والرمز',
       () async {
     final plain = utf8.encode('مقفلة بسجلاتها');
-    final blob = await cipher.encryptLocked(
+    // كاتب v6 صار v7 (س363) فعينة الإرث تُبنى ببنية التنسيق (B-2).
+    final blob = await buildLockedLegacyFixture(
       plain,
-      password: 'كلمة-القفل-8محارف',
-      recoveryCode: code,
+      'كلمة-القفل-8محارف',
+      'ABCD2345FGHI6789', // مُطبَّع بيد الاختبار — التطبيع خاص بالصنف.
       logRootKey: logRootA,
     );
     expect(BackupCipher.encryptedVersion(blob),
@@ -329,12 +391,14 @@ void main() {
     expect(byCodeRoot, equals(logRootA));
   });
 
-  test('س230: المقفلة بلا جذر تعود v3 حرفاً — والقديمة v3 تُقرأ بالمفوّض',
+  test('س230 (قارئ الإرث — ن-15/ن-43): المقفلة v3 بلا جذر — الإصدار 3 '
+      'والجذر المحمول null والمفوّض القديم يعمل',
       () async {
-    final blob = await cipher.encryptLocked(
+    // كاتب v3 صار v7 (س363) فعينة الإرث تُبنى ببنية التنسيق (B-2).
+    final blob = await buildLockedLegacyFixture(
       utf8.encode('مقفلة إرثية'),
-      password: 'كلمة-القفل-8محارف',
-      recoveryCode: code,
+      'كلمة-القفل-8محارف',
+      'ABCD2345FGHI6789',
     );
     expect(BackupCipher.encryptedVersion(blob),
         BackupCipher.lockedFormatVersion);
@@ -388,15 +452,22 @@ void main() {
     );
   });
 
-  test('س230: القارئ الموحد decryptAny — الأجيال الستة كلها بموادها '
-      'والجذر يسافر بالأجيال الحاملة فقط', () async {
+  test('س230 (وقبله ن-15/ن-43): القارئ الموحد decryptAny — الأجيال '
+      'السبعة كلها بموادها والجذر يسافر بالأجيال الحاملة فقط', () async {
     final v1 = await buildV1BackupFixture(
         utf8.encode('جيل أول'), 'كلمة-v1-قديمة', iterations: 500);
     final v2 = await cipher.encrypt(utf8.encode('جيل ثانٍ'));
-    final v3 = await cipher.encryptLocked(
+    // عينا الإرث v3/v6 مبنيتان بيد الاختبار (B-2) — كاتبهما صار v7.
+    final v3 = await buildLockedLegacyFixture(
       utf8.encode('جيل ثالث'),
+      'كلمة-القفل-8محارف',
+      'ABCD2345FGHI6789',
+    );
+    final v7 = await cipher.encryptLocked(
+      utf8.encode('جيل سابع'),
       password: 'كلمة-القفل-8محارف',
       recoveryCode: code,
+      logRootKey: logRootA,
     );
     final v4 = await cipher.encryptVaulted(
       utf8.encode('جيل رابع'),
@@ -409,10 +480,10 @@ void main() {
       recoveryCode: code,
       logRootKey: logRootA,
     );
-    final v6 = await cipher.encryptLocked(
+    final v6 = await buildLockedLegacyFixture(
       utf8.encode('جيل سادس'),
-      password: 'كلمة-القفل-8محارف',
-      recoveryCode: code,
+      'كلمة-القفل-8محارف',
+      'ABCD2345FGHI6789',
       logRootKey: logRootA,
     );
     expect((await cipher.decryptAny(v1, password: 'كلمة-v1-قديمة')).$1,
@@ -435,6 +506,12 @@ void main() {
         password: 'كلمة-القفل-8محارف', recoveryCode: code);
     expect(plain6, equals(utf8.encode('جيل سادس')));
     expect(root6, equals(logRootA));
+    // وجيل v7 (ن-15/ن-43): بعداد ترويسته المسافر — والجذر بعلمه.
+    expect(BackupCipher.encryptedVersion(v7), 7);
+    final (plain7, root7) = await cipher.decryptAny(v7,
+        password: 'كلمة-القفل-8محارف', recoveryCode: code);
+    expect(plain7, equals(utf8.encode('جيل سابع')));
+    expect(root7, equals(logRootA));
     // v1 بلا كلمة = رسالة الطلب القديمة نفسها لا استثناء أعمى.
     expect(
       () => cipher.decryptAny(v1),

@@ -356,7 +356,7 @@ abstract final class SEn {
   static String itemImagesSummary(Object? p1, Object? p2) => 'Item images: ${p1}${p2} — in a second adjacent file with the same key';
   static String kilobytesCount(Object? p1) => '${p1} KB';
   static const String lockAfterIdle = 'Lock the session after idle';
-  static const String lockBackupExplainer = 'New backups are written with the locked generation v3: unlocked with the password or the recovery code on any device — so choose a password only you know, and record the code off the device. Your old backups stay as they are.';
+  static const String lockBackupExplainer = 'New backups are written with the locked generation v7: unlocked with the password or the recovery code on any device — so choose a password only you know, and record the code off the device. Your old backups stay as they are.';
   static const String lockBackupWithPassword = 'Lock backups with a password';
   static const String lockSwitchUser = 'Lock and switch user';
   static String megabytesCount(Object? p1) => '${p1} MB';
@@ -430,11 +430,11 @@ abstract final class SEn {
   static const String unencryptedBackup = 'Unencrypted backup';
   static const String unencryptedWarning = 'Anyone holding the file reads the whole database without a password. Removing encryption is a conscious decision — continue without encryption?';
   static const String v2PlainSummary = 'Backups without a password (generation v2 with the program key) — locking is optional';
-  static const String v3LockedSummary = 'Backups locked with a password (generation v3) — unlocked with the password or the recovery code';
+  static const String v3LockedSummary = 'Backups locked with a password (generation v7) — unlocked with the password or the recovery code';
   static const String v4VaultSummary = 'Backups with the key of this device (vault generation v4) — unlocked here silently and with the recovery code on another device — password locking is optional on top';
   static String vaultLockFailed(Object? p1, Object? p2) => 'Failed to save the lock in the vault — not assigned — ${p1}${p2}';
   static const String vaultRecoveryCode = 'Vault recovery code';
-  static const String vaultRecoveryCodeBody = 'Unlocks generation-four and -five backups on a device other than this one — and locked ones (v3/v6) with the password or this code: install the app then enter the code in the password field when restoring.\nWrite it on paper, off the device — backups of this device unlock silently with no code.';
+  static const String vaultRecoveryCodeBody = 'Unlocks generation-four and -five backups on a device other than this one — and locked ones (v7 and earlier) with the password or this code: install the app then enter the code in the password field when restoring.\nWrite it on paper, off the device — backups of this device unlock silently with no code.';
   static const String vaultRecoverySummary = 'Vault recovery code — asked once on first run, viewable again from here (unlocks v4 backups on another device)';
 
   static const String weekStartLabel = 'First day of week';

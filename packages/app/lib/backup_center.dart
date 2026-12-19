@@ -358,7 +358,7 @@ class BackupCenter {
         }
       },
       // د11 الجزء الثاني (س230): الجذر الحي لمشفر السجلات — النسخ
-      // المجدولة تُرفع إلى جيل السجل الرابع (v6 مع قفل / v5 بلا)
+      // المجدولة تُرفع إلى جيل السجل الرابع (v7 بعلمه مع قفل — ن-15/ن-43 — / v5 بلا)
       // فتسافر سجلات القاعدة معها. الفاشلة null = انخفاض موثق.
       loadLogRoot: loadLiveLogRootOrNull,
       imagesCipher: imagesCipher ?? ItemImagesStore.cipher,
