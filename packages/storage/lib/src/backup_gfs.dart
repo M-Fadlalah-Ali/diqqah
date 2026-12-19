@@ -199,8 +199,12 @@ class GfsBackupStore {
           plain = blob;
         case BackupKind.encrypted:
           final ver = BackupCipher.encryptedVersion(blob);
+          // ن-15/ن-43 (س363 تصويب): جيل v7 مقفل كأسلافه — الكاتب الجديد
+          // للنسخ المجدولة المقفلة، فالمحقّق يعترف به هنا وإلا رفض
+          // إنشاءُ الجدولة نسختَه الجديدة نفسها (علة الجولة #723).
           final locked = ver == BackupCipher.lockedFormatVersion ||
-              ver == BackupCipher.lockedLogFormatVersion;
+              ver == BackupCipher.lockedLogFormatVersion ||
+              ver == BackupCipher.lockedHeaderIterationsFormatVersion;
           if (locked) {
             final lock = await loadLock?.call();
             if (lock == null) {
@@ -209,8 +213,9 @@ class GfsBackupStore {
                   state: BackupVerifyState.failed,
                   reason: 'نسخة مقفلة بكلمة مرور ولا أسرار محمّلة للتحقق');
             }
-            // س230: القارئ الموحد — المقفلة v3/v6 بأسرار القفل ذاتها
-            // (وسجل السجلات إن حضر يسافر ولا يُستهلك هنا).
+            // س230: القارئ الموحد — المقفلة v3/v6/v7 بأسرار القفل ذاتها
+            // (وسجل السجلات إن حضر يسافر ولا يُستهلك هنا — وجيل v7
+            // يأخذ عدّاد اشتقاقه من الترويسة لا من الشيفرة).
             plain = Uint8List.fromList(await BackupCipher().decryptLocked(
               blob,
               password: lock.password,
@@ -283,8 +288,11 @@ class GfsBackupStore {
           plain = blob;
         case BackupKind.encrypted:
           final ver = BackupCipher.encryptedVersion(blob);
+          // ن-15/ن-43 (س363 تصويب): جيل v7 مقفل كأسلافه — نفس علة
+          // المحقّق السريع أعلاه عينها هنا (الجولة #723).
           if (ver == BackupCipher.lockedFormatVersion ||
-              ver == BackupCipher.lockedLogFormatVersion) {
+              ver == BackupCipher.lockedLogFormatVersion ||
+              ver == BackupCipher.lockedHeaderIterationsFormatVersion) {
             final lock = await loadLock?.call();
             if (lock == null) {
               return GfsVerifyOutcome(
@@ -292,7 +300,7 @@ class GfsBackupStore {
                   state: BackupVerifyState.failed,
                   reason: 'نسخة مقفلة ولا أسرار محمّلة للتحقق');
             }
-            // س230: القارئ الموحد — v3/v6 بأسرار القفل ذاتها.
+            // س230: القارئ الموحد — v3/v6/v7 بأسرار القفل ذاتها.
             plain = Uint8List.fromList(await BackupCipher().decryptLocked(
               blob,
               password: lock.password,

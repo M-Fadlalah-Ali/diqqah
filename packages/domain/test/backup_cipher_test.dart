@@ -322,8 +322,11 @@ void main() {
       'بكلمتها ورمزها — والتزام القراءة الدائم',
       () async {
     final plain = utf8.encode('نسخة مقفلة من أيام P1-أ');
+    // س363 تصويب: المادة الممررة هي الصيغة المعيارية للرمز — 16 محرفاً
+    // (تطبيع «abcd-efgh-jk2m-np4q»)؛ كانت بالجولة الأولى 15 محرفاً
+    // سقط منها «2» ففشل فك مسار الرمز (علة الجولة #723).
     final blob = await buildLockedV3BackupFixture(
-        plain, 'كلمة-الإرث-8محارف', 'ABCDEFGHJKMNP4Q',
+        plain, 'كلمة-الإرث-8محارف', 'ABCDEFGHJK2MNP4Q',
         iterations: 500);
     expect(BackupCipher.encryptedVersion(blob),
         BackupCipher.lockedFormatVersion);
