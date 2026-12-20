@@ -191,7 +191,7 @@ enum InvoiceState {
 }
 
 /// مفتاح التسلسل السنوي لترقيم الفواتير (05 §5/D-080 معروض): لكل نوع
-/// فاتورة تسلسله — والاسم الكامل في sequenceKindLabels (journal.dart).
+/// فاتورة تسلسله — وسان عرضه بمفاتيح الشل (doc_labels — س369).
 String invoiceSequenceKind(InvoiceKind kind) => switch (kind) {
       InvoiceKind.sale => 'invoice_sale',
       InvoiceKind.purchase => 'invoice_purchase',

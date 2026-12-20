@@ -14,10 +14,10 @@ void main() {
     expect(subGateKeys.sublist(subGateKeys.length - 2),
         <String>[kItemMovesKey, kPartyStatementKey],
         reason: 'الجديدتان آخر القائمة بترتيبهما — لا إزياح لقائم');
+    // س369: خريطة التسميات مجمّدة بالمجال لسانَ مسودات الحراس،
+    // والإفصاح انتقل بمفاتيحه إلى الشل (اختبار الواجهة s369).
     expect(subGateLabels[kItemMovesKey], isNotEmpty);
     expect(subGateLabels[kPartyStatementKey], isNotEmpty);
-    expect(subGateHints[kItemMovesKey], isNotEmpty);
-    expect(subGateHints[kPartyStatementKey], isNotEmpty);
   });
 
   test('س366-ب: حارسا حركة المادة — وحدة الأصناف والبوابة معاً ولا '

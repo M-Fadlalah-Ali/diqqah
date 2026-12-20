@@ -375,33 +375,11 @@ Future<List<ItemStockMoveRow>> r_itemStockMovesReport(DiqqahDatabase db, int ite
             )
                 .toIso8601String()
                 .substring(0, 10),
-        docLabel: r.data['invoice_number'] == null
-            ? null
-            : invoiceDisplayLabel(InvoiceDocument(
-                id: r.data['ref_doc_id'] as int,
-                kind: r.data['invoice_kind'] as String,
-                number: r.data['invoice_number'] as String,
-                partyId: null,
-                cashBoxId: null,
-                warehouseId: null,
-                invoiceDate: r.data['invoice_date'] as String,
-                dueDate: null,
-                currencyId: 1,
-                fxRate: 1,
-                discountRate: 0,
-                discountFixedDocMinor: null,
-                subtotalDocMinor: 0,
-                discountDocMinor: 0,
-                // الموجة 6 الدفعة 3/ب: صفر التسمية — بيان عرض لا مبالغه.
-                taxDocMinor: 0,
-                taxBaseMinor: 0,
-                totalDocMinor: 0,
-                totalBaseMinor: 0,
-                state: 'posted',
-                moveId: null,
-                originalInvoiceId: null,
-                narration: null,
-              )),
+        // س369 (نقطة اللغة 3): الصف مهيكل لا مركّب — نوع المستند
+        // ورقمه حقلاه (docKind/docNumber) واللسان الثنائي يركّبه
+        // الشل (statement_views) من مفاتيحه.
+        docKind: r.data['invoice_kind'] as String?,
+        docNumber: r.data['invoice_number'] as String?,
         partyId: r.data['party_id'] as int?,
         partyName: r.data['party_name'] as String?,
       ),

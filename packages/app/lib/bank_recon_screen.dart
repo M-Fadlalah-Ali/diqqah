@@ -20,6 +20,7 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'app_theme.dart';
+import 'doc_labels.dart';
 import 'dq_log.dart';
 import 'date_picker.dart';
 import 'empty_state.dart';
@@ -279,11 +280,11 @@ class _BankReconScreenState extends State<BankReconScreen> {
           [
             row.number.isEmpty ? '—' : row.number,
             displayDate(row.dateText),
-            row.direction.label,
+            cashAdjustmentDirectionLabelOf(row.direction.storageValue),
             formatMinorAmount(row.statementBalanceDocMinor),
             formatMinorAmount(row.amountDocMinor),
             '${row.pendingItemsCount}',
-            row.stateLabel,
+            bankReconRowStateLabel(row),
           ],
       ];
 
@@ -558,15 +559,15 @@ class _BankReconScreenState extends State<BankReconScreen> {
                       margin: const EdgeInsets.symmetric(vertical: 4),
                       child: ListTile(
                         leading: const Icon(Icons.fact_check_outlined),
-                        title: Text(row.displayLabel),
+                        title: Text(bankReconRowDisplayLabel(row)),
                         subtitle: Text(
                           '${displayDate(row.dateText)}'
-                          ' · ${row.direction.label}'
+                          ' · ${cashAdjustmentDirectionLabelOf(row.direction.storageValue)}'
                           ' · ${S.statementBalanceLabel}: '
                           '${formatMinorAmount(row.statementBalanceDocMinor)}'
                           ' ${row.currencyCode}'
                           ' · ${S.reconPendingCount(row.pendingItemsCount)}'
-                          ' · ${row.stateLabel}',
+                          ' · ${bankReconRowStateLabel(row)}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),

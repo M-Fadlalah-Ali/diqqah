@@ -9677,15 +9677,10 @@ class BulkPriceUpdateRow {
   });
 }
 
-/// الصيغة المعروضة لرقم الفاتورة (م-44/D-071): «فاتورة بيع » + الرقم
-/// المخزن كما هو — «فاتورة بيع 2026/000001» للصادرة قبل D-169
-/// و«فاتورة بيع 26000001» بعدها — فلا عرض يخالف المخزن أبداً.
-String invoiceDisplayLabel(InvoiceDocument invoice) {
-  final kind = InvoiceKind.fromStorage(invoice.kind);
-  final label =
-      sequenceKindLabels[invoiceSequenceKind(kind)] ?? kind.label;
-  return '$label ${invoice.number}';
-}
+// س369 (نقطة اللغة 3): الصيغة المعروضة «فاتورة بيع » + الرقم
+// (م-44/D-071 — «فاتورة بيع 2026/000001» قبل D-169 و
+// «فاتورة بيع 26000001» بعده فلا عرض يخالف المخزن) صارت بلسانها
+// الثنائي عند الشل — invoiceDisplayLabelOf في lib/doc_labels.dart.
 
 // ═══════════════════════════════════════════════════════════════════
 // دفعة السندات والصندوق — دفعة م1 الخامسة (س-61..س-70، D-083..D-087
@@ -9750,14 +9745,8 @@ class VoucherAllocationDocument {
   });
 }
 
-/// الصيغة المعروضة لرقم السند (م-44/D-071): «سند قبض » + الرقم المخزن
-/// كما هو (قديم «2026/000001» أو جديد «26000001» — D-169).
-String voucherDisplayLabel(VoucherDocument voucher) {
-  final kind = VoucherKind.fromStorage(voucher.kind);
-  final label =
-      sequenceKindLabels[voucherSequenceKind(kind)] ?? kind.label;
-  return '$label ${voucher.number}';
-}
+// س369: الصيغة المعروضة لرقم السند (م-44/D-071) صارت بلسانها الثنائي
+// عند الشل — voucherDisplayLabelOf في lib/doc_labels.dart.
 
 // ═══ صفوف قوائم المستندات — دفعة (6-ج): صور عرض للتصفح لا للقرار،
 // والتسميات من دوال المجال الجاهزة حصراً (لا صياغة مخزنة — D-089).
@@ -9857,10 +9846,7 @@ class BankReconciliationListRow {
     required this.currencyCode,
   });
 
-  String get displayLabel =>
-      number.isEmpty ? 'تسوية بنكية' : 'تسوية بنكية $number';
-
-  String get stateLabel => state == 'posted' ? 'مرحّلة' : 'مسودة';
+  // س369: التسمية والحالة بلسانهما الثنائي عند الشل — doc_labels.dart.
 }
 
 

@@ -13,6 +13,7 @@ import 'adaptive.dart';
 // D-255 (الموجة 5 س299): شل سطح المكتب المزدوج — Master-Detail.
 import 'desktop_shell.dart';
 import 'dq_log.dart';
+import 'doc_labels.dart';
 import 'print_copies.dart';
 import 'print_image_prefs.dart';
 import 'print_service.dart';
@@ -326,7 +327,7 @@ Future<Uint8List> buildInvoicePrintoutBytes(
       db: db,
       title: S.deliveryNoteKeeperCopyTitle,
       headerPairs: [
-        (S.documentLabel, invoiceDisplayLabel(invoice)),
+        (S.documentLabel, invoiceDisplayLabelOf(invoice)),
         (S.dateLabel, printDateLine(invoice.invoiceDate)),
         (S.partyLabel, partyName ?? '—'),
         if (invoice.narration != null && invoice.narration!.isNotEmpty)
@@ -361,7 +362,7 @@ Future<Uint8List> buildInvoicePrintoutBytes(
 
   return buildDocumentPdf(
     db: db,
-    title: invoiceDisplayLabel(invoice),
+    title: invoiceDisplayLabelOf(invoice),
     headerPairs: [
       (S.dateLabel, displayDate(invoice.invoiceDate)),
       // س-156/D-154: لسان المالك — «نحن صنفنا الفواتير نقدية وذمة
@@ -895,7 +896,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       builder: (ctx) => AlertDialog(
         title:  Text(S.postDraftTitle),
         content: Text(
-          S.postDraftBody(row.displayLabel, formatMinorAmount(row.totalDocMinor), row.currencyCode),
+          S.postDraftBody(invoiceRowDisplayLabel(row), formatMinorAmount(row.totalDocMinor), row.currencyCode),
         ),
         actions: [
           TextButton(
@@ -1116,7 +1117,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              '${row.number.isEmpty ? row.stateLabel : row.number}'
+                              '${row.number.isEmpty ? invoiceRowStateLabel(row) : row.number}'
                               ' · ${displayDate(row.invoiceDate)}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -1146,7 +1147,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                           Expanded(
                             child: Text(
                               '${row.counterpartLabel}'
-                              ' · ${row.receiptLabel}',
+                              ' · ${invoiceRowReceiptLabel(row)}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: Theme.of(context)
@@ -1181,7 +1182,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                               border: Border.all(color: neutral.border),
                             ),
                             child: Text(
-                              row.stateLabel,
+                              invoiceRowStateLabel(row),
                               style: TextStyle(
                                 color: neutral.fg,
                                 fontSize: 11,
@@ -1272,7 +1273,7 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
     final q = normalizeArabicForSearch(query);
     return normalizeArabicForSearch(row.counterpartLabel).contains(q) ||
         normalizeArabicForSearch(row.number).contains(q) ||
-        normalizeArabicForSearch(row.displayLabel).contains(q) ||
+        normalizeArabicForSearch(invoiceRowDisplayLabel(row)).contains(q) ||
         normalizeArabicForSearch(row.narration ?? '').contains(q) ||
         normalizeArabicForSearch(row.lineNotes).contains(q) ||
         _matchesArchiveAmount(row, q);
@@ -1308,14 +1309,14 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
   static List<List<String>> _archiveRows(List<InvoiceListRow> rows) => [
         for (final row in rows)
           [
-            row.kindValue.label,
+            invoiceKindLabel(row.kind),
             row.number.isEmpty ? '—' : row.number,
             // الدفعة 23 (F-167/D-183): الهجري بجانب الميلادي حين يُفعَّل
             // الخيار — عرض لا إدخال والميلادي أساس التخزين دائماً.
             displayDate(row.invoiceDate),
             row.counterpartLabel,
-            row.stateLabel,
-            row.receiptLabel,
+            invoiceRowStateLabel(row),
+            invoiceRowReceiptLabel(row),
             '${formatMinorAmount(row.totalDocMinor)} ${row.currencyCode}',
           ],
       ];
@@ -4874,16 +4875,16 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     await showDiqqahShareFlow(
       context,
       db: widget.db,
-      pdfName: '${invoiceDisplayLabel(invoice)}.pdf',
-      csvName: '${invoiceDisplayLabel(invoice)}.csv',
-      excelName: '${invoiceDisplayLabel(invoice)}.xlsx',
+      pdfName: '${invoiceDisplayLabelOf(invoice)}.pdf',
+      csvName: '${invoiceDisplayLabelOf(invoice)}.csv',
+      excelName: '${invoiceDisplayLabelOf(invoice)}.xlsx',
       logContext: 'invoice.share',
       buildPdf: (scope) =>
           buildInvoicePrintoutBytes(widget.db, widget.invoiceId),
       buildCsv: (scope, csvSeparator) =>
           _invoiceLinesCsv(invoice, csvSeparator),
       buildExcel: (scope) async => buildXlsxSnapshot(
-        title: invoiceDisplayLabel(invoice),
+        title: invoiceDisplayLabelOf(invoice),
         columns: [
           S.itemLabel,
           S.unitLabel,
@@ -4913,7 +4914,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
       String csvSeparator) async {
     // ن-91 (م10): الفاصل من الإعدادات — المستند الواحد بعملته.
     return buildCsvSnapshot(
-      title: invoiceDisplayLabel(invoice),
+      title: invoiceDisplayLabelOf(invoice),
       separator: csvSeparator,
       columns: [
         S.itemLabel,
@@ -5059,7 +5060,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
       // (س-133/D-127 كانا أعلى التفاصيل بنصيهما) إلى أيقونتَي الشريط
       // بعرف الأرشيف القائم (D-257: الأيقونة لا النص).
       appBar: diqqahDocTopBar(
-        label: invoiceDisplayLabel(invoice),
+        label: invoiceDisplayLabelOf(invoice),
         onPrint: _print,
         onShare: _share,
         busy: _busy,
@@ -5128,7 +5129,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
               ),
             ),
           ListTile(
-            title: Text(invoiceDisplayLabel(invoice)),
+            title: Text(invoiceDisplayLabelOf(invoice)),
             subtitle: Text(
                 S.dateAndPayment(invoice.invoiceDate, invoice.cashBoxId != null ? S.cashLabel : S.onAccountLabel, invoice.state == 'draft' ? S.draftSuffix : '')),
           ),

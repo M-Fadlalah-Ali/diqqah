@@ -7,6 +7,76 @@ import 'context_menu.dart';
 import 'dq_log.dart';
 import 'l10n/app_strings.dart';
 
+/// س369 — الموجة المجمّعة نقطة اللغة 3: لسان شاشة الصلاحيات الثنائي
+/// بيد الشل — المحرك خرائطُ مفاتيح لا ألسنة، وهنا تُعرّب المفاتيح
+/// وتُؤوّل من فهرس l10n (بقيت خرائطُ التسميات بالمجال مجمّدة خطّ أساس
+/// لسان مسودات رسائل الحراس التخزينية فقط — واختبار s369 يثبت
+/// التطابق بين اللسانين فلا افتراق).
+String moduleLabelOf(String key) => switch (key) {
+      'parties' => S.moduleLabelParties,
+      'items' => S.moduleLabelItems,
+      'units' => S.moduleLabelUnits,
+      'warehouses' => S.moduleLabelWarehouses,
+      'invoices' => S.moduleLabelInvoices,
+      'vouchers' => S.moduleLabelVouchers,
+      'orders' => S.moduleLabelOrders,
+      'receivables' => S.moduleLabelReceivables,
+      'delivery' => S.moduleLabelDelivery,
+      'boxes' => S.moduleLabelBoxes,
+      'ledger' => S.moduleLabelLedger,
+      'currencies' => S.moduleLabelCurrencies,
+      'roles' => S.moduleLabelRoles,
+      'reports' => S.moduleLabelReports,
+      'sync' => S.moduleLabelSync,
+      'settings' => S.moduleLabelSettings,
+      'backup' => S.moduleLabelBackup,
+      'followups' => S.moduleLabelFollowups,
+      'users' => S.moduleLabelUsers,
+      'quotations' => S.moduleLabelQuotations,
+      _ => key,
+    };
+
+/// تسمية البوابة الفرعية بمفتاحها.
+String subGateLabelOf(String key) => switch (key) {
+      kPostOthersInvoicesKey => S.subGateLabelPostOthersInvoices,
+      kCreateUsersKey => S.subGateLabelCreateUsers,
+      kDeactivateUsersKey => S.subGateLabelDeactivateUsers,
+      kFinancialReportsKey => S.subGateLabelFinancialReports,
+      kHoldReceiptsKey => S.subGateLabelHoldReceipts,
+      kApproveHeldReceiptsKey => S.subGateLabelApproveHeldReceipts,
+      kItemMovesKey => S.subGateLabelItemMoves,
+      kPartyStatementKey => S.subGateLabelPartyStatement,
+      _ => key,
+    };
+
+/// سطر الإفصاح تحت البوابة الفرعية (إظهار الواقع F-016).
+String subGateHintOf(String key) => switch (key) {
+      kPostOthersInvoicesKey => S.subGateHintPostOthersInvoices,
+      kCreateUsersKey => S.subGateHintCreateUsers,
+      kDeactivateUsersKey => S.subGateHintDeactivateUsers,
+      kFinancialReportsKey => S.subGateHintFinancialReports,
+      kHoldReceiptsKey => S.subGateHintHoldReceipts,
+      kApproveHeldReceiptsKey => S.subGateHintApproveHeldReceipts,
+      kItemMovesKey => S.subGateHintItemMoves,
+      kPartyStatementKey => S.subGateHintPartyStatement,
+      _ => '',
+    };
+
+/// ملخص أذونات الدور بلسان العرض — «كل الوحدات» أو أسماء وحداته
+/// مفصولة بفاصل الفهرس وبواباته الملحقة بعد «+» (س164) — خلافة
+/// RolePermissions.summary بالمجال (سابقة س369: التركيب بيد الشل).
+String roleSummaryOf(RolePermissions p) {
+  if (p.isAll) return S.rolesSummaryAll;
+  if (p.keys.isEmpty) return S.rolesSummaryNone;
+  final base =
+      p.keys.map(moduleLabelOf).join(S.rolesSummarySeparator);
+  if (p.subKeys.isNotEmpty) {
+    return S.rolesSummaryWithGates(
+        base, p.subKeys.map(subGateLabelOf).join(S.rolesSummarySeparator));
+  }
+  return base;
+}
+
 /// شاشة الصلاحيات — الكتابة الكاملة (F-080، دفعة إغلاق النواة س37).
 ///
 /// كانت بالعرض القراءة حصراً (س-94، D-097) بوصف التنفيذ دفعة تالية —
@@ -82,7 +152,7 @@ class _RolesScreenState extends State<RolesScreen> {
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                     value: selected.contains(key),
-                    title: Text(moduleLabels[key] ?? key),
+                    title: Text(moduleLabelOf(key)),
                     onChanged: (v) => setDialogState(() => v == true
                         ? selected.add(key)
                         : selected.remove(key)),
@@ -100,8 +170,8 @@ class _RolesScreenState extends State<RolesScreen> {
                       contentPadding: EdgeInsets.zero,
                       value: perms?.isAll == true ||
                           selectedSubs.contains(key),
-                      title: Text(subGateLabels[key] ?? key),
-                      subtitle: Text(subGateHints[key] ?? ''),
+                      title: Text(subGateLabelOf(key)),
+                      subtitle: Text(subGateHintOf(key)),
                       onChanged: perms?.isAll == true
                           ? null
                           : (v) => setDialogState(() => v == true
@@ -242,7 +312,7 @@ class _RolesScreenState extends State<RolesScreen> {
                     leading: const Icon(Icons.shield_outlined),
                     title: Text(role.name),
                     subtitle: Text(
-                        S.rolesRowSummary(_users?.where((u) => u.roleId == role.id).length ?? 0, RolePermissions(role.permissions).summary),
+                        S.rolesRowSummary(_users?.where((u) => u.roleId == role.id).length ?? 0, roleSummaryOf(RolePermissions(role.permissions))),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis),
                     trailing: IconButton(

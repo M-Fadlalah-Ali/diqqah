@@ -247,6 +247,8 @@ void main() {
   test('التسلسل الواحد للجهتين (docs/21 §4/2) واسمه الكامل بالفهرس',
       () {
     expect(kQuotationSequenceKind, 'quotation');
-    expect(sequenceKindLabels[kQuotationSequenceKind], 'عرض سعر');
+    // س369: لسان النوع بمفاتيح الشل (اختبار الواجهة s369) والمجال
+    // مفتاح تسلسل حصراً.
+    expect(kQuotationSequenceKind, 'quotation');
   });
 }

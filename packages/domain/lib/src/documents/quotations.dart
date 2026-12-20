@@ -419,5 +419,5 @@ List<QuotationValidationError> validateQuotationConvertible(
 
 /// مفتاح التسلسل السنوي الواحد للجهتين (docs/21 §4/2): مفتاح واحد
 /// للعرضين معاً — التمييز بالاتجاه لا بالتسلسل — بنمط D-080 (05 §5)
-/// والصيغة الجديدة D-169، والاسم الكامل بsequenceKindLabels (journal.dart).
+/// والصيغة الجديدة D-169، وسان عرضه بمفاتيح الشل (doc_labels — س369).
 const String kQuotationSequenceKind = 'quotation';

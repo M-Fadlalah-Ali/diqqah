@@ -113,7 +113,11 @@ class ItemStockMoveRow {
   final String? warehouseName;
   final int valueBaseMinor;
   final String dateText;
-  final String? docLabel;
+
+  /// س369 (نقطة اللغة 3): نوع مستند الحركة ورقمه حقلاه الخالصان
+  /// (بلا لسان) — والعرض يركّب تسميته الثنائية من مفاتيح الشل.
+  final String? docKind;
+  final String? docNumber;
 
   /// س366 (الموجة المجمّعة دفعة الأمان 1): طرف المستند واسمه — لحركة
   /// المادة تعرض الطرف بعمودها (فواتير البيع والشراء حصراً تحمل طرفاً
@@ -129,7 +133,8 @@ class ItemStockMoveRow {
     required this.warehouseName,
     required this.valueBaseMinor,
     required this.dateText,
-    required this.docLabel,
+    required this.docKind,
+    required this.docNumber,
     this.partyId,
     this.partyName,
   });
@@ -376,32 +381,15 @@ class InvoiceListRow {
     required this.lineNotes,
   });
 
-  /// «فاتورة بيع » + الرقم المخزن كما هو (قديم أو جديد — D-169) —
-  /// والمسودة بلا رقم بعد فتسميتها «— مسودة».
-  String get displayLabel {
-    final k = InvoiceKind.fromStorage(kind);
-    final kindLabel =
-        sequenceKindLabels[invoiceSequenceKind(k)] ?? k.label;
-    return number.isEmpty ? '$kindLabel — مسودة' : '$kindLabel $number';
-  }
-
-  String get stateLabel => InvoiceState.fromStorage(state).label;
-
   InvoiceKind get kindValue => InvoiceKind.fromStorage(kind);
 
   /// الطرف أو الصندوق بالعرض — الآجل طرفاً والنقدي صندوقاً (س-03/س-06).
   String get counterpartLabel =>
       partyName ?? boxName ?? '—';
 
-  /// لسان حالة الاستلام للقائمة والمطبوع والCSV (الدفعة 21/F-168) —
-  /// ثلاث حالات لا اثنتان: الثنائية تخفي الجزئي فتظهر فاتورة سُلِّم
-  /// نصفها «غير مستلم» وكأن لم يُسلَّم منها شيء.
-  String get receiptLabel {
-    if (linesTotal > 0 && linesUndelivered == 0) return 'مكتمل الاستلام';
-    final delivered = linesTotal - linesUndelivered;
-    if (delivered > 0) return 'جزئي: مستلم $delivered من $linesTotal';
-    return 'غير مستلم';
-  }
+  /// س369 (نقطة اللغة 3): تسميات العرض المركّبة (النوع والرقم والحالة
+  /// والاستلام) صارت بلسانها الثنائي عند الشل — lib/doc_labels.dart —
+  /// والصف بيانات خالصة (نوعه ورقمه وحالته وأعداد استلامه حقوله).
 }
 
 
@@ -435,32 +423,11 @@ class VoucherListRow {
     required this.boxName,
   });
 
-  String get displayLabel {
-    final k = VoucherKind.fromStorage(kind);
-    final kindLabel =
-        sequenceKindLabels[voucherSequenceKind(k)] ?? k.label;
-    // س104: المعلّق بلسانه «معلّق — في الطريق» لا «مسودة» — إنه قيد
-    // الطريق مقيد وذمة الطرف صفت فكذبُ «مسودة» يخفي حقيقته (F-016).
-    if (number.isEmpty) {
-      return state == 'held'
-          ? '$kindLabel — معلّق في الطريق'
-          : '$kindLabel — مسودة';
-    }
-    return '$kindLabel $number';
-  }
-
-  String get stateLabel => switch (state) {
-        'held' => 'معلّق — في الطريق',
-        'posted' => 'مرحّل',
-        'rejected' => 'مرفوض',
-        _ => 'مسودة',
-      };
-
-  /// الجهة المعروضة بالسطر: طرفاً بلسان الطرفية أو حساباً بالكود
-  /// للسند بغير طرف — والفراغ لا يظهر.
-  String get counterpartLabel =>
-      partyName ??
-      (directAccountCode == null ? '—' : 'حساب $directAccountCode');
+  // س369 (نقطة اللغة 3): التسمية والحالة والجهة المعروضة بلسانها
+  // الثنائي عند الشل — lib/doc_labels.dart — والصف بيانات خالصة.
+  // س104 باقٍ عقداً: المعلّق بلسانه «معلّق — في الطريق» لا «مسودة»
+  // (قيد الطريق مقيد وذمة الطرف صفت فكذبُ «مسودة» يخفي حقيقته
+  // F-016) — والشل يفيه من مفاتيحه.
 }
 
 
@@ -488,13 +455,7 @@ class BoxTransferListRow {
     required this.toBoxName,
   });
 
-  String get displayLabel {
-    final kindLabel = sequenceKindLabels['box_transfer'] ?? 'تحويل بين صناديق';
-    return number.isEmpty ? '$kindLabel — مسودة' : '$kindLabel $number';
-  }
-
-  String get stateLabel =>
-      state == 'posted' ? 'مرحّل' : 'مسودة';
+  // س369: التسمية والحالة بلسانهما الثنائي عند الشل — doc_labels.dart.
 }
 
 
@@ -521,17 +482,8 @@ class CashAdjustmentListRow {
     required this.boxName,
   });
 
-  String get displayLabel {
-    final kindLabel =
-        sequenceKindLabels['cash_adjustment'] ?? 'تسوية صندوق';
-    return number.isEmpty ? '$kindLabel — مسودة' : '$kindLabel $number';
-  }
-
-  String get directionLabel =>
-      CashAdjustmentDirection.fromStorage(direction).label;
-
-  String get stateLabel =>
-      state == 'posted' ? 'مرحّل' : 'مسودة';
+  // س369: التسمية والحالة والاتجاه بلسانها الثنائي عند الشل —
+  // doc_labels.dart — والاتجاه حقله (shortage/overage) بلا لسان.
 }
 
 /// سطر كشف الضريبة (الموجة 6 الدفعة 3/ب — D-314 «تفصيلها بالكشوف»):

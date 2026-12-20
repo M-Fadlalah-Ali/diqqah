@@ -22,7 +22,6 @@ class RoleExpectation {
   final Set<String> modules;
   final List<String> subs;
   final String stored;
-  final String summary;
   final bool canPostOthers;
   final bool canSeeFinancials;
   final bool holdsReceipts;
@@ -38,7 +37,6 @@ class RoleExpectation {
     required this.modules,
     required this.subs,
     required this.stored,
-    required this.summary,
     required this.canPostOthers,
     required this.canSeeFinancials,
     required this.holdsReceipts,
@@ -77,7 +75,6 @@ List<RoleExpectation> frozenExpectations() {
         kPartyStatementKey, // س366: النجمة تشمل البوابة الجديدة
       ],
       stored: '*',
-      summary: 'كل الوحدات',
       canPostOthers: true,
       canSeeFinancials: true,
       holdsReceipts: false,
@@ -98,11 +95,6 @@ List<RoleExpectation> frozenExpectations() {
       stored: 'parties,items,invoices,vouchers,boxes,reports,ledger,settings,'
           'invoices.post_others,reports.financials,'
           'vouchers.approve_receipts,items.moves,parties.statement',
-      summary: 'الأطراف، الأصناف، الفواتير، السندات، الصناديق، '
-          'التقارير اليومية، الدفتر المحاسبي، الإعدادات '
-          '+ ترحيل مسودات الآخرين (الفواتير)، التقارير المالية (ميزان '
-          'وصناديق وذمم وأعمار وعملات وقوائم)، اعتماد التحصيلات المعلقة، '
-          'حركة المادة (تفصيل حركات الصنف)، كشف حساب الطرف',
       canPostOthers: true,
       canSeeFinancials: true,
       holdsReceipts: false,
@@ -117,7 +109,6 @@ List<RoleExpectation> frozenExpectations() {
         kItemMovesKey, // س366: يحمل الأصناف فبقي وجه الحركة بيده
       ],
       stored: 'items,reports,items.moves',
-      summary: 'الأصناف، التقارير اليومية + حركة المادة (تفصيل حركات الصنف)',
       canPostOthers: false,
       // س227 (المرحلة صفر د4): تقارير المخزون حصراً — القوائم
       // المالية خلف البوابة الفرعية ولا يملكها.
@@ -134,7 +125,6 @@ List<RoleExpectation> frozenExpectations() {
         kPartyStatementKey, // س366: يحمل الأطراف فبقي وجه الكشف بيده
       ],
       stored: 'parties,invoices,vouchers,parties.statement',
-      summary: 'الأطراف، الفواتير، السندات + كشف حساب الطرف',
       canPostOthers: false,
       canSeeFinancials: false,
       holdsReceipts: false,
@@ -151,8 +141,6 @@ List<RoleExpectation> frozenExpectations() {
       ],
       stored: 'parties,invoices,vouchers,vouchers.hold_receipts,'
           'parties.statement',
-      summary: 'الأطراف، الفواتير، السندات '
-          '+ تعليق التحصيلات للاعتماد (القبض المعلق)، كشف حساب الطرف',
       canPostOthers: false,
       canSeeFinancials: false,
       holdsReceipts: true,
@@ -167,7 +155,6 @@ List<RoleExpectation> frozenExpectations() {
       modules: {},
       subs: [],
       stored: '',
-      summary: 'لا وحدات',
       canPostOthers: false,
       canSeeFinancials: false,
       holdsReceipts: false,
@@ -299,16 +286,13 @@ void main() {
       expect(moduleLabels[key], isNotEmpty);
     }
     for (final gate in subGateKeys) {
+      // س369: الخريطتان مجمّدتان بالمجال لسانَ مسودات حراس التخزين
+      // (رسائل الرفض) — واختبار الواجهة s369 يثبت تطابقهما مع مفاتيح
+      // الشل حرفاً فلا افتراق بين اللسانين.
       expect(subGateLabels[gate], isNotNull, reason: 'تسمية «$gate»');
-      expect(subGateHints[gate], isNotNull, reason: 'إفصاح «$gate»');
     }
-    for (final exp in expectations) {
-      expect(RolePermissions(defaultRolesPermissions[exp.role]!).summary,
-          exp.summary,
-          reason: '${exp.role}: الملخص جزء من اللسان الظاهر');
-    }
-    // الحالة الطرفية الموثقة: دور بلا وحدات ظاهرة يرى الرئيسية المعطلة.
-    expect(const RolePermissions('').summary, 'لا وحدات');
+    // س369: ملخصات الأدوار الستة بلسانها الحرفي انتقلت كلها إلى اختبار
+    // الواجهة s369 (roleSummaryOf) — والمصفوفة هنا تثبت البنية حصراً.
     expect(const RolePermissions('').keys, isEmpty);
     expect(const RolePermissions('').allows('parties'), isFalse);
   });

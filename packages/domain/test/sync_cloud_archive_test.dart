@@ -222,7 +222,7 @@ void main() {
           const CloudArchivePayloadException('x'));
       expect(code, 'DQ-1118');
       final entry = diqqahErrorCodeOf('DQ-1118')!;
-      expect(entry.title, 'الأرشيف ليس نسخة قياسية مشفرة');
+      expect(entry.code, 'DQ-1118');
       // ولا تكرار بالسجل كله
       expect(
           diqqahErrorCodes.where((e) => e.code == 'DQ-1118'), hasLength(1));

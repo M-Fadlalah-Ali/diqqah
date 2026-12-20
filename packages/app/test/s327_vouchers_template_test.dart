@@ -7,6 +7,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_app/desktop_shell.dart';
 import 'package:diqqah_app/vouchers_screen.dart';
 import 'package:diqqah_app/l10n/app_strings.dart';
+import 'package:diqqah_app/doc_labels.dart';
 
 import 'seed_cycle.dart';
 import 'test_guard.dart';
@@ -128,7 +129,7 @@ void main() {
         reason: 'دورة البذر بسندي قبض مرحّلين على الأقل');
     final first = rows.first;
     final second = rows.last;
-    expect(first.displayLabel, isNot(second.displayLabel),
+    expect(voucherRowDisplayLabel(first), isNot(voucherRowDisplayLabel(second)),
         reason: 'تسميتا سندّي الدورة مختلفتان — أساس الحكم');
     final recorder = _PushRecorder();
 
@@ -149,7 +150,7 @@ void main() {
     expect(
         find.descendant(
             of: find.byType(AppBar),
-            matching: find.text(first.displayLabel)),
+            matching: find.text(voucherRowDisplayLabel(first))),
         findsOneWidget,
         reason: 'د3: عنوان اللوحة بالنوع والرقم');
     expect(recorder.pushes, 0,
@@ -162,13 +163,13 @@ void main() {
     expect(
         find.descendant(
             of: find.byType(AppBar),
-            matching: find.text(second.displayLabel)),
+            matching: find.text(voucherRowDisplayLabel(second))),
         findsOneWidget,
         reason: 'الاختيار الثاني: شريط اللوحة يحمل تسميته');
     expect(
         find.descendant(
             of: find.byType(AppBar),
-            matching: find.text(first.displayLabel)),
+            matching: find.text(voucherRowDisplayLabel(first))),
         findsNothing,
         reason: 'الأولى زالت من شريط اللوحة — المحتوى تبادل');
     // س326: اللوحة المضمّنة بلا رجوع — الشل يملك التنقل.
@@ -214,7 +215,7 @@ void main() {
     expect(
         find.descendant(
             of: find.byType(AppBar),
-            matching: find.text(row.displayLabel)),
+            matching: find.text(boxTransferRowDisplayLabel(row))),
         findsOneWidget,
         reason: 'د3: عنوان لوحة التحويل بالنوع والرقم');
   });

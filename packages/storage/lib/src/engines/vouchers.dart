@@ -1292,8 +1292,12 @@ Future<List<VoucherValidationError>> v_collectVoucherErrors(DiqqahDatabase db,
       }
       final remaining = inv.totalDocMinor - (coverage[a.invoiceId]?.$1 ?? 0);
       if (a.appliedDocMinor > remaining) {
+        // س369: المسودة تُركّب التسمية من الأنماط المجمدة (نص مطابق
+        // للمساعد المحذوف حرفاً) — اللسان الثنائي بيد الشل للمستخدم.
         errors.add(VoucherAllocationExceedsRemaining(
-            a.invoiceId, invoiceDisplayLabel(inv), remaining));
+            a.invoiceId,
+            '${InvoiceKind.fromStorage(inv.kind).label} ${inv.number}',
+            remaining));
       }
     }
   }

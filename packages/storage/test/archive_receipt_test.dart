@@ -113,7 +113,10 @@ void main() {
     final rowA = all.singleWhere((r) => r.id == saleA);
     expect(rowA.linesTotal, 1);
     expect(rowA.linesUndelivered, 1);
-    expect(rowA.receiptLabel, 'غير مستلم');
+    // س369: لسان الاستلام بيد الشل — البنية (صفر مسلّم من إجمالي)
+    // هنا واللسان باختبار الواجهة s369.
+    expect(rowA.linesTotal, greaterThan(0));
+    expect(rowA.linesTotal - rowA.linesUndelivered, 0);
 
     // ═══ غير مستلم: الشراء والبيع الأول ═══
     final undelivered =
@@ -125,13 +128,14 @@ void main() {
     final partial = await db.invoicesListReport(receiptFilter: 'partial');
     expect(partial, hasLength(1));
     expect(partial.single.id, saleB);
-    expect(partial.single.receiptLabel, 'جزئي: مستلم 1 من 2');
+    expect(partial.single.linesUndelivered, 1);
+    expect(partial.single.linesTotal, 2);
 
     // ═══ مكتمل الاستلام: البيع الثالث وحده ═══
     final received = await db.invoicesListReport(receiptFilter: 'received');
     expect(received, hasLength(1));
     expect(received.single.id, saleC);
-    expect(received.single.receiptLabel, 'مكتمل الاستلام');
+    expect(received.single.linesUndelivered, 0);
   });
 
   test('F-168: فلتر الاستلام يجمع مع فلتر النوع — حصر مزدوج بلا تعارض',

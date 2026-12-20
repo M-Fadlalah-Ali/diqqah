@@ -1,6 +1,12 @@
 # -*- coding: utf-8 -*-
-"""مولّد مرجع الأخطاء 08 من سلطة الترقيم error_codes.dart — توليد آلي فلا تخالف حرفاً.
-(استعادة الأداة الموثقة س107 — ضاعت بتدوير الصندوق، وأعيد بناءها بجلسة التنظيف المفقودة وأعيد تشغيلها س181)."""
+"""مولّد مرجع الأخطاء 08 — توليد آلي فلا تخالف حرفاً.
+(استعادة الأداة الموثقة س107 — ضاعت بتدوير الصندوق، وأعيد بناءها بجلسة
+التنظيف المفقودة وأعيد تشغيلها س181).
+
+س369 (الموجة المجمّعة نقطة اللغة 3): سلطة الترقيم بالمحرك
+(error_codes.dart — رموزه وحدها) ولسان العنوان والإرشاد بمفاتيح
+فهرس الشل العربي (strings_ar.dart — dqXXXXTitle/dqXXXXGuidance)
+فالمولد يقرأ الرموز من سلطتها والنصوص من فهرسها ولا يخالف أحدهما."""
 import os
 import re
 
@@ -9,24 +15,34 @@ import re
 _ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 SRC = os.path.join(
     _ROOT, 'packages', 'domain', 'lib', 'src', 'common', 'error_codes.dart')
+L10N = os.path.join(
+    _ROOT, 'packages', 'app', 'lib', 'l10n', 'strings_ar.dart')
 OUT = os.path.join(_ROOT, 'docs', 'manuals', '08-مرجع-الأخطاء.md')
 
-src = open(SRC, encoding='utf-8').read()
+# الرموز من سلطة الترقيم بالمحرك (حصراً — الوجود والترتيب منها)
+codes = re.findall(r"DiqqahErrorCode\('(DQ-\d{4})'\)", open(SRC, encoding='utf-8').read())
+if 'DQ-0999' not in codes:
+    codes.append('DQ-0999')
 
-entries = []
+# النصوص من فهرس الشل العربي (لسان المستخدم المعروض حرفاً)
+l10n = open(L10N, encoding='utf-8').read()
+words = {}
 for m in re.finditer(
-        r"DiqqahErrorCode\(\s*'(DQ-\d{4})'\s*,\s*'((?:[^'\\]|\\.)*)'\s*,\s*'((?:[^'\\]|\\.)*)'\s*\)",
-        src):
-    entries.append((m.group(1), m.group(2), m.group(3)))
-unclassified = re.search(
-    r"diqqahUnclassifiedError\s*=\s*\n?\s*DiqqahErrorCode\(\s*'(DQ-\d{4})'\s*,\s*'((?:[^'\\]|\\.)*)'\s*,\s*'((?:[^'\\]|\\.)*)'\s*\)",
-    src)
-if unclassified:
-    entries.append((unclassified.group(1), unclassified.group(2), unclassified.group(3)))
+        r"static const String (dq\d{4})(Title|Guidance) = '((?:[^'\\]|\\.)*)';",
+        l10n):
+    key = 'DQ-' + m.group(1)[2:]
+    slot = m.group(2)
+    words.setdefault(key, {})
+    words[key][slot] = m.group(3)
 
 by_code = {}
-for code, title, guidance in entries:
-    by_code[code] = (title, guidance)
+missing = []
+for code in codes:
+    w = words.get(code, {})
+    t, g = w.get('Title', ''), w.get('Guidance', '')
+    if not t or not g:
+        missing.append(code)
+    by_code[code] = (t, g)
 
 SECTIONS = [
     ('01', 'حواجز الدفتر والقيود — عند الترحيل أو العبث بقيد مرحّل',
@@ -65,7 +81,7 @@ out.append('**أُنشئ:** 2026-11-07 (س107 — دفعة «أساس الأخط
            '**جُدِّد:** 2026-11-20 (س181 — إعادة تأسيس تنظيف الرموز وأصله الجلسة المفقودة: تسجيل DQ-1025/1026 وDQ-1119..1122 و1123/1124، '
            'والرسائل المرئية برمزها حصراً بعد نزع الإحالات الداخلية). '
            '**جُدِّد:** 2026-12-18 (س362 — ن-57: تسجيل نطاق عروض الأسعار DQ-0901..0904 وربط استثناء العروض برموزه). '
-           '**المصدر:** سجل الترقيم في البرنامج ذاته (`error_codes.dart`) — هذا الملف توليد آلي منه فلا يخالفه حرفاً.')
+           '**المصدر:** سجل الترقيم في البرنامج ذاته (`error_codes.dart` — رموزه) ولسانُ العرض بفهرس الشل (`strings_ar.dart` — س369) — هذا الملف توليد آلي منهما فلا يخالفهما حرفاً.')
 out.append('')
 out.append('## كيف تقرأ الخطأ؟')
 out.append('')
@@ -111,5 +127,4 @@ text = '\n'.join(out)
 open(OUT, 'w', encoding='utf-8').write(text)
 n = len([c for c in by_code if c != 'DQ-0999'])
 print(f'OK — {n} رمزاً + الفاصلة الآمنة، الأقسام {len(SECTIONS)}')
-missing = [c for c, t, g in entries if not t or not g]
 print('بلا عنوان/وجاهة:', missing or 'لا شيء')

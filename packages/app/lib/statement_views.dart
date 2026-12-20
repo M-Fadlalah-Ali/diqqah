@@ -4,6 +4,7 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'drilldown.dart' show showPartySheet;
+import 'doc_labels.dart' show stockMoveDocLabel;
 import 'hijri_display.dart';
 import 'print_service.dart';
 import 'dq_log.dart';
@@ -342,7 +343,7 @@ class _ItemStockMovesBodyState extends State<ItemStockMovesBody> {
                       // الدفعة 23 (F-167/D-183): الهجري بجانب
                       // الميلادي حين يُفعَّل الخيار — عرض لا إدخال.
                       displayDate(r.dateText),
-                      r.docLabel ?? '—',
+                      stockMoveDocLabel(r.docKind, r.docNumber),
                       _partyCell(r, canSeeParty),
                       r.isIn ? S.drillInbound : S.drillOutbound,
                       '${r.qtyBase}',
@@ -364,7 +365,7 @@ class _ItemStockMovesBodyState extends State<ItemStockMovesBody> {
                             // (كلمة المالك)، ومحجوب لمن لا يملك رؤيته
                             // بلا حذف السطر.
                             title: Text('${displayDate(r.dateText)}'
-                                ' · ${r.docLabel ?? '—'}'
+                                ' · ${stockMoveDocLabel(r.docKind, r.docNumber)}'
                                 ' · ${_partyCell(r, canSeeParty)}'),
                             subtitle: Text(
                                 '${r.isIn ? S.drillInbound : S.drillOutbound} ${r.qtyBase}'

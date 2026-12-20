@@ -1251,7 +1251,10 @@ void runHeldCollectionTests() {
     var held = await db.vouchersListReport(stateFilter: 'held');
     expect(held, hasLength(1));
     expect(held.single.state, 'held');
-    expect(held.single.displayLabel, contains('معلّق في الطريق'));
+    // س369: التسمية المركّبة بيد الشل — والتخزين يثبت البنية الخالصة
+    // (معلّق بلا رقم) واللسان محكوم باختبار الواجهة s369.
+    expect(held.single.state, 'held');
+    expect(held.single.number, '');
     await db.approveHeldVoucher(id);
     held = await db.vouchersListReport(stateFilter: 'held');
     expect(held, isEmpty, reason: 'المعتمد خرج من الطريق');

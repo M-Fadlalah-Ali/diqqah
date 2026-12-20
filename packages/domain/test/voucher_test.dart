@@ -11,13 +11,6 @@ void main() {
       expect(voucherSequenceKind(VoucherKind.payment), 'voucher_payment');
     });
 
-    test('أسماء النوع الكامل للعرض (م-44) مسجلة في قاموس التسلسلات', () {
-      expect(sequenceKindLabels['voucher_receipt'], 'سند قبض');
-      // D-105 (دفعة 8 س39): «سند دفع» حيث الإشارة إلى السند.
-      expect(sequenceKindLabels['voucher_payment'], 'سند دفع');
-      expect(sequenceKindLabels['box_transfer'], 'تحويل بين صناديق');
-      expect(sequenceKindLabels['cash_adjustment'], 'تسوية صندوق');
-    });
 
     test('رقم مستند بالصيغة الموحدة «سند قبض 26000001» (D-169)', () {
       expect(formatDocumentNumber(2026, 1), '26000001');

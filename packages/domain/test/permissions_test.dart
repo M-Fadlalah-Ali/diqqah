@@ -12,7 +12,7 @@ void main() {
         expect(p.allows(key), isTrue, reason: 'المفتاح $key يُسمح به');
       }
       expect(p.isAll, isTrue);
-      expect(p.summary, 'كل الوحدات');
+      // س369: الملخص بيد الشل (roleSummaryOf باختبار الواجهة s369).
       expect(p.keys, hasLength(moduleKeys.length));
     });
 
@@ -34,7 +34,7 @@ void main() {
     test('القائمة الفارغة دور مشروع بلا وحدات ظاهرة', () {
       const p = RolePermissions('');
       expect(p.keys, isEmpty);
-      expect(p.summary, 'لا وحدات');
+      // س369: ملخص «لا وحدات» بيد الشل (اختبار الواجهة s369).
       expect(p.allows('parties'), isFalse);
     });
   });
@@ -253,12 +253,8 @@ void main() {
           isFalse);
     });
 
-    test('ملخص الدور بلسان بواباته الملحقة بعد «+»', () {
-      final accountant = RolePermissions(defaultRolesPermissions['محاسب']!);
-      expect(accountant.summary, contains('ترحيل مسودات الآخرين (الفواتير)'));
-      expect(RolePermissions(defaultRolesPermissions['بائع']!).summary,
-          isNot(contains('ترحيل مسودات الآخرين')));
-    });
+    // س369: ملخص الدور بواباتِه بعد «+» انتقل بلسانه كاملاً إلى
+    // اختبار الواجهة s369 — المحرك مفاتيح لا ملخصات.
 
     test('كل مفتاح افتراضي مكتوب معروف — بوحدةٍ أو بوابةٍ فرعية', () {
       for (final entry in defaultRolesPermissions.entries) {

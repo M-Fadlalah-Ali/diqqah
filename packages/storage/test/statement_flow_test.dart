@@ -191,12 +191,16 @@ void main() {
     expect(moves[0].isIn, isTrue, reason: 'الشراء أول الورد');
     expect(moves[0].qtyBase, 10);
     expect(moves[0].valueBaseMinor, 100000);
-    expect(moves[0].docLabel, contains('فاتورة شراء'));
+    // س369 (نقطة اللغة 3): الصف مهيكل — نوع المستند ورقمه حقلاه
+    // واللسان الثنائي بيد الشل (تثبيته باختبار الواجهة s369).
+    expect(moves[0].docKind, 'purchase');
+    expect(moves[0].docNumber, isNotNull);
     expect(moves[0].warehouseName, isNotNull);
     expect(moves[1].isIn, isFalse);
     expect(moves[1].qtyBase, 6);
     // تكلفة الخروج بالمتوسط الجاري = 10,000 × 6
     expect(moves[1].valueBaseMinor, 60000);
-    expect(moves[1].docLabel, contains('فاتورة بيع'));
+    expect(moves[1].docKind, 'sale');
+    expect(moves[1].docNumber, isNotNull);
   });
 }

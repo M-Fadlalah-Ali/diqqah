@@ -8,6 +8,7 @@ import 'package:diqqah_app/desktop_shell.dart';
 import 'package:diqqah_app/invoices_screen.dart';
 import 'package:diqqah_app/orders_screen.dart';
 import 'package:diqqah_app/l10n/app_strings.dart';
+import 'package:diqqah_app/doc_labels.dart';
 
 import 'seed_cycle.dart';
 import 'test_guard.dart';
@@ -155,7 +156,7 @@ void main() {
     expect(
         find.descendant(
             of: find.byType(AppBar),
-            matching: find.text(invoiceDisplayLabel(invoice!))),
+            matching: find.text(invoiceDisplayLabelOf(invoice!))),
         findsOneWidget,
         reason: 'د3: عنوان لوحة التفاصيل بالنوع والرقم');
     expect(recorder.pushes, 0,

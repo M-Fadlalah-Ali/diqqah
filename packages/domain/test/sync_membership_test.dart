@@ -334,8 +334,9 @@ void main() {
     expect(
         dqCodeForDomainError(const SyncDeviceRevokedException('x')),
         'DQ-1117');
-    expect(diqqahErrorCodeOf('DQ-1116')!.title, 'رمز الانضمام مرفوض');
-    expect(diqqahErrorCodeOf('DQ-1117')!.title, 'جهاز مُبطَل يحاول المزامنة');
+    // س369: العنوان بمفاتيح الشل (اختبار الواجهة s369) والمجال رمزه.
+    expect(diqqahErrorCodeOf('DQ-1116'), isNotNull);
+    expect(diqqahErrorCodeOf('DQ-1117'), isNotNull);
     for (final code in ['DQ-1116', 'DQ-1117', 'DQ-1118']) {
       expect(diqqahErrorCodes.where((e) => e.code == code), hasLength(1));
     }

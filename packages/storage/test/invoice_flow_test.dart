@@ -241,7 +241,9 @@ void main() {
     expect(inv.totalDocMinor, 250000);
     expect(inv.totalBaseMinor, 250000);
     expect(inv.moveId, isNotNull);
-    expect(invoiceDisplayLabel(inv), 'فاتورة شراء ${seqNum(f.year, 1)}');
+    // س369: التسمية المركّبة بيد الشل (محكومة باختبار الواجهة
+    // s369) — والتخزين يثبت البنية الخالصة: النوع والرقم.
+    expect(inv.kind, 'purchase');
 
     final acc113 = await accountIdByCode(db, '113');
     final acc211 = await accountIdByCode(db, '211');
@@ -421,7 +423,7 @@ void main() {
     final retInv = (await db.invoiceById(firstReturn))!;
     expect(retInv.state, 'posted');
     expect(retInv.number, '${seqNum(f.year, 1)}');
-    expect(invoiceDisplayLabel(retInv), 'مردود بيع ${seqNum(f.year, 1)}');
+    expect(retInv.kind, 'sale_return');
 
     // الدخول بلقطة كلفة خروج الأصل (25,000×2 = 50,000) والنظير صفر
     // لأن المتوسط على مخزون فارغ صفر — فالفرق كله على 58 (م-25/س-56)

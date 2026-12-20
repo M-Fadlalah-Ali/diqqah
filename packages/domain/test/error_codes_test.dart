@@ -4,9 +4,10 @@ import 'package:test/test.dart';
 /// ═══ س107 (أساس الأخطاء — قرار المالك الخامس): اختبار طبقة الرموز ═══
 ///
 /// العقد: السجل سلطة الترقيم الوحيدة — كل رمز بصيغة DQ-xxxx فريداً
-/// لا يعاد، وكل مدخل باسمٍ ووجاهة غير فارغين، والبحث بالرمز حرفاً،
-/// وكل استثناء مجالي معروف يُرقَّم برمزه الموثق، وغير المصنف يبقى
-/// null فيتولاه DQ-0999 عند العرض.
+/// لا يعاد، والبحث بالرمز حرفاً، وكل استثناء مجالي معروف يُرقَّم برمزه
+/// الموثق، وغير المصنف يبقى null فيتولاه DQ-0999 عند العرض —
+/// س369 (نقطة اللغة 3): المحرك رموزٌ لا ألسنة، والعنوان والإرشاد
+/// بمفاتيح الشل الثنائية وتغطيتها محكومة باختبار الواجهة s369.
 void main() {
   group('سجل رموز DQ (س107)', () {
     test('الصيغة: كل رمز يطابق DQ-\\d{4}', () {
@@ -25,12 +26,10 @@ void main() {
           reason: 'رمز مكرر بالسجل يكسر عقد التفسير');
     });
 
-    test('كل مدخل باسم ووجاهة غير فارغين', () {
+    test('المدخل رمزه وحده (س369) — ولسانه بمفاتيح الشل', () {
       for (final entry in diqqahErrorCodes) {
-        expect(entry.title.trim(), isNotEmpty,
-            reason: '${entry.code} بلا اسم');
-        expect(entry.guidance.trim(), isNotEmpty,
-            reason: '${entry.code} بلا وجاهة');
+        expect(entry.code.trim(), isNotEmpty,
+            reason: 'مدخل بلا رمز');
       }
     });
 
@@ -87,15 +86,14 @@ void main() {
     test('البحث بالرمز حرفاً — موجودٌ وغائبٌ', () {
       final entry = diqqahErrorCodeOf('DQ-0101');
       expect(entry, isNotNull);
-      expect(entry!.title, 'قيد غير متوازن');
+      expect(entry!.code, 'DQ-0101');
       expect(diqqahErrorCodeOf('DQ-0000'), isNull);
       expect(diqqahErrorCodeOf('dq-0101'), isNull,
           reason: 'البحث حرفاً لا مطاوعة حالة');
     });
 
-    test('الفاصلة الآمنة DQ-0999 بلسانها الموثق', () {
+    test('الفاصلة الآمنة DQ-0999 برمزها الموثق', () {
       expect(diqqahUnclassifiedError.code, 'DQ-0999');
-      expect(diqqahUnclassifiedError.title, 'خطأ غير مصنف');
     });
   });
 

@@ -354,10 +354,6 @@ void main() {
       expect(
           invoiceSequenceKind(InvoiceKind.purchaseReturn),
           'invoice_purchase_return');
-      expect(sequenceKindLabels['invoice_sale'], 'فاتورة بيع');
-      expect(sequenceKindLabels['move_sales'], 'قيد مبيعات');
-      expect(sequenceKindLabels['move_purchase'], 'قيد مشتريات');
-      expect(sequenceKindLabels['move_general'], 'قيد عام');
     });
     test('صيغة الرقم الجديدة D-169 (سنة رقمين + عدّاد مبطن بلا فاصل)', () {
       expect(formatDocumentNumber(2026, 1), '26000001');

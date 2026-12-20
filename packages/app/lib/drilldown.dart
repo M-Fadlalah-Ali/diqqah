@@ -4,6 +4,7 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'adaptive.dart';
+import 'doc_labels.dart';
 import 'invoices_screen.dart' show InvoiceDetailScreen;
 import 'items_screen.dart' show ItemEditScreen;
 import 'parties_screen.dart' show PartyEditScreen;
@@ -580,9 +581,9 @@ class PartyInvoicesScreen extends StatelessWidget {
               for (final row in rows)
                 ListTile(
                   dense: true,
-                  title: Text(row.displayLabel),
+                  title: Text(invoiceRowDisplayLabel(row)),
                   subtitle: Text(
-                      '${row.invoiceDate} · ${row.stateLabel}'),
+                      '${row.invoiceDate} · ${invoiceRowStateLabel(row)}'),
                   trailing: Text(
                       '${formatMinorAmount(row.totalDocMinor)}'
                       ' ${row.currencyCode}'),
@@ -648,9 +649,9 @@ class PartyVouchersScreen extends StatelessWidget {
               for (final row in rows)
                 ListTile(
                   dense: true,
-                  title: Text(row.displayLabel),
+                  title: Text(voucherRowDisplayLabel(row)),
                   subtitle: Text(
-                      '${row.voucherDate} · ${row.stateLabel}'),
+                      '${row.voucherDate} · ${voucherRowStateLabel(row)}'),
                   trailing: Text(
                       '${formatMinorAmount(row.amountDocMinor)}'
                       ' ${row.currencyCode}'),

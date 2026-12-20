@@ -9,6 +9,7 @@ import 'package:diqqah_app/invoices_screen.dart';
 import 'package:diqqah_app/orders_screen.dart';
 import 'package:diqqah_app/quotations_screen.dart';
 import 'package:diqqah_app/l10n/app_strings.dart';
+import 'package:diqqah_app/doc_labels.dart';
 
 import 'seed_cycle.dart';
 import 'test_guard.dart';
@@ -178,8 +179,8 @@ void main() {
       final second = await db.invoiceById(ids.last);
       expect(first, isNotNull);
       expect(second, isNotNull);
-      final label1 = invoiceDisplayLabel(first!);
-      final label2 = invoiceDisplayLabel(second!);
+      final label1 = invoiceDisplayLabelOf(first!);
+      final label2 = invoiceDisplayLabelOf(second!);
       expect(label1, isNot(label2),
           reason: 'تسميتا فاتورتي الدورة مختلفتان — أساس الحكم');
 

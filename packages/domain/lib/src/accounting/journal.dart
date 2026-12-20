@@ -64,37 +64,6 @@ String moveSequenceKindForJournal(String journalKind) => switch (journalKind) {
       _ => ledgerMoveSequenceKind,
     };
 
-/// الاسم الكامل لكل نوع تسلسل (م-44/D-071 — بلا بادئات مختصرة): يغذي
-/// formatSequenceLabel للعرض «قيد مبيعات 26000001» و«فاتورة بيع
-/// 26000001» بالصيغة الجديدة D-169. أنواع الفواتير الأربعة في
-/// invoice.dart الدنيا.
-const Map<String, String> sequenceKindLabels = {
-  'move_general': 'قيد عام',
-  'move_sales': 'قيد مبيعات',
-  'move_purchase': 'قيد مشتريات',
-  'move_cash': 'قيد نقدية',
-  'move_stock': 'قيد مخزون',
-  'invoice_sale': 'فاتورة بيع',
-  'invoice_purchase': 'فاتورة شراء',
-  'invoice_sale_return': 'مردود بيع',
-  'invoice_purchase_return': 'مردود شراء',
-  // دفعة السندات والصندوق (5) — أسماء النوع الكامل للعرض (م-44)
-  'voucher_receipt': 'سند قبض',
-  // D-105 (دفعة 8 س39): «سند دفع» حيث الإشارة إلى السند — بلفظ المالك
-  // والقيمة التخزينية voucher_payment لا تتغير فلا ترحيل بيانات.
-  'voucher_payment': 'سند دفع',
-  'box_transfer': 'تحويل بين صناديق',
-  'stock_transfer': 'تحويل بين مستودعات',
-  'stock_count': 'جلسة جرد',
-  'cash_adjustment': 'تسوية صندوق',
-  'bank_reconciliation': 'تسوية بنكية',
-  // س121 — طلبات البيع والشراء (07 §3.2/D-026): تسلسل لكل اتجاه
-  'order_sale': 'أمر بيع',
-  'order_purchase': 'أمر شراء',
-  // س246 — عروض الأسعار (docs/21 §4/2): مفتاح واحد للجهتين معاً —
-  // التمييز بالاتجاه لا بالتسلسل.
-  'quotation': 'عرض سعر',
-};
 
 /// فترة مالية حاضنة (05 §3.4/07 §1.5) — الصورة النقية لفحص الترحيل.
 class PeriodInfo {

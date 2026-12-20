@@ -6,6 +6,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'print_service.dart';
 // س327 (مسار التجربة الموحد): شريط المستند الموحد لشاشات التفاصيل.
 import 'doc_bar.dart';
+import 'doc_labels.dart';
 import 'adaptive.dart';
 // س327 (مسار التجربة الموحد): شل سطح المكتب المزدوج لسجل السندات.
 import 'desktop_shell.dart';
@@ -837,7 +838,7 @@ class _VouchersTabState extends State<_VouchersTab>
     return [
       for (final r in rows)
         if (r.number.toLowerCase().contains(q) ||
-            r.counterpartLabel.toLowerCase().contains(q) ||
+            voucherRowCounterpartLabel(r).toLowerCase().contains(q) ||
             r.boxName.toLowerCase().contains(q))
           r
     ];
@@ -964,12 +965,12 @@ class _VouchersTabState extends State<_VouchersTab>
   static List<List<String>> _vouchersLogRows(List<VoucherListRow> rows) => [
         for (final row in rows)
           [
-            VoucherKind.fromStorage(row.kind).label,
+            voucherKindLabel(row.kind),
             row.number.isEmpty ? '—' : row.number,
             displayDate(row.voucherDate),
-            row.counterpartLabel,
+            voucherRowCounterpartLabel(row),
             row.boxName,
-            row.stateLabel,
+            voucherRowStateLabel(row),
             '${formatMinorAmount(row.amountDocMinor)} ${row.currencyCode}',
           ],
       ];
@@ -993,7 +994,7 @@ class _VouchersTabState extends State<_VouchersTab>
         title: Text(S.vouchersApproveTitle),
         content: Text(
           S.vouchersApproveBody(
-              row.displayLabel,
+              voucherRowDisplayLabel(row),
               formatMinorAmount(row.amountDocMinor),
               row.currencyCode,
               row.boxName),
@@ -1061,7 +1062,7 @@ class _VouchersTabState extends State<_VouchersTab>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              S.vouchersRejectBody(row.displayLabel,
+              S.vouchersRejectBody(voucherRowDisplayLabel(row),
                   formatMinorAmount(row.amountDocMinor), row.currencyCode),
             ),
             const SizedBox(height: 8),
@@ -1214,15 +1215,15 @@ class _VouchersTabState extends State<_VouchersTab>
                   final onShare = () => _shareVoucherDoc(
                         db: widget.db,
                         context,
-                        title: row.displayLabel,
+                        title: voucherRowDisplayLabel(row),
                         headerPairs: [
                           (S.dateLabel, row.voucherDate),
                           (
                             S.vouchersTypeLabel,
-                            VoucherKind.fromStorage(row.kind).label
+                            voucherKindLabel(row.kind)
                           ),
-                          (S.vouchersStatusLabel, row.stateLabel),
-                          (S.vouchersPartyLabel, row.counterpartLabel),
+                          (S.vouchersStatusLabel, voucherRowStateLabel(row)),
+                          (S.vouchersPartyLabel, voucherRowCounterpartLabel(row)),
                           (S.vouchersCashboxLabel, row.boxName),
                           if (row.narration != null &&
                               row.narration!.isNotEmpty)
@@ -1249,12 +1250,12 @@ class _VouchersTabState extends State<_VouchersTab>
                                 VoucherKind.receipt
                             ? Icons.south_west_outlined
                             : Icons.north_east_outlined),
-                        title: Text(row.displayLabel),
+                        title: Text(voucherRowDisplayLabel(row)),
                         subtitle: Text(
                             '${row.voucherDate}'
-                            ' · ${row.counterpartLabel}'
+                            ' · ${voucherRowCounterpartLabel(row)}'
                             ' · ${row.boxName}'
-                            ' · ${row.stateLabel}',
+                            ' · ${voucherRowStateLabel(row)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis),
                         trailing: Row(
@@ -1501,7 +1502,7 @@ class _TransfersTabState extends State<_TransfersTab>
             displayDate(row.transferDate),
             row.fromBoxName,
             row.toBoxName,
-            row.stateLabel,
+            boxTransferRowStateLabel(row),
             '${formatMinorAmount(row.amountDocMinor)} ${row.currencyCode}',
           ],
       ];
@@ -1545,10 +1546,10 @@ class _TransfersTabState extends State<_TransfersTab>
                   final onShare = () => _shareVoucherDoc(
                         db: widget.db,
                         context,
-                        title: row.displayLabel,
+                        title: boxTransferRowDisplayLabel(row),
                         headerPairs: [
                           (S.dateLabel, row.transferDate),
-                          (S.vouchersStatusLabel, row.stateLabel),
+                          (S.vouchersStatusLabel, boxTransferRowStateLabel(row)),
                           (S.vouchersFromCashbox, row.fromBoxName),
                           (S.vouchersToCashbox, row.toBoxName),
                         ],
@@ -1570,10 +1571,10 @@ class _TransfersTabState extends State<_TransfersTab>
                       child: ListTile(
                         onTap: () => _openDetail(row),
                         leading: const Icon(Icons.swap_horiz_outlined),
-                        title: Text(row.displayLabel),
+                        title: Text(boxTransferRowDisplayLabel(row)),
                         subtitle: Text(
                             S.vouchersTransferLine(row.transferDate,
-                                row.fromBoxName, row.toBoxName, row.stateLabel),
+                                row.fromBoxName, row.toBoxName, boxTransferRowStateLabel(row)),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis),
                         trailing: _voucherShareTrailing(
@@ -1799,10 +1800,10 @@ class _AdjustmentsTabState extends State<_AdjustmentsTab>
           [
             row.number.isEmpty ? '—' : row.number,
             displayDate(row.adjustmentDate),
-            row.directionLabel,
+            cashAdjustmentRowDirectionLabel(row),
             row.boxName,
             row.reason,
-            row.stateLabel,
+            cashAdjustmentRowStateLabel(row),
             '${formatMinorAmount(row.amountDocMinor)} ${row.currencyCode}',
           ],
       ];
@@ -1846,12 +1847,12 @@ class _AdjustmentsTabState extends State<_AdjustmentsTab>
                   final onShare = () => _shareVoucherDoc(
                         db: widget.db,
                         context,
-                        title: row.displayLabel,
+                        title: cashAdjustmentRowDisplayLabel(row),
                         headerPairs: [
                           (S.dateLabel, row.adjustmentDate),
-                          (S.vouchersStatusLabel, row.stateLabel),
+                          (S.vouchersStatusLabel, cashAdjustmentRowStateLabel(row)),
                           (S.vouchersCashboxLabel, row.boxName),
-                          (S.printOrientation, row.directionLabel),
+                          (S.printOrientation, cashAdjustmentRowDirectionLabel(row)),
                           (S.vouchersReasonLabel, row.reason),
                         ],
                         amountLabel: '${formatMinorAmount(row.amountDocMinor)} '
@@ -1872,14 +1873,14 @@ class _AdjustmentsTabState extends State<_AdjustmentsTab>
                       child: ListTile(
                         onTap: () => _openDetail(row),
                         leading: const Icon(Icons.balance_outlined),
-                        title: Text(row.displayLabel),
+                        title: Text(cashAdjustmentRowDisplayLabel(row)),
                         subtitle: Text(
                             S.vouchersAdjustmentLine(
                                 row.adjustmentDate,
                                 row.boxName,
-                                row.directionLabel,
+                                cashAdjustmentRowDirectionLabel(row),
                                 row.reason,
-                                row.stateLabel),
+                                cashAdjustmentRowStateLabel(row)),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis),
                         trailing: _voucherShareTrailing(
@@ -1966,11 +1967,11 @@ class VoucherDetailScreen extends StatelessWidget {
         '${formatMinorAmount(row.amountDocMinor)} ${row.currencyCode}';
     return Scaffold(
       appBar: diqqahDocTopBar(
-        label: row.displayLabel,
+        label: voucherRowDisplayLabel(row),
         onShare: () => _shareVoucherDoc(
           context,
           db: db,
-          title: row.displayLabel,
+          title: voucherRowDisplayLabel(row),
           headerPairs: _headerPairs,
           amountLabel: amountLabel,
         ),
@@ -2004,9 +2005,9 @@ class VoucherDetailScreen extends StatelessWidget {
   List<(String, String)> get _headerPairs => [
         (S.dateLabel, row.voucherDate),
         (S.vouchersTypeLabel,
-            VoucherKind.fromStorage(row.kind).label),
-        (S.vouchersStatusLabel, row.stateLabel),
-        (S.vouchersPartyLabel, row.counterpartLabel),
+            voucherKindLabel(row.kind)),
+        (S.vouchersStatusLabel, voucherRowStateLabel(row)),
+        (S.vouchersPartyLabel, voucherRowCounterpartLabel(row)),
         (S.vouchersCashboxLabel, row.boxName),
         if (row.narration != null && row.narration!.isNotEmpty)
           (S.vouchersDescriptionLabel, row.narration!),
@@ -2032,17 +2033,17 @@ class TransferDetailScreen extends StatelessWidget {
         '${formatMinorAmount(row.amountDocMinor)} ${row.currencyCode}';
     final headerPairs = <(String, String)>[
       (S.dateLabel, row.transferDate),
-      (S.vouchersStatusLabel, row.stateLabel),
+      (S.vouchersStatusLabel, boxTransferRowStateLabel(row)),
       (S.vouchersFromCashbox, row.fromBoxName),
       (S.vouchersToCashbox, row.toBoxName),
     ];
     return Scaffold(
       appBar: diqqahDocTopBar(
-        label: row.displayLabel,
+        label: boxTransferRowDisplayLabel(row),
         onShare: () => _shareVoucherDoc(
           context,
           db: db,
-          title: row.displayLabel,
+          title: boxTransferRowDisplayLabel(row),
           headerPairs: headerPairs,
           amountLabel: amountLabel,
         ),
@@ -2091,18 +2092,18 @@ class AdjustmentDetailScreen extends StatelessWidget {
         '${formatMinorAmount(row.amountDocMinor)} ${row.currencyCode}';
     final headerPairs = <(String, String)>[
       (S.dateLabel, row.adjustmentDate),
-      (S.vouchersStatusLabel, row.stateLabel),
+      (S.vouchersStatusLabel, cashAdjustmentRowStateLabel(row)),
       (S.vouchersCashboxLabel, row.boxName),
-      (S.printOrientation, row.directionLabel),
+      (S.printOrientation, cashAdjustmentRowDirectionLabel(row)),
       (S.vouchersReasonLabel, row.reason),
     ];
     return Scaffold(
       appBar: diqqahDocTopBar(
-        label: row.displayLabel,
+        label: cashAdjustmentRowDisplayLabel(row),
         onShare: () => _shareVoucherDoc(
           context,
           db: db,
-          title: row.displayLabel,
+          title: cashAdjustmentRowDisplayLabel(row),
           headerPairs: headerPairs,
           amountLabel: amountLabel,
         ),
@@ -2660,7 +2661,8 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                       items: [
                         for (final k in VoucherKind.values)
                           DropdownMenuItem<String>(
-                              value: k.storageValue, child: Text(k.label)),
+                              value: k.storageValue,
+                              child: Text(voucherKindLabel(k.storageValue))),
                       ],
                       onChanged: (value) => setState(() {
                         _kind = VoucherKind.values
@@ -3422,7 +3424,10 @@ class _AdjustmentEditScreenState extends State<AdjustmentEditScreen> {
                     items: [
                       for (final d in CashAdjustmentDirection.values)
                         DropdownMenuItem<String>(
-                            value: d.storageValue, child: Text(d.label)),
+                            value: d.storageValue,
+                            child: Text(
+                                cashAdjustmentDirectionLabelOf(
+                                    d.storageValue))),
                     ],
                     onChanged: (value) => setState(() {
                       _direction = CashAdjustmentDirection.values

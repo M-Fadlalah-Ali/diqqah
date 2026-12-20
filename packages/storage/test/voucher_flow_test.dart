@@ -305,7 +305,8 @@ void main() {
     expect(voucher.state, 'posted');
     expect(voucher.number, '${seqNum(f.year, 2)}',
         reason: 'سند القبض الثاني — ضخ رأس المال الأول');
-    expect(voucherDisplayLabel(voucher), 'سند قبض ${seqNum(f.year, 2)}');
+    // س369: التسمية بيد الشل (اختبار الواجهة s369) — البنية هنا.
+    expect(voucher.kind, 'receipt');
     expect(voucher.moveId, isNotNull);
 
     // القيد: 1111 مدين 100,000 / 112 دائن 100,000 بحمولة الطرف ولقطة
@@ -391,9 +392,9 @@ void main() {
           VoucherAllocationDraft(invoiceId: purchaseId, appliedDocMinor: 250000)
         ]);
     final voucher = (await db.voucherById(voucherId))!;
-    // D-105 (دفعة 8 س39): «سند دفع» في أرقام المستندات المعروضة —
-    // والنص الحرفي تحديثًا بقرار المصطلح (درس س35: الحكم بالنص الحرفي).
-    expect(voucherDisplayLabel(voucher), 'سند دفع ${seqNum(f.year, 1)}');
+    // D-105 (دفعة 8 س39): «سند دفع» لسانُ الشل اليوم (تثبيته
+    // باختبار الواجهة s369 — س369) — والتخزين يثبت البنية حصراً.
+    expect(voucher.kind, 'payment');
     final lines = await moveLinesOf(db, voucher.moveId!);
     expect(lines[0]['account_id'], await accountIdByCode(db, '211'));
     expect(lines[0]['debit_minor'], 250000);
@@ -425,7 +426,7 @@ void main() {
 
     final capitalId = await f.capitalInjection(500000);
     final capital = (await db.voucherById(capitalId))!;
-    expect(voucherDisplayLabel(capital), 'سند قبض ${seqNum(f.year, 1)}');
+    expect(capital.kind, 'receipt');
     final capitalLines = await moveLinesOf(db, capital.moveId!);
     expect(capitalLines[0]['account_id'], boxAcc);
     expect(capitalLines[0]['debit_minor'], 500000);

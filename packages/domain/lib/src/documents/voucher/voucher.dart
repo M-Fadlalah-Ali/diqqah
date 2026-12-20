@@ -65,7 +65,7 @@ enum VoucherKind {
 }
 
 /// مفتاح التسلسل السنوي لترقيم السندات (05 §5/نمط D-080): لكل نوع سند
-/// تسلسله — والاسم الكامل في sequenceKindLabels (journal.dart).
+/// تسلسله — وسان عرضه بمفاتيح الشل (doc_labels — س369).
 String voucherSequenceKind(VoucherKind kind) => switch (kind) {
       VoucherKind.receipt => 'voucher_receipt',
       VoucherKind.payment => 'voucher_payment',

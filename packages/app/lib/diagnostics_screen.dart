@@ -24,6 +24,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'adaptive.dart';
+import 'dq_catalog.dart';
 import 'settings_screen.dart'
     show diqqahVersionLine, kAppVersion, kBuildNumber;
 import 'l10n/app_strings.dart';
@@ -213,10 +214,10 @@ class DiagnosticsScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('${e.code} — ${e.title}',
+                          Text('${e.code} — ${dqTitleOf(e.code)}',
                               style: const TextStyle(
                                   fontWeight: FontWeight.w600)),
-                          Text(e.guidance,
+                          Text(dqGuidanceOf(e.code),
                               style: Theme.of(context).textTheme.bodySmall),
                         ],
                       ),

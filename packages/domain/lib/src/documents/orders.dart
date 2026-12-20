@@ -381,7 +381,7 @@ List<OrderValidationError> validateOrderConvertible(OrderState state) {
 }
 
 /// مفتاح التسلسل السنوي لترقيم الأوامر (05 §5/D-080 عرف الفواتير):
-/// لكل اتجاه أمر تسلسله — والاسم الكامل بsequenceKindLabels.
+/// لكل اتجاه أمر تسلسله — وسان عرضه بمفاتيح الشل (doc_labels — س369).
 String orderSequenceKind(OrderDirection direction) => switch (direction) {
       OrderDirection.sale => 'order_sale',
       OrderDirection.purchase => 'order_purchase',

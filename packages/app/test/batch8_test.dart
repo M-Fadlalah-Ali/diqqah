@@ -90,8 +90,6 @@ void main() {
     expect(VoucherKind.payment.storageValue, 'payment',
         reason: 'القيمة التقنية باقية — البيانات القديمة كما هي');
     expect(VoucherKind.receipt.label, 'سند قبض');
-    expect(sequenceKindLabels['voucher_payment'], 'سند دفع');
-    expect(sequenceKindLabels['voucher_receipt'], 'سند قبض');
   });
 
   test('D-108 (س-111): التاريخ الافتراضي بتاريخ اليوم — نقي بكل النماذج',
