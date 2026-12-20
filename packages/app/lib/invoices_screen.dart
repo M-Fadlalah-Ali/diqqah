@@ -5268,8 +5268,10 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                     : (value) => _toggleDelivered(line, value ?? false),
               ),
               // س-144/D-136: سطر الفاتورة من مواضع ورقة الصنف الخمسة.
-              onTap: () =>
-                  showItemSheet(context, widget.db, line.itemId, itemName),
+              // س375: العودة من الورقة تجدد القراءة — اسم الصنف بالسطر
+              // قد تغيّر بيد الورقة (إظهار الواقع F-016).
+              onTap: () => showItemSheet(context, widget.db, line.itemId,
+                  itemName, onEdited: _load),
             ),
             Align(
               alignment: AlignmentDirectional.centerStart,

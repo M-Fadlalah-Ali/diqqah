@@ -285,13 +285,30 @@ class ItemStockMovesBody extends StatefulWidget {
 }
 
 class _ItemStockMovesBodyState extends State<ItemStockMovesBody> {
-  late final Future<(List<ItemStockMoveRow>, RolePermissions?)> _data =
+  /// س375 (دفعة الصقل 8): القراءة قابلة للتجديد — عودة التفرّع من
+  /// سطورها (تعديل بطاقة الطرف من سطر حركته) تجددها (F-016).
+  late Future<(List<ItemStockMoveRow>, RolePermissions?)> _data;
+
+  @override
+  void initState() {
+    super.initState();
+    _data = _read();
+  }
+
+  Future<(List<ItemStockMoveRow>, RolePermissions?)> _read() =>
       // س374: القراءة مغلّفة بالتسجيل — فشلها يُسجّل ثم يُعرض ودّياً.
       dqLogged(widget.db, 'statement.item_moves', () async {
     final perms = await widget.db.sessionPermissions();
     final rows = await widget.db.itemStockMovesReport(widget.itemId);
     return (rows, perms);
   });
+
+  Future<void> _reload() async =>
+      // جسم الكتلة يعيد فراغاً — سهم يعيد المستقبل يرمي تأكيد
+      // setState (درس س375) فيبتلعه التقاط الورقة بصمتاً.
+      setState(() {
+        _data = _read();
+      });
 
   /// س366: اسم الطرف المعروض بسطر الحركة — الاسم الحقيقي لمن يملك رؤية
   /// الأطراف، وسطر بديل لمن لا يملكها (السطر يبقى فالمجاميع لا تتشوه
@@ -384,8 +401,15 @@ class _ItemStockMovesBodyState extends State<ItemStockMovesBody> {
                             // بطاقته — والاسم المحجوب ليس اسماً فلا
                             // يُنقر (س366).
                             onTap: canSeeParty && r.partyName != null
-                                ? () => showPartySheet(context, widget.db,
-                                    r.partyId!, r.partyName!)
+                                ? () => showPartySheet(
+                                    context,
+                                    widget.db,
+                                    r.partyId!,
+                                    r.partyName!,
+                                    // س375: العودة من الورقة تجدد
+                                    // القراءة — اسم الطرف بسطورها
+                                    // قد تغيّر بيد الورقة.
+                                    onEdited: _reload)
                                 : null,
                           ),
                       ],

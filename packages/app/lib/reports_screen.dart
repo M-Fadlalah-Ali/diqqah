@@ -653,11 +653,27 @@ class _ReceivablesPayablesView extends StatefulWidget {
 }
 
 class _ReceivablesPayablesViewState extends State<_ReceivablesPayablesView> {
-  /// المستقبل مرة واحدة لعمر الحالة — درس السرد الكسول الموثق.
-  /// س374: القراءة مغلّفة بالتسجيل — فشلها يُسجّل ثم يُعرض ودّياً.
-  late final Future<List<ReceivablesPayablesRow>> _data = dqLogged(
+  /// س375 (دفعة الصقل 8): القراءة قابلة للتجديد — عودة التفرّع من
+  /// صفوفها (تعديل بطاقة الطرف) تجددها فلا تبقى الأسماء القديمة
+  /// ثابتة (إظهار الواقع F-016).
+  late Future<List<ReceivablesPayablesRow>> _data;
+
+  @override
+  void initState() {
+    super.initState();
+    _data = _read();
+  }
+
+  Future<List<ReceivablesPayablesRow>> _read() => dqLogged(
       widget.db, 'report.receivables',
       () => widget.db.receivablesPayablesReport());
+
+  Future<void> _reload() async =>
+      // جسم الكتلة يعيد فراغاً — سهم يعيد المستقبل يرمي تأكيد
+      // setState (درس س375) فيبتلعه التقاط الورقة بصمتاً.
+      setState(() {
+        _data = _read();
+      });
 
   /// قيمة الفلتر: null = الكل، true = مدينة (هم يدينون لنا)،
   /// false = دائنة (نحن مدينون لهم).
@@ -871,7 +887,9 @@ class _ReceivablesPayablesViewState extends State<_ReceivablesPayablesView> {
                                 context,
                                 widget.db,
                                 rows[index].partyId,
-                                rows[index].partyName),
+                                rows[index].partyName,
+                                // س375: العودة من الورقة تجدد القراءة.
+                                onEdited: _reload),
                           ),
                         ],
                       ),
@@ -2347,8 +2365,20 @@ class InventoryView extends StatefulWidget {
 }
 
 class _InventoryViewState extends State<InventoryView> {
-  /// المستقبل مرة واحدة — صفوف التقرير مع الأصناف لمسارات صورها.
-  late final Future<List<dynamic>> _data = Future.wait([
+  /// س375 (دفعة الصقل 8): القراءة قابلة للتجديد — كانت مرة واحدة
+  /// لعمر الحالة فلا تسمع العودة من التفرّع (مثال المراجعة: عدّل
+  /// بطاقة الصنف من التقرير وارجع تجد الأرقام القديمة حتى تعيد فتحه)
+  /// — فالآن عودة التفرّع تجددها (إظهار الواقع F-016).
+  late Future<List<dynamic>> _data;
+
+  @override
+  void initState() {
+    super.initState();
+    _data = _read();
+  }
+
+  /// صفوف التقرير مع الأصناف لمسارات صورها.
+  Future<List<dynamic>> _read() => Future.wait([
     widget.db.inventoryReport(),
     widget.db.select(widget.db.items).get(),
     // س367 (استدراك F6 من مراجعة QA): صلاحية الجلسة مع القراءة —
@@ -2356,6 +2386,13 @@ class _InventoryViewState extends State<InventoryView> {
     // التقارير) والجلسة الخالية تمر (عرف س332).
     widget.db.sessionPermissions(),
   ]);
+
+  Future<void> _reload() async =>
+      // جسم الكتلة يعيد فراغاً — سهم يعيد المستقبل يرمي تأكيد
+      // setState (درس س375) فيبتلعه التقاط الورقة بصمتاً.
+      setState(() {
+        _data = _read();
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -2466,8 +2503,10 @@ class _InventoryViewState extends State<InventoryView> {
                         trailing: Text(
                             '${row.qtyBase} × ${formatMinorAmount(row.totalValueMinor)}'),
                         // س-144/D-136: اسم الصنف مدخلاً — النقر يفتح ورقته.
+                        // س375: العودة من الورقة تجدد القراءة.
                         onTap: () => showItemSheet(context, widget.db,
-                            row.itemId, '${row.sku} ${row.name}'),
+                            row.itemId, '${row.sku} ${row.name}',
+                            onEdited: _reload),
                       ),
                   ],
                 ),
@@ -2817,8 +2856,10 @@ class _MovementViewState extends State<MovementView> {
                               trailing: Text(row.trailing),
                               // س-144/D-136: اسم الصنف مدخلاً — النقر
                               // يفتح ورقة الصنف من مواضعها الخمسة.
+                              // س375: العودة من الورقة تجدد القراءة.
                               onTap: () => showItemSheet(
-                                  context, widget.db, row.itemId, row.name),
+                                  context, widget.db, row.itemId, row.name,
+                                  onEdited: _run),
                             ),
                         ],
                       ),

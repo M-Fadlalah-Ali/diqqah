@@ -47,8 +47,12 @@ Future<void> showItemSheet(
   BuildContext context,
   DiqqahDatabase db,
   int itemId,
-  String itemLabel,
-) async {
+  String itemLabel, {
+  // س375 (دفعة الصقل 8): إبلاغ الحاضن عند العودة من التفرّع — فقد
+  // تغيّر البيان بيد الورقة أو بدربٍ منها (ترحيل فاتورة من قائمة
+  // طرفه) فتجدد الحاضنة قراءتها عند كل عودة (إظهار الواقع F-016).
+  Future<void> Function()? onEdited,
+}) async {
   final perms = await db.sessionPermissions();
   if (!context.mounted) return;
   if (perms != null && !perms.allows('items')) {
@@ -64,7 +68,22 @@ Future<void> showItemSheet(
     context: context,
     // س366: سطور الإفصاح تطيل الورقة — فتمريرها يحمي الشاشة الصغيرة
     // من التجاوز (المحتوى كله يبقى مرئياً بالتمرير).
-    builder: (sheetContext) => SafeArea(
+    builder: (sheetContext) {
+      // س375: مساعد الفتح الموحد — إغلاق الورقة ثم الفتح عبر نافذة
+      // الشاشة الأم (س372) ثم إبلاغ الحاضن عند العودة — والتجديد أقصى
+      // جهد: فشل قراءة الحاضن يظهر بلسانه الودّي (س374) لا استثناء
+      // يُعلّق الفتح هنا.
+      Future<void> openTile(WidgetBuilder buildScreen) async {
+        Navigator.of(sheetContext).pop();
+        if (!context.mounted) return;
+        await Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: buildScreen));
+        try {
+          await onEdited?.call();
+        } catch (_) {}
+      }
+
+      return SafeArea(
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -120,6 +139,10 @@ Future<void> showItemSheet(
                         ItemEditScreen(db: db, existing: item),
                   ),
                 );
+                // س375: العودة من التعديل تجدد قراءة الحاضن (أقصى جهد).
+                try {
+                  await onEdited?.call();
+                } catch (_) {}
               },
             ),
             ListTile(
@@ -130,17 +153,10 @@ Future<void> showItemSheet(
                   ? null
                   : Text(S.drillTileDenied(S.drillItemMovement)),
               onTap: canMoves
-                  ? () {
-                      Navigator.of(sheetContext).pop();
-                      // س372: فتح البلاطات عبر نافذة الشاشة الأم كافة —
-                      // نمط موحد لا يبني على سياق الورقة الميت.
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => ItemStockMovesScreen(
-                              db: db, itemId: itemId, itemLabel: itemLabel),
-                        ),
-                      );
-                    }
+                  ? () => openTile(
+                      (_) => ItemStockMovesScreen(
+                          db: db, itemId: itemId, itemLabel: itemLabel),
+                    )
                   : null,
             ),
             ListTile(
@@ -151,20 +167,14 @@ Future<void> showItemSheet(
                   ? null
                   : Text(S.drillTileDenied(S.drillHisSales)),
               onTap: canTrade
-                  ? () {
-                      Navigator.of(sheetContext).pop();
-                      // س372: فتح البلاطات عبر نافذة الشاشة الأم كافة.
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => MovementView(
-                            db: db,
-                            sales: true,
-                            isolatedItemId: itemId,
-                            isolatedItemName: itemLabel,
-                          ),
-                        ),
-                      );
-                    }
+                  ? () => openTile(
+                      (_) => MovementView(
+                        db: db,
+                        sales: true,
+                        isolatedItemId: itemId,
+                        isolatedItemName: itemLabel,
+                      ),
+                    )
                   : null,
             ),
             ListTile(
@@ -175,43 +185,32 @@ Future<void> showItemSheet(
                   ? null
                   : Text(S.drillTileDenied(S.drillHisPurchases)),
               onTap: canTrade
-                  ? () {
-                      Navigator.of(sheetContext).pop();
-                      // س372: فتح البلاطات عبر نافذة الشاشة الأم كافة.
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => MovementView(
-                            db: db,
-                            sales: false,
-                            isolatedItemId: itemId,
-                            isolatedItemName: itemLabel,
-                          ),
-                        ),
-                      );
-                    }
+                  ? () => openTile(
+                      (_) => MovementView(
+                        db: db,
+                        sales: false,
+                        isolatedItemId: itemId,
+                        isolatedItemName: itemLabel,
+                      ),
+                    )
                   : null,
             ),
             ListTile(
               leading: const Icon(Icons.inventory_2_outlined),
               title:       Text(S.drillItsStockBalance),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                // س372: فتح البلاطات عبر نافذة الشاشة الأم كافة.
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => InventoryView(
-                      db: db,
-                      isolatedItemId: itemId,
-                      isolatedItemName: itemLabel,
-                    ),
-                  ),
-                );
-              },
+              onTap: () => openTile(
+                (_) => InventoryView(
+                  db: db,
+                  isolatedItemId: itemId,
+                  isolatedItemName: itemLabel,
+                ),
+              ),
             ),
           ],
         ),
       ),
-    ),
+      );
+    },
   );
 }
 
@@ -227,8 +226,12 @@ Future<void> showPartySheet(
   BuildContext context,
   DiqqahDatabase db,
   int partyId,
-  String partyName,
-) async {
+  String partyName, {
+  // س375 (دفعة الصقل 8): إبلاغ الحاضن عند العودة من التفرّع — فقد
+  // تغيّر البيان بيد الورقة أو بدربٍ منها (ترحيل فاتورة من قائمة
+  // فواتيره) فتجدد الحاضنة قراءتها عند كل عودة (F-016).
+  Future<void> Function()? onEdited,
+}) async {
   final perms = await db.sessionPermissions();
   if (!context.mounted) return;
   if (perms != null && !perms.allows('parties')) {
@@ -244,7 +247,20 @@ Future<void> showPartySheet(
       perms == null || roleCanViewPartyStatement(perms);
   return showModalBottomSheet<void>(
     context: context,
-    builder: (sheetContext) => SafeArea(
+    builder: (sheetContext) {
+      // س375: مساعد الفتح الموحد — إغلاق الورقة ثم الفتح عبر نافذة
+      // الأم (س372) ثم إبلاغ الحاضن عند العودة (أقصى جهد — عرف س374).
+      Future<void> openTile(WidgetBuilder buildScreen) async {
+        Navigator.of(sheetContext).pop();
+        if (!context.mounted) return;
+        await Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: buildScreen));
+        try {
+          await onEdited?.call();
+        } catch (_) {}
+      }
+
+      return SafeArea(
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -296,6 +312,10 @@ Future<void> showPartySheet(
                         PartyEditScreen(db: db, existing: party),
                   ),
                 );
+                // س375: العودة من التعديل تجدد قراءة الحاضن (أقصى جهد).
+                try {
+                  await onEdited?.call();
+                } catch (_) {}
               },
             ),
             ListTile(
@@ -306,17 +326,10 @@ Future<void> showPartySheet(
                   ? null
                   : Text(S.drillTileDenied(S.drillHisInvoices)),
               onTap: canInvoices
-                  ? () {
-                      Navigator.of(sheetContext).pop();
-                      // س372: فتح البلاطات عبر نافذة الشاشة الأم
-                      // كافة — نمط موحد لا يبني على سياق الورقة.
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => PartyInvoicesScreen(
-                              db: db, partyId: partyId, partyName: partyName),
-                        ),
-                      );
-                    }
+                  ? () => openTile(
+                      (_) => PartyInvoicesScreen(
+                          db: db, partyId: partyId, partyName: partyName),
+                    )
                   : null,
             ),
             ListTile(
@@ -327,16 +340,10 @@ Future<void> showPartySheet(
                   ? null
                   : Text(S.drillTileDenied(S.drillHisVouchers)),
               onTap: canVouchers
-                  ? () {
-                      Navigator.of(sheetContext).pop();
-                      // س372: فتح البلاطات عبر نافذة الشاشة الأم كافة.
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => PartyVouchersScreen(
-                              db: db, partyId: partyId, partyName: partyName),
-                        ),
-                      );
-                    }
+                  ? () => openTile(
+                      (_) => PartyVouchersScreen(
+                          db: db, partyId: partyId, partyName: partyName),
+                    )
                   : null,
             ),
             ListTile(
@@ -347,22 +354,17 @@ Future<void> showPartySheet(
                   ? null
                   : Text(S.drillTileDenied(S.drillHisStatement)),
               onTap: canStatement
-                  ? () {
-                      Navigator.of(sheetContext).pop();
-                      // س372: فتح البلاطات عبر نافذة الشاشة الأم كافة.
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => PartyStatementScreen(
-                              db: db, partyId: partyId, partyName: partyName),
-                        ),
-                      );
-                    }
+                  ? () => openTile(
+                      (_) => PartyStatementScreen(
+                          db: db, partyId: partyId, partyName: partyName),
+                    )
                   : null,
             ),
           ],
         ),
       ),
-    ),
+      );
+    },
   );
 }
 
