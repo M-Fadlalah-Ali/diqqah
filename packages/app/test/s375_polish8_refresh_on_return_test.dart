@@ -36,6 +36,7 @@ void main() {
     }
   }
 
+  /// مفتاح صف بجدول البذرة — بلا متغيرات (عرف ملفات الاختبار).
   Future<int> idOf(DiqqahDatabase db, String table, String where) async =>
       (await db.customSelect('SELECT id FROM $table WHERE $where').getSingle())
           .data['id'] as int;
@@ -58,8 +59,6 @@ void main() {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
     await seedKnownCycle(db);
-    final itemId = await idOf(db, 'items', "sku = 'Z-100'");
-
     await tester.pumpWidget(MaterialApp(home: InventoryView(db: db)));
     await settle(tester);
     await tester.pumpAndSettle();
@@ -93,8 +92,6 @@ void main() {
     addTearDown(db.close);
     await seedKnownCycle(db);
     final itemId = await idOf(db, 'items', "sku = 'Z-100'");
-    final partyId = await idOf(db, 'parties', "name = 'عميل الأمل'");
-
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: ItemStockMovesScreen(
