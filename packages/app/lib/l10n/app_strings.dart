@@ -844,6 +844,7 @@ abstract final class S {
   static String get drillCreditLimitExceeded => _code == 'en' ? SEn.drillCreditLimitExceeded : SAr.drillCreditLimitExceeded;
   static String get drillDebitLabel => _code == 'en' ? SEn.drillDebitLabel : SAr.drillDebitLabel;
   static String get drillDocumentLabel => _code == 'en' ? SEn.drillDocumentLabel : SAr.drillDocumentLabel;
+  static String get drillEditDenied => _code == 'en' ? SEn.drillEditDenied : SAr.drillEditDenied;
   static String get drillEntryLabel => _code == 'en' ? SEn.drillEntryLabel : SAr.drillEntryLabel;
   static String get drillHisInvoices => _code == 'en' ? SEn.drillHisInvoices : SAr.drillHisInvoices;
   static String get drillHisPurchases => _code == 'en' ? SEn.drillHisPurchases : SAr.drillHisPurchases;
@@ -853,6 +854,7 @@ abstract final class S {
   static String get drillInbound => _code == 'en' ? SEn.drillInbound : SAr.drillInbound;
   static String drillInvoicesOf(Object? p1) => _code == 'en' ? SEn.drillInvoicesOf(p1) : SAr.drillInvoicesOf(p1);
   static String get drillItemCardEdit => _code == 'en' ? SEn.drillItemCardEdit : SAr.drillItemCardEdit;
+  static String get drillItemCardViewDenied => _code == 'en' ? SEn.drillItemCardViewDenied : SAr.drillItemCardViewDenied;
   static String get drillItemMovement => _code == 'en' ? SEn.drillItemMovement : SAr.drillItemMovement;
   static String drillItemMovementOf(Object? p1) => _code == 'en' ? SEn.drillItemMovementOf(p1) : SAr.drillItemMovementOf(p1);
   static String drillItemOf(Object? p1) => _code == 'en' ? SEn.drillItemOf(p1) : SAr.drillItemOf(p1);
@@ -869,12 +871,15 @@ abstract final class S {
   static String get drillNoVouchersParty => _code == 'en' ? SEn.drillNoVouchersParty : SAr.drillNoVouchersParty;
   static String get drillOutbound => _code == 'en' ? SEn.drillOutbound : SAr.drillOutbound;
   static String get drillPartyCardEdit => _code == 'en' ? SEn.drillPartyCardEdit : SAr.drillPartyCardEdit;
+  static String get drillPartyCardViewDenied => _code == 'en' ? SEn.drillPartyCardViewDenied : SAr.drillPartyCardViewDenied;
+  static String get drillPartyHidden => _code == 'en' ? SEn.drillPartyHidden : SAr.drillPartyHidden;
   static String drillPartyOf(Object? p1) => _code == 'en' ? SEn.drillPartyOf(p1) : SAr.drillPartyOf(p1);
   static String drillPartyStatementOf(Object? p1) => _code == 'en' ? SEn.drillPartyStatementOf(p1) : SAr.drillPartyStatementOf(p1);
   static String get drillPartyStatementTitle => _code == 'en' ? SEn.drillPartyStatementTitle : SAr.drillPartyStatementTitle;
   static String drillRowSummary(Object? p1, Object? p2, Object? p3) => _code == 'en' ? SEn.drillRowSummary(p1, p2, p3) : SAr.drillRowSummary(p1, p2, p3);
   static String drillStatementOf(Object? p1, Object? p2) => _code == 'en' ? SEn.drillStatementOf(p1, p2) : SAr.drillStatementOf(p1, p2);
   static String get drillStatementTitle => _code == 'en' ? SEn.drillStatementTitle : SAr.drillStatementTitle;
+  static String drillTileDenied(Object? p1) => _code == 'en' ? SEn.drillTileDenied(p1) : SAr.drillTileDenied(p1);
   static String get drillTotalCredit => _code == 'en' ? SEn.drillTotalCredit : SAr.drillTotalCredit;
   static String get drillTotalDebit => _code == 'en' ? SEn.drillTotalDebit : SAr.drillTotalDebit;
   static String drillTotalsLine(Object? p1, Object? p2) => _code == 'en' ? SEn.drillTotalsLine(p1, p2) : SAr.drillTotalsLine(p1, p2);

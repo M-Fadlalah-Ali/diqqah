@@ -311,10 +311,14 @@ void main() {
   test('بوابتا وحدة المستخدمين (س211/D-216) — قدرتان منفصلتان والنجمة تشملهما', () {
     expect(subGateKeys, contains(kCreateUsersKey));
     expect(subGateKeys, contains(kDeactivateUsersKey));
-    // ن-28 (م7/س332): بوابتا القبض المعلق آخر القائمة حرفاً بعرف
-    // D-098 — وسابقاتها بوابات المستخدمين والقوائم المالية باقية
-    // بعقدها.
-    expect(subGateKeys.last, kApproveHeldReceiptsKey,
+    // ن-28 (م7/س332): بوابتا القبض المعلق كانتا آخر القائمة حرفاً بعرف
+    // D-098 — وسابقاتها بوابات المستخدمين والقوائم المالية باقية بعقدها.
+    // س366 (الموجة المجمّعة دفعة الأمان 1): بوابتا حركة المادة وكشف
+    // حساب الطرف صارتا آخر القائمة بالعرف ذاته — والقديمة باقية بمكانها.
+    expect(subGateKeys.sublist(subGateKeys.length - 2),
+        <String>[kItemMovesKey, kPartyStatementKey],
+        reason: 'الجديد آخر القائمة بعرف D-098 — لا إزياح لقائم');
+    expect(subGateKeys.last, kPartyStatementKey,
         reason: 'الجديد نهاية القائمة عرف D-098');
     expect(subGateLabels[kCreateUsersKey], 'إنشاء مستخدم جديد');
     expect(subGateLabels[kDeactivateUsersKey], 'تعطيل مستخدم وفعّله');

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
+import 'drilldown.dart' show showPartySheet;
 import 'hijri_display.dart';
 import 'print_service.dart';
 import 'dq_log.dart';
@@ -105,21 +107,24 @@ class PartyStatementBody extends StatefulWidget {
 }
 
 class _PartyStatementBodyState extends State<PartyStatementBody> {
-  /// الكشف مع صف الطرف معاً — صف الطرف يحمل سقف الائتمان (F-023)
-  /// الذي تنبئ به لافتة F-164 عند فتح الكشف («رسالة لا صمت» F-162).
-  late final Future<(PartyStatementReport, Party?)> _data = () async {
+  /// الكشف مع صف الطرف وصلاحيات الجلسة معاً — صف الطرف يحمل سقف
+  /// الائتمان (F-023) الذي تنبئ به لافتة F-164 عند فتح الكشف («رسالة
+  /// لا صمت» F-162)، والصلاحيات تحكم العرض نفسه (س366).
+  late final Future<(PartyStatementReport, Party?, RolePermissions?)> _data =
+      () async {
+    final perms = await widget.db.sessionPermissions();
     final report = await widget.db.partyStatementReport(widget.partyId);
     final parties = await widget.db.select(widget.db.parties).get();
     Party? party;
     for (final p in parties) {
       if (p.id == widget.partyId) party = p;
     }
-    return (report, party);
+    return (report, party, perms);
   }();
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<(PartyStatementReport, Party?)>(
+    return FutureBuilder<(PartyStatementReport, Party?, RolePermissions?)>(
       future: _data,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
@@ -128,7 +133,15 @@ class _PartyStatementBodyState extends State<PartyStatementBody> {
         if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
         }
-        final (report, party) = snapshot.data!;
+        final (report, party, perms) = snapshot.data!;
+        // س366 (الموجة المجمّعة دفعة الأمان 1): الكشف ببابه — وحدة
+        // الأطراف وبوابته الفرعية معاً، والتنفيذ في الجسم نفسه فكل
+        // مواضعه (شاشته الكاملة ووجه بطاقة الطرف وصفحة الذمم) تتبعه
+        // — والمنع رسالة لا صمت (F-016).
+        if (perms != null && !roleCanViewPartyStatement(perms)) {
+          return Center(
+              child: Text(S.drillTileDenied(S.drillHisStatement)));
+        }
         final limit = party?.creditLimitBaseMinor;
         final overLimit =
             limit != null && report.closingNetDebitMinor > limit;
@@ -267,12 +280,24 @@ class ItemStockMovesBody extends StatefulWidget {
 }
 
 class _ItemStockMovesBodyState extends State<ItemStockMovesBody> {
-  late final Future<List<ItemStockMoveRow>> _data =
-      widget.db.itemStockMovesReport(widget.itemId);
+  late final Future<(List<ItemStockMoveRow>, RolePermissions?)> _data =
+      () async {
+    final perms = await widget.db.sessionPermissions();
+    final rows = await widget.db.itemStockMovesReport(widget.itemId);
+    return (rows, perms);
+  }();
+
+  /// س366: اسم الطرف المعروض بسطر الحركة — الاسم الحقيقي لمن يملك رؤية
+  /// الأطراف، وسطر بديل لمن لا يملكها (السطر يبقى فالمجاميع لا تتشوه
+  /// — إظهار الواقع F-016)، والفراغ للمستندات المخزنية بلا طرف أصلاً.
+  String _partyCell(ItemStockMoveRow r, bool canSeeParty) {
+    if (r.partyName == null) return '—';
+    return canSeeParty ? r.partyName! : S.drillPartyHidden;
+  }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<List<ItemStockMoveRow>>(
+    return FutureBuilder<(List<ItemStockMoveRow>, RolePermissions?)>(
       future: _data,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
@@ -281,7 +306,15 @@ class _ItemStockMovesBodyState extends State<ItemStockMovesBody> {
         if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
         }
-        final rows = snapshot.data!;
+        final (rows, perms) = snapshot.data!;
+        // س366: الحركة ببابها — وحدة الأصناف وبوابتها الفرعية معاً،
+        // والتنفيذ في الجسم فكل مواضعه (شاشته ووجه بطاقة الصنف) تتبعه
+        // — والمنع رسالة لا صمت (F-016).
+        if (perms != null && !roleCanViewItemMoves(perms)) {
+          return Center(
+              child: Text(S.drillTileDenied(S.drillItemMovement)));
+        }
+        final canSeeParty = perms?.allows('parties') ?? true;
         return Column(
           children: [
             Padding(
@@ -297,6 +330,7 @@ class _ItemStockMovesBodyState extends State<ItemStockMovesBody> {
                 columns: [
                   S.dateLabel,
                   S.drillDocumentLabel,
+                  S.partyLabel,
                   S.vouchersTypeLabel,
                   S.printQtyCol,
                   S.stockCountWarehouseLabel,
@@ -309,6 +343,7 @@ class _ItemStockMovesBodyState extends State<ItemStockMovesBody> {
                       // الميلادي حين يُفعَّل الخيار — عرض لا إدخال.
                       displayDate(r.dateText),
                       r.docLabel ?? '—',
+                      _partyCell(r, canSeeParty),
                       r.isIn ? S.drillInbound : S.drillOutbound,
                       '${r.qtyBase}',
                       r.warehouseName ?? '—',
@@ -325,14 +360,24 @@ class _ItemStockMovesBodyState extends State<ItemStockMovesBody> {
                         for (final r in rows)
                           ListTile(
                             dense: true,
-                            title: Text(
-                                '${displayDate(r.dateText)}'
-                                ' · ${r.docLabel ?? '—'}'),
+                            // س366: عمود الطرف في السطر — الاسم الأهم
+                            // (كلمة المالك)، ومحجوب لمن لا يملك رؤيته
+                            // بلا حذف السطر.
+                            title: Text('${displayDate(r.dateText)}'
+                                ' · ${r.docLabel ?? '—'}'
+                                ' · ${_partyCell(r, canSeeParty)}'),
                             subtitle: Text(
                                 '${r.isIn ? S.drillInbound : S.drillOutbound} ${r.qtyBase}'
                                 ' · ${r.warehouseName ?? '—'}'),
                             trailing: Text(
                                 formatMinorAmount(r.valueBaseMinor)),
+                            // س-143/D-135: كل اسم طرف يُقرأ مدخلاً إلى
+                            // بطاقته — والاسم المحجوب ليس اسماً فلا
+                            // يُنقر (س366).
+                            onTap: canSeeParty && r.partyName != null
+                                ? () => showPartySheet(context, widget.db,
+                                    r.partyId!, r.partyName!)
+                                : null,
                           ),
                       ],
                     ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'adaptive.dart';
@@ -31,105 +32,161 @@ import 'l10n/app_strings.dart';
 /// س-144/D-136: ورقة الصنف — النقر على اسم الصنف في أي موضع من مواضعه
 /// الخمسة يفتح ورقة خياراته: بطاقة الصنف (للتعديل) وحركة المادة
 /// ومبيعاته ومشترياته ورصيده في المخزون.
+///
+/// س366 (الموجة المجمّعة — دفعة الأمان نقطة 1): العرض مربوط بالصلاحية
+/// — الورقة بيد وحدة الأصناف، ومن لا يملكها يرى رسالة لا صمت (F-016)
+/// ولا تُفتح الورقة أصلاً (كانت تُفتح لكل من يصل إليها من سطر فاتورة
+/// أو تقرير بلا صلاحية أصناف). والجلسة الصريحة وحدها لا ارتداد العرض
+/// (عرف س332) — والجلسة الخالية تمر (الجهاز الواحد). وكل بلاطة داخل
+/// الورقة تفتح ببابها: القلم بالأصناف، والحركة ببوابتها الفرعية،
+/// والمبيعات والمشتريات بوحدة التقارير (محتواها تقارير)، ورصيد
+/// المخزون بيانات الصنف فلا باب فوق الأصناف.
 Future<void> showItemSheet(
   BuildContext context,
   DiqqahDatabase db,
   int itemId,
   String itemLabel,
-) {
+) async {
+  final perms = await db.sessionPermissions();
+  if (!context.mounted) return;
+  if (perms != null && !perms.allows('items')) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(S.drillItemCardViewDenied)),
+    );
+    return;
+  }
+  final canEdit = perms?.allows('items') ?? true;
+  final canMoves = perms == null || roleCanViewItemMoves(perms);
+  final canTrade = perms?.allows('reports') ?? true;
   return showModalBottomSheet<void>(
     context: context,
+    // س366: سطور الإفصاح تطيل الورقة — فتمريرها يحمي الشاشة الصغيرة
+    // من التجاوز (المحتوى كله يبقى مرئياً بالتمرير).
     builder: (sheetContext) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Text(S.drillItemOf(itemLabel),
-                style: Theme.of(sheetContext).textTheme.titleMedium),
-          ),
-          const Divider(height: 1),
-          ListTile(
-            leading: const Icon(Icons.edit_outlined),
-            title:       Text(S.drillItemCardEdit),
-            onTap: () async {
-              Navigator.of(sheetContext).pop();
-              final rows = await db.select(db.items).get();
-              final item =
-                  rows.where((r) => r.id == itemId).firstOrNull;
-              if (item == null || !sheetContext.mounted) return;
-              await Navigator.of(sheetContext).push(
-                MaterialPageRoute<void>(
-                  builder: (_) =>
-                      ItemEditScreen(db: db, existing: item),
-                ),
-              );
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.swap_vert_outlined),
-            title:       Text(S.drillItemMovement),
-            onTap: () {
-              Navigator.of(sheetContext).pop();
-              Navigator.of(sheetContext).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => ItemStockMovesScreen(
-                      db: db, itemId: itemId, itemLabel: itemLabel),
-                ),
-              );
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.trending_up),
-            title:       Text(S.drillHisSales),
-            onTap: () {
-              Navigator.of(sheetContext).pop();
-              Navigator.of(sheetContext).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => MovementView(
-                    db: db,
-                    sales: true,
-                    isolatedItemId: itemId,
-                    isolatedItemName: itemLabel,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(S.drillItemOf(itemLabel),
+                  style: Theme.of(sheetContext).textTheme.titleMedium),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title:       Text(S.drillItemCardEdit),
+              // س366: القلم معطَّل لا مخفي بسطر إفصاح — إظهار الواقع F-016.
+              enabled: canEdit,
+              subtitle: canEdit ? null : Text(S.drillEditDenied),
+              onTap: () async {
+                Navigator.of(sheetContext).pop();
+                // س366: الحماية المزدوجة — فحص الجلسة فحصاً جديداً قبل فتح
+                // شاشة التعديل، فالصلاحية قد تسقط بعد فتح الورقة، والفشل
+                // رسالة لا صمت.
+                final fresh = await db.sessionPermissions();
+                if (fresh != null && !fresh.allows('items')) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(S.drillEditDenied)),
+                  );
+                  return;
+                }
+                final rows = await db.select(db.items).get();
+                final item =
+                    rows.where((r) => r.id == itemId).firstOrNull;
+                if (item == null || !sheetContext.mounted) return;
+                await Navigator.of(sheetContext).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        ItemEditScreen(db: db, existing: item),
                   ),
-                ),
-              );
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.shopping_cart_outlined),
-            title:       Text(S.drillHisPurchases),
-            onTap: () {
-              Navigator.of(sheetContext).pop();
-              Navigator.of(sheetContext).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => MovementView(
-                    db: db,
-                    sales: false,
-                    isolatedItemId: itemId,
-                    isolatedItemName: itemLabel,
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.swap_vert_outlined),
+              title:       Text(S.drillItemMovement),
+              enabled: canMoves,
+              subtitle: canMoves
+                  ? null
+                  : Text(S.drillTileDenied(S.drillItemMovement)),
+              onTap: canMoves
+                  ? () {
+                      Navigator.of(sheetContext).pop();
+                      Navigator.of(sheetContext).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => ItemStockMovesScreen(
+                              db: db, itemId: itemId, itemLabel: itemLabel),
+                        ),
+                      );
+                    }
+                  : null,
+            ),
+            ListTile(
+              leading: const Icon(Icons.trending_up),
+              title:       Text(S.drillHisSales),
+              enabled: canTrade,
+              subtitle: canTrade
+                  ? null
+                  : Text(S.drillTileDenied(S.drillHisSales)),
+              onTap: canTrade
+                  ? () {
+                      Navigator.of(sheetContext).pop();
+                      Navigator.of(sheetContext).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => MovementView(
+                            db: db,
+                            sales: true,
+                            isolatedItemId: itemId,
+                            isolatedItemName: itemLabel,
+                          ),
+                        ),
+                      );
+                    }
+                  : null,
+            ),
+            ListTile(
+              leading: const Icon(Icons.shopping_cart_outlined),
+              title:       Text(S.drillHisPurchases),
+              enabled: canTrade,
+              subtitle: canTrade
+                  ? null
+                  : Text(S.drillTileDenied(S.drillHisPurchases)),
+              onTap: canTrade
+                  ? () {
+                      Navigator.of(sheetContext).pop();
+                      Navigator.of(sheetContext).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => MovementView(
+                            db: db,
+                            sales: false,
+                            isolatedItemId: itemId,
+                            isolatedItemName: itemLabel,
+                          ),
+                        ),
+                      );
+                    }
+                  : null,
+            ),
+            ListTile(
+              leading: const Icon(Icons.inventory_2_outlined),
+              title:       Text(S.drillItsStockBalance),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                Navigator.of(sheetContext).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => InventoryView(
+                      db: db,
+                      isolatedItemId: itemId,
+                      isolatedItemName: itemLabel,
+                    ),
                   ),
-                ),
-              );
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.inventory_2_outlined),
-            title:       Text(S.drillItsStockBalance),
-            onTap: () {
-              Navigator.of(sheetContext).pop();
-              Navigator.of(sheetContext).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => InventoryView(
-                    db: db,
-                    isolatedItemId: itemId,
-                    isolatedItemName: itemLabel,
-                  ),
-                ),
-              );
-            },
-          ),
-        ],
+                );
+              },
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -137,81 +194,133 @@ Future<void> showItemSheet(
 
 /// س-147/D-135: ورقة الطرف — النقر على الطرف في الذمم يفتح بطاقته
 /// للتعديل وقوائم فواتيره وسنداته وكشف حسابه.
+///
+/// س366 (الموجة المجمّعة — دفعة الأمان نقطة 1): العرض مربوط بالصلاحية
+/// — الورقة بيد وحدة الأطراف ومن لا يملكها يرى رسالة لا صمت ولا تُفتح
+/// الورقة. وكل بلاطة ببابها: القلم بالأطراف، والفواتير بالفواتير،
+/// والسندات بالسندات، وكشف الحساب ببوابته الفرعية الملحقة (جد لا سلب)
+/// — والمعطَّل منها معطَّل لا مخفي بسطر إفصاح (F-016).
 Future<void> showPartySheet(
   BuildContext context,
   DiqqahDatabase db,
   int partyId,
   String partyName,
-) {
+) async {
+  final perms = await db.sessionPermissions();
+  if (!context.mounted) return;
+  if (perms != null && !perms.allows('parties')) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(S.drillPartyCardViewDenied)),
+    );
+    return;
+  }
+  final canEdit = perms?.allows('parties') ?? true;
+  final canInvoices = perms?.allows('invoices') ?? true;
+  final canVouchers = perms?.allows('vouchers') ?? true;
+  final canStatement =
+      perms == null || roleCanViewPartyStatement(perms);
   return showModalBottomSheet<void>(
     context: context,
     builder: (sheetContext) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Text(S.drillPartyOf(partyName),
-                style: Theme.of(sheetContext).textTheme.titleMedium),
-          ),
-          const Divider(height: 1),
-          ListTile(
-            leading: const Icon(Icons.edit_outlined),
-            title:       Text(S.drillPartyCardEdit),
-            onTap: () async {
-              Navigator.of(sheetContext).pop();
-              final rows = await db.select(db.parties).get();
-              final party =
-                  rows.where((r) => r.id == partyId).firstOrNull;
-              if (party == null || !sheetContext.mounted) return;
-              await Navigator.of(sheetContext).push(
-                MaterialPageRoute<void>(
-                  builder: (_) =>
-                      PartyEditScreen(db: db, existing: party),
-                ),
-              );
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.receipt_long_outlined),
-            title:       Text(S.drillHisInvoices),
-            onTap: () {
-              Navigator.of(sheetContext).pop();
-              Navigator.of(sheetContext).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => PartyInvoicesScreen(
-                      db: db, partyId: partyId, partyName: partyName),
-                ),
-              );
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.request_quote_outlined),
-            title:       Text(S.drillHisVouchers),
-            onTap: () {
-              Navigator.of(sheetContext).pop();
-              Navigator.of(sheetContext).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => PartyVouchersScreen(
-                      db: db, partyId: partyId, partyName: partyName),
-                ),
-              );
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.receipt),
-            title:       Text(S.drillHisStatement),
-            onTap: () {
-              Navigator.of(sheetContext).pop();
-              Navigator.of(sheetContext).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => PartyStatementScreen(
-                      db: db, partyId: partyId, partyName: partyName),
-                ),
-              );
-            },
-          ),
-        ],
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(S.drillPartyOf(partyName),
+                  style: Theme.of(sheetContext).textTheme.titleMedium),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title:       Text(S.drillPartyCardEdit),
+              // س366: القلم معطَّل لا مخفي بسطر إفصاح — إظهار الواقع F-016.
+              enabled: canEdit,
+              subtitle: canEdit ? null : Text(S.drillEditDenied),
+              onTap: () async {
+                Navigator.of(sheetContext).pop();
+                // س366: الحماية المزدوجة — فحص الجلسة فحصاً جديداً قبل فتح
+                // شاشة التعديل (فالصلاحية قد تسقط بعد فتح الورقة).
+                final fresh = await db.sessionPermissions();
+                if (fresh != null && !fresh.allows('parties')) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(S.drillEditDenied)),
+                  );
+                  return;
+                }
+                final rows = await db.select(db.parties).get();
+                final party =
+                    rows.where((r) => r.id == partyId).firstOrNull;
+                if (party == null || !sheetContext.mounted) return;
+                await Navigator.of(sheetContext).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        PartyEditScreen(db: db, existing: party),
+                  ),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.receipt_long_outlined),
+              title:       Text(S.drillHisInvoices),
+              enabled: canInvoices,
+              subtitle: canInvoices
+                  ? null
+                  : Text(S.drillTileDenied(S.drillHisInvoices)),
+              onTap: canInvoices
+                  ? () {
+                      Navigator.of(sheetContext).pop();
+                      Navigator.of(sheetContext).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => PartyInvoicesScreen(
+                              db: db, partyId: partyId, partyName: partyName),
+                        ),
+                      );
+                    }
+                  : null,
+            ),
+            ListTile(
+              leading: const Icon(Icons.request_quote_outlined),
+              title:       Text(S.drillHisVouchers),
+              enabled: canVouchers,
+              subtitle: canVouchers
+                  ? null
+                  : Text(S.drillTileDenied(S.drillHisVouchers)),
+              onTap: canVouchers
+                  ? () {
+                      Navigator.of(sheetContext).pop();
+                      Navigator.of(sheetContext).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => PartyVouchersScreen(
+                              db: db, partyId: partyId, partyName: partyName),
+                        ),
+                      );
+                    }
+                  : null,
+            ),
+            ListTile(
+              leading: const Icon(Icons.receipt),
+              title:       Text(S.drillHisStatement),
+              enabled: canStatement,
+              subtitle: canStatement
+                  ? null
+                  : Text(S.drillTileDenied(S.drillHisStatement)),
+              onTap: canStatement
+                  ? () {
+                      Navigator.of(sheetContext).pop();
+                      Navigator.of(sheetContext).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => PartyStatementScreen(
+                              db: db, partyId: partyId, partyName: partyName),
+                        ),
+                      );
+                    }
+                  : null,
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -441,8 +550,13 @@ class PartyInvoicesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(S.drillInvoicesOf(partyName))),
-      body: DiqqahAdaptiveCenter(child: FutureBuilder<List<InvoiceListRow>>(
-        future: db.invoicesListReport(partyId: partyId),
+      body: DiqqahAdaptiveCenter(
+          child: FutureBuilder<(RolePermissions?, List<InvoiceListRow>)>(
+        future: () async {
+          final perms = await db.sessionPermissions();
+          final rows = await db.invoicesListReport(partyId: partyId);
+          return (perms, rows);
+        }(),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return Center(child: Text('${snapshot.error}'));
@@ -450,7 +564,14 @@ class PartyInvoicesScreen extends StatelessWidget {
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
-          final rows = snapshot.data!;
+          final (perms, rows) = snapshot.data!;
+          // س366: حارسان معاً — الأطراف والفواتير. التنفيذ في الشاشة
+          // نفسها فكل مدخل إليها (البلاطة وأي مدخل قادم) يتبعه.
+          if (perms != null &&
+              !(perms.allows('parties') && perms.allows('invoices'))) {
+            return Center(
+                child: Text(S.drillTileDenied(S.drillHisInvoices)));
+          }
           if (rows.isEmpty) {
             return       Center(child: Text(S.drillNoInvoicesParty));
           }
@@ -497,8 +618,13 @@ class PartyVouchersScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(S.drillVouchersOf(partyName))),
-      body: DiqqahAdaptiveCenter(child: FutureBuilder<List<VoucherListRow>>(
-        future: db.vouchersListReport(partyId: partyId),
+      body: DiqqahAdaptiveCenter(
+          child: FutureBuilder<(RolePermissions?, List<VoucherListRow>)>(
+        future: () async {
+          final perms = await db.sessionPermissions();
+          final rows = await db.vouchersListReport(partyId: partyId);
+          return (perms, rows);
+        }(),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return Center(child: Text('${snapshot.error}'));
@@ -506,7 +632,14 @@ class PartyVouchersScreen extends StatelessWidget {
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
-          final rows = snapshot.data!;
+          final (perms, rows) = snapshot.data!;
+          // س366: حارسان معاً — الأطراف والسندات (التنفيذ في الشاشة
+          // نفسها كالفواتير بعينها).
+          if (perms != null &&
+              !(perms.allows('parties') && perms.allows('vouchers'))) {
+            return Center(
+                child: Text(S.drillTileDenied(S.drillHisVouchers)));
+          }
           if (rows.isEmpty) {
             return       Center(child: Text(S.drillNoVouchersParty));
           }

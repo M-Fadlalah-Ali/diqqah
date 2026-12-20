@@ -115,6 +115,13 @@ class ItemStockMoveRow {
   final String dateText;
   final String? docLabel;
 
+  /// س366 (الموجة المجمّعة دفعة الأمان 1): طرف المستند واسمه — لحركة
+  /// المادة تعرض الطرف بعمودها (فواتير البيع والشراء حصراً تحمل طرفاً
+  /// — المستندات المخزنية الأخرى بلا طرف فتبقى فارغة)، والعرض يحجب
+  /// الاسم عمن لا يملك رؤية الأطراف (حكم الواجهة لا القارئة).
+  final int? partyId;
+  final String? partyName;
+
   const ItemStockMoveRow({
     required this.moveId,
     required this.isIn,
@@ -123,6 +130,8 @@ class ItemStockMoveRow {
     required this.valueBaseMinor,
     required this.dateText,
     required this.docLabel,
+    this.partyId,
+    this.partyName,
   });
 }
 

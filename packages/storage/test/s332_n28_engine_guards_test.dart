@@ -325,7 +325,7 @@ void main() {
 
   test('س332-و: الترحيلة v49 تلحق الأدوار القائمة بواباتها بعقد سلوكها '
       'القديم — والنجمة والبائع بلا مساس', () async {
-    expect(DiqqahDatabase.schemaVersionValue, 49);
+    expect(DiqqahDatabase.schemaVersionValue, 50);
     // أدوار بالصيغة القديمة (قاعدة قائمة قبل v49): المندوب بلا بوابة
     // تعليقه والمحاسب والدور المخصص «صندوقي» بلا بوابة اعتمادهم.
     await db.customStatement(
@@ -353,21 +353,26 @@ void main() {
     }
     final upgraded = DiqqahDatabase(filePath: path);
     addTearDown(upgraded.close);
-    expect(upgraded.schemaVersion, 49);
+    expect(upgraded.schemaVersion, 50);
     Future<String> permsOf(String name) async => (await upgraded
             .customSelect('SELECT permissions FROM roles WHERE name = ?',
                 variables: [Variable.withString(name)])
             .getSingle())
         .data['permissions'] as String;
     // المندوب: أُلحقت بوابة التعليق (كان يعلق بالاسم).
+    // س366: بعد فتح قاعدة v48 تمر الترحيلات 48→49→50 فتُلحق بوابة
+    // كشف حساب الطرف كذلك (جد v50) — والمندوب يملك الأطراف.
     expect(await permsOf('مندوب'),
-        'parties,invoices,vouchers,vouchers.hold_receipts');
+        'parties,invoices,vouchers,vouchers.hold_receipts,'
+        'parties.statement');
     // المحاسب: أُلحقت بوابة الاعتماد (كان يعتمد بلا اسم بيعي).
     expect(await permsOf('محاسب'), contains('vouchers.approve_receipts'));
     // الدور المخصص صاحب السندات: يعتمد كذلك (لا اسم يحكم).
     expect(await permsOf('صندوقي'), contains('vouchers.approve_receipts'));
-    // البائع: لم يكن يعتمد فلا يُلحق بشيء.
-    expect(await permsOf('بائع'), 'parties,invoices,vouchers');
+    // البائع: لم يكن يعتمد فلا تُلحق بوابة الاعتماد — وس366 ألحقت
+    // بوابة كشف حساب الطرف (يحمل الأطراف) بالجد لا بالاعتماد.
+    expect(await permsOf('بائع'),
+        'parties,invoices,vouchers,parties.statement');
     // والمدير: النجمة كما هي (تشمل البوابات كلها).
     expect(await permsOf('مدير'), allModulesToken);
   });

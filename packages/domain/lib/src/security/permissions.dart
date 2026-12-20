@@ -196,16 +196,25 @@ const Map<String, String> defaultRolesPermissions = <String, String>{
   // ن-28 (م7/س332): بوابة اعتماد التحصيلات المعلقة كذلك بيده — كانت
   // بيده بالاسم (غير بيعي ويمتلك السندات) والترحيلة v49 تلحقها بقواعد
   // القائمة بالعقد القديم نفسه.
+  // س366 (الموجة المجمّعة دفعة الأمان 1): بوابتا حركة المادة وكشف
+  // حساب الطرف ملحقتان به — يحمل الأصناف والأطراف معاً فبقي وجهاه
+  // اللذان كان يراهما («من كان يرى يبقى يرى») والترحيلة v50 تلحق
+  // البوابتين بقواعد القائمة بالعقد ذاته.
   'محاسب':
       'parties,items,invoices,vouchers,boxes,reports,ledger,settings,'
-      'invoices.post_others,reports.financials,vouchers.approve_receipts',
-  'أمين مستودع': 'items,reports',
-  'بائع': 'parties,invoices,vouchers',
+      'invoices.post_others,reports.financials,vouchers.approve_receipts,'
+      'items.moves,parties.statement',
+  // س366: يحمل الأصناف فبقي وجه حركة المادة بيده.
+  'أمين مستودع': 'items,reports,items.moves',
+  // س366: يحمل الأطراف فبقي وجه كشف الحساب بيده.
+  'بائع': 'parties,invoices,vouchers,parties.statement',
   // س104: السندات تكتمل يد المندوب — قبضه معلق بالوسيط لا مباشرة
   // (ون-28: البوابة صريحة بالمفتاح لا بالاسم).
   // س164: فواتيره بيدِه كيد البائع (التعليق ملغى) — وبوابة ترحيل
   // مسودات الآخرين لا تُمنح له افتراضاً فمسودة الآخرين ليست بيده.
-  'مندوب': 'parties,invoices,vouchers,vouchers.hold_receipts',
+  // س366: يحمل الأطراف فبقي وجه كشف الحساب بيده.
+  'مندوب': 'parties,invoices,vouchers,vouchers.hold_receipts,'
+      'parties.statement',
   // س211 (D-216): دور الولادة الأعرى — القيمة الفارغة صيغة صالحة
   // موثقة بformat («دور بلا وحدات ظاهرة — يرى الرئيسية المعطلة وحدها»)
   // ويُزرع بensureDefaultRoles بلا ترحيلة كأي دور نمطي جديد — فكل
@@ -275,6 +284,21 @@ const String kHoldReceiptsKey = 'vouchers.hold_receipts';
 
 const String kApproveHeldReceiptsKey = 'vouchers.approve_receipts';
 
+/// س366 (الموجة المجمّعة — دفعة الأمان نقطة 1): بوابة «حركة المادة» —
+/// تفصيل حركات الصنف الواحد (واردُها وصادرُها بمستندها ومستودعها
+/// وقيمتها) فوق وحدة الأصناف. كانت الحركة تُفتح لكل من يصل إلى ورقة
+/// الصنف من أي مسار (سطر الفاتورة، تقرير المخزون...) وقد يكون بلا
+/// صلاحية أصناف أصلاً — فصارت ببابها: البطاقة بيد وحدة الأصناف،
+/// والحركة ببابها الملحق. والترحيلة v50 تلحقها بكل دور يحمل الأصناف
+/// («من كان يرى يبقى يرى») ويمكن تنقيحها دوراً دوراً بعدها بأمر المالك.
+const String kItemMovesKey = 'items.moves';
+
+/// س366: بوابة «كشف حساب الطرف» — كشف قيود الطرف وأرصدته التراكمية
+/// فوق وحدة الأطراف بنمط البوابتين القائمتين (حارسان معاً: الوحدة
+/// والبوابة). كانت تُفتح لكل من يصل إلى ورقة الطرف من أي مسار —
+/// فصارت ببابها الملحق، والترحيلة v50 تلحقها بحاملي الأطراف القائمين.
+const String kPartyStatementKey = 'parties.statement';
+
 /// البوابات الفرعية المعروفة بترتيبها — القائمة الحاكمة للعرض
 /// والصياغة (نمط moduleKeys). والجديدة نهاية القائمة عرف D-098.
 const List<String> subGateKeys = <String>[
@@ -284,6 +308,8 @@ const List<String> subGateKeys = <String>[
   kFinancialReportsKey, // س227 — المرحلة صفر د4
   kHoldReceiptsKey, // ن-28/م7 — س332
   kApproveHeldReceiptsKey, // ن-28/م7 — س332
+  kItemMovesKey, // س366 — الموجة المجمّعة دفعة الأمان 1
+  kPartyStatementKey, // س366 — الموجة المجمّعة دفعة الأمان 1
 ];
 
 /// التسمية العربية لكل بوابة فرعية — العرض بشاشة الصلاحيات
@@ -295,6 +321,8 @@ const Map<String, String> subGateLabels = <String, String>{
   kFinancialReportsKey: 'القوائم المالية (دخل وميزانية)',
   kHoldReceiptsKey: 'تعليق التحصيلات للاعتماد (القبض المعلق)',
   kApproveHeldReceiptsKey: 'اعتماد التحصيلات المعلقة',
+  kItemMovesKey: 'حركة المادة (تفصيل حركات الصنف)',
+  kPartyStatementKey: 'كشف حساب الطرف',
 };
 
 /// سطر الإفصاح تحت مربع كل بوابة فرعية بشاشة الصلاحيات — إظهار
@@ -321,6 +349,13 @@ const Map<String, String> subGateHints = <String, String>{
   kApproveHeldReceiptsKey:
       'اعتماد تحصيلات الآخرين المعلقة وتسليمها للصندوق — والمانح لا '
       'يعتمد تحصيله هو (حارسه بالجلسة بهوية التقديم).',
+  kItemMovesKey:
+      'تفصيل حركات الصنف الواحد — واردُها وصادرُها بمستندها ومستودعها '
+      'وقيمتها — تُمنح فوق وحدة الأصناف فمن لا يملكها يرى بطاقة الصنف '
+      'بلا وجه الحركة (س366).',
+  kPartyStatementKey:
+      'كشف حساب الطرف بقيوده وأرصدته التراكمية — يُمنح فوق وحدة '
+      'الأطراف فمن لا يملكه يرى بطاقة الطرف بلا كشف (س366).',
 };
 
 /// هل يرحّل هذا الدور مسودات الفواتير المحفوظة بيد غيره؟ حارسان
@@ -340,6 +375,18 @@ bool roleCanPostOthersInvoices(RolePermissions permissions) =>
 bool roleCanSeeFinancialReports(RolePermissions permissions) =>
     permissions.allows('reports') &&
     permissions.allowsSub(kFinancialReportsKey);
+
+/// هل يرى هذا الدور حركة الصنف (وجه «حركة المادة» أينما عُرض)؟
+/// حارسان معاً بنمط البوابات القائمة: وحدة الأصناف والبوابة الملحقة
+/// (النجمة تشملهما معاً) — س366 (الموجة المجمّعة دفعة الأمان 1).
+bool roleCanViewItemMoves(RolePermissions permissions) =>
+    permissions.allows('items') && permissions.allowsSub(kItemMovesKey);
+
+/// هل يرى هذا الدور كشف حساب الطرف؟ حارسان معاً: وحدة الأطراف
+/// والبوابة الملحقة (النجمة تشملهما معاً) — س366.
+bool roleCanViewPartyStatement(RolePermissions permissions) =>
+    permissions.allows('parties') &&
+    permissions.allowsSub(kPartyStatementKey);
 
 // ═════════════════════════════════════════════════════════════
 // س104: بوابات القبض المعلق بحساب الطريق — ن-28 (م7 قبل المزامنة

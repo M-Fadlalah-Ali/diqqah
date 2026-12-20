@@ -24,7 +24,10 @@ void main() {
     expect(rep, hasLength(1));
     // س104 بكلمة المالك «ابدأ بدفعة المندوب 3»: تكتمل يد المندوب بوحدة
     // السندات — قبضه معلق بالوسيط (createHeldVoucher) لا مباشرة.
-    expect(rep.single.permissions, 'parties,invoices,vouchers,vouchers.hold_receipts');
+    // س366: بوابة كشف حساب الطرف ملحقة كذلك — يحمل الأطراف فبقي
+    // وجه الكشف بيده (جد لا سلب).
+    expect(rep.single.permissions,
+        'parties,invoices,vouchers,vouchers.hold_receipts,parties.statement');
     // فاحص الفراغ لا يعيد الزرع فوق القائم
     await db.ensureDefaultRoles();
     expect(

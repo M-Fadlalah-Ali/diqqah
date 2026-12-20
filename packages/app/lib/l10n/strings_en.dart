@@ -875,6 +875,7 @@ abstract final class SEn {
   static const String drillCreditLimitExceeded = 'Credit limit exceeded';
   static const String drillDebitLabel = 'Debit';
   static const String drillDocumentLabel = 'Document';
+  static const String drillEditDenied = 'You do not have permission to edit';
   static const String drillEntryLabel = 'Entry';
   static const String drillHisInvoices = 'its invoices';
   static const String drillHisPurchases = 'its purchases — isolated to the item';
@@ -884,6 +885,7 @@ abstract final class SEn {
   static const String drillInbound = 'In';
   static String drillInvoicesOf(Object? p1) => 'Invoices of ${p1}';
   static const String drillItemCardEdit = 'Item card — open for editing';
+  static const String drillItemCardViewDenied = 'You do not have permission to view the item card';
   static const String drillItemMovement = 'Item movement';
   static String drillItemMovementOf(Object? p1) => 'Item movement ${p1}';
   static String drillItemOf(Object? p1) => 'Item: ${p1}';
@@ -900,12 +902,15 @@ abstract final class SEn {
   static const String drillNoVouchersParty = 'No vouchers for this party';
   static const String drillOutbound = 'Out';
   static const String drillPartyCardEdit = 'Party card — open for editing';
+  static const String drillPartyCardViewDenied = 'You do not have permission to view the party card';
+  static const String drillPartyHidden = 'A party you are not permitted to view';
   static String drillPartyOf(Object? p1) => 'Party: ${p1}';
   static String drillPartyStatementOf(Object? p1) => 'Statement of party ${p1}';
   static const String drillPartyStatementTitle = 'Party statement';
   static String drillRowSummary(Object? p1, Object? p2, Object? p3) => '${p1} · ${p2} · account ${p3}';
   static String drillStatementOf(Object? p1, Object? p2) => 'Statement ${p1} ${p2}';
   static const String drillStatementTitle = 'Statement';
+  static String drillTileDenied(Object? p1) => 'You do not have permission to view "${p1}"';
   static const String drillTotalCredit = 'Total credit';
   static const String drillTotalDebit = 'Total debit';
   static String drillTotalsLine(Object? p1, Object? p2) => 'Total debit ${p1} — total credit ${p2}';

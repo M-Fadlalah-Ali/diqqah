@@ -28,6 +28,11 @@ class RoleExpectation {
   final bool holdsReceipts;
   final bool approvesHeldReceipts;
 
+  /// س366 (الموجة المجمّعة دفعة الأمان 1): حارسا وجهي حركة المادة
+  /// وكشف حساب الطرف — معياران جديدان بالمصفوفة المولَّدة.
+  final bool canViewItemMoves;
+  final bool canViewPartyStatement;
+
   const RoleExpectation({
     required this.role,
     required this.modules,
@@ -38,6 +43,8 @@ class RoleExpectation {
     required this.canSeeFinancials,
     required this.holdsReceipts,
     required this.approvesHeldReceipts,
+    required this.canViewItemMoves,
+    required this.canViewPartyStatement,
   });
 }
 
@@ -66,6 +73,8 @@ List<RoleExpectation> frozenExpectations() {
         kFinancialReportsKey, // س227: النجمة تشمل الجديدة كذلك
         kHoldReceiptsKey, // ن-28: تحملها ولا تعلق بها (الاستثناء أعلاه)
         kApproveHeldReceiptsKey, // ن-28/م7 — س332
+        kItemMovesKey, // س366: النجمة تشمل البوابة الجديدة
+        kPartyStatementKey, // س366: النجمة تشمل البوابة الجديدة
       ],
       stored: '*',
       summary: 'كل الوحدات',
@@ -73,6 +82,8 @@ List<RoleExpectation> frozenExpectations() {
       canSeeFinancials: true,
       holdsReceipts: false,
       approvesHeldReceipts: true,
+      canViewItemMoves: true,
+      canViewPartyStatement: true,
     ),
     const RoleExpectation(
       role: 'محاسب',
@@ -81,56 +92,73 @@ List<RoleExpectation> frozenExpectations() {
         kPostOthersInvoicesKey,
         kFinancialReportsKey,
         kApproveHeldReceiptsKey, // ن-28/م7 — س332
+        kItemMovesKey, // س366: يحمل الأصناف فبقي وجه الحركة بيده
+        kPartyStatementKey, // س366: يحمل الأطراف فبقي وجه الكشف بيده
       ],
       stored: 'parties,items,invoices,vouchers,boxes,reports,ledger,settings,'
           'invoices.post_others,reports.financials,'
-          'vouchers.approve_receipts',
+          'vouchers.approve_receipts,items.moves,parties.statement',
       summary: 'الأطراف، الأصناف، الفواتير، السندات، الصناديق، '
           'التقارير اليومية، الدفتر المحاسبي، الإعدادات '
           '+ ترحيل مسودات الآخرين (الفواتير)، القوائم المالية (دخل '
-          'وميزانية)، اعتماد التحصيلات المعلقة',
+          'وميزانية)، اعتماد التحصيلات المعلقة، حركة المادة (تفصيل '
+          'حركات الصنف)، كشف حساب الطرف',
       canPostOthers: true,
       canSeeFinancials: true,
       holdsReceipts: false,
       approvesHeldReceipts: true,
+      canViewItemMoves: true,
+      canViewPartyStatement: true,
     ),
     const RoleExpectation(
       role: 'أمين مستودع',
       modules: keeperModules,
-      subs: [],
-      stored: 'items,reports',
-      summary: 'الأصناف، التقارير اليومية',
+      subs: [
+        kItemMovesKey, // س366: يحمل الأصناف فبقي وجه الحركة بيده
+      ],
+      stored: 'items,reports,items.moves',
+      summary: 'الأصناف، التقارير اليومية + حركة المادة (تفصيل حركات الصنف)',
       canPostOthers: false,
       // س227 (المرحلة صفر د4): تقارير المخزون حصراً — القوائم
       // المالية خلف البوابة الفرعية ولا يملكها.
       canSeeFinancials: false,
       holdsReceipts: false,
       approvesHeldReceipts: false,
+      canViewItemMoves: true,
+      canViewPartyStatement: false,
     ),
     const RoleExpectation(
       role: 'بائع',
       modules: salesModules,
-      subs: [],
-      stored: 'parties,invoices,vouchers',
-      summary: 'الأطراف، الفواتير، السندات',
+      subs: [
+        kPartyStatementKey, // س366: يحمل الأطراف فبقي وجه الكشف بيده
+      ],
+      stored: 'parties,invoices,vouchers,parties.statement',
+      summary: 'الأطراف، الفواتير، السندات + كشف حساب الطرف',
       canPostOthers: false,
       canSeeFinancials: false,
       holdsReceipts: false,
       approvesHeldReceipts: false,
+      canViewItemMoves: false,
+      canViewPartyStatement: true,
     ),
     const RoleExpectation(
       role: 'مندوب',
       modules: salesModules,
       subs: [
         kHoldReceiptsKey, // ن-28/م7 — س332: البوابة بالمفتاح لا بالاسم
+        kPartyStatementKey, // س366: يحمل الأطراف فبقي وجه الكشف بيده
       ],
-      stored: 'parties,invoices,vouchers,vouchers.hold_receipts',
+      stored: 'parties,invoices,vouchers,vouchers.hold_receipts,'
+          'parties.statement',
       summary: 'الأطراف، الفواتير، السندات '
-          '+ تعليق التحصيلات للاعتماد (القبض المعلق)',
+          '+ تعليق التحصيلات للاعتماد (القبض المعلق)، كشف حساب الطرف',
       canPostOthers: false,
       canSeeFinancials: false,
       holdsReceipts: true,
       approvesHeldReceipts: false,
+      canViewItemMoves: false,
+      canViewPartyStatement: true,
     ),
     // س211/D-216: دور الولادة الأعرى — لا وحدات ولا بوابات ولا نجمة،
     // وصيغة التخزين الفارغة جزء من العقد (الولادة بأقل امتياز بنيوياً).
@@ -144,6 +172,8 @@ List<RoleExpectation> frozenExpectations() {
       canSeeFinancials: false,
       holdsReceipts: false,
       approvesHeldReceipts: false,
+      canViewItemMoves: false,
+      canViewPartyStatement: false,
     ),
   ];
 }
@@ -189,6 +219,12 @@ void main() {
           reason: '${exp.role}: اعتماد التحصيلات المعلقة');
       expect(roleCanManageBackups(perms), exp.role == 'مدير',
           reason: '${exp.role}: بوابة النسخ (ث-12) للنجمة حصراً');
+      expect(roleCanViewItemMoves(perms), exp.canViewItemMoves,
+          reason: '${exp.role}: حارسا حركة المادة (س366 — الأصناف + '
+              'البوابة)');
+      expect(roleCanViewPartyStatement(perms), exp.canViewPartyStatement,
+          reason: '${exp.role}: حارسا كشف حساب الطرف (س366 — الأطراف + '
+              'البوابة)');
     }
   });
 

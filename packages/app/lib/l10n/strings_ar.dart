@@ -885,6 +885,10 @@ abstract final class SAr {
   static const String drillCreditLimitExceeded = 'تجاوز حد الائتمان';
   static const String drillDebitLabel = 'مدين';
   static const String drillDocumentLabel = 'المستند';
+  // س366 (الموجة المجمّعة دفعة الأمان 1): رسائل ربط بطاقات التفصيل
+  // بالصلاحيات — العرض بيد الوحدة، والقلم معطَّل لا مخفي، والتعديل
+  // يفحص الجلسة فحصاً جديداً قبل الفتح (إظهار الواقع F-016).
+  static const String drillEditDenied = 'لا تملك صلاحية التعديل';
   static const String drillEntryLabel = 'القيد';
   static const String drillHisInvoices = 'فواتيره';
   static const String drillHisPurchases = 'مشترياته — معزولة على الصنف';
@@ -894,6 +898,7 @@ abstract final class SAr {
   static const String drillInbound = 'دخول';
   static String drillInvoicesOf(Object? p1) => 'فواتير ${p1}';
   static const String drillItemCardEdit = 'بطاقة الصنف — فتح للتعديل';
+  static const String drillItemCardViewDenied = 'لا تملك صلاحية عرض بطاقة الصنف';
   static const String drillItemMovement = 'حركة المادة';
   static String drillItemMovementOf(Object? p1) => 'حركة المادة ${p1}';
   static String drillItemOf(Object? p1) => 'الصنف: ${p1}';
@@ -910,12 +915,15 @@ abstract final class SAr {
   static const String drillNoVouchersParty = 'لا سندات لهذا الطرف';
   static const String drillOutbound = 'خروج';
   static const String drillPartyCardEdit = 'بطاقة الطرف — فتح للتعديل';
+  static const String drillPartyCardViewDenied = 'لا تملك صلاحية عرض بطاقة الطرف';
+  static const String drillPartyHidden = 'طرف لا تملك رؤيته';
   static String drillPartyOf(Object? p1) => 'الطرف: ${p1}';
   static String drillPartyStatementOf(Object? p1) => 'كشف حساب الطرف ${p1}';
   static const String drillPartyStatementTitle = 'كشف حساب الطرف';
   static String drillRowSummary(Object? p1, Object? p2, Object? p3) => '${p1} · ${p2} · حساب ${p3}';
   static String drillStatementOf(Object? p1, Object? p2) => 'كشف حساب ${p1} ${p2}';
   static const String drillStatementTitle = 'كشف حساب';
+  static String drillTileDenied(Object? p1) => 'لا تملك صلاحية عرض «${p1}»';
   static const String drillTotalCredit = 'مجموع الدائن';
   static const String drillTotalDebit = 'مجموع المدين';
   static String drillTotalsLine(Object? p1, Object? p2) => 'مجموع المدين ${p1} — مجموع الدائن ${p2}';

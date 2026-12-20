@@ -347,12 +347,15 @@ Future<List<ItemStockMoveRow>> r_itemStockMovesReport(DiqqahDatabase db, int ite
     'sm.created_at AS created_at, '
     'wf.name AS from_warehouse, wt.name AS to_warehouse, '
     'inv.number AS invoice_number, inv.kind AS invoice_kind, '
-    'inv.invoice_date AS invoice_date '
+    'inv.invoice_date AS invoice_date, '
+    // س366: طرف الفاتورة واسمه — لعمود الطرف بتقرير الحركة.
+    'inv.party_id AS party_id, p.name AS party_name '
     'FROM stock_moves sm '
     'LEFT JOIN warehouses wf ON wf.id = sm.from_warehouse_id '
     'LEFT JOIN warehouses wt ON wt.id = sm.to_warehouse_id '
     "LEFT JOIN invoices inv ON sm.ref_doc_type = 'invoice' "
     'AND inv.id = sm.ref_doc_id '
+    'LEFT JOIN parties p ON p.id = inv.party_id '
     'WHERE sm.item_id = ?1 '
     'ORDER BY sm.id ASC',
     variables: [Variable.withInt(itemId)],
@@ -399,6 +402,8 @@ Future<List<ItemStockMoveRow>> r_itemStockMovesReport(DiqqahDatabase db, int ite
                 originalInvoiceId: null,
                 narration: null,
               )),
+        partyId: r.data['party_id'] as int?,
+        partyName: r.data['party_name'] as String?,
       ),
   ];
 }

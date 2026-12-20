@@ -34,7 +34,11 @@ library;
 import 'package:flutter/material.dart';
 
 import 'package:diqqah_domain/diqqah_domain.dart'
-    show PartyBalanceDirection, ReceivablesPayablesRow;
+    show
+        PartyBalanceDirection,
+        ReceivablesPayablesRow,
+        RolePermissions,
+        roleCanViewPartyStatement;
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'adaptive.dart';
@@ -580,15 +584,25 @@ class PartyStatementPage extends StatefulWidget {
 
 class _PartyStatementPageState extends State<PartyStatementPage> {
   /// س339: المستقبل مرة واحدة لعمر الحالة — ويعاد عند تبدّل الطرف
-  /// المختار باللوحة (لو بدّل المستخدم طرفه فوق العريض).
-  late Future<PartyStatementReport> _data =
-      widget.db.partyStatementReport(widget.partyId);
+  /// المختار باللوحة (لو بدّل المستخدم طرفه فوق العريض). س366: ومعه
+  /// صلاحيات الجلسة — الكشف ببابه (الأطراف + بوابته الفرعية) فلا يُعرض
+  /// لحامل الوحدة دون البوابة من هذا المدخل كغيره.
+  late Future<(PartyStatementReport, RolePermissions?)> _data =
+      () async {
+    final perms = await widget.db.sessionPermissions();
+    final report = await widget.db.partyStatementReport(widget.partyId);
+    return (report, perms);
+  }();
 
   @override
   void didUpdateWidget(covariant PartyStatementPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.partyId != widget.partyId) {
-      _data = widget.db.partyStatementReport(widget.partyId);
+      _data = () async {
+        final perms = await widget.db.sessionPermissions();
+        final report = await widget.db.partyStatementReport(widget.partyId);
+        return (report, perms);
+      }();
     }
   }
 
@@ -623,7 +637,8 @@ class _PartyStatementPageState extends State<PartyStatementPage> {
         icon: const Icon(Icons.add_circle_outline),
         label:       Text(S.receivablesNewVoucher),
       ),
-      body: DiqqahAdaptiveCenter(child: FutureBuilder<PartyStatementReport>(
+      body: DiqqahAdaptiveCenter(
+          child: FutureBuilder<(PartyStatementReport, RolePermissions?)>(
         future: _data,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
@@ -632,7 +647,12 @@ class _PartyStatementPageState extends State<PartyStatementPage> {
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
-          final r = snapshot.data!;
+          final (r, perms) = snapshot.data!;
+          // س366: حارسا كشف الطرف — الأطراف والبوابة معاً (رسالة لا صمت).
+          if (perms != null && !roleCanViewPartyStatement(perms)) {
+            return Center(
+                child: Text(S.drillTileDenied(S.drillHisStatement)));
+          }
           return Column(
             children: [
               Card(

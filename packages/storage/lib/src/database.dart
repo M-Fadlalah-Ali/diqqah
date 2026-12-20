@@ -775,7 +775,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   /// مرتبة لا تتغير).
   // ن-28 (م7 قبل المزامنة — س332): v49 — بوابتا القبض المعلق بمعرّفات
   // لا أسماء: إلحاق الأدوار القائمة بواباتها بعقد سلوكها القديم نفسه.
-  static const int schemaVersionValue = 49;
+  static const int schemaVersionValue = 50;
 
   @override
   int get schemaVersion => schemaVersionValue;
@@ -2062,6 +2062,41 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     }
   }
 
+  /// س366 (الموجة المجمّعة — دفعة الأمان نقطة 1): ترحيلة الجد v50 —
+  /// «من كان يرى يبقى يرى»: إلحاق بوابة حركة المادة (items.moves) بكل
+  /// دور يحمل وحدة الأصناف، وبوابة كشف حساب الطرف (parties.statement)
+  /// بكل دور يحمل وحدة الأطراف. بيانات لا بنية (نمط v30/v37/v49): بلا
+  /// مساس بالنجمة (تشملهما بنيوياً) ولا بدور بلا الوحدة أصلاً، وبلا
+  /// تكرار بشرط «لا يحملها» حارساً — فمن كان يرى الوجه قبل البوابة
+  /// يبقى يراه بعدها حرفاً، والتنقيح دوراً دوراً بعدها بأمر المالك.
+  Future<void> _migrateV50(Migrator m) async {
+    final rows = await customSelect(
+        'SELECT id, permissions FROM roles WHERE is_deleted = 0').get();
+    for (final r in rows) {
+      final stored = (r.data['permissions'] as String?) ?? '';
+      if (stored == allModulesToken) continue;
+      final perms = RolePermissions(stored);
+      final add = <String>[];
+      if (perms.allows('items') && !perms.allowsSub(kItemMovesKey)) {
+        add.add(kItemMovesKey);
+      }
+      if (perms.allows('parties') &&
+          !perms.allowsSub(kPartyStatementKey)) {
+        add.add(kPartyStatementKey);
+      }
+      if (add.isEmpty) continue;
+      final next =
+          stored.isEmpty ? add.join(',') : '$stored,${add.join(',')}';
+      await customStatement(
+          'UPDATE roles SET permissions = ?, updated_at = ? WHERE id = ?',
+          [
+            next,
+            DateTime.now().millisecondsSinceEpoch,
+            r.data['id'] as int,
+          ]);
+    }
+  }
+
   /// جدول الترحيلات — خريطة الفهرس ← الترحيلة المسماة (س228/تحويل
   /// 2026-12-07): الفهرس غائب فلا خطوة — عقد سلسلة if القائمة
   /// نفسها حرفاً، وبلا فهرس مكرر قطعاً (بنية الخريطة ترفضه بنائها).
@@ -2114,6 +2149,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         47: _migrateV47,
         48: _migrateV48,
         49: _migrateV49,
+        50: _migrateV50,
       };
 
   /// F-015: `device_id` يتولد مرة واحدة ويعود ثابتاً في كل الاستدعاءات

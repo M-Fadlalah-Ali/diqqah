@@ -274,7 +274,9 @@ void main() {
     final keeper = await (migrated.select(migrated.roles)
           ..where((t) => t.name.equals('أمين مستودع')))
         .getSingle();
-    expect(keeper.permissions, 'items,reports',
+    // س366: الترحيلة v50 ألحقت بوابة حركة المادة بحامل الأصناف —
+    // فالفتح يمر 36→...→50 والعميل يرى وجهه القائم بعينه.
+    expect(keeper.permissions, 'items,reports,items.moves',
         reason: 'أمين المستودع مخصوص بالاسم — تقارير المخزون حصراً');
   });
 }

@@ -313,7 +313,9 @@ void main() {
     final manager = roles.firstWhere((r) => r.name == 'مدير');
     expect(manager.permissions, '*');
     final seller = roles.firstWhere((r) => r.name == 'بائع');
-    expect(seller.permissions, 'parties,invoices,vouchers');
+    // س366: بوابة كشف حساب الطرف ملحقة بالبائع — يحمل الأطراف فبقي
+    // وجه الكشف بيده (جد لا سلب).
+    expect(seller.permissions, 'parties,invoices,vouchers,parties.statement');
   });
 
   test('إعادة البذر آمنة التكرار: الأدوار لا تتضاعف (نمط بذور v6/v7)',
