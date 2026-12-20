@@ -322,7 +322,10 @@ void main() {
         reason: 'الجديد نهاية القائمة عرف D-098');
     expect(subGateLabels[kCreateUsersKey], 'إنشاء مستخدم جديد');
     expect(subGateLabels[kDeactivateUsersKey], 'تعطيل مستخدم وفعّله');
-    expect(subGateLabels[kFinancialReportsKey], 'القوائم المالية (دخل وميزانية)');
+    // س367: البوابة اتسعت فاتسعت تسميتها — الترقيم والتسمية جزء من
+    // العقد الظاهر فحُدِّث المرجع عن وعي.
+    expect(subGateLabels[kFinancialReportsKey],
+        'التقارير المالية (ميزان وصناديق وذمم وأعمار وعملات وقوائم)');
     expect(subGateLabels[kHoldReceiptsKey], 'تعليق التحصيلات للاعتماد (القبض المعلق)');
     expect(subGateLabels[kApproveHeldReceiptsKey], 'اعتماد التحصيلات المعلقة');
     // النجمة تشمل البوابتين (المدير يمسك اليدتين)

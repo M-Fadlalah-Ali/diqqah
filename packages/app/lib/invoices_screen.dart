@@ -4680,6 +4680,19 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
   void initState() {
     super.initState();
     _load();
+    _loadPerms();
+  }
+
+  /// س368 (الموجة المجمّعة دفعة الأمان 4): صلاحية الجلسة لشاشة تفاصيل
+  /// الفاتورة — مدخلها القائمة وقائمة طرفه يحرسانها من قبلُ، وهذا حرس
+  /// النفس لكل مدخل قادم (مثال المراجعة: من يبلغ التفاصيل من درب غير
+  /// محرس لا ينشئ منها مرتجعاً). الجلسة الخالية تمر (عرف س332).
+  RolePermissions? _perms;
+
+  Future<void> _loadPerms() async {
+    final perms = await widget.db.sessionPermissions();
+    if (!mounted) return;
+    setState(() => _perms = perms);
   }
 
   /// س326 (مسار التجربة الموحد — عيب اللوحة الجامدة): لوحة الشل تضمّن
@@ -5011,6 +5024,16 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             title:  Text(S.invoiceDetailsTitle),
             automaticallyImplyLeading: !widget.embedded),
         body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+    // س368: حارس الجسم — التفاصيل بيد وحدة الفواتير فلا محتوى ولا
+    // أزرار إنشاء لمن لا يملكها (رسالة لا صمت).
+    if (_perms != null && !_perms!.allows('invoices')) {
+      return Scaffold(
+        appBar: AppBar(
+            title:  Text(S.invoiceDetailsTitle),
+            automaticallyImplyLeading: !widget.embedded),
+        body: Center(child: Text(S.drillTileDenied(S.invoiceDetailsTitle))),
       );
     }
     if (_error != null) {

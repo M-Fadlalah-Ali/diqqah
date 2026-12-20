@@ -3604,6 +3604,9 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     /// (البطاقة الكاملة تُنشأ من شاشتها بلا وسم — الغائب صفر حرفاً).
     bool quickCreated = false,
   }) async {
+    // س368 (الموجة المجمّعة دفعة الأمان 4): حرس محركي — إنشاء الطرف
+    // بيد وحدة الأطراف بدور الجلسة (والجلسة الخالية تمر — عرف س332).
+    await requireSessionModule('parties', 'إنشاء طرف جديد');
     assert(defaultCurrencyId > 0, 'D-066: عملة الطرف لا تصل فارغة أبداً');
     final now = DateTime.now().millisecondsSinceEpoch;
     return into(parties).insert(
@@ -3646,6 +3649,8 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     int? creditLimitBaseMinor,
     int? paymentTermDays,
   }) async {
+    // س368: حرس محركي — تعديل بيانات الطرف بيد وحدة الأطراف.
+    await requireSessionModule('parties', 'تعديل بيانات الطرف');
     assert(defaultCurrencyId > 0, 'D-066: عملة الطرف لا تصل فارغة أبداً');
     await (update(parties)..where((t) => t.id.equals(party.id))).write(
       PartiesCompanion(
@@ -3738,6 +3743,8 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     /// (البطاقة الكاملة تُنشأ من شاشتها بلا وسم — الغائب صفر حرفاً).
     bool quickCreated = false,
   }) async {
+    // س368: حرس محركي — إنشاء الصنف بيد وحدة الأصناف بدور الجلسة.
+    await requireSessionModule('items', 'إنشاء صنف جديد');
     assert(baseUnitId > 0, 'F-031: الوحدة الأساسية إلزامية');
     assert(priceCurrencyId > 0, 'D-066: عملة السعر لا تصل فارغة أبداً');
     assert(purchasePriceMinor >= 0 && salePriceMinor >= 0,
@@ -3791,6 +3798,8 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     bool? priceAuto,
     int? minQty,
   }) async {
+    // س368: حرس محركي — تعديل بيانات الصنف بيد وحدة الأصناف.
+    await requireSessionModule('items', 'تعديل بيانات الصنف');
     assert(baseUnitId > 0, 'F-031: الوحدة الأساسية إلزامية');
     assert(priceCurrencyId > 0, 'D-066: عملة السعر لا تصل فارغة أبداً');
     assert(purchasePriceMinor >= 0 && salePriceMinor >= 0,

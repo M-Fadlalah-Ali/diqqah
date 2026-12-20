@@ -76,6 +76,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
   /// يجيب الدور (الفشل المغلق: لا كشف قبل صلاحية).
   RolePermissions? _perms;
 
+  /// س367 (الموجة المجمّعة دفعة الأمان 2): علم اكتمال القراءة — يفرّق
+  /// بين «التحميل جارٍ» (فشل مغلق: لا كشف قبل أن يجيب الدور — عرف
+  /// س227) وبين «لا جلسة أصلاً» (الجهاز الواحد بيد من يمسكه فالعرض
+  /// يمر — عرف س332)؛ كان العرفان يتوهمان في فراغ واحد فكانت القوائم
+  /// تخفى بلا جلسة دون سند.
+  bool _permsLoaded = false;
+
   @override
   void initState() {
     super.initState();
@@ -90,14 +97,20 @@ class _ReportsScreenState extends State<ReportsScreen> {
       if (role != null) perms = RolePermissions(role.permissions);
     }
     if (!mounted) return;
-    setState(() => _perms = perms);
+    setState(() {
+      _perms = perms;
+      _permsLoaded = true;
+    });
   }
 
   /// حارسا المجال معاً (التقارير + البوابة الفرعية) — أمين المستودع
-  /// الافتراضي بلاها («بلا نقود باتاً» — تقارير المخزون حصراً)، وما
-  /// سواه يراها، والنجمة تشملها.
-  bool get _canSeeFinancials =>
-      _perms != null && roleCanSeeFinancialReports(_perms!);
+  /// الافتراضي بلاها («بلا نقود باتاً» — تقارير المخزون والحركة
+  /// حصراً)، وما سواه يراها، والنجمة تشملها — وبلا جلسة تمر (س367).
+  bool get _canSeeFinancials {
+    if (!_permsLoaded) return false;
+    if (_perms == null) return true;
+    return roleCanSeeFinancialReports(_perms!);
+  }
 
   void _open(BuildContext context, Widget target) {
     Navigator.of(context).push(
@@ -115,22 +128,21 @@ class _ReportsScreenState extends State<ReportsScreen> {
         padding: EdgeInsets.symmetric(
             horizontal: diqqahAdaptiveHorizontalMargin(context)),
         children: [
-          _reportsSectionHeader(context, S.financialStatementsTitle),
-          ListTile(
-            leading: const Icon(Icons.balance_outlined),
-            title:  Text(S.trialBalanceTitle),
-            subtitle:  Text(
-                S.trialBalanceDesc),
-            onTap: () => _open(context, _TrialBalanceView(db: widget.db)),
-          ),
-          // الدفعة 33 (عاشرة م2): القوائم المالية الأساسية F-096 من
-          // أنواع الحسابات و07 §1.6 — قائمة الدخل بمدى والميزانية
-          // العمومية إلى تاريخ.
-          // س227 (المرحلة صفر د4): القائمتان خلف البوابة الفرعية
-          // reports.financials — يخفيان عمن لا يملكها (أمين المستودع
-          // الافتراضي: تقارير المخزون حصراً) ويراهما من يملكها،
-          // وبقية أقسام التقارير بوحدة التقارير العامة كما كانت.
+          // س367 (الموجة المجمّعة دفعة الأمان 2 — بأمر المالك «تابع
+          // التنفيذ في نقطة الأمان 2 و4»): قسم القوائم المالية كله خلف
+          // البوابة — ميزان المراجعة انضم إلى القائمتين (الدخل والميزانية
+          // العمومية — الدفعة 33/F-096) بحكم توسيع الباب، فمن لا يملك
+          // البوابة لا يرى للقسم أثراً بأوجهه الثلاثة (أمين المستودع
+          // الافتراضي: «بلا نقود باتاً» — تقارير المخزون والحركة حصراً).
           if (_canSeeFinancials) ...[
+            _reportsSectionHeader(context, S.financialStatementsTitle),
+            ListTile(
+              leading: const Icon(Icons.balance_outlined),
+              title:  Text(S.trialBalanceTitle),
+              subtitle:  Text(
+                  S.trialBalanceDesc),
+              onTap: () => _open(context, _TrialBalanceView(db: widget.db)),
+            ),
             ListTile(
               leading: const Icon(Icons.receipt_long_outlined),
               title:  Text(S.incomeStatementTitle),
@@ -177,41 +189,43 @@ class _ReportsScreenState extends State<ReportsScreen> {
             subtitle:  Text(S.taxStatementDesc),
             onTap: () => _open(context, _TaxStatementView(db: widget.db)),
           ),
-          _reportsSectionHeader(context, S.boxesAndReceivablesTitle),
-          ListTile(
-            leading: const Icon(Icons.account_balance_wallet_outlined),
-            title:  Text(S.boxesReportTitle),
-            subtitle:  Text(
-                S.boxesReportDesc),
-            onTap: () => _open(context, _CashBoxesView(db: widget.db)),
-          ),
-          ListTile(
-            leading: const Icon(Icons.swap_horiz),
-            title:  Text(S.receivablesPayablesTitle),
-            subtitle:  Text(S.receivablesPayablesDesc),
-            onTap: () => _open(context, _ReceivablesPayablesView(db: widget.db)),
-          ),
-          // س-151/D-149 (دفعة 15): أعمار الذمم — أقرب ربح من دراسة
-          // محضر الخبراء (س46/D-140): قراءة خالصة فوق الفواتير
-          // المفتوحة والمصالحة المنجزة سلفاً، بفوهج قابلة للتهيئة.
-          // موضع البند انتقل بقسمه بتنظيم م09 (س205) واللسان والهدف كما كانا.
-          ListTile(
-            leading: const Icon(Icons.hourglass_bottom),
-            title:  Text(S.agingTitle),
-            subtitle:  Text(
-                S.agingDesc),
-            onTap: () => _open(context, _AgingView(db: widget.db)),
-          ),
-          // الدفعة 34 (F-124، D-194): مراكز العملات — كل عملة حية
-          // بصناديقها وفواتيرها المفتوحة ومكافئها الأساسي المخزن
-          // وآخر سعر مسجل — القيم المخزنة حصراً لا حساب صرف جديد.
-          ListTile(
-            leading: const Icon(Icons.currency_exchange),
-            title:  Text(S.currencyCentersTitle),
-            subtitle:  Text(
-                S.currencyCentersDesc),
-            onTap: () => _open(context, _CurrencyPositionsView(db: widget.db)),
-          ),
+          // س367: قسم الصناديق والذمم كله خلف البوابة ذاتها — فيه
+          // النقود كلها (أرصدة الصناديق والذمم وأعمارها ومراكز العملات)
+          // فلا يدخل من لا يملك «التقارير المالية».
+          if (_canSeeFinancials) ...[
+            _reportsSectionHeader(context, S.boxesAndReceivablesTitle),
+            ListTile(
+              leading: const Icon(Icons.account_balance_wallet_outlined),
+              title:  Text(S.boxesReportTitle),
+              subtitle:  Text(
+                  S.boxesReportDesc),
+              onTap: () => _open(context, _CashBoxesView(db: widget.db)),
+            ),
+            ListTile(
+              leading: const Icon(Icons.swap_horiz),
+              title:  Text(S.receivablesPayablesTitle),
+              subtitle:  Text(S.receivablesPayablesDesc),
+              onTap: () => _open(context, _ReceivablesPayablesView(db: widget.db)),
+            ),
+            // س-151/D-149 (دفعة 15): أعمار الذمم — قراءة خالصة فوق
+            // الفواتير المفتوحة والمصالحة المنجزة سلفاً بفوهج قابلة للتهيئة.
+            ListTile(
+              leading: const Icon(Icons.hourglass_bottom),
+              title:  Text(S.agingTitle),
+              subtitle:  Text(
+                  S.agingDesc),
+              onTap: () => _open(context, _AgingView(db: widget.db)),
+            ),
+            // الدفعة 34 (F-124، D-194): مراكز العملات — كل عملة حية
+            // بصناديقها وفواتيرها المفتوحة ومكافئها الأساسي المخزن.
+            ListTile(
+              leading: const Icon(Icons.currency_exchange),
+              title:  Text(S.currencyCentersTitle),
+              subtitle:  Text(
+                  S.currencyCentersDesc),
+              onTap: () => _open(context, _CurrencyPositionsView(db: widget.db)),
+            ),
+          ],
           _reportsSectionHeader(context, S.stockAndMovementTitle),
           ListTile(
             leading: const Icon(Icons.inventory_2_outlined),
@@ -2315,6 +2329,10 @@ class _InventoryViewState extends State<InventoryView> {
   late final Future<List<dynamic>> _data = Future.wait([
     widget.db.inventoryReport(),
     widget.db.select(widget.db.items).get(),
+    // س367 (استدراك F6 من مراجعة QA): صلاحية الجلسة مع القراءة —
+    // المخزون بيانات صنف وتقرير معاً فحارساه بدائل (الأصناف أو
+    // التقارير) والجلسة الخالية تمر (عرف س332).
+    widget.db.sessionPermissions(),
   ]);
 
   @override
@@ -2331,6 +2349,16 @@ class _InventoryViewState extends State<InventoryView> {
           if (!snapshot.hasData) return _reportWait();
           final rows = snapshot.data![0] as List<InventoryReportRow>;
           final items = snapshot.data![1] as List<Item>;
+          // س367: حارس الجسم — من لا يملك الأصناف ولا التقارير يرى
+          // رسالة لا صمت (الشاشة مدخلها الوحيد الورقة والقائمة).
+          final perms = snapshot.data![2] as RolePermissions?;
+          if (perms != null &&
+              !perms.allows('items') &&
+              !perms.allows('reports')) {
+            return _reportEmpty(S.drillTileDenied(isolated == null
+                ? S.stockReportTitle
+                : S.balanceInStock(widget.isolatedItemName ?? '')));
+          }
           final itemById = {for (final it in items) it.id: it};
           final withImages = printImageInventory.value;
           // س-145/D-136: العزل عرضٌ مفلتر فوق القراءة ذاتها — لا حساب جديد.
@@ -2483,6 +2511,12 @@ class _MovementViewState extends State<MovementView> {
   String? _error;
   List<_MovementDisplay>? _rows;
 
+  /// س367 (استدراك F6 من مراجعة QA): صلاحية الجلسة لوجه الحركة —
+  /// null أثناء التحميل فلا حكم، وبعد الإجابة يحكم العرض، والجلسة
+  /// الخالية تمر (عرف س332).
+  RolePermissions? _perms;
+  bool _permsLoaded = false;
+
   /// ن-20 (س322): أجزاء المستند مشتركة بين الطباعة والتصدير (F-166 —
   /// الدفعة 20) — getter حي لا حقل مأسور: يتبدل مع تبديل اللغة زمن
   /// التشغيل (س238) بدل البقاء بلغة الإقلاع.
@@ -2505,6 +2539,16 @@ class _MovementViewState extends State<MovementView> {
   void initState() {
     super.initState();
     _fillDefaultRange();
+    _loadPerms();
+  }
+
+  Future<void> _loadPerms() async {
+    final perms = await widget.db.sessionPermissions();
+    if (!mounted) return;
+    setState(() {
+      _perms = perms;
+      _permsLoaded = true;
+    });
   }
 
   /// س-118 (D-113): افتراضيات المدى بلفظ المالك «اجعل "من" تاريخ أول
@@ -2688,6 +2732,15 @@ class _MovementViewState extends State<MovementView> {
         : (widget.sales
             ? S.salesOf(widget.isolatedItemName ?? '')
             : S.purchasesOf(widget.isolatedItemName ?? ''));
+    // س367: حارس الجسم — وجه الحركة محتواه تقارير (مستندات وأطراف
+    // ومبالغ) فمن لا يملك وحدة التقارير يرى رسالة لا صمت، والمدخلان
+    // (البلاطة والقائمة) يحرسانه من قبلُ ف هذا حرس النفس الثالث.
+    if (_permsLoaded && _perms != null && !_perms!.allows('reports')) {
+      return Scaffold(
+        appBar: AppBar(title: Text(title)),
+        body: _reportEmpty(S.drillTileDenied(title)),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: Text(title)),
       body: Column(
