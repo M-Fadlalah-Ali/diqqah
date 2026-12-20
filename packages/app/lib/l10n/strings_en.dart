@@ -876,6 +876,13 @@ abstract final class SEn {
   static const String drillDebitLabel = 'Debit';
   static const String drillDocumentLabel = 'Document';
   static const String drillEditDenied = 'You do not have permission to edit';
+  // س372 (polish batch point 5): the target was deleted in another
+  // session between opening the sheet and tapping — opening the edit
+  // fails with a message, not silence (F-016).
+  static const String drillEditItemGone =
+      'This item no longer exists — it may have been deleted in another session';
+  static const String drillEditPartyGone =
+      'This party no longer exists — it may have been deleted in another session';
   static const String drillEntryLabel = 'Entry';
   static const String drillHisInvoices = 'its invoices';
   static const String drillHisPurchases = 'its purchases — isolated to the item';

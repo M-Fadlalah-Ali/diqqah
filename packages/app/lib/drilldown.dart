@@ -96,8 +96,22 @@ Future<void> showItemSheet(
                 final rows = await db.select(db.items).get();
                 final item =
                     rows.where((r) => r.id == itemId).firstOrNull;
-                if (item == null || !sheetContext.mounted) return;
-                await Navigator.of(sheetContext).push(
+                if (item == null) {
+                  // س372: الهدف قد يُحذف من جلسة أخرى بين فتح الورقة
+                  // والنقر — فشل الفتح رسالة لا صمت (F-016).
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(S.drillEditItemGone)),
+                  );
+                  return;
+                }
+                // س372 (دفعة الصقل 5 — سباق إغلاق الورقة): الفتح عبر
+                // نافذة الشاشة الأم لا نافذة الورقة — القراءة بعد
+                // الإغلاق قد تعقب موت سياق الورقة (قاعدة كبيرة =
+                // قراءة أبطأ) فيُبتلع الفتح بلا شاشة ولا رسالة،
+                // ونافذة الأم باقية حية فوقها الورقة وكل مساراتها.
+                if (!context.mounted) return;
+                await Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) =>
                         ItemEditScreen(db: db, existing: item),
@@ -115,7 +129,9 @@ Future<void> showItemSheet(
               onTap: canMoves
                   ? () {
                       Navigator.of(sheetContext).pop();
-                      Navigator.of(sheetContext).push(
+                      // س372: فتح البلاطات عبر نافذة الشاشة الأم كافة —
+                      // نمط موحد لا يبني على سياق الورقة الميت.
+                      Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => ItemStockMovesScreen(
                               db: db, itemId: itemId, itemLabel: itemLabel),
@@ -134,7 +150,8 @@ Future<void> showItemSheet(
               onTap: canTrade
                   ? () {
                       Navigator.of(sheetContext).pop();
-                      Navigator.of(sheetContext).push(
+                      // س372: فتح البلاطات عبر نافذة الشاشة الأم كافة.
+                      Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => MovementView(
                             db: db,
@@ -157,7 +174,8 @@ Future<void> showItemSheet(
               onTap: canTrade
                   ? () {
                       Navigator.of(sheetContext).pop();
-                      Navigator.of(sheetContext).push(
+                      // س372: فتح البلاطات عبر نافذة الشاشة الأم كافة.
+                      Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => MovementView(
                             db: db,
@@ -175,7 +193,8 @@ Future<void> showItemSheet(
               title:       Text(S.drillItsStockBalance),
               onTap: () {
                 Navigator.of(sheetContext).pop();
-                Navigator.of(sheetContext).push(
+                // س372: فتح البلاطات عبر نافذة الشاشة الأم كافة.
+                Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => InventoryView(
                       db: db,
@@ -254,8 +273,21 @@ Future<void> showPartySheet(
                 final rows = await db.select(db.parties).get();
                 final party =
                     rows.where((r) => r.id == partyId).firstOrNull;
-                if (party == null || !sheetContext.mounted) return;
-                await Navigator.of(sheetContext).push(
+                if (party == null) {
+                  // س372: الهدف قد يُحذف من جلسة أخرى بين فتح الورقة
+                  // والنقر — فشل الفتح رسالة لا صمت (F-016).
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(S.drillEditPartyGone)),
+                  );
+                  return;
+                }
+                // س372 (دفعة الصقل 5 — سباق إغلاق الورقة): الفتح عبر
+                // نافذة الشاشة الأم لا نافذة الورقة — القراءة بعد
+                // الإغلاق قد تعقب موت سياق الورقة فيُبتلع الفتح بلا
+                // شاشة ولا رسالة، ونافذة الأم باقية حية.
+                if (!context.mounted) return;
+                await Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) =>
                         PartyEditScreen(db: db, existing: party),
@@ -273,7 +305,9 @@ Future<void> showPartySheet(
               onTap: canInvoices
                   ? () {
                       Navigator.of(sheetContext).pop();
-                      Navigator.of(sheetContext).push(
+                      // س372: فتح البلاطات عبر نافذة الشاشة الأم
+                      // كافة — نمط موحد لا يبني على سياق الورقة.
+                      Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => PartyInvoicesScreen(
                               db: db, partyId: partyId, partyName: partyName),
@@ -292,7 +326,8 @@ Future<void> showPartySheet(
               onTap: canVouchers
                   ? () {
                       Navigator.of(sheetContext).pop();
-                      Navigator.of(sheetContext).push(
+                      // س372: فتح البلاطات عبر نافذة الشاشة الأم كافة.
+                      Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => PartyVouchersScreen(
                               db: db, partyId: partyId, partyName: partyName),
@@ -311,7 +346,8 @@ Future<void> showPartySheet(
               onTap: canStatement
                   ? () {
                       Navigator.of(sheetContext).pop();
-                      Navigator.of(sheetContext).push(
+                      // س372: فتح البلاطات عبر نافذة الشاشة الأم كافة.
+                      Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => PartyStatementScreen(
                               db: db, partyId: partyId, partyName: partyName),

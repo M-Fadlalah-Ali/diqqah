@@ -889,6 +889,12 @@ abstract final class SAr {
   // بالصلاحيات — العرض بيد الوحدة، والقلم معطَّل لا مخفي، والتعديل
   // يفحص الجلسة فحصاً جديداً قبل الفتح (إظهار الواقع F-016).
   static const String drillEditDenied = 'لا تملك صلاحية التعديل';
+  // س372 (دفعة الصقل 5): حذف الهدف من جلسة أخرى بين فتح الورقة
+  // والنقر — فشل فتح التعديل رسالة لا صمت (F-016).
+  static const String drillEditItemGone =
+      'لم يعد الصنف موجوداً — ربما حُذف من جلسة أخرى';
+  static const String drillEditPartyGone =
+      'لم يعد الطرف موجوداً — ربما حُذف من جلسة أخرى';
   static const String drillEntryLabel = 'القيد';
   static const String drillHisInvoices = 'فواتيره';
   static const String drillHisPurchases = 'مشترياته — معزولة على الصنف';
