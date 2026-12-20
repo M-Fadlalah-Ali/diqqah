@@ -143,7 +143,11 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
       // د6 (س315): قراءة جديدة فالحد المتدرج يصفر — البدء من أعلى
       // القائمة (عقد س223).
       _displayLimit = kListDisplayPageSize;
-      _rows = widget.db.undeliveredSaleLinesReport();
+      // س374: القراءة مغلّفة بالتسجيل — فشلها يُسجّل ثم يُعرض ودّياً.
+      _rows = dqLogged(
+          widget.db,
+          'delivery.lines',
+          () => widget.db.undeliveredSaleLinesReport());
     });
   }
 
@@ -418,7 +422,10 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
         future: _rows,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return Center(child: Text('${snapshot.error}'));
+            // س374: رسالة ودية برمزها (عرف س107) — والخام للسجل.
+            return Center(
+                child:
+                    Text(dqLoadErrorText(snapshot.error!, S.deliveryTitle)));
           }
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());

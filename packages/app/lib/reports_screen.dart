@@ -654,8 +654,10 @@ class _ReceivablesPayablesView extends StatefulWidget {
 
 class _ReceivablesPayablesViewState extends State<_ReceivablesPayablesView> {
   /// المستقبل مرة واحدة لعمر الحالة — درس السرد الكسول الموثق.
-  late final Future<List<ReceivablesPayablesRow>> _data =
-      widget.db.receivablesPayablesReport();
+  /// س374: القراءة مغلّفة بالتسجيل — فشلها يُسجّل ثم يُعرض ودّياً.
+  late final Future<List<ReceivablesPayablesRow>> _data = dqLogged(
+      widget.db, 'report.receivables',
+      () => widget.db.receivablesPayablesReport());
 
   /// قيمة الفلتر: null = الكل، true = مدينة (هم يدينون لنا)،
   /// false = دائنة (نحن مدينون لهم).
@@ -775,7 +777,10 @@ class _ReceivablesPayablesViewState extends State<_ReceivablesPayablesView> {
         future: _data,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return Center(child: Text('${snapshot.error}'));
+            // س374: رسالة ودية برمزها (عرف س107) — والخام للسجل.
+            return Center(
+                child: Text(dqLoadErrorText(
+                    snapshot.error!, S.receivablesPayablesTitle)));
           }
           if (!snapshot.hasData) return _reportWait();
           final all = snapshot.data!;
@@ -930,10 +935,13 @@ class _AgingViewState extends State<_AgingView> {
 
   void _reload() {
     setState(() {
-      _future = widget.db.agingReport(
-        thresholds: agingThresholds,
-        kindStorageValue: _kind,
-      );
+      _future = dqLogged(
+          widget.db,
+          'report.aging',
+          () => widget.db.agingReport(
+                thresholds: agingThresholds,
+                kindStorageValue: _kind,
+              ));
     });
   }
 
@@ -1108,7 +1116,9 @@ class _AgingViewState extends State<_AgingView> {
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return Center(child: Text('${snapshot.error}'));
+            // س374: رسالة ودية برمزها (عرف س107) — والخام للسجل.
+            return Center(
+                child: Text(dqLoadErrorText(snapshot.error!, S.agingTitle)));
           }
           if (!snapshot.hasData) return _reportWait();
           final report = snapshot.data!;
@@ -1279,11 +1289,14 @@ class _JournalBookViewState extends State<_JournalBookView> {
 
   void _reload() {
     setState(() {
-      _future = widget.db.journalBookReport(
-        fromText: _from.text.trim(),
-        toText: _to.text.trim(),
-        journalKind: _journalKind,
-      );
+      _future = dqLogged(
+          widget.db,
+          'report.journal',
+          () => widget.db.journalBookReport(
+                fromText: _from.text.trim(),
+                toText: _to.text.trim(),
+                journalKind: _journalKind,
+              ));
     });
   }
 
@@ -1407,7 +1420,17 @@ class _JournalBookViewState extends State<_JournalBookView> {
           if (snapshot.hasError) {
             // المدى الفاسد يُعرض بلسان المدقق من الـFutureBuilder —
             // لا صمت ولا انهيار (D-077: المدقق حرس أول).
-            return Center(child: Text('${snapshot.error}'));
+            // س374: ورسالة المدقق برمزها الآن (عرف س107)، وكل خطأ آخر
+            // رسالة ودية برمزها — والخام للسجل بالتغليف من قبلُ.
+            final e = snapshot.error!;
+            return Center(
+              child: Text(
+                e is ReportValidationException
+                    ? '${e.errors.map(describeReportValidationError).join(S.semicolonSpace)}'
+                      '${dqTag(e)}'
+                    : dqLoadErrorText(e, S.journalBookTitle),
+              ),
+            );
           }
           if (!snapshot.hasData) return _reportWait();
           final report = snapshot.data!;

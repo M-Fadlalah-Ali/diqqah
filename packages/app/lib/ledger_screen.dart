@@ -29,6 +29,7 @@ import 'package:diqqah_domain/diqqah_domain.dart'
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'adaptive.dart';
+import 'dq_log.dart';
 // س330 (مسار التجربة الموحد — الدفعة الرابعة): دليل الحسابات أول
 // جدولَي الجداول الصغيرة التحاقاً بشل العمودين — نقر الحساب الورقي
 // يفتح كشفه باللوحة (الكشف القائم بعينه بلا اختراع) والمجمّع بلا
@@ -58,7 +59,9 @@ class _LedgerScreenState extends State<LedgerScreen> {
   /// المستقبل مرة واحدة لعمر الحالة — درس السرد الكسول الموثق
   /// (درس CI س23: مستقبل بbuild يعيد القراءة عند كل تركيب لوحة).
   late final Future<List<AccountInfo>> _accounts =
-      widget.db.allLedgerAccounts();
+      // س374: القراءة مغلّفة بالتسجيل — فشلها يُسجّل ثم يُعرض ودّياً.
+      dqLogged(
+          widget.db, 'ledger.accounts', () => widget.db.allLedgerAccounts());
 
   /// س330: فوق الحد نقر الورقي يركّب كشفه باللوحة — وعنده وأدنه
   /// الدفع بشاشة كاملة كما كان حرفاً فلا موضع مختبر قائم يتحرك.
@@ -118,7 +121,10 @@ class _LedgerScreenState extends State<LedgerScreen> {
         future: _accounts,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return Center(child: Text('${snapshot.error}'));
+            // س374: رسالة ودية برمزها (عرف س107) — والخام للسجل.
+            return Center(
+                child:
+                    Text(dqLoadErrorText(snapshot.error!, S.ledgerTitle)));
           }
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
@@ -245,10 +251,15 @@ class _AccountStatementPageState extends State<AccountStatementPage> {
         automaticallyImplyLeading: !widget.embedded,
         title: Text(S.ledgerStatementOf(account.code))),
       body: DiqqahAdaptiveCenter(child: FutureBuilder<AccountStatementReport>(
-        future: db.accountStatementReport(account.id),
+        // س374: القراءة مغلّفة بالتسجيل — فشلها يُسجّل ثم يُعرض ودّياً.
+        future: dqLogged(
+            db, 'ledger.statement', () => db.accountStatementReport(account.id)),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return Center(child: Text('${snapshot.error}'));
+            // س374: رسالة ودية برمزها (عرف س107) — والخام للسجل.
+            return Center(
+                child: Text(dqLoadErrorText(
+                    snapshot.error!, S.ledgerStatementOf(account.code))));
           }
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());

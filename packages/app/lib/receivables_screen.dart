@@ -43,6 +43,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'adaptive.dart';
 import 'aging_prefs.dart';
+import 'dq_log.dart';
 import 'empty_state.dart';
 // س318 (د8 — D-321): ورقة الفلاتر الموحدة والقُمع — لتبويب الأرصدة.
 import 'filter_sheet.dart';
@@ -301,8 +302,10 @@ class _BalancesTab extends StatefulWidget {
 class _BalancesTabState extends State<_BalancesTab>
     with AutomaticKeepAliveClientMixin {
   /// المستقبل مرة واحدة لعمر الحالة — درس السرد الكسول الموثق.
-  late final Future<List<ReceivablesPayablesRow>> _data =
-      widget.db.receivablesPayablesReport();
+  /// س374: القراءة مغلّفة بالتسجيل — فشلها يُسجّل ثم يُعرض ودّياً.
+  late final Future<List<ReceivablesPayablesRow>> _data = dqLogged(
+      widget.db, 'receivables.balances',
+      () => widget.db.receivablesPayablesReport());
 
   /// قيمة الفلتر: null = الكل، true = مدينة (هم يدينون لنا)،
   /// false = دائنة (نحن مدينون لهم) — بنمط تقرير التقارير ذاته.
@@ -437,7 +440,10 @@ class _BalancesTabState extends State<_BalancesTab>
       future: _data,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return Center(child: Text('${snapshot.error}'));
+          // س374: رسالة ودية برمزها (عرف س107) — والخام للسجل.
+          return Center(
+              child: Text(dqLoadErrorText(
+                  snapshot.error!, S.receivablesPayablesTitle)));
         }
         if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
@@ -588,21 +594,22 @@ class _PartyStatementPageState extends State<PartyStatementPage> {
   /// صلاحيات الجلسة — الكشف ببابه (الأطراف + بوابته الفرعية) فلا يُعرض
   /// لحامل الوحدة دون البوابة من هذا المدخل كغيره.
   late Future<(PartyStatementReport, RolePermissions?)> _data =
-      () async {
+      // س374: القراءة مغلّفة بالتسجيل — فشلها يُسجّل ثم يُعرض ودّياً.
+      dqLogged(widget.db, 'receivables.party_statement', () async {
     final perms = await widget.db.sessionPermissions();
     final report = await widget.db.partyStatementReport(widget.partyId);
     return (report, perms);
-  }();
+  });
 
   @override
   void didUpdateWidget(covariant PartyStatementPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.partyId != widget.partyId) {
-      _data = () async {
+      _data = dqLogged(widget.db, 'receivables.party_statement', () async {
         final perms = await widget.db.sessionPermissions();
         final report = await widget.db.partyStatementReport(widget.partyId);
         return (report, perms);
-      }();
+      });
     }
   }
 
@@ -642,7 +649,10 @@ class _PartyStatementPageState extends State<PartyStatementPage> {
         future: _data,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return Center(child: Text('${snapshot.error}'));
+            // س374: رسالة ودية برمزها (عرف س107) — والخام للسجل.
+            return Center(
+                child: Text(dqLoadErrorText(
+                    snapshot.error!, S.drillPartyStatementTitle)));
           }
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
@@ -729,10 +739,13 @@ class _AgingTab extends StatelessWidget {
         return FutureBuilder<AgingReport>(
           // المفتاح بفوهج التهيئة — تغيّر الفهرس يعيد البناء من جديد.
           key: ValueKey<List<int>>(thresholds),
-          future: db.agingReport(thresholds: thresholds),
-          builder: (context, snapshot) {
+        future: dqLogged(
+            db, 'receivables.aging', () => db.agingReport(thresholds: thresholds)),
+        builder: (context, snapshot) {
             if (snapshot.hasError) {
-              return Center(child: Text('${snapshot.error}'));
+              // س374: رسالة ودية برمزها (عرف س107) — والخام للسجل.
+              return Center(
+                  child: Text(dqLoadErrorText(snapshot.error!, S.agingTitle)));
             }
             if (!snapshot.hasData) {
               return const Center(child: CircularProgressIndicator());

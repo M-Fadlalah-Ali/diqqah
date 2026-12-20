@@ -48,6 +48,7 @@ abstract final class S {
   static String exportFailed(Object? p1, Object? p2) => _code == 'en' ? SEn.exportFailed(p1, p2) : SAr.exportFailed(p1, p2);
   static String get fromDateLabel => _code == 'en' ? SEn.fromDateLabel : SAr.fromDateLabel;
   static String get itemLabel => _code == 'en' ? SEn.itemLabel : SAr.itemLabel;
+  static String loadFailedOf(Object? p1) => _code == 'en' ? SEn.loadFailedOf(p1) : SAr.loadFailedOf(p1);
   static String get partyLabel => _code == 'en' ? SEn.partyLabel : SAr.partyLabel;
   static String printFailed(Object? p1, Object? p2) => _code == 'en' ? SEn.printFailed(p1, p2) : SAr.printFailed(p1, p2);
   static String get printOrPdf => _code == 'en' ? SEn.printOrPdf : SAr.printOrPdf;

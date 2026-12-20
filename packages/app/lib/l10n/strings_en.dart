@@ -26,6 +26,10 @@ abstract final class SEn {
   static String exportFailed(Object? p1, Object? p2) => 'Could not generate the export — ${p1}${p2}';
   static const String fromDateLabel = 'From (YYYY-MM-DD)';
   static const String itemLabel = 'Item';
+  // س374 (polish batch point 7): friendly load-failure wording — a
+  // message with its code (raw error text goes to the log, not to the
+  // user's language — س107 عرف).
+  static String loadFailedOf(Object? p1) => 'Could not load ${p1}';
   static const String partyLabel = 'Party';
   static String printFailed(Object? p1, Object? p2) => 'Could not generate the print — ${p1}${p2}';
   static const String printOrPdf = 'Print / PDF';

@@ -863,18 +863,22 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       // س202: مجموعتا الجهة تمرّان بفلتر الجهة لا بنوع مفرد — والنوع
       // الفردي يمرّ حرفاً كما كان.
       final isSide = _kind == kSideFilterSales || _kind == kSideFilterPurchases;
-      _rows = widget.db.invoicesListReport(
-        fromText: _from.text.trim(),
-        toText: _to.text.trim(),
-        kindStorageValue: isSide ? null : _kind,
-        sideFilter: isSide ? _kind : null,
-        // الدفعة 21 (F-168): فلتر الاستلام يمرّ للقاعدة مع البقية.
-        receiptFilter: _receipt,
-        // س101: فلتر الحالة — معلّقات المندوبين بلسان المعتمد.
-        stateFilter: _state,
-        // D-285 (س272): فلتر الطرف بعينه — بوابة س-147 القائمة.
-        partyId: _partyFilterId,
-      );
+      // س374: القراءة مغلّفة بالتسجيل — فشلها يُسجّل ثم يُعرض ودّياً.
+      _rows = dqLogged(
+          widget.db,
+          'invoices.list',
+          () => widget.db.invoicesListReport(
+                fromText: _from.text.trim(),
+                toText: _to.text.trim(),
+                kindStorageValue: isSide ? null : _kind,
+                sideFilter: isSide ? _kind : null,
+                // الدفعة 21 (F-168): فلتر الاستلام يمرّ للقاعدة مع البقية.
+                receiptFilter: _receipt,
+                // س101: فلتر الحالة — معلّقات المندوبين بلسان المعتمد.
+                stateFilter: _state,
+                // D-285 (س272): فلتر الطرف بعينه — بوابة س-147 القائمة.
+                partyId: _partyFilterId,
+              ));
     });
   }
 
@@ -1506,11 +1510,12 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       future: _rows,
       builder: (context, snapshot) {
                 if (snapshot.hasError) {
+                  // س374: رسالة ودية برمزها (عرف س107) — والخام للسجل.
                   return Center(
                     child: Padding(
                       padding: const EdgeInsets.all(24),
                       child: Text(
-                        '${snapshot.error}',
+                        dqLoadErrorText(snapshot.error!, S.invoicesTitle),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                             color: Theme.of(context).colorScheme.error),

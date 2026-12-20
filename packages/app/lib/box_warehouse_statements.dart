@@ -4,6 +4,7 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'adaptive.dart';
+import 'dq_log.dart';
 import 'empty_state.dart';
 import 'hijri_display.dart';
 import 'reports_screen.dart' show formatMinorAmount;
@@ -69,8 +70,11 @@ class BoxStatementBody extends StatefulWidget {
 
 class _BoxStatementBodyState extends State<BoxStatementBody> {
   /// المستقبل مرة واحدة لعمر الحالة — درس السرد الكسول الموثق.
-  late final Future<BoxStatementReport> _data =
-      widget.db.boxStatementReport(widget.boxId);
+  /// س374: القراءة مغلّفة بالتسجيل — فشلها يُسجّل برمزه وسياقه بالسجل
+  /// ثم يُعرض ودّياً (الخام للسجل لا لسان المستخدم).
+  late final Future<BoxStatementReport> _data = dqLogged(
+      widget.db, 'statement.box',
+      () => widget.db.boxStatementReport(widget.boxId));
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +82,10 @@ class _BoxStatementBodyState extends State<BoxStatementBody> {
       future: _data,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return Center(child: Text('${snapshot.error}'));
+          // س374: رسالة ودية برمزها (عرف س107) — والخام للسجل.
+          return Center(
+              child: Text(dqLoadErrorText(
+                  snapshot.error!, S.boxStatementOf(widget.boxName))));
         }
         if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
@@ -243,8 +250,11 @@ class WarehouseStatementBody extends StatefulWidget {
 }
 
 class _WarehouseStatementBodyState extends State<WarehouseStatementBody> {
-  late final Future<WarehouseStatementReport> _data =
-      widget.db.warehouseStatementReport(widget.warehouseId);
+  /// المستقبل مرة واحدة لعمر الحالة — درس السرد الكسول الموثق.
+  /// س374: القراءة مغلّفة بالتسجيل (ككشف الصندوق بعينه).
+  late final Future<WarehouseStatementReport> _data = dqLogged(
+      widget.db, 'statement.warehouse',
+      () => widget.db.warehouseStatementReport(widget.warehouseId));
 
   @override
   Widget build(BuildContext context) {
@@ -252,7 +262,11 @@ class _WarehouseStatementBodyState extends State<WarehouseStatementBody> {
       future: _data,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return Center(child: Text('${snapshot.error}'));
+          // س374: رسالة ودية برمزها (عرف س107) — والخام للسجل.
+          return Center(
+              child: Text(dqLoadErrorText(
+                  snapshot.error!,
+                  S.warehouseStatementOf(widget.warehouseName))));
         }
         if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());

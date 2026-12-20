@@ -5,6 +5,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'adaptive.dart';
 import 'doc_labels.dart';
+import 'dq_log.dart';
 import 'invoices_screen.dart' show InvoiceDetailScreen;
 import 'items_screen.dart' show ItemEditScreen;
 import 'parties_screen.dart' show PartyEditScreen;
@@ -392,8 +393,11 @@ class AccountStatementScreen extends StatefulWidget {
 
 class _AccountStatementScreenState extends State<AccountStatementScreen> {
   /// المستقبل مرة واحدة لعمر الحالة — درس السرد الكسول الموثق.
-  late final Future<AccountStatementReport> _data =
-      widget.db.accountStatementReport(widget.accountId);
+  /// س374: القراءة مغلّفة بالتسجيل — فشلها يُسجّل برمزه وسياقه بالسجل
+  /// ثم يُعرض ودّياً (الخام للسجل لا لسان المستخدم).
+  late final Future<AccountStatementReport> _data = dqLogged(
+      widget.db, 'statement.account',
+      () => widget.db.accountStatementReport(widget.accountId));
 
   @override
   Widget build(BuildContext context) {
@@ -403,7 +407,10 @@ class _AccountStatementScreenState extends State<AccountStatementScreen> {
         future: _data,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return Center(child: Text('${snapshot.error}'));
+            // س374: رسالة ودية برمزها (عرف س107) — والخام للسجل.
+            return Center(
+                child: Text(dqLoadErrorText(
+                    snapshot.error!, S.drillStatementTitle)));
           }
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
@@ -591,14 +598,17 @@ class PartyInvoicesScreen extends StatelessWidget {
       appBar: AppBar(title: Text(S.drillInvoicesOf(partyName))),
       body: DiqqahAdaptiveCenter(
           child: FutureBuilder<(RolePermissions?, List<InvoiceListRow>)>(
-        future: () async {
+        // س374: القراءة مغلّفة بالتسجيل — فشلها يُسجّل ثم يُعرض ودّياً.
+        future: dqLogged(db, 'party.invoices', () async {
           final perms = await db.sessionPermissions();
           final rows = await db.invoicesListReport(partyId: partyId);
           return (perms, rows);
-        }(),
+        }),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return Center(child: Text('${snapshot.error}'));
+            return Center(
+                child: Text(dqLoadErrorText(
+                    snapshot.error!, S.drillInvoicesOf(partyName))));
           }
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
@@ -659,14 +669,17 @@ class PartyVouchersScreen extends StatelessWidget {
       appBar: AppBar(title: Text(S.drillVouchersOf(partyName))),
       body: DiqqahAdaptiveCenter(
           child: FutureBuilder<(RolePermissions?, List<VoucherListRow>)>(
-        future: () async {
+        // س374: القراءة مغلّفة بالتسجيل — فشلها يُسجّل ثم يُعرض ودّياً.
+        future: dqLogged(db, 'party.vouchers', () async {
           final perms = await db.sessionPermissions();
           final rows = await db.vouchersListReport(partyId: partyId);
           return (perms, rows);
-        }(),
+        }),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return Center(child: Text('${snapshot.error}'));
+            return Center(
+                child: Text(dqLoadErrorText(
+                    snapshot.error!, S.drillVouchersOf(partyName))));
           }
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());

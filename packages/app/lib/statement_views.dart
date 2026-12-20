@@ -112,7 +112,9 @@ class _PartyStatementBodyState extends State<PartyStatementBody> {
   /// الائتمان (F-023) الذي تنبئ به لافتة F-164 عند فتح الكشف («رسالة
   /// لا صمت» F-162)، والصلاحيات تحكم العرض نفسه (س366).
   late final Future<(PartyStatementReport, Party?, RolePermissions?)> _data =
-      () async {
+      // س374: القراءة مغلّفة بالتسجيل — فشلها يُسجّل برمزه وسياقه
+      // بالسجل ثم يُعرض ودّياً (الخام للسجل لا لسان المستخدم).
+      dqLogged(widget.db, 'statement.party', () async {
     final perms = await widget.db.sessionPermissions();
     final report = await widget.db.partyStatementReport(widget.partyId);
     // س373 (دفعة الصقل 6 — استعلام الثِّقال): صف الطرف الواحد يُقرأ
@@ -120,7 +122,7 @@ class _PartyStatementBodyState extends State<PartyStatementBody> {
     // لانتقاء صف واحد فثقل كل فتح على بيانات كبيرة.
     final party = await widget.db.partyById(widget.partyId);
     return (report, party, perms);
-  }();
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -128,7 +130,10 @@ class _PartyStatementBodyState extends State<PartyStatementBody> {
       future: _data,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return Center(child: Text('${snapshot.error}'));
+          // س374: رسالة ودية برمزها (عرف س107) — والخام للسجل.
+          return Center(
+              child: Text(dqLoadErrorText(
+                  snapshot.error!, S.drillPartyStatementTitle)));
         }
         if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
@@ -281,11 +286,12 @@ class ItemStockMovesBody extends StatefulWidget {
 
 class _ItemStockMovesBodyState extends State<ItemStockMovesBody> {
   late final Future<(List<ItemStockMoveRow>, RolePermissions?)> _data =
-      () async {
+      // س374: القراءة مغلّفة بالتسجيل — فشلها يُسجّل ثم يُعرض ودّياً.
+      dqLogged(widget.db, 'statement.item_moves', () async {
     final perms = await widget.db.sessionPermissions();
     final rows = await widget.db.itemStockMovesReport(widget.itemId);
     return (rows, perms);
-  }();
+  });
 
   /// س366: اسم الطرف المعروض بسطر الحركة — الاسم الحقيقي لمن يملك رؤية
   /// الأطراف، وسطر بديل لمن لا يملكها (السطر يبقى فالمجاميع لا تتشوه
@@ -301,7 +307,10 @@ class _ItemStockMovesBodyState extends State<ItemStockMovesBody> {
       future: _data,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return Center(child: Text('${snapshot.error}'));
+          // س374: رسالة ودية برمزها (عرف س107) — والخام للسجل.
+          return Center(
+              child: Text(
+                  dqLoadErrorText(snapshot.error!, S.drillItemMovement)));
         }
         if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());

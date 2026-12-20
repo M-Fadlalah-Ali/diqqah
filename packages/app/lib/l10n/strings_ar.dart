@@ -34,6 +34,9 @@ abstract final class SAr {
   static String exportFailed(Object? p1, Object? p2) => 'تعذر توليد التصدير — ${p1}${p2}';
   static const String fromDateLabel = 'من (YYYY-MM-DD)';
   static const String itemLabel = 'الصنف';
+  // س374 (دفعة الصقل 7): لسان فشل التحميل الودّي — رسالة برمزها
+  // (نص الخطأ الخام للسجل لا لسان المستخدم — عرف س107).
+  static String loadFailedOf(Object? p1) => 'تعذّر تحميل ${p1}';
   static const String partyLabel = 'الطرف';
   static String printFailed(Object? p1, Object? p2) => 'تعذر توليد الطباعة — ${p1}${p2}';
   static const String printOrPdf = 'طباعة / PDF';

@@ -547,12 +547,14 @@ DiqqahRangePreset? _matchingRangePreset(
 Widget _tabList<T>(BuildContext context, AsyncSnapshot<List<T>> snapshot,
     String emptyMessage, Widget Function(T row) builder,
     {required int displayLimit, required VoidCallback onExpand,
-    List<T>? rows}) {
+    List<T>? rows, required String loadTitle}) {
   if (snapshot.hasError) {
+    // س374: رسالة ودية برمزها (عرف س107) — والخام للسجل (بالتغليف
+    // من قبلُ عند مصدر المستقبل).
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
-        child: Text('${snapshot.error}',
+        child: Text(dqLoadErrorText(snapshot.error!, loadTitle),
             textAlign: TextAlign.center,
             style: TextStyle(color: Theme.of(context).colorScheme.error)),
       ),
@@ -875,7 +877,8 @@ class _VouchersTabState extends State<_VouchersTab>
     // الحي (تصويباً بعد المسح أيضاً).
     widget.onFiltersChanged?.call(activeFilterCount);
     setState(() {
-      _rows = _loadRows();
+      // س374: القراءة مغلّفة بالتسجيل — فشلها يُسجّل ثم يُعرض ودّياً.
+      _rows = dqLogged(widget.db, 'vouchers.list', _loadRows);
       // س223: استعلام جديد فالحد المتدرج يصفر — البدء من أعلى القائمة.
       _displayLimit = kListDisplayPageSize;
       _custodyTick++;
@@ -1208,6 +1211,7 @@ class _VouchersTabState extends State<_VouchersTab>
                 context,
                 snapshot,
                 S.vouchersEmptyHint,
+                loadTitle: S.homeVouchersNav,
                 (row) {
                   // س208: النمط الموحد — بطاقة بقائمة سياق س207 بفعاليات
                   // المضيف القائمة حصراً (المشاركة د6 — د6/س315) ونسخ
@@ -1429,8 +1433,11 @@ class _TransfersTabState extends State<_TransfersTab>
     setState(() {
       // س223: استعلام جديد فالحد المتدرج يصفر — البدء من أعلى القائمة.
       _displayLimit = kListDisplayPageSize;
-      _rows = widget.db.boxTransfersListReport(
-          fromText: _from.text.trim(), toText: _to.text.trim());
+      _rows = dqLogged(
+          widget.db,
+          'vouchers.transfers',
+          () => widget.db.boxTransfersListReport(
+              fromText: _from.text.trim(), toText: _to.text.trim()));
     });
   }
 
@@ -1540,6 +1547,7 @@ class _TransfersTabState extends State<_TransfersTab>
                 context,
                 snapshot,
                 S.vouchersTransfersEmptyHint,
+                loadTitle: S.homeVouchersNav,
                 (row) {
                   // س208: النمط الموحد — بطاقة بقائمة سياق س207 وأيقونة
                   // الاتجاه وسطر معلومات مقصوص (نمط الطلبات).
@@ -1727,8 +1735,11 @@ class _AdjustmentsTabState extends State<_AdjustmentsTab>
     setState(() {
       // س223: استعلام جديد فالحد المتدرج يصفر — البدء من أعلى القائمة.
       _displayLimit = kListDisplayPageSize;
-      _rows = widget.db.cashAdjustmentsListReport(
-          fromText: _from.text.trim(), toText: _to.text.trim());
+      _rows = dqLogged(
+          widget.db,
+          'vouchers.adjustments',
+          () => widget.db.cashAdjustmentsListReport(
+              fromText: _from.text.trim(), toText: _to.text.trim()));
     });
   }
 
@@ -1841,6 +1852,7 @@ class _AdjustmentsTabState extends State<_AdjustmentsTab>
                 context,
                 snapshot,
                 S.vouchersAdjustmentsEmptyHint,
+                loadTitle: S.homeVouchersNav,
                 (row) {
                   // س208: النمط الموحد — بطاقة بقائمة سياق س207 وأيقونة
                   // الاتجاه وسطر معلومات مقصوص (نمط الطلبات).
