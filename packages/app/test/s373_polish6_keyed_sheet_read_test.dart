@@ -7,7 +7,6 @@ import 'package:diqqah_app/drilldown.dart';
 import 'package:diqqah_app/items_screen.dart' show ItemEditScreen;
 import 'package:diqqah_app/l10n/app_strings.dart';
 import 'package:diqqah_app/parties_screen.dart' show PartyEditScreen;
-import 'package:diqqah_app/statement_views.dart' show PartyStatementBody;
 
 import 'seed_cycle.dart';
 import 'test_guard.dart';
