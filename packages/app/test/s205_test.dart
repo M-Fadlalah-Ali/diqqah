@@ -162,7 +162,7 @@ void main() {
 
       await tester.pumpWidget(MaterialApp(home: ReportsScreen(db: db)));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 400));
 
       await tester.tap(find.text('ميزان المراجعة'));
       await tester.pump();

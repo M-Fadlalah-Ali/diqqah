@@ -23,6 +23,7 @@ void main() {
 
   /// مستخدم بدور صيغته كما تُخزَّن ثم صاحبه جلسته.
   Future<void> sessionWithRole(String permissions) async {
+    var seq = 0;
     final managerId = await db.createManager(
         name: 'المالك', login: 'owner', passwordHash: 'h');
     await db.setCurrentUserId(managerId);
@@ -34,8 +35,11 @@ void main() {
             .customSelect("SELECT id FROM roles WHERE name = 'دور الحرس'")
             .getSingle())
         .data['id'] as int;
+    seq += 1;
     final userId = await db.createUser(
-        name: 'مختبر', login: 'tester', passwordHash: 'h');
+        name: 'مختبر $seq',
+        login: 'tester-$seq',
+        passwordHash: 'h');
     await db.updateUserRole(userId, roleId);
     await db.setCurrentUserId(userId);
   }

@@ -82,9 +82,8 @@ void main() {
 
   for (final entry in expected.entries) {
     testWidgets(
-        'س368-مصفوفة: دور «${entry.key}» على ورقتي الصنف والطرف — '
-        'الصنف ${entry.value.$1 ? "مفتوح" : "ممنوع"} والطرف '
-        '${entry.value.$2 ? "مفتوح" : "ممنوع"}', (tester) async {
+        'س368-مصفوفة: دور «${entry.key}» يفتح ورقة الصنف؟ '
+        '${entry.value.$1}', (tester) async {
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
       await seedKnownCycle(db);
@@ -92,14 +91,9 @@ void main() {
               .customSelect("SELECT id FROM items WHERE sku = 'Z-100'")
               .getSingle())
           .data['id'] as int;
-      final partyId = (await db
-              .customSelect(
-                  "SELECT id FROM parties WHERE name = 'عميل الأمل'")
-              .getSingle())
-          .data['id'] as int;
-      await sessionWithRole(db, entry.key, 'user-${entry.key}');
+      await sessionWithRole(db, entry.key, 'it-${entry.key}');
 
-      await tester.pumpWidget(harness(db, itemId, partyId));
+      await tester.pumpWidget(harness(db, itemId, 1));
       await tester.tap(find.byKey(const ValueKey('open-item')));
       await settle(tester);
       if (entry.value.$1) {
@@ -109,8 +103,22 @@ void main() {
         expect(find.text(S.drillItemCardViewDenied), findsOneWidget,
             reason: '${entry.key}: بلا وحدة الأصناف فمنع برسالة');
       }
+    });
 
-      await tester.pumpWidget(harness(db, itemId, partyId));
+    testWidgets(
+        'س368-مصفوفة: دور «${entry.key}» يفتح ورقة الطرف؟ '
+        '${entry.value.$2}', (tester) async {
+      final db = DiqqahDatabase.inMemorySyncClose();
+      addTearDown(db.close);
+      await seedKnownCycle(db);
+      final partyId = (await db
+              .customSelect(
+                  "SELECT id FROM parties WHERE name = 'عميل الأمل'")
+              .getSingle())
+          .data['id'] as int;
+      await sessionWithRole(db, entry.key, 'pt-${entry.key}');
+
+      await tester.pumpWidget(harness(db, 1, partyId));
       await tester.tap(find.byKey(const ValueKey('open-party')));
       await settle(tester);
       if (entry.value.$2) {
