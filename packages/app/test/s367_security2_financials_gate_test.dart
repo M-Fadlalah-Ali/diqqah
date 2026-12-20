@@ -32,6 +32,16 @@ void main() {
     }
   }
 
+  /// درس س206 (الوصول بالتمرير لا الافتراض): قائمة التقارير أطول من
+  /// شاشة الاختبار الافتراضية فلا تُبنى بنودها البعيدة — فيُضبط العرض
+  /// طويلاً ليُبنى كل بند ويصدق العثور والعدم معاً.
+  void tallViewport(WidgetTester tester) {
+    tester.view.physicalSize = const Size(1200, 3200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  }
+
   Future<int> userWithSeededRole(DiqqahDatabase db, String roleName) async {
     final managerId = await db.createManager(
         name: 'المالك', login: 'owner', passwordHash: 'h');
@@ -79,6 +89,7 @@ void main() {
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    tallViewport(tester);
     await userWithSeededRole(db, 'أمين مستودع');
 
     await tester.pumpWidget(MaterialApp(home: ReportsScreen(db: db)));
@@ -101,6 +112,7 @@ void main() {
       'الباب (حامل البوابة القائم كما كان)', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    tallViewport(tester);
     await userWithSeededRole(db, 'محاسب');
 
     await tester.pumpWidget(MaterialApp(home: ReportsScreen(db: db)));
@@ -120,6 +132,7 @@ void main() {
       'عرف س332؛ الفشل المغلق أثناء التحميل فقط)', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    tallViewport(tester);
 
     await tester.pumpWidget(MaterialApp(home: ReportsScreen(db: db)));
     await settle(tester);
