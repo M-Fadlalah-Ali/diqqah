@@ -8762,6 +8762,18 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   Future<WarehouseRow?> warehouseById(int id) => t_warehouseByIdTx(this, id);
 
+  // س373 (الموجة المجمّعة دفعة الصقل 6 — استعلام الثِّقال): قراءة الصف
+  // الواحد بمفتاحه بجملة واحدة — بلاطات التعديل بأوراق التفرّع وجسم
+  // كشف حساب الطرف كانت تقرأ الجدول كاملاً لانتقاء صف واحد فثقلت كل
+  // نقرة على بيانات كبيرة. بنمط القراءات القائمة (invoiceById
+  // وwarehouseById) — والمفقود معدوم لا استثناء (ندرة مشروعة: حذف
+  // من جلسة أخرى — عرف س372).
+  Future<Item?> itemById(int id) =>
+      (select(items)..where((t) => t.id.equals(id))).getSingleOrNull();
+
+  Future<Party?> partyById(int id) =>
+      (select(parties)..where((t) => t.id.equals(id))).getSingleOrNull();
+
 
   Future<int> _createCashBoxWithinTx({ required String name, required int currencyId, String kind = 'cash', String? bankName, String? accountNumber, }) async => v_createCashBoxWithinTx(this, name: name, currencyId: currencyId, kind: kind, bankName: bankName, accountNumber: accountNumber);
 

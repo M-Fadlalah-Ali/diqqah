@@ -115,11 +115,10 @@ class _PartyStatementBodyState extends State<PartyStatementBody> {
       () async {
     final perms = await widget.db.sessionPermissions();
     final report = await widget.db.partyStatementReport(widget.partyId);
-    final parties = await widget.db.select(widget.db.parties).get();
-    Party? party;
-    for (final p in parties) {
-      if (p.id == widget.partyId) party = p;
-    }
+    // س373 (دفعة الصقل 6 — استعلام الثِّقال): صف الطرف الواحد يُقرأ
+    // بمفتاحه لا بجدول الأطراف كاملاً — كان الجدول كله يُحمَّل
+    // لانتقاء صف واحد فثقل كل فتح على بيانات كبيرة.
+    final party = await widget.db.partyById(widget.partyId);
     return (report, party, perms);
   }();
 

@@ -93,9 +93,11 @@ Future<void> showItemSheet(
                   );
                   return;
                 }
-                final rows = await db.select(db.items).get();
-                final item =
-                    rows.where((r) => r.id == itemId).firstOrNull;
+                // س373 (دفعة الصقل 6 — استعلام الثِّقال): قراءة صف
+                // الصنف بمفتاحه لا الجدول كاملاً — كانت القائمة كلها
+                // تُحمَّل لانتقاء صف واحد فثقلت كل نقرة على بيانات
+                // كبيرة (مثال المراجعة).
+                final item = await db.itemById(itemId);
                 if (item == null) {
                   // س372: الهدف قد يُحذف من جلسة أخرى بين فتح الورقة
                   // والنقر — فشل الفتح رسالة لا صمت (F-016).
@@ -270,9 +272,9 @@ Future<void> showPartySheet(
                   );
                   return;
                 }
-                final rows = await db.select(db.parties).get();
-                final party =
-                    rows.where((r) => r.id == partyId).firstOrNull;
+                // س373 (دفعة الصقل 6 — استعلام الثِّقال): قراءة صف
+                // الطرف بمفتاحه لا الجدول كاملاً (كقلم الصنف بعينه).
+                final party = await db.partyById(partyId);
                 if (party == null) {
                   // س372: الهدف قد يُحذف من جلسة أخرى بين فتح الورقة
                   // والنقر — فشل الفتح رسالة لا صمت (F-016).
