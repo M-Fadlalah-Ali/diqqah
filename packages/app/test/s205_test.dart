@@ -162,7 +162,7 @@ void main() {
 
       await tester.pumpWidget(MaterialApp(home: ReportsScreen(db: db)));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 100));
 
       await tester.tap(find.text('ميزان المراجعة'));
       await tester.pump();
@@ -190,9 +190,17 @@ void main() {
 
       expect(find.text('القوائم المالية'), findsOneWidget);
       expect(find.text('الدفاتر والمطابقة'), findsOneWidget);
-      expect(find.text('الصناديق والذمم'), findsOneWidget);
-      // البدء برأس القائمة وميزانها — ثم نزول بالتمرير لأقسام ما بعد الطيّة.
+      // البدء برأس القائمة وميزانها — ثم نزول بالتمرير لأقسام ما بعد
+      // الطيّة (وس367 أطال القائمة بتوسيع الباب — تظهر القائمتان بلا
+      // جلسة — فهبط قسم الصناديق والذمم تحت الطية: يُفحص بعد التمرير).
       expect(find.text('ميزان المراجعة'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('الصناديق والذمم'),
+        220,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('الصناديق والذمم'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.text('المخزون والحركة'),
         220,

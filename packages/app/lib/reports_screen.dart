@@ -90,12 +90,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   Future<void> _loadPermissions() async {
-    final session = await widget.db.currentUser();
-    RolePermissions? perms;
-    if (session != null) {
-      final role = await widget.db.roleOf(session);
-      if (role != null) perms = RolePermissions(role.permissions);
-    }
+    // س368 (تصويب): القراءة بالنمط القياسي sessionPermissions() (س332) —
+    // يتبع الجلسة المخزنة حصراً ويعيد null بلا جلسة فلا ارتداد ولا
+    // استثناء يُعلّق العلم (كان مسار currentUser()+roleOf القديم يعلّق
+    // الفشل المغلق بلا مستخدمين فتختفي الأقسام بلا سند).
+    final perms = await widget.db.sessionPermissions();
     if (!mounted) return;
     setState(() {
       _perms = perms;

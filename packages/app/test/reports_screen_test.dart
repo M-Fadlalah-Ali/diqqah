@@ -87,9 +87,11 @@ void main() {
 
     await tester.pumpWidget(MaterialApp(home: ReportsScreen(db: db)));
     await tester.pump();
-    // س367: قراءة صلاحية القوائم صارت تحكم ظهور «تقرير الصناديق» فأُنتظر
-    // اكتمالها قبل النقر (الفشل المغلق أثناء التحميل — عرف س227).
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 100));
+    // س367: توسيع باب التقارير المالية أطال القائمة (تظهر القائمتان بلا
+    // جلسة بعرف س332) فهبط البند تحت الطية — تمرير قبل اللمس بعرف س206
+    // (كما يفعل اختبار الذمم أدناه).
+    await _scrollToText(tester, 'تقرير الصناديق');
     await tester.tap(find.text('تقرير الصناديق'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));

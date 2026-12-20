@@ -22,20 +22,28 @@ void main() {
   });
 
   /// مستخدم بدور صيغته كما تُخزَّن ثم صاحبه جلسته.
+  /// عدّاد جلسات الاختبار — نطاقه main حصراً: كل نداء يولّد دخولاً
+  /// فريداً (كان المدير 'owner' يُنشأ مع كل نداء فيسقط قيد تفرد
+  /// دخوله من النداء الثاني — علة حمراء #732 — والحرسان يمرّان بلا
+  /// جلسة أصلاً فلا حاجة إليه: عرف س332).
+  var seq = 0;
+
   Future<void> sessionWithRole(String permissions) async {
-    var seq = 0;
-    final managerId = await db.createManager(
-        name: 'المالك', login: 'owner', passwordHash: 'h');
-    await db.setCurrentUserId(managerId);
+    // حرسا الإنشاء والتسمية يمرّان بالجلسة الخالية فيُخلّى عن الجلسة
+    // السابقة قبل تأسيس الدور والدخول الجديد.
+    await db.setCurrentUserId(null);
+    // العدّاد يسبق التأسيس فيُفرد الدور والدخول معاً (اسما الدور ومعرّفه
+    // ودخول المستخدم كلها بقيود تفرد — النداء الثاني داخل الاختبار
+    // الواحد كان يكررها فيسقط).
+    seq += 1;
     await db.customStatement(
         "INSERT INTO roles (name, permissions, uuid, created_at, "
         "updated_at, is_deleted) VALUES "
-        "('دور الحرس', '$permissions', 'r-guard', 0, 0, 0)");
+        "('دور الحرس $seq', '$permissions', 'r-guard-$seq', 0, 0, 0)");
     final roleId = (await db
-            .customSelect("SELECT id FROM roles WHERE name = 'دور الحرس'")
+            .customSelect("SELECT id FROM roles WHERE name = 'دور الحرس $seq'")
             .getSingle())
         .data['id'] as int;
-    seq += 1;
     final userId = await db.createUser(
         name: 'مختبر $seq',
         login: 'tester-$seq',
