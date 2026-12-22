@@ -30,7 +30,8 @@ import 'list_display.dart';
 import 'empty_state.dart';
 import 'filter_sheet.dart';
 import 'form_guard.dart';
-import 'money_field.dart' show MoneyInputFormatter, setAmountMinor;
+import 'document_line_card.dart';
+import 'money_field.dart' show setAmountMinor;
 import 'l10n/app_strings.dart';
 
 /// عروض الأسعار بيعاً وشراءً — الواجهة (س246 — تنفيذ الوحدة بقرار المالك
@@ -1011,18 +1012,25 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
 
 /// سطر النموذج قبل الحفظ — بنمط سطر نموذج الطلبات حرفاً (لقطة الوحدة
 /// ثلاثية الأركان والكمية محسوبة بالواجهة قبل الاستدعاء).
-class _QuotationLineUi {
+class _QuotationLineUi implements DocumentLineEditLine {
+  @override
   int? itemId;
+  @override
   int? unitLevelId;
 
   /// وسم مصدر السعر المعروض حين عُبّئ آلياً (عرف س-108).
+  @override
   String? priceSource;
 
+  @override
   final TextEditingController qty = TextEditingController();
+  @override
   final TextEditingController price = TextEditingController();
 
   /// س272 (D-284): كتابة الصنف الفورية بالسطر — بحث الموحد.
+  @override
   final TextEditingController itemQuery = TextEditingController();
+  @override
   final FocusNode qtyFocus = FocusNode();
 
   void dispose() {
@@ -1551,138 +1559,31 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
   Widget _lineCard(int index) {
     final line = _lines[index];
     final baseUnitId = _baseUnitIdOf(line.itemId);
-    final baseUnitName =
-        baseUnitId == null ? '' : (_unitNames[baseUnitId] ?? '');
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: Column(children: [
-          // D-284 (س272): حقل الصنف الموحد — نفس المكوّن بالفواتير
-          // والطلبات حرفاً (وفاء توحيد D-257).
-          if (line.itemId == null)
-            ItemSearchField(
-              controller: line.itemQuery,
-              items: _items,
-              barcodesByItem: _barcodesByItem,
-              order: _searchOrder,
-              searchIndex: _itemSearchIndex,
-              subtitleOf: _itemSubtitleFor,
-              onSelected: (it, _) => _setLineItem(line, it.id),
-              onMultiSelected: _addItemsToLines,
-              onQueryChanged: () => setState(() {}),
-              onQuickCreate: (typed) => _quickCreateItemFor(line, typed),
-            )
-          else
-            InputDecorator(
-              decoration: InputDecoration(
-                labelText: S.printItemCol,
-                border: const OutlineInputBorder(),
-                suffixIcon: IconButton(
-                  tooltip: S.changeItemTooltip,
-                  icon: const Icon(Icons.close),
-                  onPressed: () => setState(() {
-                    line.itemId = null;
-                    line.unitLevelId = null;
-                    line.itemQuery.clear();
-                  }),
-                ),
-              ),
-              child: Text(
-                  '${_itemOf(line.itemId)!.sku} ${_itemOf(line.itemId)!.name}',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis),
-            ),
-          if (line.itemId != null &&
-              _levelsOfItem(line.itemId).isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: DropdownButtonFormField<int?>(
-                initialValue: line.unitLevelId,
-                isExpanded: true,
-                decoration:
-                    InputDecoration(labelText: S.stockDocsUnitCol),
-                items: [
-                  DropdownMenuItem<int?>(
-                    value: null,
-                    child: Text(S.ordersWithBaseUnit(
-                        _unitNames[baseUnitId] ?? S.stockCountBaseUnit)),
-                  ),
-                  for (final lv in _levelsOfItem(line.itemId))
-                    DropdownMenuItem<int?>(
-                      value: lv.id,
-                      child: Text('${lv.name} ×${lv.factor}'),
-                    ),
-                ],
-                onChanged: (value) => setState(() {
-                  line.unitLevelId = value;
-                  _fillReferencePrice(line);
-                }),
-              ),
-            ),
-          Row(children: [
-            Expanded(
-              child: TextField(
-                controller: line.qty,
-                focusNode: line.qtyFocus,
-                keyboardType: TextInputType.number,
-                inputFormatters: [ThousandsSeparatorInputFormatter()],
-                decoration: InputDecoration(
-                    // D-288: النجمة للإلزامي بلون النص نفسه.
-                    label: requiredLabel(S.printQtyCol)),
-                onChanged: (_) => setState(() {}),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: TextField(
-                controller: line.price,
-                keyboardType: TextInputType.number,
-                inputFormatters: [
-                  MoneyInputFormatter(minorUnits: _currencyMinorUnitsOf)
-                ],
-                decoration: InputDecoration(
-                    labelText: S.ordersRefPriceOptional),
-                onChanged: (_) => setState(() {}),
-              ),
-            ),
-          ]),
-          if (line.itemId != null)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                S.ordersBaseEquivalent(
-                    groupDigits(_qtyBaseOf(line)),
-                    baseUnitName,
-                    line.priceSource != null
-                        ? ' · ${line.priceSource}'
-                        : ''),
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Row(children: [
-              Expanded(
-                child: Text(
-                  // D-262: قيمة السطر بعملتها فلا رقم يتيم.
-                  S.ordersRefLineValue(
-                      '${formatMoneyMinor(_parsedQty(line) * parseMoneyMinor(line.price.text.trim(), _currencyMinorUnitsOf), _currencyMinorUnitsOf)}'
-                      '${_currencyCodeOf.isEmpty ? '' : ' ${_currencyCodeOf}'}'),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
-              TextButton.icon(
-                onPressed: _lines.length <= 1
-                    ? null
-                    : () => _removeLine(index),
-                icon: const Icon(Icons.delete_outline),
-                label: Text(S.backupsDeleteAction),
-              ),
-            ]),
-          ),
-        ]),
-      ),
+    // م-0-2: البطاقة المشتركة — البنية والحقول والألسنة واحدة
+    // (87% تكرار الجرد س379) والمحرر يمرر بياناته وأفعاله.
+    return DocumentLineCard(
+      line: line,
+      items: _items,
+      barcodesByItem: _barcodesByItem,
+      searchOrder: _searchOrder,
+      searchIndex: _itemSearchIndex,
+      itemSubtitleOf: _itemSubtitleFor,
+      itemOf: _itemOf,
+      levelsOfItem: _levelsOfItem,
+      baseUnitIdOf: _baseUnitIdOf,
+      unitNameOf: (id) => _unitNames[id] ?? '',
+      qtyBase: _qtyBaseOf(line),
+      baseUnitName:
+          baseUnitId == null ? '' : (_unitNames[baseUnitId] ?? ''),
+      currencyCode: _currencyCodeOf,
+      currencyMinorUnits: _currencyMinorUnitsOf,
+      onItemPicked: (it) => _setLineItem(line, it.id),
+      onItemsPicked: _addItemsToLines,
+      onQuickCreate: (typed) => _quickCreateItemFor(line, typed),
+      onUnitLevelChanged: () => _fillReferencePrice(line),
+      onChanged: () => setState(() {}),
+      canRemove: _lines.length > 1,
+      onRemove: () => _removeLine(index),
     );
   }
 
