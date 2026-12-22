@@ -1488,7 +1488,7 @@ abstract final class SAr {
   static const String quotationsDeleteDraftTitle = 'حذف مسودة العرض؟';
   static const String quotationsDetailsTitle = 'تفاصيل العرض';
   static const String quotationsDraftNote = 'العرض مسودة وعد أسعار — لا قيد ولا حركة مخزون. الترقيم لحظة الإرسال حصراً.';
-  static String quotationsEditDraftBadge(Object? p1) => 'تعديل مسودة عرض ${p1}';
+  static String quotationsEditDraftBadge(Object? p1) => 'تعديل مسودة ${p1}';
   static const String quotationsEmptyHint = 'لا عروض بعد — ابدأ بوعد أسعار جديد';
   static const String quotationsFrozen = 'العرض المُرسل مجمّد — التعديل والحذف للمسودة وحدها';
   static const String quotationsGone = 'العرض غير موجود';
@@ -1497,7 +1497,7 @@ abstract final class SAr {
   static const String quotationsLogPdf = 'سجل عروض الأسعار.pdf';
   static const String quotationsLogXlsx = 'سجل عروض الأسعار.xlsx';
   static const String quotationsNewAction = 'عرض جديد';
-  static String quotationsNewBadge(Object? p1) => 'عرض ${p1} جديد';
+  static String quotationsNewBadge(Object? p1) => '${p1} جديد';
   static const String quotationsNewPickDirection = 'عرض جديد';
   static const String quotationsNotFound = 'العرض غير موجود أو محذوف';
   static const String quotationsOpenOrderForm = 'فتح نموذج الأمر';
@@ -1526,6 +1526,30 @@ abstract final class SAr {
   static const String quotationsValidityDaysLabel = 'الصلاحية (أيام)';
   static const String quotationsValidityInvalid = 'الصلاحية غير صالحة — أيام بين 1 و365 وانتهاء بتاريخ العرض أو بعده';
   static const String quotationsWord = 'العرض';
+
+  // م-0-3 (س382 — صياغة العروض المقررة 7-5): لسان العروض لا الأوامر
+  // — «عرض بيع/عرض شراء» و«مسودة عرض بيع» و«عرض بيع رقم X» ورسائل
+  // التحقق بلسان العروض (الجذر: QuotationDirection معرّف OrderDirection
+  // فورث المحرر لسان الأوامر حرفياً).
+  static const String quotationsSaleDirectionLabel = 'عرض بيع';
+  static const String quotationsPurchaseDirectionLabel = 'عرض شراء';
+  static String quotationsDraft(Object? p1) => 'مسودة ${p1}';
+  static String quotationsDocAndNumber(Object? p1, Object? p2) =>
+      '${p1} رقم ${p2}';
+  static const String quotationsLinesEmpty =
+      'أسطر العرض فارغة — لا عرض بلا صنف واحد على الأقل';
+  static String quotationsLineQtyInvalid(Object? p1) =>
+      'كمية السطر ${p1} غير صالحة — موجبة ومتسقة مع مكافئها الأساسي';
+  static String quotationsLinePriceInvalid(Object? p1) =>
+      'سعر السطر ${p1} سالب — السعر موجب أو صفر «بلا سعر معروض»';
+  static String quotationsLinePriceAboveCeiling(Object? p1) =>
+      'سعر السطر ${p1} فوق السقف — خانة زائدة لا معنى لها';
+  static const String quotationsCurrencyInvalid =
+      'العملة المختارة غير معروفة — اختر عملة من القائمة';
+  static String quotationsTransitionInvalid(Object? p1, Object? p2) =>
+      'لا ينتقل العرض من «${p1}» إلى «${p2}» — الانتقالات بقانون آلة حالاته';
+  static const String quotationsValidatorRejected =
+      'رفض مدقق العروض — راجع الحقول';
   static const String receivablesAging = 'أعمار الذمم';
   static const String receivablesAgingLensPrefix = 'فوهج الأعمار: ';
   static const String receivablesAllSettled = 'لا ذمم — كل الحسابات مصفاة';

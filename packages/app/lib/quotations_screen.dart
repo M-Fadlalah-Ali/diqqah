@@ -82,21 +82,36 @@ String quotationStateLabelOf(String storageValue) {
 DiqqahLane quotationStateLaneOf(BuildContext context, String storageValue) =>
     diqqahLanesOf(context).neutral;
 
+/// م-0-3 (صياغة العروض المقررة 7-5): لسان اتجاه العرض — «عرض بيع»
+/// و«عرض شراء» لا لسان الأوامر (الجذر: QuotationDirection معرّف
+/// OrderDirection فورث محرر العروض لسان الأوامر حرفياً فظهر «أمر
+/// بيع» بمسار العروض). القيمة الغالية تعود بلسان القائمة العام.
+String quotationDirectionLabelOf(String storageValue) {
+  for (final d in QuotationDirection.values) {
+    if (d.storageValue == storageValue) {
+      return d == QuotationDirection.sale
+          ? S.quotationsSaleDirectionLabel
+          : S.quotationsPurchaseDirectionLabel;
+    }
+  }
+  return S.quotationsTitle;
+}
+
 /// نص خط التحقق النقي للعرض — الواجهة وحدها تقرر الصياغة (فصل المجال
 /// عن العرض).
 String quotationValidationErrorText(QuotationValidationError e) {
   switch (e.runtimeType) {
     case QuotationLinesRequired:
-      return S.ordersLinesEmpty;
+      return S.quotationsLinesEmpty;
     case QuotationPartyRequired:
       return S.quotationsPartyRequired;
     case QuotationQtyInvalid:
-      return S.ordersLineQtyInvalid((e as QuotationQtyInvalid).lineIndex);
+      return S.quotationsLineQtyInvalid((e as QuotationQtyInvalid).lineIndex);
     case QuotationValidityInvalid:
       return S.quotationsValidityInvalid;
     case QuotationTransitionInvalid:
       final t = e as QuotationTransitionInvalid;
-      return S.ordersTransitionInvalid(t.from.label, t.to.label);
+      return S.quotationsTransitionInvalid(t.from.label, t.to.label);
     case QuotationNotConvertible:
       return S.quotationsConvertNotAccepted(
           (e as QuotationNotConvertible).state.label);
@@ -108,14 +123,14 @@ String quotationValidationErrorText(QuotationValidationError e) {
     case QuotationDateInvalid:
       return S.quotationsDateInvalid;
     case QuotationPriceInvalid:
-      return S.ordersLinePriceInvalid((e as QuotationPriceInvalid).lineIndex);
+      return S.quotationsLinePriceInvalid((e as QuotationPriceInvalid).lineIndex);
     case QuotationPriceAboveCeiling:
-      return S.ordersLinePriceAboveCeiling(
+      return S.quotationsLinePriceAboveCeiling(
           (e as QuotationPriceAboveCeiling).lineIndex);
     case QuotationCurrencyInvalid:
-      return S.ordersCurrencyInvalid;
+      return S.quotationsCurrencyInvalid;
     default:
-      return S.ordersValidatorRejected;
+      return S.quotationsValidatorRejected;
   }
 }
 
@@ -140,10 +155,10 @@ DiqqahDocFamily quotationFamilyOf(String storageValue) =>
 /// تسمية العرض في القائمة والطباعة — المرقّم برقمه والمسودة بنادِها
 /// (لا رقم يُصدر بلا إرسال مكتوب — docs/21 §2 قاعدة 3).
 String quotationDisplayLabel(QuotationListRow q) {
-  final dir = orderDirectionLabelOf(q.direction);
+  final dir = quotationDirectionLabelOf(q.direction);
   return q.number.isEmpty
-      ? S.ordersDraft(dir)
-      : S.ordersDocAndNumber(dir, q.number);
+      ? S.quotationsDraft(dir)
+      : S.quotationsDocAndNumber(dir, q.number);
 }
 
 /// ═══ الطباعة — مستند العرض (س246 — D-266 من أول دفعة) ═══
@@ -195,10 +210,10 @@ Future<Uint8List> buildQuotationPdf({
   required int currencyMinorUnits,
   String? currencyCode,
 }) async {
-  final dir = orderDirectionLabelOf(head.direction);
+  final dir = quotationDirectionLabelOf(head.direction);
   final title = head.number.isEmpty
-      ? S.ordersDraft(dir)
-      : S.ordersDocAndNumber(dir, head.number);
+      ? S.quotationsDraft(dir)
+      : S.quotationsDocAndNumber(dir, head.number);
   final headerPairs = <(String, String)>[
     (S.partyLabel, head.partyName ?? '—'),
     (S.dateLabel, head.quoteDate),
@@ -296,8 +311,8 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
 
   static final List<(QuotationDirection?, String)> _directionChoices = [
     (null, S.ordersAllDirections),
-    (QuotationDirection.sale, QuotationDirection.sale.label),
-    (QuotationDirection.purchase, QuotationDirection.purchase.label),
+    (QuotationDirection.sale, S.quotationsSaleDirectionLabel),
+    (QuotationDirection.purchase, S.quotationsPurchaseDirectionLabel),
   ];
 
   static final List<(QuotationState?, String)> _stateChoices = [
@@ -553,7 +568,7 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
   List<List<String>> _archiveRows(List<QuotationListRow> rows) => [
         for (final q in rows)
           [
-            orderDirectionLabelOf(q.direction),
+            quotationDirectionLabelOf(q.direction),
             q.number.isEmpty ? '—' : q.number,
             q.quoteDate,
             q.validUntil.isEmpty ? '—' : q.validUntil,
@@ -650,14 +665,14 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
             ),
             ListTile(
               leading: const Icon(Icons.local_mall_outlined),
-              title: Text(QuotationDirection.sale.label),
+              title: Text(S.quotationsSaleDirectionLabel),
               subtitle: Text(S.quotationsSalesCommitment),
               onTap: () =>
                   Navigator.of(ctx).pop(QuotationDirection.sale),
             ),
             ListTile(
               leading: const Icon(Icons.shopping_cart_outlined),
-              title: Text(QuotationDirection.purchase.label),
+              title: Text(S.quotationsPurchaseDirectionLabel),
               subtitle: Text(S.quotationsPurchaseCommitment),
               onTap: () =>
                   Navigator.of(ctx).pop(QuotationDirection.purchase),
@@ -1100,8 +1115,9 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
   bool _loaded = false;
 
   String get _title => widget.quotationId == null
-      ? S.quotationsNewBadge(_direction.label)
-      : S.quotationsEditDraftBadge(_direction.label);
+      ? S.quotationsNewBadge(quotationDirectionLabelOf(_direction.storageValue))
+      : S.quotationsEditDraftBadge(
+          quotationDirectionLabelOf(_direction.storageValue));
 
   /// الانتهاء المحسوب من تاريخ النموذج وأيام مدخله — يُعرض لحظياً
   /// (D-264: «10 أيام ← ينتهي 2026-12-12») بلا كتابة فلا يخطئ
@@ -2354,9 +2370,10 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
   Future<void> _share() async {
     final h = _head;
     if (h == null || _busy) return;
-    final dir = orderDirectionLabelOf(h.direction);
-    final label =
-        h.number.isEmpty ? S.ordersDraft(dir) : '$dir ${h.number}';
+    final dir = quotationDirectionLabelOf(h.direction);
+    final label = h.number.isEmpty
+        ? S.quotationsDraft(dir)
+        : S.quotationsDocAndNumber(dir, h.number);
     if (!mounted) return;
     await showDiqqahShareFlow(
       context,
@@ -2513,7 +2530,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              orderDirectionLabelOf(head.direction),
+                              quotationDirectionLabelOf(head.direction),
                               style: Theme.of(context)
                                   .textTheme
                                   .titleMedium,

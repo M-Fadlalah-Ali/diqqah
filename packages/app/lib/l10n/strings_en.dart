@@ -1477,7 +1477,7 @@ abstract final class SEn {
   static const String quotationsDeleteDraftTitle = 'Delete quotation draft?';
   static const String quotationsDetailsTitle = 'Quotation details';
   static const String quotationsDraftNote = 'A quotation draft is a pricing promise — no entry and no stock movement. Numbering happens at sending only.';
-  static String quotationsEditDraftBadge(Object? p1) => 'Edit ${p1} quotation draft';
+  static String quotationsEditDraftBadge(Object? p1) => 'Edit ${p1} draft';
   static const String quotationsEmptyHint = 'No quotations yet — start with a new pricing promise';
   static const String quotationsFrozen = 'A sent quotation is frozen — editing and deletion are for drafts only';
   static const String quotationsGone = 'Quotation not found';
@@ -1486,7 +1486,7 @@ abstract final class SEn {
   static const String quotationsLogPdf = 'Quotations log.pdf';
   static const String quotationsLogXlsx = 'Quotations log.xlsx';
   static const String quotationsNewAction = 'New quotation';
-  static String quotationsNewBadge(Object? p1) => 'New ${p1} quotation';
+  static String quotationsNewBadge(Object? p1) => 'New ${p1}';
   static const String quotationsNewPickDirection = 'New quotation';
   static const String quotationsNotFound = 'Quotation not found or deleted';
   static const String quotationsOpenOrderForm = 'Open order form';
@@ -1515,6 +1515,29 @@ abstract final class SEn {
   static const String quotationsValidityDaysLabel = 'Validity (days)';
   static const String quotationsValidityInvalid = 'Invalid validity — 1 to 365 days and expiry on or after the quotation date';
   static const String quotationsWord = 'Quotation';
+
+  // m-0-3 (s382 — approved quotation wording 7-5): quotation tongue, not
+  // orders' (root: QuotationDirection is OrderDirection so it inherited
+  // the orders tongue verbatim).
+  static const String quotationsSaleDirectionLabel = 'Sales quote';
+  static const String quotationsPurchaseDirectionLabel = 'Purchase quote';
+  static String quotationsDraft(Object? p1) => 'Draft ${p1}';
+  static String quotationsDocAndNumber(Object? p1, Object? p2) =>
+      '${p1} No. ${p2}';
+  static const String quotationsLinesEmpty =
+      'Quotation lines are empty — no quotation without at least one item';
+  static String quotationsLineQtyInvalid(Object? p1) =>
+      'Line quantity ${p1} is invalid — positive and consistent with its base equivalent';
+  static String quotationsLinePriceInvalid(Object? p1) =>
+      'Line ${p1} price is negative — price is positive or zero (no offered price)';
+  static String quotationsLinePriceAboveCeiling(Object? p1) =>
+      'Line ${p1} price is above the ceiling — an extra digit, not a meaning';
+  static const String quotationsCurrencyInvalid =
+      'The chosen currency is unknown — pick a currency from the list';
+  static String quotationsTransitionInvalid(Object? p1, Object? p2) =>
+      'The quotation cannot move from "${p1}" to "${p2}" — its state machine governs the moves';
+  static const String quotationsValidatorRejected =
+      'Quotation validator rejected — review the fields';
   static const String receivablesAging = 'Balance aging';
   static const String receivablesAgingLensPrefix = 'Aging lens: ';
   static const String receivablesAllSettled = 'No balances — every account is settled';

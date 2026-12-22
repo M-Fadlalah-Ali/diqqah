@@ -1472,6 +1472,18 @@ abstract final class S {
   static String get quotationsValidityDaysLabel => _code == 'en' ? SEn.quotationsValidityDaysLabel : SAr.quotationsValidityDaysLabel;
   static String get quotationsValidityInvalid => _code == 'en' ? SEn.quotationsValidityInvalid : SAr.quotationsValidityInvalid;
   static String get quotationsWord => _code == 'en' ? SEn.quotationsWord : SAr.quotationsWord;
+  // م-0-3 (س382): لسان العروض المقر (7-5).
+  static String get quotationsSaleDirectionLabel => _code == 'en' ? SEn.quotationsSaleDirectionLabel : SAr.quotationsSaleDirectionLabel;
+  static String get quotationsPurchaseDirectionLabel => _code == 'en' ? SEn.quotationsPurchaseDirectionLabel : SAr.quotationsPurchaseDirectionLabel;
+  static String quotationsDraft(Object? p1) => _code == 'en' ? SEn.quotationsDraft(p1) : SAr.quotationsDraft(p1);
+  static String quotationsDocAndNumber(Object? p1, Object? p2) => _code == 'en' ? SEn.quotationsDocAndNumber(p1, p2) : SAr.quotationsDocAndNumber(p1, p2);
+  static String get quotationsLinesEmpty => _code == 'en' ? SEn.quotationsLinesEmpty : SAr.quotationsLinesEmpty;
+  static String quotationsLineQtyInvalid(Object? p1) => _code == 'en' ? SEn.quotationsLineQtyInvalid(p1) : SAr.quotationsLineQtyInvalid(p1);
+  static String quotationsLinePriceInvalid(Object? p1) => _code == 'en' ? SEn.quotationsLinePriceInvalid(p1) : SAr.quotationsLinePriceInvalid(p1);
+  static String quotationsLinePriceAboveCeiling(Object? p1) => _code == 'en' ? SEn.quotationsLinePriceAboveCeiling(p1) : SAr.quotationsLinePriceAboveCeiling(p1);
+  static String get quotationsCurrencyInvalid => _code == 'en' ? SEn.quotationsCurrencyInvalid : SAr.quotationsCurrencyInvalid;
+  static String quotationsTransitionInvalid(Object? p1, Object? p2) => _code == 'en' ? SEn.quotationsTransitionInvalid(p1, p2) : SAr.quotationsTransitionInvalid(p1, p2);
+  static String get quotationsValidatorRejected => _code == 'en' ? SEn.quotationsValidatorRejected : SAr.quotationsValidatorRejected;
   static String get receivablesAging => _code == 'en' ? SEn.receivablesAging : SAr.receivablesAging;
   static String get receivablesAgingLensPrefix => _code == 'en' ? SEn.receivablesAgingLensPrefix : SAr.receivablesAgingLensPrefix;
   static String get receivablesAllSettled => _code == 'en' ? SEn.receivablesAllSettled : SAr.receivablesAllSettled;

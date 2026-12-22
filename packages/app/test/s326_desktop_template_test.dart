@@ -385,9 +385,12 @@ void main() {
       await _pumpPushedArchive(
           tester, QuotationsScreen(db: db, initialDatePreset: null));
 
+      // م-0-3 (س382 — صياغة العروض المقررة 7-5): لسان العروض لا
+      // الأوامر — «مسودة عرض بيع» لا «مسودة أمر بيع».
       final label1 =
-          S.ordersDraft(OrderDirection.sale.label);
-      final label2 = S.ordersDraft(OrderDirection.purchase.label);
+          S.quotationsDraft(S.quotationsSaleDirectionLabel);
+      final label2 =
+          S.quotationsDraft(S.quotationsPurchaseDirectionLabel);
 
       await tester.tap(find.byKey(ValueKey('quotation_row_$saleId')));
       await _pumpAndSettleList(tester);
