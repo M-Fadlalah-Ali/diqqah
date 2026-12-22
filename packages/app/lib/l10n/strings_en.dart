@@ -776,7 +776,7 @@ abstract final class SEn {
   static String currenciesCodeInvalid(Object? p1) => 'The currency code is three Latin letters A-Z only (example: EUR) — and the input "${p1}" is invalid';
   static const String currenciesDateHint = 'Date (YYYY-MM-DD)';
   static String currenciesDateInvalid(Object? p1) => 'The date as a valid YYYY-MM-DD — and the input "${p1}" is invalid';
-  static const String currenciesDisableBody = 'Disabling is for unused currencies only — and a currency with any reference (invoice, voucher, cashbox, party, entry, or item price) refuses disabling with its message. And disabling is never deletion.';
+  static const String currenciesDisableBody = 'Disabling is for unused currencies only — and a currency with any reference (invoice, voucher, cashbox, party, entry, item price, quotation or order) refuses disabling with its message. And disabling is never deletion.';
   static String currenciesDisableTitle(Object? p1) => 'Disable currency ${p1}?';
   static String currenciesDisabledDone(Object? p1) => 'Currency ${p1} disabled';
   static String currenciesHasReferences(Object? p1) => 'The currency has ${p1} standing reference(s) — disabling is for the unused only';
@@ -785,10 +785,10 @@ abstract final class SEn {
   static const String currenciesInvalid = 'Invalid currency';
   static String currenciesIsoDefaultNote(Object? p1) => 'ISO default: ${p1} — editable before saving, and after it no editing';
   static String currenciesIsoRow(Object? p1, Object? p2, Object? p3) => '${p1} — code: ${p2} — ISO default: ${p3} digit(s)';
-  static const String currenciesMinorDigitsField = 'Minor unit digits (0..8)';
+  static const String currenciesMinorDigitsField = 'Minor unit digits (0..3)';
   static const String currenciesMinorDigitsInt = 'Minor unit digits as a whole number between 0 and 8';
   static String currenciesMinorDigitsOf(Object? p1) => 'Minor unit digits: ${p1}';
-  static String currenciesMinorOutOfRange(Object? p1) => 'Minor unit digits a number between 0 and 8 — and the input ${p1} is out of range';
+  static String currenciesMinorOutOfRange(Object? p1) => 'Minor unit digits a number between 0 and 3 — and the input ${p1} is out of range';
   static const String currenciesNameRequired = 'Currency name is mandatory';
   static const String currenciesNewFromIso = 'New currency — from the ISO 4217 global catalog';
   static const String currenciesNoFutureRate = 'No future rate — a rate is recorded for today or the past only';
@@ -804,10 +804,26 @@ abstract final class SEn {
   static String currenciesRateDigitGuard(Object? p1, Object? p2) =>
       'Rate "${p1}" differs from the last saved rate "${p2}" by tenfold or more — check an extra or missing digit';
   static const String currenciesRateLabel = 'Rate';
-  static const String currenciesRatePositive = 'The rate is a positive whole number scaled — zero and negative have no exchange meaning';
+  static const String currenciesRatePositive = 'The rate is a positive number above zero — zero and negative have no exchange meaning';
   static String currenciesRateSaved(Object? p1, Object? p2) => 'Rate for ${p1} saved dated ${p2} — saved rates are never edited';
   static const String currenciesRatesNote = 'One day per currency per record — and a saved record is never edited or deleted. The manual document snapshot remains — the table only fills the default.';
   static const String currenciesSaveRate = 'Save rate';
+
+  // s383 — m-0-4 (automatic money fixes): live preview and a rate
+  // confirmation dialog (CR-1/CR-4), usage-aware disable dialog (CR-5),
+  // and a disabled section with reactivation.
+  static String currenciesRatePreview(Object? p1, Object? p2, Object? p3) =>
+      'Preview: 1 ${p1} = ${p2} ${p3}';
+  static const String currenciesRateConfirmTitle = 'Record exchange rate?';
+  static String currenciesRateConfirmBody(
+          Object? p1, Object? p2, Object? p3, Object? p4) =>
+      'A rate of 1 ${p1} = ${p2} ${p3} will be recorded for ${p4}.\nA saved record is never edited or deleted — make sure before recording.';
+  static String currenciesDisableUsageBody(Object? p1) =>
+      'This currency is used by ${p1} reference(s) (invoice, voucher, cashbox, party, entry, item price, quotation or order) — deactivation is refused.';
+  static const String currenciesDisabledSection = 'Disabled currencies';
+  static const String currenciesReactivateAction = 'Reactivate';
+  static String currenciesReactivateDone(Object? p1) =>
+      'Currency ${p1} reactivated';
   static const String currenciesSavedBadge = 'Saved';
   static const String currenciesSearchHint = 'Search by code or name (Arabic/English)';
   static const String currenciesTab = 'Currencies';

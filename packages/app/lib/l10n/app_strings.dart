@@ -771,6 +771,14 @@ abstract final class S {
   static String currenciesRateCeiling(Object? p1) => _code == 'en' ? SEn.currenciesRateCeiling(p1) : SAr.currenciesRateCeiling(p1);
   static String currenciesRateDigitGuard(Object? p1, Object? p2) => _code == 'en' ? SEn.currenciesRateDigitGuard(p1, p2) : SAr.currenciesRateDigitGuard(p1, p2);
   static String get currenciesRateLabel => _code == 'en' ? SEn.currenciesRateLabel : SAr.currenciesRateLabel;
+  // س383 — م-0-4: مفاتيح المعاينة والتأكيد والتعطيل والتفعيل.
+  static String currenciesRatePreview(Object? p1, Object? p2, Object? p3) => _code == 'en' ? SEn.currenciesRatePreview(p1, p2, p3) : SAr.currenciesRatePreview(p1, p2, p3);
+  static String get currenciesRateConfirmTitle => _code == 'en' ? SEn.currenciesRateConfirmTitle : SAr.currenciesRateConfirmTitle;
+  static String currenciesRateConfirmBody(Object? p1, Object? p2, Object? p3, Object? p4) => _code == 'en' ? SEn.currenciesRateConfirmBody(p1, p2, p3, p4) : SAr.currenciesRateConfirmBody(p1, p2, p3, p4);
+  static String currenciesDisableUsageBody(Object? p1) => _code == 'en' ? SEn.currenciesDisableUsageBody(p1) : SAr.currenciesDisableUsageBody(p1);
+  static String get currenciesDisabledSection => _code == 'en' ? SEn.currenciesDisabledSection : SAr.currenciesDisabledSection;
+  static String get currenciesReactivateAction => _code == 'en' ? SEn.currenciesReactivateAction : SAr.currenciesReactivateAction;
+  static String currenciesReactivateDone(Object? p1) => _code == 'en' ? SEn.currenciesReactivateDone(p1) : SAr.currenciesReactivateDone(p1);
   static String get currenciesRatePositive => _code == 'en' ? SEn.currenciesRatePositive : SAr.currenciesRatePositive;
   static String currenciesRateSaved(Object? p1, Object? p2) => _code == 'en' ? SEn.currenciesRateSaved(p1, p2) : SAr.currenciesRateSaved(p1, p2);
   static String get currenciesRatesNote => _code == 'en' ? SEn.currenciesRatesNote : SAr.currenciesRatesNote;

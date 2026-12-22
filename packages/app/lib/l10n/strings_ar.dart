@@ -785,7 +785,7 @@ abstract final class SAr {
   static String currenciesCodeInvalid(Object? p1) => 'كود العملة ثلاثة أحرف لاتينية A-Z حصراً (مثال: EUR) — والمدخل «${p1}» لا يصح';
   static const String currenciesDateHint = 'التاريخ (YYYY-MM-DD)';
   static String currenciesDateInvalid(Object? p1) => 'التاريخ بصيغة YYYY-MM-DD صالحة — والمدخل «${p1}» لا يصح';
-  static const String currenciesDisableBody = 'التعطيل للعملات غير المستخدمة حصراً — والعملة عليها أي مرجع (فاتورة أو سند أو صندوق أو طرف أو قيد أو سعر صنف) ترفض التعطيل برسالته. والتعطيل بلا حذف أبداً.';
+  static const String currenciesDisableBody = 'التعطيل للعملات غير المستخدمة حصراً — والعملة عليها أي مرجع (فاتورة أو سند أو صندوق أو طرف أو قيد أو سعر صنف أو عرض أو أمر) ترفض التعطيل برسالته. والتعطيل بلا حذف أبداً.';
   static String currenciesDisableTitle(Object? p1) => 'تعطيل العملة ${p1}؟';
   static String currenciesDisabledDone(Object? p1) => 'عُطّلت العملة ${p1}';
   static String currenciesHasReferences(Object? p1) => 'العملة عليها ${p1} مرجع قائم — التعطيل لغير المستخدمة حصراً';
@@ -794,10 +794,10 @@ abstract final class SAr {
   static const String currenciesInvalid = 'عملة غير سليمة';
   static String currenciesIsoDefaultNote(Object? p1) => 'الافتراض ISO: ${p1} — قابل للتعديل قبل الحفظ، وبعده لا تعديل';
   static String currenciesIsoRow(Object? p1, Object? p2, Object? p3) => '${p1} — الرمز: ${p2} — افتراض ISO: ${p3} خانة';
-  static const String currenciesMinorDigitsField = 'خانات الوحدة الصغرى (0..8)';
+  static const String currenciesMinorDigitsField = 'خانات الوحدة الصغرى (0..3)';
   static const String currenciesMinorDigitsInt = 'خانات الوحدة الصغرى عدداً صحيحاً بين 0 و8';
   static String currenciesMinorDigitsOf(Object? p1) => 'خانات الوحدة الصغرى: ${p1}';
-  static String currenciesMinorOutOfRange(Object? p1) => 'خانات الوحدة الصغرى عدداً بين 0 و8 — والمدخل ${p1} خارج المدى';
+  static String currenciesMinorOutOfRange(Object? p1) => 'خانات الوحدة الصغرى عدداً بين 0 و3 — والمدخل ${p1} خارج المدى';
   static const String currenciesNameRequired = 'اسم العملة إلزامي';
   static const String currenciesNewFromIso = 'عملة جديدة — من الكتالوج العالمي ISO 4217';
   static const String currenciesNoFutureRate = 'لا سعر مستقبلي — السعر يُسجل لليوم أو الماضي حصراً';
@@ -813,10 +813,25 @@ abstract final class SAr {
   static String currenciesRateDigitGuard(Object? p1, Object? p2) =>
       'السعر «${p1}» يخالف آخر سعر مسجّل «${p2}» بعشرة أضعاف أو أكثر — راجع خانة زائدة أو زائلة';
   static const String currenciesRateLabel = 'السعر';
-  static const String currenciesRatePositive = 'السعر عدد صحيح موجب مكبَّر — الصفر والسالب بلا معنى صرفي';
+  static const String currenciesRatePositive = 'السعر عدد موجب أكبر من صفر — الصفر والسالب بلا معنى صرفي';
   static String currenciesRateSaved(Object? p1, Object? p2) => 'حُفظ سعر ${p1} بتاريخ ${p2} — الأسعار المحفوظة لا تُعدل أبداً';
   static const String currenciesRatesNote = 'سجل بيوم واحد لكل عملة — والسجل المحفوظ لا يُعدل ولا يُحذف أبداً. ولقطة المستند اليدوية باقية — الجدول يملأ الافتراض فحسب.';
   static const String currenciesSaveRate = 'تسجيل السعر';
+
+  // س383 — م-0-4 (آلي المال): معاينة حية وحوار تأكيد لسعر الصرف
+  // (CR-1/CR-4) وحوار تعطيل يذكر المراجع (CR-5) وقسم المعطَّلات.
+  static String currenciesRatePreview(Object? p1, Object? p2, Object? p3) =>
+      'المعاينة: 1 ${p1} = ${p2} ${p3}';
+  static const String currenciesRateConfirmTitle = 'تسجيل سعر الصرف؟';
+  static String currenciesRateConfirmBody(
+          Object? p1, Object? p2, Object? p3, Object? p4) =>
+      'سيُسجَّل سعر 1 ${p1} = ${p2} ${p3} بتاريخ ${p4}.\nالسجل المحفوظ لا يُعدَّل ولا يُحذف أبداً — فتأكد قبل التسجيل.';
+  static String currenciesDisableUsageBody(Object? p1) =>
+      'هذه العملة مستعملة بـ${p1} مرجع (فاتورة أو سند أو صندوق أو طرف أو قيد أو سعر صنف أو عرض أو أمر) — تعطيلها مرفوض.';
+  static const String currenciesDisabledSection = 'عملات معطَّلة';
+  static const String currenciesReactivateAction = 'تفعيل';
+  static String currenciesReactivateDone(Object? p1) =>
+      'أُعيد تفعيل العملة ${p1}';
   static const String currenciesSavedBadge = 'محفوظة';
   static const String currenciesSearchHint = 'ابحث بالكود أو بالاسم (عربي/إنجليزي)';
   static const String currenciesTab = 'العملات';

@@ -109,10 +109,13 @@ void main() {
       }
     }
     expect(rateFieldSeen, isTrue);
+    // س383 — م-0-4/CR-1: الإدخال صار بشرياً — «15» لا المكبَّر
+    // «15000000» (كانت الكتابة بالمكبَّر هي العيب نفسه: 15 حقيقية
+    // تُخزَّن خاماً فتظهر 0.000015). والقراءة العشرية تكبَّر داخلياً.
     await tester.enterText(
       find.widgetWithText(TextField,
           'السعر'),
-      '15000000',
+      '15',
     );
     var saveSeen = false;
     for (var i = 0; i < 6 && !saveSeen; i++) {
@@ -128,11 +131,20 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
+    // س383 — م-0-4/CR-4: لا حفظ صامت — حوار التأكيد يسمي السعر.
+    expect(find.text('تسجيل سعر الصرف؟'), findsOneWidget,
+        reason: 'الحوار يسمي ما سيُسجَّل قبل الالتزام');
+    await tester.tap(find.text('تسجيل السعر').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
     // الحكم من القاعدة ذاتها: السجل محفوظ يومه والقائمة المجمدة
     // (بطاقة النجاح أعلى القائمة الممرّرة للأسفل فغير مبنيّة بالكسول).
+    // والقيمة المكبَّرة 15×10^6 — لا الخام القديم.
     final rates = await db.exchangeRatesOf(2);
     expect(rates, hasLength(1));
-    expect(rates.first.rateToBase, 15000000);
+    expect(rates.first.rateToBase, 15000000,
+        reason: '15 حقيقية تُخزَّن 15×10^6 (CR-1)');
     expect(rates.first.date, todayIsoDate());
     // والسجل المعروض بحقيقته: 15 لكل دولار (بنهاية القائمة مبنيّة).
     expect(find.text('15 لكل 1 من العملة'), findsOneWidget);

@@ -5,7 +5,9 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'adaptive.dart';
 import 'app_theme.dart' show diqqahLanesOf;
-import 'input_formatters.dart';
+// parseMoneyMinor وdisplayRateToBase وfxRateScaleConst من المجال
+// أعلاه — وMoneyInputFormatter من بيت المبالغ الموحد (م-0-1).
+import 'money_field.dart' show MoneyInputFormatter;
 import 'dq_log.dart';
 import 'date_picker.dart';
 import 'l10n/app_strings.dart';
@@ -23,6 +25,12 @@ import 'l10n/app_strings.dart';
 /// واجهة موازية). ولقطة المستند اليدوية باقية (D-070): الجدول يملأ
 /// الافتراض فحسب — يقرأه مُدخل الفاتورة والسند من latestExchangeRate.
 /// وأزرار الإضافة ظاهرة لا مدفونة (درس D-098).
+/// س383 — م-0-4/CR-1: خانات كسور سعر الصرف الجائزة بالكتابة —
+/// المقياس fxRateScale = 10^6 فخاناته ست، والقراءة العشرية (م-0-1)
+/// تُكبَّر بهن ثم ×10^6 داخلها. (درس الجولة: تمرير المقياس مكان
+/// الخانات فرشاها بمليون صفر فأفشل التحليل — الخانات لا المقياس.)
+const int _fxRateMinorDigits = 6;
+
 class CurrenciesScreen extends StatefulWidget {
   final DiqqahDatabase db;
 
@@ -42,6 +50,9 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
   // التحكم بعد التفكيك الموثق بهذا التشطيب نفسه).
   TextEditingController? _addSearchCtrl;
   TextEditingController? _addMinorCtrl;
+
+  // س383 — م-0-4/CR-5: المعطَّلات تُعرض بقسمهن فلا اختفاء بلا طريق.
+  List<CurrencyRow>? _disabled;
 
   // قسم أسعار الصرف — العملة المختارة وسجلها وحقلا التسجيل.
   int? _rateCurrencyId;
@@ -66,6 +77,7 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
 
   Future<void> _reload() async {
     final currencies = await widget.db.currenciesOf();
+    final disabled = await widget.db.currenciesDisabled();
     List<ExchangeRateEntry>? rates;
     if (_rateCurrencyId != null) {
       final live = currencies.any((c) => c.id == _rateCurrencyId);
@@ -75,11 +87,43 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
     if (!mounted) return;
     setState(() {
       _currencies = currencies;
+      _disabled = disabled;
       _rates = rates;
       _error = null;
       // _notice لا تُمسح هنا — نمط الصناديق: بطاقة النجاح تبقى حتى
       // الإجراء التالي، وإلا ومضت وأفلتت قبل أن يراها المالك.
     });
+  }
+
+  /// كود عملة الأساسية من الشحنة المحملة — لسان المعاينة والحوار.
+  String get _baseCode {
+    for (final c in _currencies ?? const <CurrencyRow>[]) {
+      if (c.isBase) return c.code;
+    }
+    return '';
+  }
+
+  /// س383 — م-0-4/CR-1: المعاينة الحية لسعر التسجيل — «1 USD =
+  /// 13000 SYP» بسعر المقروء؛ وبلا عملة مختارة أو سعر مقروء موجب
+  /// لا معاينة (لا نص كاذب بحقل فارغ).
+  String? _ratePreview() {
+    if (_rateCurrencyId == null) return null;
+    final text = _rateValue.text.trim();
+    if (text.isEmpty) return null;
+    final scaled = parseMoneyMinor(text, _fxRateMinorDigits);
+    if (scaled <= 0) return null;
+    return S.currenciesRatePreview(
+        _rateCode, displayRateToBase(scaled), _baseCode);
+  }
+
+  /// س383 — م-0-4/CR-1: كود العملة المختارة للتسجيل (فارغ بلا اختيار).
+  String get _rateCode {
+    final cid = _rateCurrencyId;
+    if (cid == null) return '';
+    for (final c in _currencies ?? const <CurrencyRow>[]) {
+      if (c.id == cid) return c.code;
+    }
+    return '';
   }
 
   Future<void> _openAdd() async {
@@ -240,19 +284,26 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
   }
 
   Future<void> _deactivate(CurrencyRow currency) async {
+    // س383 — م-0-4/CR-5: المراجع تُعدّ قبل الحوار فيُذكر عددها —
+    // لا نص عام أعمى — والزر معطول حيث المحرك رافض أصلاً.
+    final refs = await widget.db.currenciesReferenceCount(currency.id);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(S.currenciesDisableTitle(currency.code)),
-        content:       Text(
-          S.currenciesDisableBody,
+        content: Text(
+          refs > 0
+              ? S.currenciesDisableUsageBody(refs)
+              : S.currenciesDisableBody,
         ),
         actions: [
           TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child:       Text(S.storageBackOut)),
           FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
+              onPressed: refs > 0
+                  ? null
+                  : () => Navigator.of(dialogContext).pop(true),
               child:       Text(S.warehousesDisableAction)),
         ],
       ),
@@ -270,13 +321,31 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
     }
   }
 
+  /// س383 — م-0-4/CR-5: إعادة تفعيل عملة معطَّلة — بكلمة واحدة من
+  /// قسم المعطَّلات (كانت تختفي بلا طريق للعودة من الشاشة).
+  Future<void> _reactivate(CurrencyRow currency) async {
+    try {
+      await widget.db.currenciesReactivate(currency.id);
+      if (!mounted) return;
+      setState(() => _notice = S.currenciesReactivateDone(currency.code));
+      _reload();
+    } catch (e) {
+      await dqLog(widget.db, e, context: 'currency.reactivate');
+      if (!mounted) return;
+      setState(() => _error = '$e${dqTag(e)}');
+    }
+  }
+
   Future<void> _recordRate() async {
     final cid = _rateCurrencyId;
     if (cid == null) {
       setState(() => _error = S.currenciesPickNonBaseFirst);
       return;
     }
-    final rate = parseGroupedInt(_rateValue.text.trim());
+    // س383 — م-0-4/CR-1: القراءة العشرية بالبيت الموحد (م-0-1)
+    // بمقياسه 10^6 — «13000» تُخزَّن 13000×10^6 لا الخام، والكسر
+    // «13000.5» مقبول فلم تعد الفاصلة تُمسح صامتاً.
+    final rate = parseMoneyMinor(_rateValue.text.trim(), _fxRateMinorDigits);
     final date = _rateDate.text.trim();
     final cur = _currencies!
         .where((c) => c.id == cid)
@@ -296,6 +365,25 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
       setState(() => _error = describeCurrencyError(errors.first));
       return;
     }
+    // س383 — م-0-4/CR-4: لا حفظ صامت — حوار يسمي السعر والتاريخ
+    // ويذكر التجميد (لا تعديل بعد الحفظ) فاليد تعي ما تلتزم به.
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(S.currenciesRateConfirmTitle),
+        content: Text(S.currenciesRateConfirmBody(
+            cur.first.code, displayRateToBase(rate), _baseCode, date)),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child:       Text(S.storageBackOut)),
+          FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child:       Text(S.currenciesSaveRate)),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
     try {
       await widget.db.exchangeRateRecord(
         currencyId: cid,
@@ -385,8 +473,11 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
                                 ? null
                                 : IconButton(
                                     tooltip: S.warehousesDisableAction,
+                                    // س383 — م-0-4/CR-5: block فعلٌ
+                                    // واضح — وtoggle_off كانت تُقرأ
+                                    // «معطَّلة أصلاً» لا «عطِّل».
                                     icon: const Icon(
-                                        Icons.toggle_off_outlined),
+                                        Icons.block_outlined),
                                     onPressed: () => _deactivate(c),
                                   ),
                           ),
@@ -394,6 +485,47 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
                     ),
                   ),
                 ),
+                // س383 — م-0-4/CR-5: قسم المعطَّلات — كنّ يختفين بلا
+                // طريق للعودة — والآن أُراهن بكلمة «تفعيل» ترجعهن.
+                if (_disabled != null && _disabled!.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            S.currenciesDisabledSection,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium,
+                          ),
+                          const SizedBox(height: 4),
+                          for (final c in _disabled!)
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(
+                                  Icons.toggle_off_outlined,
+                                  size: 22),
+                              // هنا toggle_off حالةٌ صادقة — الصف
+                              // معطَّل فعلاً (بقائمة الحية كان فعلاً).
+                              title: Text('${c.code} — ${c.name}'),
+                              subtitle: Text(
+                                  S.currenciesMinorDigitsOf(c.minorUnits)),
+                              trailing: TextButton.icon(
+                                onPressed: () => _reactivate(c),
+                                icon: const Icon(
+                                    Icons.power_settings_new),
+                                label:
+                                    Text(S.currenciesReactivateAction),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 Card(
                   child: Padding(
@@ -456,14 +588,39 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
                             child: TextField(
                               controller: _rateValue,
                               keyboardType: TextInputType.number,
+                              // س383 — م-0-4/CR-1: ست خانات عشرية —
+                              // مقياس المكبَّر 10^6 كامل الجائز.
                               inputFormatters: [
-                                ThousandsSeparatorInputFormatter()
+                                MoneyInputFormatter(
+                                    minorUnits: _fxRateMinorDigits)
                               ],
                               decoration:       InputDecoration(
                                   labelText: S.currenciesRateLabel),
+                              // س383: إعادة البناء بالكتابة — تنعش
+                              // المعاينة الحية حرفاً بحرف.
+                              onChanged: (_) => setState(() {}),
                             ),
                           ),
                         ]),
+                        // س383 — م-0-4/CR-1: المعاينة الحية — بسعر
+                        // المقروء لا المكبَّر، فترى العين قبل اليد.
+                        Builder(builder: (context) {
+                          final preview = _ratePreview();
+                          if (preview == null) {
+                            return const SizedBox.shrink();
+                          }
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Text(
+                                preview,
+                                style:
+                                    Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ),
+                          );
+                        }),
                         const SizedBox(height: 8),
                         OutlinedButton.icon(
                           onPressed: _recordRate,

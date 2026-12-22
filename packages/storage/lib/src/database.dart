@@ -5517,6 +5517,36 @@ Future<int> currenciesAdd({
       .data['id'] as int;
 }
 
+/// عدّ مراجع العملة القائمة (س383 — م-0-4/CR-5): كل جدول يحمل
+/// معرفها يحسب مرجعاً — والفواتير والسندات والصناديق والأطراف
+/// والقيود وأسعار الأصناف **والعروض والأوامر** (كانت الأخيرتان خارج
+/// الفحص فكانت عملة عليها عرض مفتوح تُعطَّل بنقرة عمياء). باب عمومي
+/// يقرأه حوار التعطيل فيذكر المراجع قبل أي التزام.
+Future<int> currenciesReferenceCount(int currencyId) async {
+  var refs = 0;
+  for (final (table, column) in _currencyReferenceTables) {
+    final r = await customSelect(
+      'SELECT COUNT(*) AS c FROM "$table" WHERE "$column" = ?',
+      variables: [Variable.withInt(currencyId)],
+    ).getSingle();
+    refs += r.data['c'] as int;
+  }
+  return refs;
+}
+
+/// جداول مراجع العملة (س383 — م-0-4/CR-5): العروض والأوامر دخلت
+/// الفحص — مستند حي بعملتها مرجع قائم كالفاتورة سواء بسواء.
+static const List<(String, String)> _currencyReferenceTables = [
+  ('invoices', 'currency_id'),
+  ('vouchers', 'currency_id'),
+  ('cash_boxes', 'currency_id'),
+  ('parties', 'default_currency_id'),
+  ('move_lines', 'currency_id'),
+  ('items', 'price_currency_id'),
+  ('quotations', 'currency_id'),
+  ('orders', 'currency_id'),
+];
+
 /// تعطيل عملة (F-120/D-194) — بحرستيه: الأساسية لا تُعطَّل (هي مقياس
 /// الكل)، والعملة عليها مرجع قائم — ولو في صف معطَّل — لا تُعطَّل
 /// لأن اللقطات التاريخية تحيل إليها. والتعطيل علامة is_deleted لا
@@ -5532,22 +5562,7 @@ Future<void> currenciesDeactivate(int currencyId) async {
   if ((cur.first.data['is_base'] as int) == 1) {
     throw StateError('عملة الأساسية لا تُعطَّل — هي مقياس الكل (D-194)');
   }
-  const checks = <(String, String)>[
-    ('invoices', 'currency_id'),
-    ('vouchers', 'currency_id'),
-    ('cash_boxes', 'currency_id'),
-    ('parties', 'default_currency_id'),
-    ('move_lines', 'currency_id'),
-    ('items', 'price_currency_id'),
-  ];
-  var refs = 0;
-  for (final (table, column) in checks) {
-    final r = await customSelect(
-      'SELECT COUNT(*) AS c FROM "$table" WHERE "$column" = ?',
-      variables: [Variable.withInt(currencyId)],
-    ).getSingle();
-    refs += r.data['c'] as int;
-  }
+  final refs = await currenciesReferenceCount(currencyId);
   if (refs > 0) {
     throw StateError(
       'العملة عليها $refs مرجع قائم — التعطيل للعملات غير المستخدمة '
@@ -5556,6 +5571,49 @@ Future<void> currenciesDeactivate(int currencyId) async {
   }
   await customStatement(
     'UPDATE currencies SET is_deleted = 1, updated_at = ? WHERE id = ?',
+    [DateTime.now().millisecondsSinceEpoch, currencyId],
+  );
+}
+
+/// المعطَّلات حية للعرض (س383 — م-0-4/CR-5): كنّ يختفين بلا طريق
+/// للعودة من الشاشة — فقسم المعطَّلات يقرأهن من هنا.
+Future<List<CurrencyRow>> currenciesDisabled() async {
+  final rows = await customSelect(
+    'SELECT id, code, name, minor_units, is_base FROM currencies '
+    'WHERE is_deleted = 1 ORDER BY id',
+  ).get();
+  return [
+    for (final r in rows)
+      CurrencyRow(
+        id: r.data['id'] as int,
+        code: r.data['code'] as String,
+        name: r.data['name'] as String,
+        minorUnits: r.data['minor_units'] as int,
+        isBase: (r.data['is_base'] as int) == 1,
+      ),
+  ];
+}
+
+/// إعادة تفعيل عملة معطَّلة (س383 — م-0-4/CR-5): رفع علامة is_deleted
+/// وحدها — بلا مساس بحقل محفوظ (نمط 03 §6-3: لا تعديل بعد الحفظ
+/// للكود والاسم والخانات — والإعادة لا تمسهن). حرستها: صف معطَّل
+/// حي (الأساسية لا تُعطَّل أصلاً فلا تُعاد)، ولا تحتاج فحص تفرد —
+/// الصف لم يغادر الجدول قط وكودها محسوب بالموجود والمعطل معاً
+/// (currenciesAdd) فلا تنازع ممكن.
+Future<void> currenciesReactivate(int currencyId) async {
+  final cur = await customSelect(
+    'SELECT id FROM currencies WHERE id = ? AND is_deleted = 1',
+    variables: [Variable.withInt(currencyId)],
+  ).get();
+  if (cur.isEmpty) {
+    // س369 (حارس عربية المحرك): النصوص العربية القائمة دين مجمَّد
+    // «لا تنمو أبداً» — فالرمي الجديد برمز مهيكل لا لسان (فرع أمان
+    // لا يُرى في الاستعمال السليم: الشاشة لا تناديه إلا على صف قرأته
+    // من currenciesDisabled ذاتها).
+    throw StateError('currency.reactivate.missing $currencyId');
+  }
+  await customStatement(
+    'UPDATE currencies SET is_deleted = 0, updated_at = ? WHERE id = ?',
     [DateTime.now().millisecondsSinceEpoch, currencyId],
   );
 }

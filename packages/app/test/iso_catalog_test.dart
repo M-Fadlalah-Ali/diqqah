@@ -20,7 +20,9 @@ void main() {
   EditableText.debugDeterministicCursor = true;
 
   const searchField = 'ابحث بالكود أو بالاسم (عربي/إنجليزي)';
-  const minorField = 'خانات الوحدة الصغرى (0..8)';
+  // س380: مدى الخانات المقر 0..3 (قرار المالك «يكفي 3 خانات
+  // عشرية») — كان التلميح يقول (0..8) قديماً.
+  const minorField = 'خانات الوحدة الصغرى (0..3)';
 
   testWidgets('س146: البحث العربي «سعودي» يظهر SAR والانتقاء يضيفه '
       'بلا كتابة يدوية للحقلين', (tester) async {
