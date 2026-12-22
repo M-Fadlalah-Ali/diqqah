@@ -12,6 +12,7 @@ export 'src/common/suggest.dart';
 
 // money — العملات وأسعارها ومقياسها المكبَّر
 export 'src/money/money.dart';
+export 'src/money/money_text.dart';
 export 'src/money/currencies.dart';
 export 'src/money/iso4217_catalog.dart';
 export 'src/money/iso4217_lookup.dart';
