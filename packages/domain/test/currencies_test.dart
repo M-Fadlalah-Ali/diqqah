@@ -57,7 +57,8 @@ void main() {
       );
       expect(nameless.whereType<CurrencyNameRequired>().length, 1);
 
-      for (final bad in [-1, 9]) {
+      // قرار المالك 2026-12-22 «يكفي 3 خانات عشرية» — فالحد 0..3.
+      for (final bad in [-1, 4, 9]) {
         final errors = validateCurrencySpec(
           CurrencySpec(code: 'EUR', name: 'يورو', minorUnits: bad),
           existingCodes: {},
@@ -66,7 +67,7 @@ void main() {
         expect(invalid.length, 1, reason: 'القيمة $bad مرفوضة');
         expect(invalid.first.value, bad);
       }
-      for (final good in [0, 2, 8]) {
+      for (final good in [0, 2, 3]) {
         final errors = validateCurrencySpec(
           CurrencySpec(code: 'EUR', name: 'يورو', minorUnits: good),
           existingCodes: {},

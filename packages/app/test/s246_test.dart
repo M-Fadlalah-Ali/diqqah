@@ -146,7 +146,9 @@ void main() {
       expect(find.textContaining('مسودة · ${todayIso()}'), findsOneWidget,
           reason: 'الرقم/الحالة والتاريخ بادئَي السطر الأول');
       // D-262: المجموع بعملته فلا رقم يتيم.
-      expect(find.textContaining('10,000'), findsOneWidget,
+      // م-0-1 (CR-2): الحقل الموحد يعرض المجموع بخانات عملته —
+      // مئة ليرة بخانتين «100.00» لا الرقم الخام «10,000».
+      expect(find.textContaining('100.00'), findsOneWidget,
           reason: 'المجموع المعروض بعملة العرض');
       expect(find.textContaining('SYP'), findsWidgets,
           reason: 'كود عملة الأساس بجوار المجموع وبأسطر التفاصيل');

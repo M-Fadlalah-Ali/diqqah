@@ -21,7 +21,7 @@ import 'item_search_field.dart';
 import 'party_search_field.dart';
 import 'items_screen.dart' show ItemEditScreen;
 import 'parties_screen.dart' show PartyEditScreen;
-import 'reports_screen.dart' show formatMinorAmount;
+import 'money_field.dart' show MoneyInputFormatter, setAmountMinor;
 // س272: موجة توحيد البحث والاختيار (D-284..D-288).
 // س272: موجة توحيد البحث والاختيار (D-284..D-288).
 // س272: موجة توحيد البحث والاختيار (D-284..D-288).
@@ -163,6 +163,7 @@ List<List<String>> orderPdfRows({
   required List<OrderLineRow> lines,
   required Map<int, String> unitNames,
   required Map<int, String> levelNames,
+  required int currencyMinorUnits,
 }) {
   final rows = <List<String>>[];
   for (var i = 0; i < lines.length; i++) {
@@ -171,10 +172,10 @@ List<List<String>> orderPdfRows({
         ? (unitNames[l.unitId] ?? '')
         : (levelNames[l.unitLevelId] ?? '');
     final priceText = l.unitPriceMinor > 0
-        ? formatMinorAmount(l.unitPriceMinor)
+        ? formatMoneyMinor(l.unitPriceMinor, currencyMinorUnits)
         : '—';
     final valueText = l.unitPriceMinor > 0
-        ? formatMinorAmount(l.qty * l.unitPriceMinor)
+        ? formatMoneyMinor(l.qty * l.unitPriceMinor, currencyMinorUnits)
         : '—';
     rows.add([
       '${i + 1}',
@@ -197,6 +198,7 @@ Future<Uint8List> buildOrderPdf({
   required List<OrderLineRow> lines,
   required Map<int, String> unitNames,
   required Map<int, String> levelNames,
+  required int currencyMinorUnits,
   String? warehouseName,
 }) async {
   final dir = orderDirectionLabelOf(head.direction);
@@ -231,7 +233,10 @@ Future<Uint8List> buildOrderPdf({
       S.ordersLineValue,
     ],
     rows: orderPdfRows(
-        lines: lines, unitNames: unitNames, levelNames: levelNames),
+        lines: lines,
+        unitNames: unitNames,
+        levelNames: levelNames,
+        currencyMinorUnits: currencyMinorUnits),
     footerPairs: [
       (S.ordersLinesCount, '${lines.length}'),
       if (qtyByUnit.isNotEmpty)
@@ -1096,6 +1101,16 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     }
     return '';
   }
+
+  /// م-0-1: خانات عملة الأمر الصغرى — بها تُقرأ أسعاره وتُعرض، فلا
+  /// سعر بلا خانات عملته (CR-2: كانت الفاصلة العشرية تُمسح صامتاً).
+  /// الغائب يعود بخانتين (عقد الليرة الأساسية D-017) لا بصمت.
+  int get _currencyMinorUnits {
+    for (final c in _currencies) {
+      if (c.id == _currencyId) return c.minorUnits;
+    }
+    return 2;
+  }
   List<Item> _items = [];
   Map<int, String> _unitNames = {};
   List<UnitGroupLevel> _groupLevels = const [];
@@ -1218,7 +1233,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                 ..unitLevelId = l.unitLevelId;
               ui.qty.text = groupDigits(l.qty);
               if (l.unitPriceMinor > 0) {
-                ui.price.text = groupDigits(l.unitPriceMinor);
+                setAmountMinor(ui.price, l.unitPriceMinor, _currencyMinorUnits);
               }
               _lines.add(ui);
             }
@@ -1281,7 +1296,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
             ..unitLevelId = l.unitLevelId;
           ui.qty.text = groupDigits(l.qty);
           if (l.unitPriceMinor > 0) {
-            ui.price.text = groupDigits(l.unitPriceMinor);
+            setAmountMinor(ui.price, l.unitPriceMinor, _currencyMinorUnits);
           }
           _lines.add(ui);
         }
@@ -1337,7 +1352,11 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       final minor = stored != null
           ? (_direction == OrderDirection.sale ? stored.$1 : stored.$2)
           : derivedLevelPriceMinor(basePriceMinor: baseMinor, factor: factor);
-      line.price.text = minor > 0 ? groupDigits(minor) : '';
+      if (minor > 0) {
+        setAmountMinor(line.price, minor, _currencyMinorUnits);
+      } else {
+        line.price.text = '';
+      }
       line.priceSource = stored != null
           ? S.ordersStoredPrice(_levelNameById[levelId] ?? S.ordersUnitLevel)
           : S.ordersDerivedFromBase(factor);
@@ -1346,7 +1365,11 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     final minor = _direction == OrderDirection.sale
         ? item.salePriceMinor
         : item.purchasePriceMinor;
-    line.price.text = minor > 0 ? groupDigits(minor) : '';
+    if (minor > 0) {
+      setAmountMinor(line.price, minor, _currencyMinorUnits);
+    } else {
+      line.price.text = '';
+    }
     line.priceSource = null;
   }
 
@@ -1368,7 +1391,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     final minor = forSale ? it.salePriceMinor : it.purchasePriceMinor;
     final label = forSale ? S.salePriceLabel : S.purchasePriceLabel;
     return minor > 0
-        ? '$label: ${formatMinorAmount(minor)}'
+        ? '$label: ${formatMoneyMinor(minor, _currencyMinorUnits)}'
         : S.noPriceYet;
   }
 
@@ -1511,7 +1534,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                 : _factorOfLevel(l.unitLevelId!),
             qty: _parsedQty(l),
             qtyBase: _qtyBaseOf(l),
-            unitPriceMinor: parseGroupedInt(l.price.text.trim()),
+            unitPriceMinor: parseMoneyMinor(l.price.text.trim(), _currencyMinorUnits),
           ),
     ];
     return OrderSpec(
@@ -1683,7 +1706,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
               child: TextField(
                 controller: line.price,
                 keyboardType: TextInputType.number,
-                inputFormatters: [ThousandsSeparatorInputFormatter()],
+                inputFormatters: [MoneyInputFormatter(minorUnits: _currencyMinorUnits)],
                 decoration:       InputDecoration(
                     labelText: S.ordersRefPriceOptional),
                 onChanged: (_) => setState(() {}),
@@ -1708,7 +1731,7 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                 child: Text(
                   // س245 (D-262): قيمة السطر بعملته فلا رقم يتيم.
                   S.ordersRefLineValue(
-                      '${formatMinorAmount(_parsedQty(line) * parseGroupedInt(line.price.text.trim()))}'
+                      '${formatMoneyMinor(_parsedQty(line) * parseMoneyMinor(line.price.text.trim(), _currencyMinorUnits), _currencyMinorUnits)}'
                       '${_currencyCode.isEmpty ? '' : ' $_currencyCode'}'),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
@@ -1904,6 +1927,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   /// head.currencyId — بجوار أسعاره بأسطر التفصيل فلا رقم يتيم.
   String _currencyCode = '';
 
+  /// م-0-1: خانات عملة الأمر بتفاصيله — بها تُعرض أسعاره فلا سعر
+  /// بلا خانات عملته (مبدأ CR-2 نفسه بمسار التفاصيل).
+  int _currencyMinorUnits = 2;
+
   /// س246 (docs/21 §3/2): رقم عرض السعر الأصل عند التحويل — المرجع
   /// المزدوج: الطلب يحمل عرضه فيعرضه تفصيله.
   String? _originQuotationNumber;
@@ -1953,8 +1980,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           await widget.db.select(widget.db.unitGroupLevels).get();
       // س245 (D-262): كود عملة الأمر — قراءة واحدة مع الشحنة.
       var curCode = '';
+      var curMinorUnits = 2;
       for (final c in await widget.db.currenciesOf()) {
-        if (c.id == head.currencyId) curCode = c.code;
+        if (c.id == head.currencyId) {
+          curCode = c.code;
+          curMinorUnits = c.minorUnits;
+        }
       }
       String? whName;
       if (head.warehouseId != null) {
@@ -1984,6 +2015,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         _levelNames = {for (final l in levels) l.id: l.name};
         _warehouseName = whName;
         _currencyCode = curCode;
+        _currencyMinorUnits = curMinorUnits;
         _originQuotationNumber = originQuotation;
         _loading = false;
       });
@@ -2395,6 +2427,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         lines: _lines,
         unitNames: _unitNames,
         levelNames: _levelNames,
+        currencyMinorUnits: _currencyMinorUnits,
         warehouseName: _warehouseName,
       );
       if (!mounted) return;
@@ -2430,6 +2463,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         lines: _lines,
         unitNames: _unitNames,
         levelNames: _levelNames,
+        currencyMinorUnits: _currencyMinorUnits,
         warehouseName: _warehouseName,
       ),
       buildCsv: (scope, csvSeparator) =>
@@ -2448,6 +2482,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           lines: _lines,
           unitNames: _unitNames,
           levelNames: _levelNames,
+          currencyMinorUnits: _currencyMinorUnits,
         ),
         footer: _orderLinesCsvFooter(),
       ),
@@ -2498,6 +2533,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         lines: _lines,
         unitNames: _unitNames,
         levelNames: _levelNames,
+        currencyMinorUnits: _currencyMinorUnits,
       ),
       footer: _orderLinesCsvFooter(),
     );
@@ -2675,7 +2711,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       subtitle: Text(
                         // س245 (D-262): السعر المرجعي بعملة الأمر
                         // فلا رقم يتيم بلا هوية.
-                        S.ordersQtyPhrase(groupDigits(l.qty), _lineUnitLabel(l), l.unitLevelId != null ? S.ordersInlineBaseEquivalent(groupDigits(l.qtyBase)) : '', l.unitPriceMinor > 0 ? S.ordersInlineRefPrice('${formatMinorAmount(l.unitPriceMinor)}${_currencyCode.isEmpty ? '' : ' $_currencyCode'}') : ''),
+                        S.ordersQtyPhrase(groupDigits(l.qty), _lineUnitLabel(l), l.unitLevelId != null ? S.ordersInlineBaseEquivalent(groupDigits(l.qtyBase)) : '', l.unitPriceMinor > 0 ? S.ordersInlineRefPrice('${formatMoneyMinor(l.unitPriceMinor, _currencyMinorUnits)}${_currencyCode.isEmpty ? '' : ' $_currencyCode'}') : ''),
                       ),
                     ),
                   ),

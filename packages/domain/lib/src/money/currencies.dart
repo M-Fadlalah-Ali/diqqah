@@ -57,8 +57,11 @@ class CurrencyNameRequired extends CurrencyValidationError {
   const CurrencyNameRequired();
 }
 
-/// عدد خانات الوحدة الصغرى خارج المدى 0..8 — الصفر عملة بلا كسور
-/// (نمط عملات كاملة القيمة) والثمانية سقف التخزين العملي.
+/// عدد خانات الوحدة الصغرى خارج المدى 0..3 — الصفر عملة بلا كسور
+/// (نمط عملات كاملة القيمة) والثلاث سقف العملات الحقيقية (قرار
+/// المالك 2026-12-22 «يكفي 3 خانات عشرية»: لا عملة متداولة تحتاج
+/// أكثر من ثلاث — الكويت والبحرين وعُمان = 3، ومعظم العالم = 2،
+/// والين والوون = 0 — فلا فائدة بفتح المجال أوسع).
 class CurrencyMinorUnitsInvalid extends CurrencyValidationError {
   final int value;
 
@@ -181,7 +184,7 @@ List<CurrencyValidationError> validateCurrencySpec(
     errors.add(CurrencyCodeTaken(code));
   }
   if (name.isEmpty) errors.add(const CurrencyNameRequired());
-  if (spec.minorUnits < 0 || spec.minorUnits > 8) {
+  if (spec.minorUnits < 0 || spec.minorUnits > 3) {
     errors.add(CurrencyMinorUnitsInvalid(spec.minorUnits));
   }
   return errors;

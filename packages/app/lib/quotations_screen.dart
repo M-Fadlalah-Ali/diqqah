@@ -30,7 +30,7 @@ import 'list_display.dart';
 import 'empty_state.dart';
 import 'filter_sheet.dart';
 import 'form_guard.dart';
-import 'reports_screen.dart' show formatMinorAmount;
+import 'money_field.dart' show MoneyInputFormatter, setAmountMinor;
 import 'l10n/app_strings.dart';
 
 /// عروض الأسعار بيعاً وشراءً — الواجهة (س246 — تنفيذ الوحدة بقرار المالك
@@ -156,6 +156,7 @@ List<List<String>> quotationPdfRows({
   required List<QuotationLineRow> lines,
   required Map<int, String> unitNames,
   required Map<int, String> levelNames,
+  required int currencyMinorUnits,
 }) {
   final rows = <List<String>>[];
   for (var i = 0; i < lines.length; i++) {
@@ -164,10 +165,10 @@ List<List<String>> quotationPdfRows({
         ? (unitNames[l.unitId] ?? '')
         : (levelNames[l.unitLevelId] ?? '');
     final priceText = l.unitPriceMinor > 0
-        ? formatMinorAmount(l.unitPriceMinor)
+        ? formatMoneyMinor(l.unitPriceMinor, currencyMinorUnits)
         : '—';
     final valueText = l.unitPriceMinor > 0
-        ? formatMinorAmount(l.qty * l.unitPriceMinor)
+        ? formatMoneyMinor(l.qty * l.unitPriceMinor, currencyMinorUnits)
         : '—';
     rows.add([
       '${i + 1}',
@@ -190,6 +191,7 @@ Future<Uint8List> buildQuotationPdf({
   required List<QuotationLineRow> lines,
   required Map<int, String> unitNames,
   required Map<int, String> levelNames,
+  required int currencyMinorUnits,
   String? currencyCode,
 }) async {
   final dir = orderDirectionLabelOf(head.direction);
@@ -224,7 +226,10 @@ Future<Uint8List> buildQuotationPdf({
       S.ordersLineValue,
     ],
     rows: quotationPdfRows(
-        lines: lines, unitNames: unitNames, levelNames: levelNames),
+        lines: lines,
+        unitNames: unitNames,
+        levelNames: levelNames,
+        currencyMinorUnits: currencyMinorUnits),
     footerPairs: [
       (S.ordersLinesCount, '${lines.length}'),
       if (qtyByUnit.isNotEmpty)
@@ -232,7 +237,7 @@ Future<Uint8List> buildQuotationPdf({
       // D-262: المجموع بعملته — لا رقم يتيم بلا هوية.
       (
         S.totalLabel,
-        '${formatMinorAmount(head.totalDocMinor)}'
+        '${formatMoneyMinor(head.totalDocMinor, currencyMinorUnits)}'
             '${currencyCode == null || currencyCode.isEmpty ? '' : ' $currencyCode'}'
       ),
       (S.ordersPricesSection, S.quotationsPricingNote),
@@ -313,6 +318,9 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
 
   /// كود العملة لكل عرض — قراءة واحدة مع الشحنة فلا رقم يتيم (D-262).
   Map<int, String> _currencyCodes = const {};
+
+  /// م-0-1 (CR-2): خانات كل عملة — مجموع كل عرض يعرض بخانات عملته.
+  Map<int, int> _currencyUnits = const {};
 
   /// س223: الحد المتدرج لسجل العروض بنمط list_display.dart.
   int _displayLimit = kListDisplayPageSize;
@@ -513,6 +521,12 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
                 for (final c in await widget.db.currenciesOf())
                   c.id: c.code,
               };
+        _currencyUnits = rows.isEmpty
+            ? const {}
+            : {
+                for (final c in await widget.db.currenciesOf())
+                  c.id: c.minorUnits,
+              };
         return rows;
       }();
     });
@@ -547,7 +561,7 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
             '${q.linesCount}',
             // D-262: لا رقم يتيم بلا هوية — الإجمال بعملة عرضه (ومن
             // بلا كود عملة فالرقم وحده — بلا فراغ زائد).
-            '${formatMinorAmount(q.totalDocMinor)}'
+            '${formatMoneyMinor(q.totalDocMinor, _currencyUnits[q.currencyId] ?? 2)}'
                 '${(_currencyCodes[q.currencyId] ?? '').isEmpty ? '' : ' ${_currencyCodes[q.currencyId]}'}',
           ],
       ];
@@ -930,7 +944,7 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
                             ),
                             const SizedBox(width: 8),
                             Text(
-                              '${formatMinorAmount(q.totalDocMinor)}'
+                              '${formatMoneyMinor(q.totalDocMinor, _currencyUnits[q.currencyId] ?? 2)}'
                               '${currencyCode.isEmpty ? '' : ' $currencyCode'}',
                               maxLines: 1,
                               style: const TextStyle(
@@ -1103,6 +1117,15 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
     return '';
   }
 
+  /// م-0-1 (CR-2): خانات عملة العرض — بها تُقرأ أسعاره وتُعرض، فلا
+  /// سعر بلا خانات عملته. الغائب بخانتين (عقد الليرة D-017).
+  int get _currencyMinorUnitsOf {
+    for (final c in _currencies) {
+      if (c.id == _currencyId) return c.minorUnits;
+    }
+    return 2;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -1220,7 +1243,7 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
             ..unitLevelId = l.unitLevelId;
           ui.qty.text = groupDigits(l.qty);
           if (l.unitPriceMinor > 0) {
-            ui.price.text = groupDigits(l.unitPriceMinor);
+            setAmountMinor(ui.price, l.unitPriceMinor, _currencyMinorUnitsOf);
           }
           _lines.add(ui);
         }
@@ -1272,7 +1295,11 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
       final minor = stored != null
           ? (_direction == QuotationDirection.sale ? stored.$1 : stored.$2)
           : derivedLevelPriceMinor(basePriceMinor: baseMinor, factor: factor);
-      line.price.text = minor > 0 ? groupDigits(minor) : '';
+      if (minor > 0) {
+        setAmountMinor(line.price, minor, _currencyMinorUnitsOf);
+      } else {
+        line.price.text = '';
+      }
       line.priceSource = stored != null
           ? S.ordersStoredPrice(
               _levelNameById[levelId] ?? S.ordersUnitLevel)
@@ -1282,7 +1309,11 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
     final minor = _direction == QuotationDirection.sale
         ? item.salePriceMinor
         : item.purchasePriceMinor;
-    line.price.text = minor > 0 ? groupDigits(minor) : '';
+    if (minor > 0) {
+      setAmountMinor(line.price, minor, _currencyMinorUnitsOf);
+    } else {
+      line.price.text = '';
+    }
     line.priceSource = null;
   }
 
@@ -1303,7 +1334,7 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
     final minor = forSale ? it.salePriceMinor : it.purchasePriceMinor;
     final label = forSale ? S.salePriceLabel : S.purchasePriceLabel;
     return minor > 0
-        ? '$label: ${formatMinorAmount(minor)}'
+        ? '$label: ${formatMoneyMinor(minor, _currencyMinorUnitsOf)}'
         : S.noPriceYet;
   }
 
@@ -1444,7 +1475,8 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
                 l.unitLevelId == null ? 1 : _factorOfLevel(l.unitLevelId!),
             qty: _parsedQty(l),
             qtyBase: _qtyBaseOf(l),
-            unitPriceMinor: parseGroupedInt(l.price.text.trim()),
+            unitPriceMinor:
+                parseMoneyMinor(l.price.text.trim(), _currencyMinorUnitsOf),
           ),
     ];
     final validUntil = _computedValidUntil;
@@ -1606,7 +1638,9 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
               child: TextField(
                 controller: line.price,
                 keyboardType: TextInputType.number,
-                inputFormatters: [ThousandsSeparatorInputFormatter()],
+                inputFormatters: [
+                  MoneyInputFormatter(minorUnits: _currencyMinorUnitsOf)
+                ],
                 decoration: InputDecoration(
                     labelText: S.ordersRefPriceOptional),
                 onChanged: (_) => setState(() {}),
@@ -1633,7 +1667,7 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
                 child: Text(
                   // D-262: قيمة السطر بعملتها فلا رقم يتيم.
                   S.ordersRefLineValue(
-                      '${formatMinorAmount(_parsedQty(line) * parseGroupedInt(line.price.text.trim()))}'
+                      '${formatMoneyMinor(_parsedQty(line) * parseMoneyMinor(line.price.text.trim(), _currencyMinorUnitsOf), _currencyMinorUnitsOf)}'
                       '${_currencyCodeOf.isEmpty ? '' : ' ${_currencyCodeOf}'}'),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
@@ -1866,6 +1900,10 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
 
   /// س246 (D-262): كود عملة العرض بجوار أسعاره فلا رقم يتيم.
   String _currencyCode = '';
+
+  /// م-0-1 (CR-2): خانات عملة العرض بتفاصيله — بها تُعرض أسعاره
+  /// ومجموعه فلا رقم بلا خانات عملته. الغائب بخانتين (عقد الليرة D-017).
+  int _currencyMinorUnits = 2;
   bool _busy = false;
   bool _loading = true;
   String? _error;
@@ -1911,8 +1949,12 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
       final levels =
           await widget.db.select(widget.db.unitGroupLevels).get();
       var curCode = '';
+      var curMinorUnits = 2;
       for (final c in await widget.db.currenciesOf()) {
-        if (c.id == head.currencyId) curCode = c.code;
+        if (c.id == head.currencyId) {
+          curCode = c.code;
+          curMinorUnits = c.minorUnits;
+        }
       }
       QuotationConversionPreview? preview;
       if (head.state == QuotationState.accepted.storageValue) {
@@ -1930,6 +1972,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
         _unitNames = {for (final u in units) u.id: u.name};
         _levelNames = {for (final l in levels) l.id: l.name};
         _currencyCode = curCode;
+        _currencyMinorUnits = curMinorUnits;
         _loading = false;
       });
     } catch (e) {
@@ -2392,6 +2435,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
         lines: _lines,
         unitNames: _unitNames,
         levelNames: _levelNames,
+        currencyMinorUnits: _currencyMinorUnits,
         currencyCode: _currencyCode,
       );
       if (!mounted) return;
@@ -2426,6 +2470,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
         lines: _lines,
         unitNames: _unitNames,
         levelNames: _levelNames,
+        currencyMinorUnits: _currencyMinorUnits,
         currencyCode: _currencyCode,
       ),
       buildCsv: (scope, csvSeparator) =>
@@ -2444,6 +2489,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
           lines: _lines,
           unitNames: _unitNames,
           levelNames: _levelNames,
+          currencyMinorUnits: _currencyMinorUnits,
         ),
         footer: _quotationLinesCsvFooter(h),
       ),
@@ -2458,7 +2504,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
       // D-262: المجموع بعملته فلا رقم يتيم.
       (
         S.totalLabel,
-        '${formatMinorAmount(h.totalDocMinor)}'
+        '${formatMoneyMinor(h.totalDocMinor, _currencyMinorUnits)}'
             '${_currencyCode.isEmpty ? '' : ' $_currencyCode'}'
       ),
     ];
@@ -2485,6 +2531,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
         lines: _lines,
         unitNames: _unitNames,
         levelNames: _levelNames,
+        currencyMinorUnits: _currencyMinorUnits,
       ),
       footer: _quotationLinesCsvFooter(h),
     );
@@ -2595,7 +2642,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                         // D-262: المجموع بعملته فلا رقم يتيم.
                         _infoRow(
                             S.totalLabel,
-                            '${formatMinorAmount(head.totalDocMinor)}'
+                            '${formatMoneyMinor(head.totalDocMinor, _currencyMinorUnits)}'
                             '${_currencyCode.isEmpty ? '' : ' $_currencyCode'}'),
                         if (head.narration != null &&
                             head.narration!.isNotEmpty)
@@ -2706,7 +2753,7 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                                 : '',
                             l.unitPriceMinor > 0
                                 ? S.ordersInlineRefPrice(
-                                    '${formatMinorAmount(l.unitPriceMinor)}'
+                                    '${formatMoneyMinor(l.unitPriceMinor, _currencyMinorUnits)}'
                                     '${_currencyCode.isEmpty ? '' : ' $_currencyCode'}')
                                 : ''),
                       ),

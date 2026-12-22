@@ -170,7 +170,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     // السعر المرجعي المعبأ آلياً ظاهر بالحقل — تسعير وقت الأمر.
-    expect(find.text('40,000'), findsOneWidget);
+    // م-0-1 (CR-2): الحقل الموحد يعرض السعر بخانات عملته (خانتان
+    // لليرة) فلا يظهر الرقم الخام — «400.00» لا «40,000».
+    expect(find.text('400.00'), findsOneWidget);
 
     // حلقة التمرير الموثقة — نموذج الأمر طويل فالزر أسفله غير مبني
     // قبل تمريره إليه (درس السرد الكسول س35/س36).
@@ -381,6 +383,7 @@ void main() {
       lines: lines,
       unitNames: const {1: 'قطعة'},
       levelNames: const {1: 'كرتونة'},
+      currencyMinorUnits: 2,
       warehouseName: 'المستودع الرئيسي',
     );
     expect(bytes.length, greaterThan(1000));
@@ -394,12 +397,14 @@ void main() {
     final rows = orderPdfRows(
         lines: lines,
         unitNames: const {1: 'قطعة'},
-        levelNames: const {1: 'كرتونة'});
+        levelNames: const {1: 'كرتونة'},
+        currencyMinorUnits: 2);
     expect(rows.length, 2);
     expect(rows[0][3], '10', reason: 'الكمية بالوحدة الأساسية');
     expect(rows[1][2], 'كرتونة', reason: 'وحدة السطر بلقطته');
     expect(rows[1][3], '1');
-    expect(rows[0][4], '40,000');
-    expect(rows[0][5], '400,000');
+    // م-0-1: العرض بخانات العملة — السعر 400.00 والقيمة 4,000.00.
+    expect(rows[0][4], '400.00');
+    expect(rows[0][5], '4,000.00');
   });
 }
