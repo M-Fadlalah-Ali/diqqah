@@ -16,6 +16,7 @@ import 'empty_state.dart';
 import 'import_screen.dart';
 import 'items_screen.dart';
 import 'ledger_screen.dart';
+import 'module_gate.dart';
 import 'periods_screen.dart';
 import 'receivables_screen.dart';
 import 'settings_screen.dart';
@@ -195,26 +196,46 @@ class _FollowUpsScreenState extends State<FollowUpsScreen> {
     }
   }
 
-  void _openImport() => Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => ImportScreen(db: widget.db)));
+  /// س384 (الدفعة الآلية للصلاحيات 1/4 — HM-2/FU-A): كل فتح من
+  /// المتابعات ببوابة وحدة وجهته — كانت الأزرار تفتح الشاشات مباشرة
+  /// فيصل دورُ المتابعات وحدها إلى الفترات والإعدادات والدفتر
+  /// والاستيراد (مثال المراجعة FU-A: باب خلفي حول صلاحيات الوحدات).
+  /// الجلسة الخالية تمر (عرف س332 — الجهاز الواحد بلا أبواب)، ومن
+  /// لا يملك الوحدة يُمنع برسالة تسمّيها ولا يُفتح شيء.
+  void _openImport() => pushManagerOnlyScreen(context,
+      db: widget.db, builder: (_) => ImportScreen(db: widget.db));
 
-  void _openBackups() => Navigator.of(context).push(MaterialPageRoute<void>(
+  /// النسخ والاستعادة وجهها الإعدادات — فبوابتها وحدة الإعدادات، وبطاقاتها
+  /// الداخلية ببواباتها القائمة (backup للمجدولة وisAll للإدارة).
+  void _openBackups() => pushGatedModuleScreen(context,
+      db: widget.db,
+      moduleKey: 'settings',
       builder: (_) => SettingsScreen(
-          db: widget.db, dbPath: widget.dbPath, onRestored: widget.onRestored)));
+          db: widget.db, dbPath: widget.dbPath, onRestored: widget.onRestored));
 
-  void _openPeriods() => Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => PeriodsScreen(db: widget.db)));
+  /// الفترات والإقفال السنوي: استضافتها شاشة التقارير (بلاطتها بقسم
+  /// «الإدارة» بها) فبوابتها بوابة التقارير — وبابها الفرعي المستقل
+  /// (PE-1) معلق بقرارات المالك على كتالوج الصلاحيات فلا يُسبق حسمه.
+  void _openPeriods() => pushGatedModuleScreen(context,
+      db: widget.db,
+      moduleKey: 'reports',
+      builder: (_) => PeriodsScreen(db: widget.db));
 
-  void _openLedger() => Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => LedgerScreen(db: widget.db)));
+  void _openLedger() => pushGatedModuleScreen(context,
+      db: widget.db,
+      moduleKey: 'ledger',
+      builder: (_) => LedgerScreen(db: widget.db));
 
   /// س221 — وجه المدخلات اليومية الحقيقي (شاشة المصدر لا الاستيراد).
-  void _openItems() => Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => ItemsScreen(db: widget.db)));
+  void _openItems() => pushGatedModuleScreen(context,
+      db: widget.db,
+      moduleKey: 'items',
+      builder: (_) => ItemsScreen(db: widget.db));
 
-  void _openReceivables() =>
-      Navigator.of(context).push(MaterialPageRoute<void>(
-          builder: (_) => ReceivablesScreen(db: widget.db)));
+  void _openReceivables() => pushGatedModuleScreen(context,
+      db: widget.db,
+      moduleKey: 'receivables',
+      builder: (_) => ReceivablesScreen(db: widget.db));
 
   @override
   Widget build(BuildContext context) {

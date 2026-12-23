@@ -771,7 +771,10 @@ abstract final class S {
   static String currenciesRateCeiling(Object? p1) => _code == 'en' ? SEn.currenciesRateCeiling(p1) : SAr.currenciesRateCeiling(p1);
   static String currenciesRateDigitGuard(Object? p1, Object? p2) => _code == 'en' ? SEn.currenciesRateDigitGuard(p1, p2) : SAr.currenciesRateDigitGuard(p1, p2);
   static String get currenciesRateLabel => _code == 'en' ? SEn.currenciesRateLabel : SAr.currenciesRateLabel;
-  // س383 — م-0-4: مفاتيح المعاينة والتأكيد والتعطيل والتفعيل.
+  static String get currenciesRatePositive => _code == 'en' ? SEn.currenciesRatePositive : SAr.currenciesRatePositive;
+  static String currenciesRateSaved(Object? p1, Object? p2) => _code == 'en' ? SEn.currenciesRateSaved(p1, p2) : SAr.currenciesRateSaved(p1, p2);
+  static String get currenciesRatesNote => _code == 'en' ? SEn.currenciesRatesNote : SAr.currenciesRatesNote;
+  static String get currenciesSaveRate => _code == 'en' ? SEn.currenciesSaveRate : SAr.currenciesSaveRate;
   static String currenciesRatePreview(Object? p1, Object? p2, Object? p3) => _code == 'en' ? SEn.currenciesRatePreview(p1, p2, p3) : SAr.currenciesRatePreview(p1, p2, p3);
   static String get currenciesRateConfirmTitle => _code == 'en' ? SEn.currenciesRateConfirmTitle : SAr.currenciesRateConfirmTitle;
   static String currenciesRateConfirmBody(Object? p1, Object? p2, Object? p3, Object? p4) => _code == 'en' ? SEn.currenciesRateConfirmBody(p1, p2, p3, p4) : SAr.currenciesRateConfirmBody(p1, p2, p3, p4);
@@ -779,10 +782,6 @@ abstract final class S {
   static String get currenciesDisabledSection => _code == 'en' ? SEn.currenciesDisabledSection : SAr.currenciesDisabledSection;
   static String get currenciesReactivateAction => _code == 'en' ? SEn.currenciesReactivateAction : SAr.currenciesReactivateAction;
   static String currenciesReactivateDone(Object? p1) => _code == 'en' ? SEn.currenciesReactivateDone(p1) : SAr.currenciesReactivateDone(p1);
-  static String get currenciesRatePositive => _code == 'en' ? SEn.currenciesRatePositive : SAr.currenciesRatePositive;
-  static String currenciesRateSaved(Object? p1, Object? p2) => _code == 'en' ? SEn.currenciesRateSaved(p1, p2) : SAr.currenciesRateSaved(p1, p2);
-  static String get currenciesRatesNote => _code == 'en' ? SEn.currenciesRatesNote : SAr.currenciesRatesNote;
-  static String get currenciesSaveRate => _code == 'en' ? SEn.currenciesSaveRate : SAr.currenciesSaveRate;
   static String get currenciesSavedBadge => _code == 'en' ? SEn.currenciesSavedBadge : SAr.currenciesSavedBadge;
   static String get currenciesSearchHint => _code == 'en' ? SEn.currenciesSearchHint : SAr.currenciesSearchHint;
   static String get currenciesTab => _code == 'en' ? SEn.currenciesTab : SAr.currenciesTab;
@@ -950,6 +949,9 @@ abstract final class S {
   static String homeNavDisabledUntil(Object? p1) => _code == 'en' ? SEn.homeNavDisabledUntil(p1) : SAr.homeNavDisabledUntil(p1);
   static String get homeNoRole => _code == 'en' ? SEn.homeNoRole : SAr.homeNoRole;
   static String get homeSessionLoadFailed => _code == 'en' ? SEn.homeSessionLoadFailed : SAr.homeSessionLoadFailed;
+  static String moduleGateDenied(Object? p1) => _code == 'en' ? SEn.moduleGateDenied(p1) : SAr.moduleGateDenied(p1);
+  static String get importManagerOnly => _code == 'en' ? SEn.importManagerOnly : SAr.importManagerOnly;
+  static String get importDeniedBody => _code == 'en' ? SEn.importDeniedBody : SAr.importDeniedBody;
   static String get homeOrdersNav => _code == 'en' ? SEn.homeOrdersNav : SAr.homeOrdersNav;
   static String get homeOrdersNavDesc => _code == 'en' ? SEn.homeOrdersNavDesc : SAr.homeOrdersNavDesc;
   static String get homePartiesNav => _code == 'en' ? SEn.homePartiesNav : SAr.homePartiesNav;
@@ -1480,7 +1482,6 @@ abstract final class S {
   static String get quotationsValidityDaysLabel => _code == 'en' ? SEn.quotationsValidityDaysLabel : SAr.quotationsValidityDaysLabel;
   static String get quotationsValidityInvalid => _code == 'en' ? SEn.quotationsValidityInvalid : SAr.quotationsValidityInvalid;
   static String get quotationsWord => _code == 'en' ? SEn.quotationsWord : SAr.quotationsWord;
-  // م-0-3 (س382): لسان العروض المقر (7-5).
   static String get quotationsSaleDirectionLabel => _code == 'en' ? SEn.quotationsSaleDirectionLabel : SAr.quotationsSaleDirectionLabel;
   static String get quotationsPurchaseDirectionLabel => _code == 'en' ? SEn.quotationsPurchaseDirectionLabel : SAr.quotationsPurchaseDirectionLabel;
   static String quotationsDraft(Object? p1) => _code == 'en' ? SEn.quotationsDraft(p1) : SAr.quotationsDraft(p1);

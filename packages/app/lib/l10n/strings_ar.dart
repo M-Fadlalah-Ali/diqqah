@@ -1008,6 +1008,14 @@ abstract final class SAr {
   static const String homeNoRole = 'بلا دور';
   static const String homeSessionLoadFailed =
       'تعذر قراءة صلاحيات الجلسة — كل الوحدات مقفلة حتى تنجح إعادة المحاولة';
+  // س384 (الدفعة الآلية للصلاحيات 1/4 — HM-2/IP-5): حرس فتح الوحدات
+  // من المسارات الجانبية وشاشة الاستيراد للمدير حصراً.
+  static String moduleGateDenied(Object? p1) =>
+      'وحدة «${p1}» ليست بصلاحية دورك — لا تُفتح من هذا الطريق';
+  static const String importManagerOnly =
+      'استيراد البيانات للمدير حصراً في هذه المرحلة';
+  static const String importDeniedBody =
+      'هذه الشاشة بيد المدير حصراً في هذه المرحلة — سجّل الدخول بحساب المدير لاستيراد البيانات.';
   static const String homeOrdersNav = 'الطلبات';
   static const String homeOrdersNavDesc = 'أوامر البيع والشراء والتحويل لفاتورة';
   static const String homePartiesNav = 'الأطراف';

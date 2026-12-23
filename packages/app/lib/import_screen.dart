@@ -130,6 +130,12 @@ class _ImportScreenState extends State<ImportScreen> {
   bool _busy = false;
   bool _picked = false;
 
+  /// س384 (IP-5 — الدفعة الآلية للصلاحيات 1/4): الباب المغلق للشاشة
+  /// ذاتها لا زرها وحده — الاستيراد للمدير حصراً (D-208/س140)، فمن
+  /// يصل إليها من أي طريق (المتابعات، رابط مباشر...) يواجه الباب
+  /// نفسه بلسان صادق، والجلسة الخالية تمر (عرف س332 — الجهاز الواحد).
+  bool _denied = false;
+
   /// س141 — تاريخ الافتتاحي (د-6): افتراضه بداية أقدم فترة مفتوحة
   /// وتحققه حي (DQ-1026/DQ-1025) بكل تغيير — والمعاينة تبنى عليه.
   final TextEditingController _openingDateController =
@@ -150,6 +156,15 @@ class _ImportScreenState extends State<ImportScreen> {
   void initState() {
     super.initState();
     _loadOpeningContext();
+    _checkSessionAccess();
+  }
+
+  /// س384 (IP-5): فحص الجلسة الحية عند الفتح — النجمة وحدها تمر،
+  /// والناقصة تُوقف الشاشة كلها بلسان المنع، والخالية تمر بعرفها.
+  Future<void> _checkSessionAccess() async {
+    final perms = await widget.db.sessionPermissions();
+    if (!mounted) return;
+    if (perms != null && !perms.isAll) setState(() => _denied = true);
   }
 
   @override
@@ -749,6 +764,28 @@ class _ImportScreenState extends State<ImportScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // س384 (IP-5): الباب المغلق أولاً — لا متن استيراد خلفه لغير المدير.
+    if (_denied) {
+      return Scaffold(
+        appBar: AppBar(title: Text(S.importTitle)),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.lock_outline, size: 48),
+                const SizedBox(height: 12),
+                Text(
+                  S.importDeniedBody,
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     final preview = _preview;
     return Scaffold(
       appBar: AppBar(title:       Text(S.importTitle)),

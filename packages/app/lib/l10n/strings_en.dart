@@ -998,6 +998,14 @@ abstract final class SEn {
   static const String homeNoRole = 'No role';
   static const String homeSessionLoadFailed =
       'Could not read session permissions — all modules stay locked until a retry succeeds';
+  // س384 (الدفعة الآلية للصلاحيات 1/4 — HM-2/IP-5): حرس فتح الوحدات
+  // من المسارات الجانبية وشاشة الاستيراد للمدير حصراً.
+  static String moduleGateDenied(Object? p1) =>
+      'The "${p1}" module is not granted to your role — it cannot be opened from here';
+  static const String importManagerOnly =
+      'Data import is reserved to the manager at this stage';
+  static const String importDeniedBody =
+      'This screen is reserved to the manager at this stage — sign in with the manager account to import data.';
   static const String homeOrdersNav = 'Orders';
   static const String homeOrdersNavDesc = 'Sales and purchase orders and conversion to invoice';
   static const String homePartiesNav = 'Parties';
