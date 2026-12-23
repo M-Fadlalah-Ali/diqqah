@@ -823,7 +823,8 @@ Future<int> vCreateHeldVoucher(DiqqahDatabase db,
   /// نوعه لحظة الاعتماد (07 §1.9) وتحديث move_id بقيد الصندوق — وقيدُ
   /// الطريق السابق باقٍ بمرجعيته (moves.ref_doc_type/ref_doc_id) جزء
   /// القصة المحاسبية، وحدث posted بلقطة السند.
-Future<int> vApproveHeldVoucher(DiqqahDatabase db, int voucherId) async {
+Future<int> vApproveHeldVoucher(DiqqahDatabase db, int voucherId,
+    {required int userId, required String userName, required String roleName}) async {
   return db.transaction(() async {
     // ن-28 (م7/س332): حرس محركي — بوابة الاعتماد بدور الجلسة،
     // والمانح لا يعتمد تحصيله هو (هوية التقديم من حدثه — عرف س101:
@@ -916,7 +917,8 @@ Future<int> vApproveHeldVoucher(DiqqahDatabase db, int voucherId) async {
       ],
     ));
     await v_postMoveWithinTx(db, approvalMoveId, sequenceKind: 'move_cash');
-    // حركة الصندوق بمصدرها المعلن — النقد دخل فعلاً الآن (05 §4.2/D-105).
+    // حركة الصندوق بمصدرها المعلن — النقد دخل فعلاً الآن (05 §4.2/D-105)
+    // — س386/VC-1: وبصاحبها المعتمِِد لا NULL صامتاً (لا فعل بلا أثر).
     await db.customStatement(
       "INSERT INTO cash_movements (cash_box_id, kind, amount_minor, "
       "amount_base_minor, fx_rate, ref_doc_type, ref_doc_id, user_id, "
@@ -938,7 +940,28 @@ Future<int> vApproveHeldVoucher(DiqqahDatabase db, int voucherId) async {
       'updated_at = ? WHERE id = ?',
       [voucherNumber, approvalMoveId, now, voucherId],
     );
-    await v_recordVoucherEventTx(db, voucherId: voucherId, action: 'posted');
+    // س386 (VC-1): حدث الاعتماد بهوية المعتمِِد — لقطة السند كاملة
+    // ومعها هوية من اعتمد (عقد الرفض والتقديم ذاته: by_user_*) فلا
+    // اعتماد بلا صاحب، والقارئ يجد الهوية بلا فك اللقطة.
+    final snapshot = jsonDecode(
+        await v_voucherSnapshotTx(db, voucherId)) as Map<String, dynamic>;
+    await db.into(db.events).insert(
+      EventsCompanion.insert(
+        eventAt: now,
+        deviceId: await db.deviceId(),
+        entityType: 'voucher',
+        entityId: Value(voucherId),
+        userId: Value(userId),
+        action: 'posted',
+        payload: await db.sealLogText(jsonEncode(<String, Object?>{
+          ...snapshot,
+          'by_user_id': userId,
+          'by_user_name': userName,
+          'by_role_name': roleName,
+        })),
+        uuid: const Uuid().v4(),
+      ),
+    );
     return voucherId;
   });
 }

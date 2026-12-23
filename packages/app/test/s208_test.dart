@@ -104,7 +104,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text('أذونات الدور'), findsOneWidget);
-    expect(find.text('نسخ المعرّف'), findsOneWidget);
+    // س386/UR-6: نسخ المعرّف الداخلي زال من قائمة الأدوار — أداة
+    // مطوّر لا شأن لها بوجه المالك (فعالية المضيف القائمة وحدها).
+    expect(find.text('نسخ المعرّف'), findsNothing);
 
     await tester.tap(find.text('أذونات الدور'));
     await tester.pump();

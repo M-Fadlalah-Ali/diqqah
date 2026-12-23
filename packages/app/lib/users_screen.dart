@@ -4,6 +4,8 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'dq_log.dart';
 import 'l10n/app_strings.dart';
+import 'roles_screen.dart' show subGateLabelOf;
+import 'user_rows.dart';
 
 /// شاشة المستخدمين — س211 (D-216) دفعة 1 من خطة الجلسة المعتمدة:
 /// إنشاء المستخدمين وحالتهم — **المفتاح المفقود** الذي يسكن كل نقاش
@@ -21,6 +23,12 @@ import 'l10n/app_strings.dart';
 /// - حمايات التعطيل الثلاث بالتخزين: الجلسة الحالية لا تُعطَّل بيدها،
 ///   وآخر مستخدم نشط لا يُعطَّل، ومستخدمُ دورٍ كامل الوحدات لا يُمس
 ///   بيدٍ غير كاملة الوحدات — والواجهة تعرض رسالة الرفض العربية كما هي.
+///
+/// س386 (الدفعة الآلية للصلاحيات 3/4 — UR-6): القراءة بلا تجزئات
+/// كلمات المرور أصلاً (fetchUserListRows — بند DG-5)، وفشل القراءة
+/// رسالةٌ لا صمت، والتعطيل بتأكيد صريح بعد أن كان بنقرة واحدة،
+/// وصف المعطَّل معتّم لا لاحقة نصية وحدها، والزران المعطّلان
+/// بغياب بوابتيهما لهما سبب معلن (إظهار الواقع F-016).
 class UsersScreen extends StatefulWidget {
   final DiqqahDatabase db;
 
@@ -39,7 +47,7 @@ class UsersScreen extends StatefulWidget {
 }
 
 class _UsersScreenState extends State<UsersScreen> {
-  List<AppUser>? _users;
+  List<UserListRow>? _users;
   List<Role>? _roles;
 
   /// صلاحيات صاحب الجلسة — فراغها «قيد التحميل» فالزران معطلان حتى
@@ -55,22 +63,31 @@ class _UsersScreenState extends State<UsersScreen> {
     _reload();
   }
 
+  /// س386/UR-6: القراءة بلا تجزئات (fetchUserListRows) ومحمية
+  /// try/catch ففشلها رسالة معلنة لا شاشة بلا حالة (كان النداء
+  /// العاري يسقط الاستثناء بلا لافتة).
   Future<void> _reload() async {
-    final users = await widget.db.select(widget.db.appUsers).get();
-    final roles = await widget.db.select(widget.db.roles).get();
-    final session = await widget.db.currentUser();
-    RolePermissions? perms;
-    if (session != null) {
-      final role = await widget.db.roleOf(session);
-      if (role != null) perms = RolePermissions(role.permissions);
+    try {
+      final users = await fetchUserListRows(widget.db);
+      final roles = await widget.db.select(widget.db.roles).get();
+      final session = await widget.db.sessionUser();
+      RolePermissions? perms;
+      if (session != null) {
+        final role = await widget.db.roleOf(session);
+        if (role != null) perms = RolePermissions(role.permissions);
+      }
+      if (!mounted) return;
+      setState(() {
+        _users = users;
+        _roles = roles;
+        _perms = perms;
+        _errors = null;
+      });
+    } catch (e) {
+      await dqLog(widget.db, e, context: 'users.reload');
+      if (!mounted) return;
+      setState(() => _errors = <String>[S.usersListLoadFailed]);
     }
-    if (!mounted) return;
-    setState(() {
-      _users = users;
-      _roles = roles;
-      _perms = perms;
-      _errors = null;
-    });
   }
 
   bool get _canCreate => _perms?.allowsSub(kCreateUsersKey) ?? false;
@@ -192,7 +209,29 @@ class _UsersScreenState extends State<UsersScreen> {
 
   /// التعطيل والتفعيل بطي الحالة — والرفض بالرسالة العربية للحماية
   /// الثلاث (الجلسة الحالية/آخر نشط/النجمة) كما يصوغها التخزين.
-  Future<void> _toggleActive(AppUser user) async {
+  /// س386/UR-6: التعطيل بتأكيد صريح أولاً — كان بنقرة واحدة فصار
+  /// بنافذة تسمّي صاحبها وأثرها (التفعيل بابه مباشر لا يستحق حاجزاً).
+  Future<void> _toggleActive(UserListRow user) async {
+    if (user.isActive) {
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title:       Text(S.usersDisableAction),
+          content:       Text(S.usersDisableConfirmBody(user.name)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child:       Text(S.stockCountCancelShort),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child:       Text(S.usersDisableAction),
+            ),
+          ],
+        ),
+      );
+      if (proceed != true) return;
+    }
     try {
       await widget.db.setUserActive(user.id, !user.isActive);
       await _reload();
@@ -238,6 +277,15 @@ class _UsersScreenState extends State<UsersScreen> {
                   style: Theme.of(context).textTheme.bodyMedium),
             ),
           ),
+          // س386/UR-6: سبب الزرين المعطّلين معلن بباب بوابته — رسالة
+          // تسمّي الحقيقة لا صمت (إظهار الواقع F-016)، وقرّاء الشاشة
+          // يجدونها نصاً لا رمزاً غامضاً.
+          if (!_canCreate)
+            Text(S.gateNeededReason(subGateLabelOf(kCreateUsersKey)),
+                style: Theme.of(context).textTheme.bodySmall),
+          if (!_canToggle)
+            Text(S.gateNeededReason(subGateLabelOf(kDeactivateUsersKey)),
+                style: Theme.of(context).textTheme.bodySmall),
           if (_errors != null) Text(_errors!.join('\n')),
           if (users == null || roles == null)
             const Center(child: CircularProgressIndicator())
@@ -245,28 +293,28 @@ class _UsersScreenState extends State<UsersScreen> {
                   ListTile(title: Text(S.rolesNoUsers))
           else
             for (final user in users)
-              ListTile(
-                leading: const Icon(Icons.person_outline),
-                title: Text(user.name),
-                subtitle: Text(
-                    S.usersRowLine(user.login, _roleName(roles, user.roleId), user.isActive ? '' : S.rolesDisabledSuffix, user.mustChangePassword ? S.usersMustChangeSuffix : '')),
-                trailing: IconButton(
-                  tooltip: user.isActive ? S.usersDisableAction : S.usersEnableAction,
-                  icon: Icon(user.isActive
-                      ? Icons.block_outlined
-                      : Icons.check_circle_outline),
-                  onPressed: _canToggle ? () => _toggleActive(user) : null,
+              // س386/UR-6: صف المعطَّل معتّم بنيوياً — الحالة ترى
+              // بالعين قبل لاحقة النص، والأيقونة تبقى تصف فعله القادم
+              // والنافذة تسمّيه قبل التنفيذ.
+              Opacity(
+                opacity: user.isActive ? 1 : 0.45,
+                child: ListTile(
+                  key: ValueKey('user_row_${user.id}'),
+                  leading: const Icon(Icons.person_outline),
+                  title: Text(user.name),
+                  subtitle: Text(
+                      S.usersRowLine(user.login, roleNameOf(roles, user.roleId), user.isActive ? '' : S.rolesDisabledSuffix, user.mustChangePassword ? S.usersMustChangeSuffix : '')),
+                  trailing: IconButton(
+                    tooltip: user.isActive ? S.usersDisableAction : S.usersEnableAction,
+                    icon: Icon(user.isActive
+                        ? Icons.block_outlined
+                        : Icons.check_circle_outline),
+                    onPressed: _canToggle ? () => _toggleActive(user) : null,
+                  ),
                 ),
               ),
         ],
       ),
     );
-  }
-
-  String _roleName(List<Role>? roles, int roleId) {
-    for (final role in roles ?? const <Role>[]) {
-      if (role.id == roleId) return role.name;
-    }
-    return S.rolesRoleNumber(roleId);
   }
 }

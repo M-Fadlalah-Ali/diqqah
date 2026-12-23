@@ -315,6 +315,11 @@ void main() {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
     await seedKnownCycle(db);
+    // س386/SE-1: حجز المسودات سياسة حساسة بيد المدير — فجلسته أرضية
+    // الاختبار.
+    final reserveManagerId = await db.createManager(
+        name: 'المالك', login: 'owner', passwordHash: 's:h');
+    await db.setCurrentUserId(reserveManagerId);
     expect(await db.heldInvoicesReserveQty(), isFalse,
         reason: 'الافتراض المطفأ: مسودة فقط (سلوك القائم)');
 
@@ -614,6 +619,12 @@ void main() {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
     await seedKnownCycle(db);
+    // س386/SE-1: سقف العهدة سياسة حساسة بيد المدير — فجلسته أرضية
+    // الاختبار (كان بلا جلسة فيمر عرف الجهاز الواحد وبقي كذلك عند
+    // المحرك — والواجهة صارت بوابة المدير).
+    final capManagerId = await db.createManager(
+        name: 'المالك', login: 'owner', passwordHash: 's:h');
+    await db.setCurrentUserId(capManagerId);
     expect(await db.heldReceiptCustodyCap(), 0,
         reason: 'الغائب بلا سقف — سلوك س104 القائم افتراضاً');
 

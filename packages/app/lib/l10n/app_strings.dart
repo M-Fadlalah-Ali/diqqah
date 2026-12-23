@@ -2381,4 +2381,11 @@ abstract final class S {
   static String get dq1027Guidance => _code == 'en' ? SEn.dq1027Guidance : SAr.dq1027Guidance;
   static String get dq0999Title => _code == 'en' ? SEn.dq0999Title : SAr.dq0999Title;
   static String get dq0999Guidance => _code == 'en' ? SEn.dq0999Guidance : SAr.dq0999Guidance;
+
+  // ── س386 (الدفعة الآلية للصلاحيات 3/4): مفاتيح الدفعة. ──
+  static String get settingsManagerOnlyPolicies => _code == 'en' ? SEn.settingsManagerOnlyPolicies : SAr.settingsManagerOnlyPolicies;
+  static String gateNeededReason(Object? p1) => _code == 'en' ? SEn.gateNeededReason(p1) : SAr.gateNeededReason(p1);
+  static String usersDisableConfirmBody(Object? p1) => _code == 'en' ? SEn.usersDisableConfirmBody(p1) : SAr.usersDisableConfirmBody(p1);
+  static String get usersListLoadFailed => _code == 'en' ? SEn.usersListLoadFailed : SAr.usersListLoadFailed;
+  static String get vouchersSelfHeldNote => _code == 'en' ? SEn.vouchersSelfHeldNote : SAr.vouchersSelfHeldNote;
 }

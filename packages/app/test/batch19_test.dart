@@ -41,7 +41,10 @@ void main() {
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
-    await db.createManager(name: 'المالك', login: 'owner', passwordHash: 's:h');
+    final managerId =
+        await db.createManager(name: 'المالك', login: 'owner', passwordHash: 's:h');
+    // س386/SE-1: الترقيم سياسة حساسة بيد المدير — فجلسته أرضية الاختبار.
+    await db.setCurrentUserId(managerId);
 
     await tester.pumpWidget(MaterialApp(
       home: SettingsScreen(

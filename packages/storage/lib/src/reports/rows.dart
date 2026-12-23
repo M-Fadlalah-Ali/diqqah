@@ -409,6 +409,12 @@ class VoucherListRow {
   final String? directAccountCode;
   final String boxName;
 
+  /// س386 (VC-1): مُقدّم السند المعلق من حدث تقديمه الأخير — null
+  /// بلا تقديم (حالة فاسدة لا تحدث بالمسار المعتمد — قراءة صادقة
+  /// لا تخترع هوية). تقارن به الواجهة مقدّم التحصيل بمعتمِِده فلا
+  /// يعتمد المانح تحصيله هو وجهياً (المحرك يحرسها من قبلُ).
+  final int? submitterUserId;
+
   const VoucherListRow({
     required this.id,
     required this.kind,
@@ -421,6 +427,7 @@ class VoucherListRow {
     required this.partyName,
     required this.directAccountCode,
     required this.boxName,
+    this.submitterUserId,
   });
 
   // س369 (نقطة اللغة 3): التسمية والحالة والجهة المعروضة بلسانها

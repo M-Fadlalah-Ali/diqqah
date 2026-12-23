@@ -45,13 +45,23 @@ class SessionInfo {
   /// السندات المُنَح بوابة الاعتماد (س104 — ون-28 بالمفتاح لا الاسم).
   bool get canApproveHeldReceipts =>
       roleCanApproveHeldReceipts(permissions);
+
+  /// س386 (الدفعة الآلية للصلاحيات 3/4 — IS-7): هل يرى هذا الدور
+  /// أسرار التكلفة والربح (كشف السحب بمحرر فاتورة البيع)؟ حارسان
+  /// معاً بنمط القوائم المالية: وحدة التقارير والبوابة المُنَحة
+  /// (النجمة تشملهما معاً) — فالبائع والمندوب لا يريان تكلفة
+  /// المشتريات وهامشها، والمدير والمحاسب يريانها كما كانا.
+  bool get canSeeFinancialReports =>
+      roleCanSeeFinancialReports(permissions);
 }
 
 /// قراءة الجلسة من القاعدة — null عند غياب المستخدم أو فشل القراءة
 /// (سقوط آمن بعرف home_screen: الفشل لا يُسقط الشاشة ولا يخترع دوراً).
 Future<SessionInfo?> loadSession(DiqqahDatabase db) async {
   try {
-    final user = await db.currentUser();
+    // س386/SS-1: الجلسة المخزنة حصراً — لا ارتداد أول مستخدم نشط
+    // (ارتداد العرض F-080 باقٍ للرئيسية وحدها — عرف س332 هنا).
+    final user = await db.sessionUser();
     if (user == null) return null;
     final role = await db.roleOf(user);
     if (role == null) return null;

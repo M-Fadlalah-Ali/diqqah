@@ -4302,6 +4302,14 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   /// البتة.
   Widget _lineTotalWithProfitReveal(_LineUi line, Widget total) {
     if (_kind != InvoiceKind.sale) return total;
+    // س386 (IS-7 — جانب الصلاحية): أسرار التكلفة والهامش ببوابة
+    // «التقارير المالية» كالقوائم المالية المحروسة بها — فالبائع
+    // والمندوب لا كاشف بأسطرهم، والجلسة الخالية تمر بعرفها (س332
+    // — الجهاز الواحد بلا أبواب)، والباقون كالحقيقة المحاسبية.
+    // (معالجة عملة الهامش محجوزة لجلسة الدولرة — قسم 7-3 بالسجل.)
+    if (_session != null && !_session!.canSeeFinancialReports) {
+      return total;
+    }
     final bases = _lineCostBasesMinor(line);
     final price = _parsed(line.price);
     final qty = _parsed(line.qty);
@@ -4468,6 +4476,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   /// تكلفة لا ربح فيها فإجماليها بلا كاشف البتة.
   Widget _invoiceTotalWithProfitReveal(Widget total, InvoiceTotals totals) {
     if (_kind != InvoiceKind.sale) return total;
+    // س386 (IS-7 — جانب الصلاحية): البوابة ذاتها على كشف إجمالي
+    // الفاتورة — أسرار التكلفة لا تُجزّأ باباً دون باب.
+    if (_session != null && !_session!.canSeeFinancialReports) {
+      return total;
+    }
     final active = _draftLineUis().toList();
     final profitByKey = <String, int>{};
     final netByKey = <String, int>{};

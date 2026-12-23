@@ -2532,4 +2532,13 @@ abstract final class SAr {
   static const String dq1027Guidance = 'محاولات دخول فاشلة متكررة أقفلت بوابة الجهاز مؤقتاً. انتظر انتهاء المدة المعروضة ثم أعد المحاولة.';
   static const String dq0999Title = 'خطأ غير مصنف';
   static const String dq0999Guidance = 'خطأ خارج الرموز المعروفة. شارك نصه من شاشة التشخيص ليُرقَّم بدفعة قادمة.';
+
+  // ── س386 (الدفعة الآلية للصلاحيات 3/4): مفاتيح الدفعة — إفصاحات
+  // الواقع F-016 (البوابة المعلنة وتأكيد التعطيل وقائمة تعذّرت
+  // وتقديم لا يعتمد بيد صاحبه) لا شروح ثابتة (قانون D-320). ──
+  static const String settingsManagerOnlyPolicies = 'تغيير سياسات المنشأة الحساسة هنا بيد المدير حصراً — القيم مقروءة والقلم معطَّل بيد غيره.';
+  static String gateNeededReason(Object? p1) => 'هذا الفعل ببوابة «${p1}» — بيد من يحملها حصراً.';
+  static String usersDisableConfirmBody(Object? p1) => 'تعطيل «${p1}» يمنع دخوله ولا يمس أثره القيدي — هل تنفّذ التعطيل؟';
+  static const String usersListLoadFailed = 'تعذّرت قراءة القائمة — أعد فتح الشاشة ثم جرّب من جديد.';
+  static const String vouchersSelfHeldNote = 'تقديمك أنت — اعتماده بيد غيرك.';
 }

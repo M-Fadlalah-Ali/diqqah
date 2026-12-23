@@ -1019,11 +1019,19 @@ class _VouchersTabState extends State<_VouchersTab>
 
   /// س104: الاعتماد من القائمة — المحرك ذاته (approveHeldVoucher) فلا
   /// مسار موازٍ، والخطأ بلسان مدققه والنجاح تحديثاً للقائمة والعهدة.
+  /// س386 (VC-1): صار بهوية المعتمِب — حدث الاعتماد بصاحبه وحركة
+  /// الصندوق بيده (كأخيه الرفض) فلا اعتماد بلا صاحب.
   Future<void> _approve(VoucherListRow row) async {
     if (!await _confirmApprove(row)) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await widget.db.approveHeldVoucher(row.id);
+      final session = _session;
+      await widget.db.approveHeldVoucher(
+        row.id,
+        userId: session?.user.id ?? 0,
+        userName: session?.user.name ?? S.vouchersUnknownParty,
+        roleName: session?.role.name ?? '—',
+      );
       final posted = await widget.db.voucherById(row.id);
       messenger.showSnackBar(SnackBar(
         content: Text(posted == null || posted.number.isEmpty
@@ -1268,12 +1276,32 @@ class _VouchersTabState extends State<_VouchersTab>
                             // س104: زرا الاعتماد والرفض على المعلق للمعتمدين
                             // حصراً — نفس المحرك لا مسار موازٍ، والمعلّق لا
                             // يرى أدوات الاعتماد أصلاً.
+                            // س386 (VC-1): مقدّم التحصيل لا يعتمد تحصيله
+                            // هو — المحرك يحرسها (ن-28) والواجهة تقارن
+                            // وجهياً فتصدق قبل النقر: زر الاعتماد يخلي
+                            // مكانه لإفصاح يسمّي الحقيقة (F-016)، والرفض
+                            // باقٍ بيده (عكسٌ محاسبي لا اعتماد).
                             if (row.state == 'held' && _canApprove) ...[
-                              IconButton(
-                                tooltip: S.vouchersApproveToCashbox,
-                                icon: const Icon(Icons.task_alt_outlined),
-                                onPressed: () => _approve(row),
-                              ),
+                              if (row.submitterUserId != null &&
+                                  row.submitterUserId == _session?.user.id)
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                      left: 4, right: 4),
+                                  child: Text(
+                                    S.vouchersSelfHeldNote,
+                                    style: TextStyle(
+                                        fontSize: 11,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant),
+                                  ),
+                                )
+                              else
+                                IconButton(
+                                  tooltip: S.vouchersApproveToCashbox,
+                                  icon: const Icon(Icons.task_alt_outlined),
+                                  onPressed: () => _approve(row),
+                                ),
                               IconButton(
                                 tooltip: S.vouchersRejectAndReverse,
                                 icon: const Icon(Icons.cancel_outlined),

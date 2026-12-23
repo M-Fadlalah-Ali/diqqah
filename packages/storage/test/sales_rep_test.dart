@@ -1136,7 +1136,8 @@ void runHeldCollectionTests() {
     ).getSingle();
     final balanceBefore = boxRow.data['balance'] as int;
 
-    await db.approveHeldVoucher(id);
+    await db.approveHeldVoucher(id,
+        userId: 1, userName: 'معتمد', roleName: 'مدير');
 
     final v = await db.voucherById(id);
     expect(v!.state, 'posted');
@@ -1230,7 +1231,8 @@ void runHeldCollectionTests() {
     final total = custody.fold<int>(0, (s, r) => s + r.totalBaseMinor);
     expect(total, 60000);
     // اعتماد الأول يخرجه والرفض الثاني يخرجه فتخلو العهدة
-    await db.approveHeldVoucher(first);
+    await db.approveHeldVoucher(first,
+        userId: 1, userName: 'معتمد', roleName: 'مدير');
     await db.rejectHeldVoucher(second,
         userId: 9, userName: 'وليد', roleName: 'مدير');
     custody = await db.heldReceiptCustody();
@@ -1246,7 +1248,10 @@ void runHeldCollectionTests() {
         userId: 7, userName: 'سالم', roleName: 'مندوب');
     // postVoucher العادي على المعلق — مساره الاعتماد حصراً
     await expectLater(db.postVoucher(id), throwsA(anything));
-    await expectLater(db.approveHeldVoucher(999999), throwsA(anything));
+    await expectLater(
+        db.approveHeldVoucher(999999,
+            userId: 1, userName: 'معتمد', roleName: 'مدير'),
+        throwsA(anything));
     // فلتر الحالة: المعلقة حصراً ثم المرحّلة بعد الاعتماد
     var held = await db.vouchersListReport(stateFilter: 'held');
     expect(held, hasLength(1));
@@ -1255,7 +1260,8 @@ void runHeldCollectionTests() {
     // (معلّق بلا رقم) واللسان محكوم باختبار الواجهة s369.
     expect(held.single.state, 'held');
     expect(held.single.number, '');
-    await db.approveHeldVoucher(id);
+    await db.approveHeldVoucher(id,
+        userId: 1, userName: 'معتمد', roleName: 'مدير');
     held = await db.vouchersListReport(stateFilter: 'held');
     expect(held, isEmpty, reason: 'المعتمد خرج من الطريق');
     final posted = await db.vouchersListReport(stateFilter: 'posted');
@@ -1325,7 +1331,8 @@ void runHeldCollectionTests() {
     }
     // الاعتماد يُخرج من العهدة فيمر التحصيل التالي — الفرض عند
     // التعليق حصراً فلا يمنع السقفُ اعتماداً ولا رفضاً
-    await db.approveHeldVoucher(first);
+    await db.approveHeldVoucher(first,
+        userId: 1, userName: 'معتمد', roleName: 'مدير');
     expect(await db.heldCustodyTotalOf(7), 0);
     final second = await db.createHeldVoucher(
         await _holdDraft(db, f, amount: 30000,
@@ -1387,7 +1394,8 @@ void runHeldCollectionTests() {
     expect(row.oldestSubmittedAtMs, olderStamp);
     expect(row.newestSubmittedAtMs, newerStamp);
     // الاعتماد يُخرج الأقدم فيصير الثاني هو الأقدم والأحدث معاً
-    await db.approveHeldVoucher(older);
+    await db.approveHeldVoucher(older,
+        userId: 1, userName: 'معتمد', roleName: 'مدير');
     custody = await db.heldReceiptCustody();
     row = custody.single;
     expect(row.count, 1);

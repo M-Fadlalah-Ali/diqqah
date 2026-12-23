@@ -297,17 +297,37 @@ class _OperationsSectionState extends State<OperationsSection> {
                 ),
                 // د2 (س309): الشرح الثابت حُذف — لا شرح داخل الواجهة.
                 const SizedBox(height: 8),
+                // س386/SE-1: سطر الإفصاح لغير المدير فوق أول بطاقتين
+                // محجوبتين (الترقيم وترتيب البحث) — القيم مقروءة
+                // والقلم معطّل والسبب معلن (F-016).
+                if (!widget.isManager)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      S.settingsManagerOnlyPolicies,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color:
+                              Theme.of(context).colorScheme.onSurfaceVariant),
+                    ),
+                  ),
                 // RadioGroup (جيل M3 الحديث) — بلا أعضاء مهجورة فبلا
                 // ملاحظات (عرف المشروع: analyze بلا أي ملاحظة).
-                RadioGroup<SearchResultOrder>(
-                  groupValue: _searchOrder,
-                  onChanged: (v) async {
-                    if (v == null) return;
-                    await widget.db.setSearchResultOrderKey(v.storageKey);
-                    if (!mounted) return;
-                    setState(() => _searchOrder = v);
-                  },
-                  child: Column(
+                // س386/SE-1: جيل RadioGroup هذا لا يقبل onChanged=null
+                // فتعطيل غير المدير بغلاف غافل معتّم — القيم مقروءة
+                // واللمس لا يكتب والإفصاح فوقه يسمّي الحقيقة (F-016).
+                Opacity(
+                  opacity: widget.isManager ? 1 : 0.6,
+                  child: IgnorePointer(
+                    ignoring: !widget.isManager,
+                    child: RadioGroup<SearchResultOrder>(
+                      groupValue: _searchOrder,
+                      onChanged: (v) async {
+                        if (v == null) return;
+                        await widget.db.setSearchResultOrderKey(v.storageKey);
+                        if (!mounted) return;
+                        setState(() => _searchOrder = v);
+                      },
+                      child: Column(
                     children: [
                       for (final order in SearchResultOrder.values)
                         RadioListTile<SearchResultOrder>(
@@ -322,6 +342,8 @@ class _OperationsSectionState extends State<OperationsSection> {
                     ],
                   ),
                 ),
+              ),
+            ),
               ],
             ),
           ),
@@ -350,6 +372,7 @@ class _OperationsSectionState extends State<OperationsSection> {
                     FilteringTextInputFormatter.digitsOnly,
                     LengthLimitingTextInputFormatter(1),
                   ],
+                  readOnly: !widget.isManager,
                   decoration:  InputDecoration(
                     labelText: S.counterDigitsLabel,
                     border: OutlineInputBorder(),
@@ -360,7 +383,7 @@ class _OperationsSectionState extends State<OperationsSection> {
                 Text(S.numberingPreview(_counterWidthPreview())),
                 const SizedBox(height: 12),
                 FilledButton.tonal(
-                  onPressed: _busy ? null : _saveCounterWidth,
+                  onPressed: (_busy || !widget.isManager) ? null : _saveCounterWidth,
                   child:  Text(S.saveCounterDigits),
                 ),
               ],

@@ -15,10 +15,20 @@ import '../cost_mechanism_display.dart';
 import '../l10n/app_strings.dart';
 
 /// قسم سياسات البيع — خيارا المنشأة ببطاقة المسودات وسقف العهدة.
+///
+/// س386 (الدفعة الآلية للصلاحيات 3/4 — SE-1): سياسات المنشأة الحساسة
+/// (سقف العهدة ضابط فصل مهام، والمسودة فوق المتاح، والسطر الحر،
+/// وتبنّي آخر سعر، وحجز المسودات، وآلية الكلفة) بيد المدير حصراً —
+/// فغير المدير يرى القيم ظاهرة بقلمٍ معطّل وسطر إفصاح يسمّي الحقيقة
+/// (إظهار الواقع F-016 — لا إخفاء ولا صمت)، والمحرك يحرس الكتابة
+/// بنفسه من درب آخر (نمط ث-12)، والجلسة الخالية تمر بعرفها.
 class SalesSection extends StatefulWidget {
   final DiqqahDatabase db;
 
-  const SalesSection({super.key, required this.db});
+  /// س386/SE-1: المدير وحده يحمل القلم — القيم مقروءة لكل من يفتح.
+  final bool isManager;
+
+  const SalesSection({super.key, required this.db, required this.isManager});
 
   @override
   State<SalesSection> createState() => _SalesSectionState();
@@ -139,6 +149,17 @@ class _SalesSectionState extends State<SalesSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // س386/SE-1: سطر الإفصاح لغير المدير — القيم ظاهرة والقلم
+        // معطّل والسبب معلن (إظهار الواقع F-016).
+        if (!widget.isManager)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              S.settingsManagerOnlyPolicies,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant),
+            ),
+          ),
         // ── س303 (الموجة 6 الدفعة 3 — D-310/D-312): بطاقة الكلفة
         // المشتقة وآليتها — الآلية تُعدّ من هنا حصراً فلا زر إعادة
         // احتساب بوجهٍ من الواجهات (لا شيء يُعاد احتسابه أصلاً —
@@ -168,7 +189,7 @@ class _SalesSectionState extends State<SalesSection> {
                         child: Text(_mechanismLabel(m)),
                       ),
                   ],
-                  onChanged: _busy
+                  onChanged: (_busy || !widget.isManager)
                       ? null
                       : (m) async {
                           if (m == null) return;
@@ -200,21 +221,25 @@ class _SalesSectionState extends State<SalesSection> {
                   contentPadding: EdgeInsets.zero,
                   title: Text(S.freeLineSettingTitle),
                   value: _freeLine,
-                  onChanged: (v) async {
-                    await widget.db.setInvoiceFreeLineAllowed(v);
-                    if (!mounted) return;
-                    setState(() => _freeLine = v);
-                  },
+                  onChanged: widget.isManager
+                      ? (v) async {
+                          await widget.db.setInvoiceFreeLineAllowed(v);
+                          if (!mounted) return;
+                          setState(() => _freeLine = v);
+                        }
+                      : null,
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(S.lineNotesSettingTitle),
                   value: _lineNotes,
-                  onChanged: (v) async {
-                    await widget.db.setInvoiceLineNotesEnabled(v);
-                    if (!mounted) return;
-                    setState(() => _lineNotes = v);
-                  },
+                  onChanged: widget.isManager
+                      ? (v) async {
+                          await widget.db.setInvoiceLineNotesEnabled(v);
+                          if (!mounted) return;
+                          setState(() => _lineNotes = v);
+                        }
+                      : null,
                 ),
                 // D-287 (س272): تبنّي آخر سعر للطرف — الافتراضي سعر
                 // البطاقة (نسخٌ لافتراض F-146/D-183 القديم الذي كان
@@ -223,11 +248,13 @@ class _SalesSectionState extends State<SalesSection> {
                   contentPadding: EdgeInsets.zero,
                   title: Text(S.adoptLastPriceTitle),
                   value: _adoptLastPrice,
-                  onChanged: (v) async {
-                    await widget.db.setAdoptLastPartyPrice(v);
-                    if (!mounted) return;
-                    setState(() => _adoptLastPrice = v);
-                  },
+                  onChanged: widget.isManager
+                      ? (v) async {
+                          await widget.db.setAdoptLastPartyPrice(v);
+                          if (!mounted) return;
+                          setState(() => _adoptLastPrice = v);
+                        }
+                      : null,
                 ),
               ],
             ),
@@ -255,7 +282,7 @@ class _SalesSectionState extends State<SalesSection> {
                   contentPadding: EdgeInsets.zero,
                   title:  Text(S.draftsHoldStock),
                   value: _heldReserve,
-                  onChanged: _busy
+                  onChanged: (_busy || !widget.isManager)
                       ? null
                       : (v) async {
                           await widget.db.setHeldInvoicesReserveQty(v);
@@ -266,7 +293,7 @@ class _SalesSectionState extends State<SalesSection> {
                   contentPadding: EdgeInsets.zero,
                   title:  Text(S.allowDraftOverStock),
                   value: _draftOverStock,
-                  onChanged: _busy
+                  onChanged: (_busy || !widget.isManager)
                       ? null
                       : (v) async {
                           await widget.db.setInvoiceDraftOverStock(v);
@@ -298,6 +325,7 @@ class _SalesSectionState extends State<SalesSection> {
                   controller: _custodyCapController,
                   keyboardType: TextInputType.number,
                   inputFormatters: const [ThousandsSeparatorInputFormatter()],
+                  readOnly: !widget.isManager,
                   decoration:  InputDecoration(
                     labelText: S.custodyCapLabel,
                     border: OutlineInputBorder(),
@@ -305,7 +333,7 @@ class _SalesSectionState extends State<SalesSection> {
                 ),
                 const SizedBox(height: 12),
                 FilledButton.tonal(
-                  onPressed: _busy ? null : _saveCustodyCap,
+                  onPressed: (_busy || !widget.isManager) ? null : _saveCustodyCap,
                   child:  Text(S.saveCustodyCap),
                 ),
                 if (_custodyCapResult != null)

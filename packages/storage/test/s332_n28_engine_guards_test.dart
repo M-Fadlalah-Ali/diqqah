@@ -267,7 +267,8 @@ void main() {
 
     // المندوب نفسه (لا يحمل بوابة الاعتماد): مرفوض بالبوابة.
     expect(
-      () => db.approveHeldVoucher(heldId),
+      () => db.approveHeldVoucher(heldId,
+          userId: 99, userName: 'مختبر', roleName: 'دور الاختبار'),
       throwsA(isA<StateError>().having(
           (e) => '$e', 'message', contains('بوابة'))),
     );
@@ -275,7 +276,8 @@ void main() {
     // جلسة محاسب (بوابة الاعتماد): الاعتماد يمر — مندوب آخر قدّمه.
     await seedUserWithRole('محاسب',
         'parties,vouchers,ledger,vouchers.approve_receipts');
-    await db.approveHeldVoucher(heldId);
+    await db.approveHeldVoucher(heldId,
+        userId: 5, userName: 'محاسب', roleName: 'محاسب');
     final approved = await db.customSelect(
         'SELECT state FROM vouchers WHERE id = ?',
         variables: [Variable.withInt(heldId)]).getSingle();
@@ -301,7 +303,8 @@ void main() {
       roleName: 'مندوب',
     );
     expect(
-      () => db.approveHeldVoucher(held2),
+      () => db.approveHeldVoucher(held2,
+          userId: 99, userName: 'مختبر', roleName: 'دور الاختبار'),
       throwsA(isA<StateError>().having(
           (e) => '$e', 'message', contains('المانح لا يعتمد'))),
     );

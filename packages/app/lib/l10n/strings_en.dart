@@ -2525,4 +2525,14 @@ abstract final class SEn {
   static const String dq1027Guidance = 'Repeated failed sign-in attempts locked the device gate temporarily. Wait for the displayed period to end, then try again.';
   static const String dq0999Title = 'Unclassified error';
   static const String dq0999Guidance = 'An error outside the known codes. Share its text from the diagnostics screen so it gets a code in a coming batch.';
+
+  // ── س386 (الدفعة الآلية للصلاحيات 3/4): batch keys — F-016 reality
+  // disclosures (the announced gate, deactivate confirmation, a list
+  // that failed to load, a self-submission no self-approval) — not
+  // static explanations (law D-320). ──
+  static const String settingsManagerOnlyPolicies = 'Changing sensitive company policies here is reserved to the manager — values stay readable and the pen is disabled for others.';
+  static String gateNeededReason(Object? p1) => 'This action needs the "${p1}" gate — reserved to whoever carries it.';
+  static String usersDisableConfirmBody(Object? p1) => 'Deactivating "${p1}" blocks their sign-in without touching their ledger trail — deactivate now?';
+  static const String usersListLoadFailed = 'Could not read the list — reopen the screen and try again.';
+  static const String vouchersSelfHeldNote = 'Your own submission — another hand approves it.';
 }

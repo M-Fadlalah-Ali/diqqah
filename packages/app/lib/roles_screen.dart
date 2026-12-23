@@ -7,6 +7,7 @@ import 'context_menu.dart';
 import 'dq_log.dart';
 import 'l10n/app_strings.dart';
 import 'session.dart';
+import 'user_rows.dart' show UserListRow, fetchUserListRows, roleNameOf;
 
 /// س369 — الموجة المجمّعة نقطة اللغة 3: لسان شاشة الصلاحيات الثنائي
 /// بيد الشل — المحرك خرائطُ مفاتيح لا ألسنة، وهنا تُعرّب المفاتيح
@@ -97,7 +98,7 @@ class RolesScreen extends StatefulWidget {
 
 class _RolesScreenState extends State<RolesScreen> {
   List<Role>? _roles;
-  List<AppUser>? _users;
+  List<UserListRow>? _users;
   List<String>? _errors;
 
   @override
@@ -108,15 +109,24 @@ class _RolesScreenState extends State<RolesScreen> {
     _reload();
   }
 
+  /// س386/UR-6: القراءة بلا تجزئات كلمات المرور (fetchUserListRows —
+  /// بند DG-5) ومحمية try/catch ففشلها رسالة معلنة لا شاشة بلا
+  /// حالة (كان النداء العاري يسقط الاستثناء بلا لافتة).
   Future<void> _reload() async {
-    final roles = await widget.db.select(widget.db.roles).get();
-    final users = await widget.db.select(widget.db.appUsers).get();
-    if (!mounted) return;
-    setState(() {
-      _roles = roles;
-      _users = users;
-      _errors = null;
-    });
+    try {
+      final roles = await widget.db.select(widget.db.roles).get();
+      final users = await fetchUserListRows(widget.db);
+      if (!mounted) return;
+      setState(() {
+        _roles = roles;
+        _users = users;
+        _errors = null;
+      });
+    } catch (e) {
+      await dqLog(widget.db, e, context: 'roles.reload');
+      if (!mounted) return;
+      setState(() => _errors = <String>[S.usersListLoadFailed]);
+    }
   }
 
   /// حوار أذونات دور — للإنشاء (اسم فارغ) وللتعديل (الدور القائم).
@@ -242,7 +252,8 @@ class _RolesScreenState extends State<RolesScreen> {
   }
 
   /// تعيين دور لمستخدم — قائمة الأدوار القائمة حصراً (لا إنشاء من هنا).
-  Future<void> _assignRoleDialog(AppUser user, List<Role> roles) async {
+  Future<void> _assignRoleDialog(
+      UserListRow user, List<Role> roles) async {
     int? chosen = user.roleId;
     final saved = await showDialog<bool>(
       context: context,
@@ -341,7 +352,9 @@ class _RolesScreenState extends State<RolesScreen> {
           else
             for (final role in roles)
               // س208: النمط الموحد — بطاقة بقائمة سياق س207 بفعاليات
-              // المضيف القائمة حصراً (أذونات الدور) ونسخ المعرّف.
+              // المضيف القائمة حصراً (أذونات الدور).
+              // س386/UR-6: نسخ المعرّف الداخلي أُزيل — أداة مطوّر
+              // لا شأن لها بوجه المالك.
               Card(
                 margin: const EdgeInsets.symmetric(vertical: 4),
                 child: RecordContextMenu(
@@ -351,7 +364,6 @@ class _RolesScreenState extends State<RolesScreen> {
                       icon: Icons.edit_outlined,
                       onSelected: () => _permissionsDialog(role: role),
                     ),
-                    copyIdAction(context, role.id),
                   ],
                   child: ListTile(
                     leading: const Icon(Icons.shield_outlined),
@@ -378,33 +390,37 @@ class _RolesScreenState extends State<RolesScreen> {
           else
             for (final user in users)
               // س208: النمط الموحد — بطاقة بقائمة سياق س207 بفعاليات
-              // المضيف القائمة حصراً (تغيير الدور وإن وُجدت أدوار) ونسخ
-              // المعرّف، والقائمة الفارغة غلاف شفاف لا تُفتح.
-              Card(
-                margin: const EdgeInsets.symmetric(vertical: 4),
-                child: RecordContextMenu(
-                  actions: [
-                    if (roles != null && roles.isNotEmpty)
-                      RecordContextAction(
-                        label: S.rolesChangeRole,
-                        icon: Icons.manage_accounts_outlined,
-                        onSelected: () => _assignRoleDialog(user, roles),
+              // المضيف القائمة حصراً (تغيير الدور وإن وُجدت أدوار)،
+              // والقائمة الفارغة غلاف شفاف لا تُفتح.
+              // س386/UR-6: نسخ المعرّف أُزيل كأخيه بالأدوار، وصف
+              // المعطّل معتّم بنيوياً لا لاحقة نصية وحدها.
+              Opacity(
+                opacity: user.isActive ? 1 : 0.45,
+                child: Card(
+                  margin: const EdgeInsets.symmetric(vertical: 4),
+                  child: RecordContextMenu(
+                    actions: [
+                      if (roles != null && roles.isNotEmpty)
+                        RecordContextAction(
+                          label: S.rolesChangeRole,
+                          icon: Icons.manage_accounts_outlined,
+                          onSelected: () => _assignRoleDialog(user, roles),
+                        ),
+                    ],
+                    child: ListTile(
+                      leading: const Icon(Icons.person_outline),
+                      title: Text(user.name),
+                      subtitle: Text(
+                          S.rolesUserLine(user.login, roleNameOf(roles, user.roleId), user.isActive ? '' : S.rolesDisabledSuffix),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis),
+                      trailing: IconButton(
+                        tooltip: S.rolesChangeRole,
+                        icon: const Icon(Icons.manage_accounts_outlined),
+                        onPressed: roles == null || roles.isEmpty
+                            ? null
+                            : () => _assignRoleDialog(user, roles),
                       ),
-                    copyIdAction(context, user.id),
-                  ],
-                  child: ListTile(
-                    leading: const Icon(Icons.person_outline),
-                    title: Text(user.name),
-                    subtitle: Text(
-                        S.rolesUserLine(user.login, _roleName(roles, user.roleId), user.isActive ? '' : S.rolesDisabledSuffix),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis),
-                    trailing: IconButton(
-                      tooltip: S.rolesChangeRole,
-                      icon: const Icon(Icons.manage_accounts_outlined),
-                      onPressed: roles == null || roles.isEmpty
-                          ? null
-                          : () => _assignRoleDialog(user, roles),
                     ),
                   ),
                 ),
@@ -412,12 +428,5 @@ class _RolesScreenState extends State<RolesScreen> {
         ],
       ),
     );
-  }
-
-  String _roleName(List<Role>? roles, int roleId) {
-    for (final role in roles ?? const <Role>[]) {
-      if (role.id == roleId) return role.name;
-    }
-    return S.rolesRoleNumber(roleId);
   }
 }

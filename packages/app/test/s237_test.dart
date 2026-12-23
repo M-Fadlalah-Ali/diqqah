@@ -162,7 +162,10 @@ void main() {
       addTearDown(db.close);
       await tester.pumpWidget(MaterialApp(
         home: Scaffold(
-            body: SingleChildScrollView(child: SalesSection(db: db))),
+            body: SingleChildScrollView(
+                // س386/SE-1: صار القسم بيد المدير — والاختبار
+                // يبقى على موضوعه (سريان المفاتيح) بيد مدير.
+                child: SalesSection(db: db, isManager: true))),
       ));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));

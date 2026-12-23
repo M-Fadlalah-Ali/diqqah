@@ -159,6 +159,13 @@ void main() {
         of: cashierRow, matching: find.byTooltip('تعطيل المستخدم')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
+    // س386/UR-6: التعطيل صار بتأكيد صريح — نافذة تسمّي صاحبها أولاً.
+    expect(find.textContaining('يمنع دخوله ولا يمس أثره القيدي'),
+        findsOneWidget,
+        reason: 'س386/UR-6: تأكيد التعطيل قبل أي كتابة');
+    await tester.tap(find.text('تعطيل المستخدم').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.textContaining('— معطل'), findsOneWidget);
     final rows = await db.select(db.appUsers).get();
     expect(

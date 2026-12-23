@@ -1186,7 +1186,12 @@ Future<List<VoucherListRow>> r_vouchersListReport(DiqqahDatabase db, {
     'v.amount_doc_minor AS amount_doc_minor, '
     'v.amount_base_minor AS amount_base_minor, v.narration AS narration, '
     'c.code AS currency_code, p.name AS party_name, '
-    'a.code AS direct_account_code, b.name AS box_name '
+    'a.code AS direct_account_code, b.name AS box_name, '
+    // س386 (VC-1): مُقدّم التقديم الأخير من أحداثه — استعلام مرتبط
+    // بكل سند (أحدث تقديم أولاً) فيرى المُعتمِد قُدّمه وجهياً.
+    '(SELECT e.user_id FROM events e WHERE e.entity_type = \'voucher\' '
+    'AND e.entity_id = v.id AND e.action = \'submitted_for_approval\' '
+    'ORDER BY e.event_at DESC, e.id DESC LIMIT 1) AS submitter_user_id '
     'FROM vouchers v '
     'JOIN currencies c ON c.id = v.currency_id '
     'LEFT JOIN parties p ON p.id = v.party_id '
@@ -1219,6 +1224,7 @@ Future<List<VoucherListRow>> r_vouchersListReport(DiqqahDatabase db, {
         partyName: r.data['party_name'] as String?,
         directAccountCode: r.data['direct_account_code'] as String?,
         boxName: r.data['box_name'] as String,
+        submitterUserId: r.data['submitter_user_id'] as int?,
       ),
   ];
 }

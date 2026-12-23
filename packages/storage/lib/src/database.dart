@@ -2835,17 +2835,30 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   // (الإقلاع الأول والاستعادة التأسيسية والاختبارات) يمر الحرس —
   // الجهاز الواحد بيد من يمسكه، والحرس لجلسات المستخدمين حصراً.
 
+  /// س386 (الدفعة الآلية للصلاحيات 3/4 — SS-1): مستخدم الجلسة المخزنة
+  /// حصراً — لا ارتداد «أول مستخدم نشط» (ذلك ارتداد عرضٍ للجهاز
+  /// الواحد بعرف F-080 يبقى للرئيسية وحدها): من لم يسجّل الدخول لا
+  /// جلسة له، فلا تُحمّل جلسة المدير بترتيب الصفوف على بوابات
+  /// الاستعادة والنسخ والإعدادات — والمعطّل لا جلسة له وإن بقي
+  /// معرّفه مخزناً. عرف الجلسة الخالية (س332) باقٍ: null معناه الجهاز
+  /// الواحد بلا أبواب.
+  Future<AppUser?> sessionUser() async {
+    final storedId = await currentUserId();
+    if (storedId == null) return null;
+    final user = await (select(appUsers)..where((t) => t.id.equals(storedId)))
+        .getSingleOrNull();
+    if (user == null || !user.isActive) return null;
+    return user;
+  }
+
   /// صلاحيات دور مستخدم الجلسة — null بلا جلسة أو بلا دور. يتبع
   /// معرّف الجلسة المخزن حصراً لا ارتداد currentUser() لأول مستخدم
   /// نشط (ذلك ارتداد عرضٍ للجهاز الواحد — والحرس يتبع الجلسة
-  /// الصريحة فلا يخترع صلاحية من لم يسجّل).
+  /// الصريحة فلا يخترع صلاحية من لم يسجّل). س386/SS-1: صار يقرأ
+  /// مستخدم الجلسة بsessionUser ذاتها فلا مساران لواقع واحد.
   Future<RolePermissions?> sessionPermissions() async {
-    final storedId = await currentUserId();
-    if (storedId == null) return null;
-    final user = await (select(appUsers)
-          ..where((t) => t.id.equals(storedId)))
-        .getSingleOrNull();
-    if (user == null || !user.isActive) return null;
+    final user = await sessionUser();
+    if (user == null) return null;
     final role = await roleOf(user);
     if (role == null) return null;
     return RolePermissions(role.permissions);
@@ -3141,10 +3154,46 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   /// القراءة المعلنة للواجهة (بطاقة الإعدادات تعرض القيمة النافذة).
   Future<int> counterWidth() => _counterWidth();
 
+  // ═══════════════════════════════════════════════════════════
+  // س386 (الدفعة الآلية للصلاحيات 3/4 — SE-1): سياسات المنشأة
+  // الحساسة بيد المدير حصراً — محركاً كالواجهة معاً (نمط ث-12).
+  // كانت البطاقات البيعية والترقيم وترتيب البحث تُبدَّل بنقرة بيد
+  // كل من يحمل وحدة الإعدادات (سقف العهدة ضابط فصل مهام والمسودة
+  // فوق المتاح والسطر الحر وتبنّي آخر سعر وحجز المسودات وآلية
+  // الكلفة وعرض خانات الترقيم) — فصار للفعلين حرسان: الواجهة تعطّل
+  // القلم لغير المدير (إظهار الواقع F-016) والمحرك يرفض الكتابة
+  // بيدٍ غير كاملة الوحدات فلا سبيل لمن يبلغه من درب آخر، والجلسة
+  // الخالية تمر بعرفها (س332 — الجهاز الواحد والاختبارات).
+  // وكل تغيير يكتب حدث تدقيق (لا فعل بلا أثر — عرف س385) بهوية
+  // الجلسة المخزنة الصادقة (currentUserId — لا ارتداد عرض).
+  // والتسمية الخام ASCII بعرف س374 (الواجهة تسبق المحرك برسائلها
+  // الودية — خام الرمز للسجل).
+  // ═══════════════════════════════════════════════════════════
+
+  /// حرس سياسات المنشأة الحساسة (س386/SE-1): نجمة الجلسة حصراً —
+  /// يُستدعى أول كل ضابط حساس قبل أي كتابة.
+  Future<void> _guardSensitiveSetting() async {
+    await requireSessionAllModules('settings.sensitive_policy');
+  }
+
+  /// حدث تدقيق تغيير سياسة حساسة (س386/SE-1) — بهوية الجلسة المخزنة
+  /// ومفتاح السياسة ASCII وقيمتها الجديدة نصاً.
+  Future<void> _recordSettingChanged(String settingKey, String value) async {
+    await recordSystemEvent(
+      'setting_changed',
+      userId: await currentUserId(),
+      payload: <String, Object?>{
+        'setting': settingKey,
+        'value': value,
+      },
+    );
+  }
 
   /// ضبط عرض العدّاد (D-169) — خارج النطاق 3..8 يُرفض بلا كتابة،
-  /// والواجهة تدقق قبل هذا الحرس الثانوي.
+  /// والواجهة تدقق قبل هذا الحرس الثانوي. س386/SE-1: حرس المدير
+  /// وحدث التدقيق على هذا الضابط الحساس.
   Future<void> setCounterWidth(int width) async {
+    await _guardSensitiveSetting();
     if (!isValidCounterWidth(width)) {
       throw ArgumentError(
           'عرض عدّاد الترقيم خارج النطاق المسموح '
@@ -3162,6 +3211,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         value: '$width',
       ));
     }
+    await _recordSettingChanged('ops.counter_width', '$width');
   }
 
   /// ── س102 ثم س164: خيار المالك «بيع المندوب يحجز الكمية أم مسودة فقط» ──
@@ -3213,9 +3263,12 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     return row?.value.trim() == '1';
   }
 
-  /// س237: ضبط السطر الحر — '1'/'0' حرفاً كأخوته.
+  /// س237: ضبط السطر الحر — '1'/'0' حرفاً كأخوته. س386/SE-1: حرس
+  /// المدير وحدث التدقيق (سياسة بيع حساسة).
   Future<void> setInvoiceFreeLineAllowed(bool enabled) async {
+    await _guardSensitiveSetting();
     await _setAppMetaFlag(freeLineAllowedMetaKey, enabled);
+    await _recordSettingChanged('sales.free_line', enabled ? '1' : '0');
   }
 
   /// س237: هل ملاحظات السطور نافذة؟ (حقلها الصغير قابل للتوسيع).
@@ -3226,9 +3279,12 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     return row?.value.trim() == '1';
   }
 
-  /// س237: ضبط ملاحظات السطور — '1'/'0' حرفاً.
+  /// س237: ضبط ملاحظات السطور — '1'/'0' حرفاً. س386/SE-1: حرس
+  /// المدير وحدث التدقيق (بطاقة سياسات البيع بأسرها بيد المدير).
   Future<void> setInvoiceLineNotesEnabled(bool enabled) async {
+    await _guardSensitiveSetting();
     await _setAppMetaFlag(lineNotesMetaKey, enabled);
+    await _recordSettingChanged('sales.line_notes', enabled ? '1' : '0');
   }
 
   /// D-283 (س272): ترتيب نتائج البحث الموحد — مفتاح خيار عالمي واحد
@@ -3240,8 +3296,11 @@ class DiqqahDatabase extends _$DiqqahDatabase {
 
   /// D-283: ضبط ترتيب نتائج البحث — القيمة النصية حرفاً كما قرئت
   /// (التفسير بSearchResultOrder.fromStorage في المجال).
+  /// س386/SE-1: حرس المدير وحدث التدقيق (ضابط عمليات حساس).
   Future<void> setSearchResultOrderKey(String key) async {
+    await _guardSensitiveSetting();
     await _writeAppMetaValue(searchResultOrderMetaKey, key);
+    await _recordSettingChanged('ops.search_order', key);
   }
 
   /// D-287 (س272): خيار «تبنّي آخر سعر للطرف» — هل يُقترض آخر سعر
@@ -3253,8 +3312,11 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   }
 
   /// D-287: ضبط «تبنّي آخر سعر» — '1'/'0' حرفاً كأخوته.
+  /// س386/SE-1: حرس المدير وحدث التدقيق (سياسة بيع حساسة).
   Future<void> setAdoptLastPartyPrice(bool enabled) async {
+    await _guardSensitiveSetting();
     await _setAppMetaFlag(adoptLastPriceMetaKey, enabled);
+    await _recordSettingChanged('sales.adopt_last_price', enabled ? '1' : '0');
   }
 
   /// D-312 (س281): آلية الكلفة المشتقة المعتمدة — قراءة خامّة نصية
@@ -3266,8 +3328,12 @@ class DiqqahDatabase extends _$DiqqahDatabase {
 
   /// D-312: ضبط آلية الكلفة — القيمة النصية حرفاً كما كُتبت (يحفظها
   /// المنتقي بالإعدادات حصراً — لا مسار ضبط آخر بوجهٍ من الواجهات).
+  /// س386/SE-1: حرس المدير وحدث التدقيق — آلية الكلفة سرّ التكلفة
+  /// نفسه (IS-7 عائلته) فبيدها حصراً.
   Future<void> setCostMechanismKey(String key) async {
+    await _guardSensitiveSetting();
     await _writeAppMetaValue(costMechanismMetaKey, key);
+    await _recordSettingChanged('sales.cost_mechanism', key);
   }
 
   /// D-286 (س272): عدد بطاقات الأصناف الموسومة «عجلة من مستند» ولم
@@ -3332,7 +3398,9 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   }
 
   /// ضبط الخيار — قيمته '1'/'0' حرفاً كأخوته في app_meta.
+  /// س386/SE-1: حرس المدير وحدث التدقيق (حجز المسودات سياسة حساسة).
   Future<void> setHeldInvoicesReserveQty(bool enabled) async {
+    await _guardSensitiveSetting();
     final value = enabled ? '1' : '0';
     final existing = await (select(appMeta)
           ..where((t) => t.key.equals(heldReserveQtyMetaKey)))
@@ -3347,6 +3415,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         value: value,
       ));
     }
+    await _recordSettingChanged('sales.drafts_hold_stock', value);
   }
 
   // ═════════════════════════════════════════════════════════════
@@ -3378,7 +3447,10 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   }
 
   /// ضبط الخيار — قيمته '1'/'0' حرفاً كأخوته في app_meta.
+  /// س386/SE-1: حرس المدير وحدث التدقيق (المسودة فوق المتاح سياسة
+  /// حساسة تمس فحص الترحيل).
   Future<void> setInvoiceDraftOverStock(bool enabled) async {
+    await _guardSensitiveSetting();
     final value = enabled ? '1' : '0';
     final existing = await (select(appMeta)
           ..where((t) => t.key.equals(draftOverStockMetaKey)))
@@ -3393,6 +3465,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         value: value,
       ));
     }
+    await _recordSettingChanged('sales.draft_over_stock', value);
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -3413,7 +3486,10 @@ class DiqqahDatabase extends _$DiqqahDatabase {
 
   /// ضبط السقف — والصفر يُكتب قيمةً ظاهرة («0») فيرى المالك أنه بلا
   /// سقف لا مفتاحاً يتيماً، والسالب رفضٌ صادق قبل أي كتابة.
+  /// س386/SE-1: حرس المدير وحدث التدقيق — سقف العهدة ضابط فصل
+  /// مهام فلا يُكتب بيد غير كاملة الوحدات.
   Future<void> setHeldReceiptCustodyCap(int capBaseMinor) async {
+    await _guardSensitiveSetting();
     if (capBaseMinor < 0) {
       throw ArgumentError.value(
           capBaseMinor, 'capBaseMinor', 'سقف العهدة لا يكون سالباً');
@@ -3432,6 +3508,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         value: value,
       ));
     }
+    await _recordSettingChanged('sales.custody_cap', value);
   }
 
   /// المستخدم صاحب الجلسة الحالية — الحالي المخزن إن كان نشطاً، وإلا
@@ -8917,7 +8994,16 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   Future<int> createHeldVoucher( VoucherDraft draft, { required int userId, required String userName, required String roleName, }) async => vCreateHeldVoucher(this, draft, userId: userId, userName: userName, roleName: roleName);
 
-  Future<int> approveHeldVoucher(int voucherId) async => vApproveHeldVoucher(this, voucherId);
+  /// س104/س386 (VC-1): اعتماد التحصيل المعلق — صار بهوية المعتمِب
+  /// كأخيه الرفض (حدث posted بلقطة السند وبهويته معاً وحركة الصندوق
+  /// بصاحبها) فلا اعتماد بلا صاحب.
+  Future<int> approveHeldVoucher(
+    int voucherId, {
+    required int userId,
+    required String userName,
+    required String roleName,
+  }) async => vApproveHeldVoucher(this, voucherId,
+      userId: userId, userName: userName, roleName: roleName);
 
   Future<void> rejectHeldVoucher( int voucherId, { required int userId, required String userName, required String roleName, String? reason, }) async => vRejectHeldVoucher(this, voucherId, userId: userId, userName: userName, roleName: roleName, reason: reason);
 

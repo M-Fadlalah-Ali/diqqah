@@ -171,8 +171,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         onRestored: widget.onRestored,
         session: _session,
       )),
+      // س386/SE-1: سياسات البيع الحساسة بيد المدير — فالقسم صار
+      // يستقبل هوية المدير كأخوته (الهوية والأمان).
       _SettingsSheet(S.salesPoliciesTitle,
-          () => SalesSection(db: widget.db)),
+          () => SalesSection(db: widget.db, isManager: isManager)),
       _SettingsSheet(S.taxSettingsSectionTitle,
           () => TaxSection(db: widget.db)),
       _SettingsSheet(S.priceTiersSettingsSectionTitle,

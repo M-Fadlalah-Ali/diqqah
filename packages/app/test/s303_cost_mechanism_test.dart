@@ -109,6 +109,11 @@ void main() {
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    // س386/SE-1: آلية الكلفة صارت سياسة حساسة بيد المدير — فالجلسة
+    // مديرٌ وإلا فالقلم معطّل والاختبار يفقد موضوعه.
+    final managerId = await db.createManager(
+        name: 'المالك', login: 'owner', passwordHash: 'h');
+    await db.setCurrentUserId(managerId);
 
     await tester.pumpWidget(MaterialApp(home: SettingsScreen(
       db: db,
