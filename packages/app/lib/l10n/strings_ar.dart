@@ -398,6 +398,9 @@ abstract final class SAr {
   static const String recoveryCodeBody = 'يفك النسخ المقفلة عندما تُنسى الكلمة أو على جهاز ثانٍ. اكتبه ورقياً الآن — وبقيته بالخزنة قابل للعرض من هذه البطاقة في أي وقت.';
   static const String recoveryCodeCopied = 'نُسخ الرمز للحافظة';
   static const String recoveryCodeLabel = 'رمز الاسترداد';
+  static const String recoveryPasswordBody = 'اكتب كلمة مرور دخولك لتأكيد عرض رمز الاسترداد';
+  static const String recoveryPasswordTitle = 'تأكيد كلمة المرور';
+  static const String recoveryPasswordWrong = 'كلمة المرور غير مطابقة — الرمز لا يُعرض';
   static const String recoveryCodeShort = 'يفك النسخ المقفلة عند نسيان الكلمة أو على جهاز ثانٍ.';
   static const String recoveryCodeTitle = 'رمز الاسترداد — سجّله خارج الجهاز';
   static const String removeLockAction = 'إزالة القفل';
@@ -733,15 +736,18 @@ abstract final class SAr {
   static const String backupsEventSnapshotsNote = 'لقطات الحدث القائمة (تُعرض ولا تُدار)';
   static const String backupsExportAction = 'تصدير خارج الجهاز';
   static String backupsExportFailed(Object? p1, Object? p2) => 'تعذر إخراج النسخة — ${p1}${p2}';
+  static const String backupsExportManagerOnly = 'تصدير النسخ لمدير حصراً (حرس المجال)';
   static const String backupsFinalConfirm = 'تأكيد نهائي';
   static const String backupsFloorNote = 'آخر نسخة من نوعها — محمية (الأرضية النظامية)';
   static const String backupsFloorProtected = 'آخر نسخة من نوعها محمية بالأرضية النظامية — لا تُحذف من داخل التطبيق';
   static const String backupsFloorSuffix = ' • آخر نسخة من نوعها — محمية (الأرضية النظامية)';
   static const String backupsFullVerify = 'تحقق كامل';
+  static const String backupsLockManagerOnly = 'إزالة قفل النسخ لمدير حصراً (حرس المجال)';
   static const String backupsNeverDeletedNote = 'لا تُحذف من داخل التطبيق مطلقاً — د-4';
   static const String backupsNoMoreUndo = 'لا تراجع بعد الآن — تصحيح أو استعادة واعية';
   static const String backupsPinnedSuffix = ' — مثبتة (نافذة التراجع مفتوحة)';
   static const String backupsQuickVerify = 'تحقق سريع';
+  static const String backupsRecoveryManagerOnly = 'عرض رمز الاسترداد لمدير حصراً (حرس المجال)';
   static const String backupsRestoreManagerAction = 'استعادة (مدير)';
   static const String backupsRestoreManagerOnly = 'الاستعادة لمدير حصراً (حرس المجال)';
   static const String backupsStandingSuffix = ' — لقطة قائمة تُستعاد من مسارها';
@@ -749,6 +755,7 @@ abstract final class SAr {
   static const String backupsUndoLastRestore = 'تراجع عن آخر استعادة';
   static const String backupsUndoNote = 'متاحة حتى أول عملية كتابة — الزر يستعيد لقطة ما قبل الاستعادة بمسار الاستعادة ذاته (تأكيد مزدوج وبوابة مدير).';
   static const String backupsUndoWindowOpen = 'نافذة التراجع مفتوحة';
+  static const String backupsUnencryptedManagerOnly = 'النسخ غير المشفرة لمدير حصراً (حرس المجال)';
   static const String backupsUnverifiedBadge = 'بلا تحقق';
   static const String backupsVerifyAction = 'تحقق';
   static String backupsVerifyFailed(Object? p1) => 'فشل التحقق: ${p1}';
@@ -1659,6 +1666,8 @@ abstract final class SAr {
   static String rolesRoleNumber(Object? p1) => 'دور #${p1}';
   static String rolesRowSummary(Object? p1, Object? p2) => '${p1} مستخدم · الأذونات: ${p2}';
   static const String rolesSavePermissions = 'حفظ الأذونات';
+  static const String rolesSelfGuardDenied = 'تغيير دورك أنت لمدير حصراً (حرس المجال)';
+  static const String rolesStarGuardDenied = 'منح كل الوحدات أو المساس بدور قائم عليها لمدير حصراً (حرس المجال)';
   static const String rolesSeededNote = 'الأدوار النمطية مزروعة بأذوناتها الافتراضية: مدير الكل، ومحاسب المحاسبة كلها مع بوابة ترحيل مسودات الآخرين والقوائم المالية، وأمين مستودع الأصناف وتقارير المخزون حصراً (س227: القوائم المالية ببوابتها الفرعية)، وبائع ومندوب الأطراف والفواتير والسندات وفواتيرهما بيدِهما والبوابة تُمنح لمن شئت من الأدوار حتى البائع. عدّل ما شئت — والفرض على الرئيسية لصاحب الجلسة فور إغلاقها.';
   static const String rolesSpecialGates = 'بوابات خاصة';
   static const String rolesTab = 'الأدوار';

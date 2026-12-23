@@ -58,14 +58,9 @@ Future<bool> runRestoreFlow(
     ),
   );
   if (confirmed != true) return false;
-  BackupCenter.instance?.pause();
-  // د-3-2: النافذة المفتوحة تُقرأ قبل أي مساس بقاعدة قديمة تُغلق —
-  // لقطتها مثبتة من التدوير أثناء الفجوة حتى نافذة الاستعادة الجديدة.
-  RollbackWindowState? openWindow;
-  try {
-    final w = await db.rollbackWindow();
-    if (w != null && !w.closed) openWindow = w;
-  } catch (_) {}
+  // س385 (BX-3): إيقاف المجدول وقراءة نافذة التراجع تأخراً إلى ما بعد
+  // إعلان محتوى النسخة أدناه — فتراجع المستخدم قبل الإعلان لا يترك
+  // شيئاً موقوفاً وراءه ولا يلمس قاعدةً أصلاً (إلغاء آمن كامل).
   try {
     // P1-أ (س149): الجيل المقفل v3 يُفك بأسرار خزنة هذا الجهاز أولاً —
     // وفشلها يعيد المحاولة بما كتبه المالك (الكلمة أو رمز الاسترداد —
@@ -120,6 +115,56 @@ Future<bool> runRestoreFlow(
         appSchemaVersion: DiqqahDatabase.schemaVersionValue,
       );
     }
+    // س385 (BX-3 — الدفعة الآلية للصلاحيات 2/4): تصريح محتوى النسخة
+    // بالصور **قبل** أي تنفيذ — كان شطر الإعدادات وحده يُصارح فصار
+    // المسار الموحد يصارح دائماً (س-130/D-124: لا فجوة صمتة أبداً).
+    // والإلغاء هنا لم يُمسّ شيئاً بعد والمركز لم يتوقف — فلا شيء
+    // يُترك موقوفاً وراء تراجع.
+    final currentImages = Directory(imagesDirFor(dbPath));
+    final currentHasFiles = currentImages.existsSync() &&
+        currentImages.listSync(recursive: true).any((e) => e is File);
+    final declare = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text(S.backupContentTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(candidate.hasImages
+                ? S.restoreIncludesImages(candidate.imagesFiles.length)
+                : S.restoreNoImages),
+            if (!candidate.hasImages && currentHasFiles) ...[
+              const SizedBox(height: 8),
+              Text(S.restoreImagesWillEmpty),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(S.revertAction),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(S.continueAction),
+          ),
+        ],
+      ),
+    );
+    if (declare != true) {
+      candidate.dispose();
+      return false; // إلغاء آمن — لم يُمسّ شيئاً
+    }
+    // §8-5: إيقاف المجدول قبل الاستبدال — ود-3-2: النافذة المفتوحة
+    // تُقرأ قبل أي مساس بقاعدة قديمة تُغلق، فتثبيت لقطتها من التدوير
+    // أثناء الفجوة حتى نافذة الاستعادة الجديدة.
+    BackupCenter.instance?.pause();
+    RollbackWindowState? openWindow;
+    try {
+      final w = await db.rollbackWindow();
+      if (w != null && !w.closed) openWindow = w;
+    } catch (_) {}
     try {
       await applyRestore(
         db: db,

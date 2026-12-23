@@ -3547,8 +3547,17 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   /// تلتقطه الواجهة وتعرضه برسالته.
   Future<int> createRole(
       {required String name, required String permissions}) async {
+    // ن-28 (م7/س332): حرس محركي — وحدة الأدوار بدور الجلسة.
+    await requireSessionModule('roles', 'roles.create');
+    // س385 (UR-2 — الدفعة الآلية للصلاحيات 2/4): «لا يُمَس كامل
+    // الصلاحيات بيد ناقصة» — إنشاء دور بالنجمة بيد كامل الوحدات
+    // حصراً (حارس المجال تستدعيه الواجهة ويستقيم به المحرك معاً —
+    // نمط ث-12، والحارس النقي roleCanManageFullPermissions).
+    if (RolePermissions(permissions).isAll) {
+      await requireSessionAllModules('roles.create_full');
+    }
     final now = DateTime.now().millisecondsSinceEpoch;
-    return into(roles).insert(
+    final id = await into(roles).insert(
       RolesCompanion.insert(
         name: name,
         permissions: Value(permissions),
@@ -3557,6 +3566,17 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         updatedAt: Value(now),
       ),
     );
+    // س385 (UR-2): حدث تدقيق — لا فعل أدوار بلا أثر (عرف recordSystemEvent).
+    await recordSystemEvent(
+      'role_created',
+      userId: await currentUserId(),
+      payload: <String, Object?>{
+        'role_id': id,
+        'name': name,
+        'permissions': permissions,
+      },
+    );
+    return id;
   }
 
   /// تحديث أذونات دور قائم — الاسم لا يُمسّ (هوية الدور، والسندات
@@ -3565,11 +3585,39 @@ class DiqqahDatabase extends _$DiqqahDatabase {
       int roleId, String permissions) async {
     // ن-28 (م7/س332): حرس محركي — وحدة الصلاحيات بدور الجلسة.
     await requireSessionModule('roles', 'تعديل الصلاحيات');
+    // س385 (UR-2): لا يُمَس كامل الصلاحيات بيد ناقصة — منح النجمة أو
+    // المساس بدور قائم عليها (منحاً أو تجريداً) بيد كامل الوحدات
+    // حصراً، ودور الجلسة نفسه كذلك (دورك ليس ذراعك — أخت حمايات س211
+    // للمستخدمين لحقت بالأدوار).
+    final target =
+        await (select(roles)..where((t) => t.id.equals(roleId)))
+            .getSingleOrNull();
+    final sessionUser = await currentUser();
+    final touchesFull = RolePermissions(permissions).isAll ||
+        (target != null && RolePermissions(target.permissions).isAll);
+    final touchesOwn = sessionUser != null &&
+        target != null &&
+        sessionUser.roleId == roleId;
+    if (touchesFull) {
+      await requireSessionAllModules('roles.touch_full');
+    } else if (touchesOwn) {
+      await requireSessionAllModules('roles.own_role_edit');
+    }
     await (update(roles)..where((t) => t.id.equals(roleId))).write(
       RolesCompanion(
         permissions: Value(permissions),
         updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
       ),
+    );
+    // س385 (UR-2): حدث تدقيق بصيغة قبل/بعد — لا فعل أدوار بلا أثر.
+    await recordSystemEvent(
+      'role_permissions_updated',
+      userId: await currentUserId(),
+      payload: <String, Object?>{
+        'role_id': roleId,
+        'from': target?.permissions ?? '',
+        'to': permissions,
+      },
     );
   }
 
@@ -3577,11 +3625,35 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   Future<void> updateUserRole(int userId, int roleId) async {
     // ن-28 (م7/س332): حرس محركي — وحدة الصلاحيات بدور الجلسة.
     await requireSessionModule('roles', 'تعيين دور مستخدم');
+    // س385 (UR-2): تغيير المستخدم دوره هو، أو إسناد دور قائم على
+    // النجمة — بيد كامل الوحدات حصراً (دورك ليس ذراعك، والنجمة ليست
+    // مما يوزع بيد ناقصة).
+    final target =
+        await (select(roles)..where((t) => t.id.equals(roleId)))
+            .getSingleOrNull();
+    final sessionUser = await currentUser();
+    final self = sessionUser != null && sessionUser.id == userId;
+    final assignsFull =
+        target != null && RolePermissions(target.permissions).isAll;
+    if (self) {
+      await requireSessionAllModules('roles.self_assign');
+    } else if (assignsFull) {
+      await requireSessionAllModules('roles.assign_full');
+    }
     await (update(appUsers)..where((t) => t.id.equals(userId))).write(
       AppUsersCompanion(
         roleId: Value(roleId),
         updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
       ),
+    );
+    // س385 (UR-2): حدث تدقيق — لا إسناد بلا أثر.
+    await recordSystemEvent(
+      'user_role_assigned',
+      userId: await currentUserId(),
+      payload: <String, Object?>{
+        'target_user_id': userId,
+        'role_id': roleId,
+      },
     );
   }
 

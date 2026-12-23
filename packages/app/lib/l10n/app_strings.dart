@@ -394,6 +394,9 @@ abstract final class S {
   static String get recoveryCodeBody => _code == 'en' ? SEn.recoveryCodeBody : SAr.recoveryCodeBody;
   static String get recoveryCodeCopied => _code == 'en' ? SEn.recoveryCodeCopied : SAr.recoveryCodeCopied;
   static String get recoveryCodeLabel => _code == 'en' ? SEn.recoveryCodeLabel : SAr.recoveryCodeLabel;
+  static String get recoveryPasswordBody => _code == 'en' ? SEn.recoveryPasswordBody : SAr.recoveryPasswordBody;
+  static String get recoveryPasswordTitle => _code == 'en' ? SEn.recoveryPasswordTitle : SAr.recoveryPasswordTitle;
+  static String get recoveryPasswordWrong => _code == 'en' ? SEn.recoveryPasswordWrong : SAr.recoveryPasswordWrong;
   static String get recoveryCodeShort => _code == 'en' ? SEn.recoveryCodeShort : SAr.recoveryCodeShort;
   static String get recoveryCodeTitle => _code == 'en' ? SEn.recoveryCodeTitle : SAr.recoveryCodeTitle;
   static String get removeLockAction => _code == 'en' ? SEn.removeLockAction : SAr.removeLockAction;
@@ -696,15 +699,18 @@ abstract final class S {
   static String get backupsEventSnapshotsNote => _code == 'en' ? SEn.backupsEventSnapshotsNote : SAr.backupsEventSnapshotsNote;
   static String get backupsExportAction => _code == 'en' ? SEn.backupsExportAction : SAr.backupsExportAction;
   static String backupsExportFailed(Object? p1, Object? p2) => _code == 'en' ? SEn.backupsExportFailed(p1, p2) : SAr.backupsExportFailed(p1, p2);
+  static String get backupsExportManagerOnly => _code == 'en' ? SEn.backupsExportManagerOnly : SAr.backupsExportManagerOnly;
   static String get backupsFinalConfirm => _code == 'en' ? SEn.backupsFinalConfirm : SAr.backupsFinalConfirm;
   static String get backupsFloorNote => _code == 'en' ? SEn.backupsFloorNote : SAr.backupsFloorNote;
   static String get backupsFloorProtected => _code == 'en' ? SEn.backupsFloorProtected : SAr.backupsFloorProtected;
   static String get backupsFloorSuffix => _code == 'en' ? SEn.backupsFloorSuffix : SAr.backupsFloorSuffix;
   static String get backupsFullVerify => _code == 'en' ? SEn.backupsFullVerify : SAr.backupsFullVerify;
+  static String get backupsLockManagerOnly => _code == 'en' ? SEn.backupsLockManagerOnly : SAr.backupsLockManagerOnly;
   static String get backupsNeverDeletedNote => _code == 'en' ? SEn.backupsNeverDeletedNote : SAr.backupsNeverDeletedNote;
   static String get backupsNoMoreUndo => _code == 'en' ? SEn.backupsNoMoreUndo : SAr.backupsNoMoreUndo;
   static String get backupsPinnedSuffix => _code == 'en' ? SEn.backupsPinnedSuffix : SAr.backupsPinnedSuffix;
   static String get backupsQuickVerify => _code == 'en' ? SEn.backupsQuickVerify : SAr.backupsQuickVerify;
+  static String get backupsRecoveryManagerOnly => _code == 'en' ? SEn.backupsRecoveryManagerOnly : SAr.backupsRecoveryManagerOnly;
   static String get backupsRestoreManagerAction => _code == 'en' ? SEn.backupsRestoreManagerAction : SAr.backupsRestoreManagerAction;
   static String get backupsRestoreManagerOnly => _code == 'en' ? SEn.backupsRestoreManagerOnly : SAr.backupsRestoreManagerOnly;
   static String get backupsStandingSuffix => _code == 'en' ? SEn.backupsStandingSuffix : SAr.backupsStandingSuffix;
@@ -712,6 +718,7 @@ abstract final class S {
   static String get backupsUndoLastRestore => _code == 'en' ? SEn.backupsUndoLastRestore : SAr.backupsUndoLastRestore;
   static String get backupsUndoNote => _code == 'en' ? SEn.backupsUndoNote : SAr.backupsUndoNote;
   static String get backupsUndoWindowOpen => _code == 'en' ? SEn.backupsUndoWindowOpen : SAr.backupsUndoWindowOpen;
+  static String get backupsUnencryptedManagerOnly => _code == 'en' ? SEn.backupsUnencryptedManagerOnly : SAr.backupsUnencryptedManagerOnly;
   static String get backupsUnverifiedBadge => _code == 'en' ? SEn.backupsUnverifiedBadge : SAr.backupsUnverifiedBadge;
   static String get backupsVerifyAction => _code == 'en' ? SEn.backupsVerifyAction : SAr.backupsVerifyAction;
   static String backupsVerifyFailed(Object? p1) => _code == 'en' ? SEn.backupsVerifyFailed(p1) : SAr.backupsVerifyFailed(p1);
@@ -1579,6 +1586,8 @@ abstract final class S {
   static String rolesRoleNumber(Object? p1) => _code == 'en' ? SEn.rolesRoleNumber(p1) : SAr.rolesRoleNumber(p1);
   static String rolesRowSummary(Object? p1, Object? p2) => _code == 'en' ? SEn.rolesRowSummary(p1, p2) : SAr.rolesRowSummary(p1, p2);
   static String get rolesSavePermissions => _code == 'en' ? SEn.rolesSavePermissions : SAr.rolesSavePermissions;
+  static String get rolesSelfGuardDenied => _code == 'en' ? SEn.rolesSelfGuardDenied : SAr.rolesSelfGuardDenied;
+  static String get rolesStarGuardDenied => _code == 'en' ? SEn.rolesStarGuardDenied : SAr.rolesStarGuardDenied;
   static String get rolesSeededNote => _code == 'en' ? SEn.rolesSeededNote : SAr.rolesSeededNote;
   static String get rolesSpecialGates => _code == 'en' ? SEn.rolesSpecialGates : SAr.rolesSpecialGates;
   static String get rolesTab => _code == 'en' ? SEn.rolesTab : SAr.rolesTab;

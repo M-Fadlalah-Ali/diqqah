@@ -631,7 +631,8 @@ void main() {
     expect(find.byTooltip('اختيار ملف النسخة'), findsOneWidget);
   });
 
-  testWidgets('F-013: الاستعادة بتأكيد مزدوج — والإلغاء في أي تأكيد لم يحدث شيئاً',
+  testWidgets('F-013 (س385 BX-3): الاستعادة بحوار واحد موحد بملخص — '
+      'والإلغاء وفشل التحضير لم يحدثا شيئاً',
       (tester) async {
     // IO متزامن — بيئة testWidgets الوهمية لا تكمل عمليات الملفات غير المتزامنة
     final tempDir = Directory.systemTemp.createTempSync('diqqah_restore_t_');
@@ -686,19 +687,31 @@ void main() {
     await tester.tap(find.text('استعادة…'));
     await tester.pumpAndSettle();
 
-    // التأكيد الأول — إلغاء
-    expect(find.text('استعادة نسخة احتياطية؟'), findsOneWidget);
-    await tester.tap(find.text('إلغاء'));
+    // س385 (BX-3): المسار الموحد — حوار واحد بملخص اسم الملف (كان
+    // حوارين متتاليين بلا ملخص — توحيدهما علاج الاستشاري لBX-3).
+    // إلغاؤه لم يحدث شيئاً.
+    expect(find.text('تأكيد الاستعادة'), findsOneWidget);
+    await tester.tap(find.descendant(
+        of: find.byType(AlertDialog), matching: find.text('تراجع')));
     await tester.pumpAndSettle();
-    expect(find.text('استعادة نسخة احتياطية؟'), findsNothing);
+    expect(find.text('تأكيد الاستعادة'), findsNothing);
 
-    // الثانية — إلغاء آمن أيضاً: لا حوار استبدال ولا لقطة ولا خطأ
+    // المتابعة بمصدر غائب — فشل تحضير صريح ولا لقطة ولا مساس
     await tester.tap(find.text('استعادة…'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('متابعة'));
-    await tester.pumpAndSettle();
-    expect(find.text('التأكيد الأخير'), findsOneWidget);
-    await tester.tap(find.text('إلغاء آمن'));
+    expect(find.text('تأكيد الاستعادة'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'استعادة'));
+    var failed = false;
+    for (var i = 0; i < 60 && !failed; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
+      // دفع الساعة لا ضخّة صفرية: حركة خروج الحوار تتقدم فيغادر النص
+      // الشجرة حين يفشل التحضير (درس س385).
+      await tester.pump(const Duration(milliseconds: 100));
+      failed = find.text('تأكيد الاستعادة').evaluate().isEmpty;
+    }
+    expect(failed, isTrue,
+        reason: 'فشل تحضير المصدر الغائب أغلق الحوار برسالة صريحة');
     await tester.pumpAndSettle();
 
     final rows = await db.select(db.items).get();

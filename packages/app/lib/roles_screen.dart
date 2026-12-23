@@ -6,6 +6,7 @@ import 'adaptive.dart';
 import 'context_menu.dart';
 import 'dq_log.dart';
 import 'l10n/app_strings.dart';
+import 'session.dart';
 
 /// س369 — الموجة المجمّعة نقطة اللغة 3: لسان شاشة الصلاحيات الثنائي
 /// بيد الشل — المحرك خرائطُ مفاتيح لا ألسنة، وهنا تُعرّب المفاتيح
@@ -196,11 +197,34 @@ class _RolesScreenState extends State<RolesScreen> {
       ),
     );
     if (saved != true) return;
+    // س385 (UR-2 — الدفعة الآلية للصلاحيات 2/4): «لا يُمَس كامل
+    // الصلاحيات بيد ناقصة» — فحص بجلسة حية قبل أي كتابة: تعديل دورك
+    // أنت، أو منح النجمة/المساس بدور قائم عليها — بيد كامل الوحدات
+    // حصراً، برسالة تسمّي الواقع (إظهار الواقع F-016) لا استثناء خام.
+    // والمحرك يحرس نفسه بنفسه فما هنا إلا الصدق الظاهر أولاً (نمط ث-12).
+    final permissions =
+        RolePermissions.format(selected, subs: selectedSubs);
+    final session = await loadSession(widget.db);
+    final actorFull = session == null || session.permissions.isAll;
+    final touchesFull = !actorFull &&
+        (RolePermissions(permissions).isAll ||
+            (role != null && RolePermissions(role.permissions).isAll));
+    final touchesOwn =
+        !actorFull && role != null && role.id == session.user.roleId;
+    if (!mounted) return;
+    if (touchesOwn) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(S.rolesSelfGuardDenied)));
+      return;
+    }
+    if (touchesFull) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(S.rolesStarGuardDenied)));
+      return;
+    }
     try {
       // س164: البوابات الفرعية تُصاغ مع الوحدات (format بsubs) فلا
       // مربعٌ يُحفظ بلا صيغة ولا صيغةٌ تُفقد بوابتها.
-      final permissions =
-          RolePermissions.format(selected, subs: selectedSubs);
       if (role == null) {
         await widget.db.createRole(
           name: nameController.text.trim(),
@@ -248,6 +272,27 @@ class _RolesScreenState extends State<RolesScreen> {
       ),
     );
     if (saved != true || chosen == null || chosen == user.roleId) return;
+    // س385 (UR-2): إسناد دور قائم على النجمة، أو تغيير المستخدم دوره
+    // هو — بيد كامل الوحدات حصراً (جلسة حية قبل الكتابة، والمحرك
+    // يحرس نفسه — رسالة صادقة لا استثناء خام).
+    final session = await loadSession(widget.db);
+    final actorFull = session == null || session.permissions.isAll;
+    final targetFull = !actorFull &&
+        RolePermissions(
+                roles.firstWhere((r) => r.id == chosen).permissions)
+            .isAll;
+    final selfAssign = !actorFull && user.id == session.user.id;
+    if (!mounted) return;
+    if (selfAssign) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(S.rolesSelfGuardDenied)));
+      return;
+    }
+    if (targetFull) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(S.rolesStarGuardDenied)));
+      return;
+    }
     await widget.db.updateUserRole(user.id, chosen!);
     await _reload();
   }

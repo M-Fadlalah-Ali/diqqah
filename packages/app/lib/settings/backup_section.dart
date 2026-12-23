@@ -30,6 +30,7 @@ import '../item_images.dart';
 import '../l10n/app_strings.dart';
 import '../storage_manager_screen.dart';
 import '../session.dart';
+import '../restore_gate_screen.dart' show runRestoreFlow;
 
 /// اختيار مسار نسخة حرة — ثغرة CI #40/#41 (2026-10-29): الختم بدقة
 /// الثانية وD-061 بلاحقة موحدة `.diqqah` يعني أن نسختين متتاليتين في
@@ -62,6 +63,67 @@ String formatImagesBytes(int bytes) {
   }
   final mb = kb / 1024;
   return S.megabytesCount(mb.toStringAsFixed(1));
+}
+
+/// س385 (BX-1 — الدفعة الآلية للصلاحيات 2/4): إعادة إدخال كلمة المرور
+/// لعرض رمز الاسترداد — تحقق حي بهوية صاحب الجلسة (verifyUserPassword
+/// بعقد التخزين القائم: يعيد المستخدم أو null) بلا عدّ محاولات دخول
+/// — تأكيدُ عرضٍ لا بوابة دخول، فخطؤه لا يقفل الدخول على صاحبه.
+/// الحقل مخفي والحوار صريح برسالة تسمّي سببه، وإلغاؤه لا يعرض شيئاً.
+Future<bool> confirmSessionPassword(
+  BuildContext context, {
+  required DiqqahDatabase db,
+  required SessionInfo session,
+}) async {
+  final controller = TextEditingController();
+  final typed = await showDialog<String>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(S.recoveryPasswordTitle),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(S.recoveryPasswordBody),
+          const SizedBox(height: 12),
+          TextField(
+            controller: controller,
+            obscureText: true,
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: S.gatePasswordLabel,
+              border: const OutlineInputBorder(),
+            ),
+            onSubmitted: (v) => Navigator.of(context).pop(v),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(S.stockCountCancelShort),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(controller.text),
+          child: Text(S.okAction),
+        ),
+      ],
+    ),
+  );
+  // المتحكم يُفك بعد اكتمال حركة خروج الحوار (الحقل يبقى موصولاً به
+  // حتى نهاية الانتقال فلا يُفكك وهو حي — درس س385)، والقيمة تسافر
+  // بنتيجة الحوار لا بقراءة المتحكم (نمط _promptRestoreSecret).
+  Future<void>.delayed(const Duration(milliseconds: 400))
+      .then((_) => controller.dispose());
+  if (typed == null || typed.isEmpty) return false;
+  final user = await db.verifyUserPassword(session.user.id, typed);
+  if (user == null) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(S.recoveryPasswordWrong)));
+    }
+    return false;
+  }
+  return true;
 }
 
 /// قسم النسخ والاستعادة — الآلي أولاً ثم التفاصيل كلها.
@@ -223,6 +285,15 @@ class _BackupSectionState extends State<BackupSection> {
   /// D-056: تصدير النسخة بنافذة المشاركة — تخرجها من مجلد التطبيق
   /// المحجوب إلى مكان يختاره المالك (تنزيلات/سحابة/رسالة لنفسه).
   Future<void> _exportBackup(String path) async {
+    // س385 (BG-2): التصدير يخرج ملف النسخة ببيانات المنشأة كلها من
+    // الجهاز إلى أي تطبيق — بوابة المدير الموحدة (ث-12) كالاستعادة
+    // والحذف بالكتالوج، والجلسة الخالية تمر بعرفها.
+    final session = await loadSession(widget.db);
+    if (!mounted) return;
+    if (session != null && !roleCanManageBackups(session.permissions)) {
+      _denyManagerOnly(S.backupsExportManagerOnly);
+      return;
+    }
     final messenger = ScaffoldMessenger.of(context);
     try {
       await Share.shareXFiles(
@@ -357,8 +428,29 @@ class _BackupSectionState extends State<BackupSection> {
     );
   }
 
+  /// س385 (BX-1): رسالة منع موحدة لأفعال المدير حصراً — تسمّي فعلها
+  /// (إظهار الواقع F-016) ولا يُفتح شيء أصلاً.
+  void _denyManagerOnly(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
   /// عرض رمز الاسترداد المخزن — القفل قائم فقط.
   Future<void> _viewRecoveryCode() async {
+    // س385 (BX-1): رمز الاسترداد سرّ فك النسخ كله — بوابة المدير
+    // الموحدة (ث-12: roleCanManageBackups) ثم تأكيد كلمة المرور
+    // بجلسة حية قبل أي عرض، والجلسة الخالية تمر بعرف س332.
+    final session = await loadSession(widget.db);
+    if (!mounted) return;
+    if (session != null && !roleCanManageBackups(session.permissions)) {
+      _denyManagerOnly(S.backupsRecoveryManagerOnly);
+      return;
+    }
+    if (session != null &&
+        !await confirmSessionPassword(context,
+            db: widget.db, session: session)) {
+      return;
+    }
     final lock = _backupLock;
     if (lock == null) return;
     await showDialog<void>(
@@ -411,6 +503,19 @@ class _BackupSectionState extends State<BackupSection> {
   /// التلقائية فمرة واحدة عند أول تشغيل من جذر الإقلاع — main.dart)،
   /// بعرف الصدق ذاته: يبقى قابلاً للعرض والنسخ من هنا دائماً.
   Future<void> _viewVaultRecoveryCode() async {
+    // س385 (BX-1): رمز الخزنة يفتح كل نسخ الجيل الرابع على أي جهاز —
+    // بوابة المدير وتأكيد كلمة المرور قبل أي عرض (نمط الرمز المقفل ذاته).
+    final session = await loadSession(widget.db);
+    if (!mounted) return;
+    if (session != null && !roleCanManageBackups(session.permissions)) {
+      _denyManagerOnly(S.backupsRecoveryManagerOnly);
+      return;
+    }
+    if (session != null &&
+        !await confirmSessionPassword(context,
+            db: widget.db, session: session)) {
+      return;
+    }
     final keys = _vaultKeys;
     if (keys == null) return;
     await showDialog<void>(
@@ -455,6 +560,14 @@ class _BackupSectionState extends State<BackupSection> {
   /// ورمز الاسترداد) — والمقفلة القائمة تبقى بكلمتها ورمزها (تُفك بهما
   /// لا بشيء من هنا).
   Future<void> _clearBackupLock() async {
+    // س385 (BX-1): إزالة القفل تخفض جيل النسخ القادمة — للمدير
+    // حصراً (ث-12)؛ القائمة المقفلة تبقى بكلمتها ورمزها كما كانت.
+    final session = await loadSession(widget.db);
+    if (!mounted) return;
+    if (session != null && !roleCanManageBackups(session.permissions)) {
+      _denyManagerOnly(S.backupsLockManagerOnly);
+      return;
+    }
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -484,6 +597,16 @@ class _BackupSectionState extends State<BackupSection> {
   /// نقطة الاستعادة: تذكير 30 يوماً وتذكير المرفقات كلاهما يريد أوسع
   /// نسخة والقرار الافتراضي الأماني لا التقتير).
   Future<void> _createManualBackup({required bool includeImages}) async {
+    // س385 (BX-1): النسخة غير المشفرة تُكتب خاماً بلا غلاف — للمدير
+    // حصراً (ث-12)، والمشفرة تبقى عمل وحدة النسخ كما كانت.
+    if (!_encryptBackup) {
+      final session = await loadSession(widget.db);
+      if (!mounted) return;
+      if (session != null && !roleCanManageBackups(session.permissions)) {
+        _denyManagerOnly(S.backupsUnencryptedManagerOnly);
+        return;
+      }
+    }
     if (!_encryptBackup) {
       final proceed = await showDialog<bool>(
         context: context,
@@ -605,6 +728,12 @@ class _BackupSectionState extends State<BackupSection> {
     }
   }
 
+  /// س385 (BX-3 — الدفعة الآلية للصلاحيات 2/4): مسار واحد للاستعادة —
+  /// الإعدادات تفوّض إلى [runRestoreFlow] ذاته (تأكيد واحد بملخص اسم
+  /// الملف، إعلان محتوى الصور قبل أي تنفيذ س-130، إيقاف مركز النسخ
+  /// وإعادة تدوير اللقطات د-3-2/§8-5، وأخطاء موحدة) — كان هنا تنفيذ
+  /// ثانٍ بسلوك مختلف (مصدر BX-1 وBX-2 بالاستشاري) فزال، والمحرك
+  /// يحرس الاستعادة بنفسه (ن-28: requireSessionAllModules بapplyRestore).
   Future<void> _restore() async {
     final path = _restorePath.text.trim();
     if (path.isEmpty) {
@@ -613,190 +742,24 @@ class _BackupSectionState extends State<BackupSection> {
       );
       return;
     }
-
-    // F-013: تأكيد مزدوج — والإلغاء في أي لحظة لم يحدث شيئاً (إلغاء آمن)
-    final first = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title:  Text(S.restoreBackupTitle),
-        content:  Text(
-            S.restoreBackupBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child:  Text(S.cancelAction),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child:  Text(S.continueAction),
-          ),
-        ],
-      ),
-    );
-    if (first != true || !mounted) return;
-
-    final second = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title:  Text(S.finalConfirmTitle),
-        content:  Text(S.replaceAllConfirm),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child:  Text(S.safeCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child:  Text(S.finalRestore),
-          ),
-        ],
-      ),
-    );
-    if (second != true || !mounted) return;
-
-    setState(() => _busy = true);
-    final messenger = ScaffoldMessenger.of(context);
-    RestoreCandidate? candidate;
-    try {
-      // P1-أ (س149): الجيل المقفل v3 يُفك بأسرار خزنة هذا الجهاز أولاً
-      // (نفس الجهاز يفتح صامتاً) — وفشلها أو غيابها يعيد المحاولة بما
-      // كتبه المالك (الحقل يقبل الكلمة أو رمز الاسترداد، وكلتاهما
-      // تُجرّبان بوسم GCM حاكم). v1/v2 بمساريهما القديمين حرفاً.
-      // د11 (س229): وجيل الخزنة v4 يُفك بمفتاح هذا الجهاز صمتاً —
-      // وعلى جهاز آخر يكتب المالك رمز الاسترداد بالحقل ذاته.
-      final typed = _restorePassword.text.isEmpty ? null : _restorePassword.text;
-      final stored = typed == null ? await _secrets.loadLock() : null;
-      // س230: مواد خزنة هذا الجهاز تُحل دائماً — كلمة المستخدم للمصدر
-      // لا للقطة الرجوع: اللقطة تُغلَّف بخزنة الجهاز ذاته (v5 بالجذر)
-      // فتسافر سجلاتها معها ويعمل التراجع على أي جهاز بالرمز.
-      final storedVault = await _tryLoadVault();
-      final liveLogRoot = await loadLiveLogRootOrNull();
-      try {
-        candidate = await prepareRestore(
-          path,
-          password: typed ?? stored?.password,
-          recoveryCode: typed ?? stored?.recoveryCode,
-          vaultRootKey: storedVault?.rootKey,
-          localLogRootKey: liveLogRoot,
-          appSchemaVersion: widget.db.schemaVersion,
-        );
-      } on BackupCipherException {
-        if (typed == null && stored == null && storedVault == null) rethrow;
-        if (typed == null) rethrow; // القفل المخزن خالف — بلا بديل مكتوب
-        // إعادة المحاولة بما كتبه المالك وحده لا فوق أسرار الخزنة.
-        candidate = await prepareRestore(
-          path,
-          password: typed,
-          recoveryCode: typed,
-          vaultRootKey: storedVault?.rootKey,
-          localLogRootKey: liveLogRoot,
-          appSchemaVersion: widget.db.schemaVersion,
-        );
-      }
-      if (!mounted) return;
-      // س-130/D-124: تصريح محتوى النسخة بالصور **قبل** أي تنفيذ —
-      // فلا فجوة صامتة أبداً، والتراجع هنا لم يُمسّ شيئاً.
-      final currentImages = Directory(imagesDirFor(widget.dbPath));
-      final currentHasFiles = currentImages.existsSync() &&
-          currentImages.listSync(recursive: true).any((e) => e is File);
-      final declare = await showDialog<bool>(
-        context: context,
-        builder: (_) => AlertDialog(
-          title:  Text(S.backupContentTitle),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(candidate!.hasImages
-                  ? S.restoreIncludesImages(candidate.imagesFiles.length)
-                  : S.restoreNoImages),
-              if (!candidate.hasImages && currentHasFiles) ...[
-                const SizedBox(height: 8),
-                 Text(
-                    S.restoreImagesWillEmpty),
-              ],
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child:  Text(S.revertAction),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              child:  Text(S.continueAction),
-            ),
-          ],
-        ),
-      );
-      if (declare != true) {
-        candidate.dispose();
-        return; // إلغاء آمن — لم يُمسّ شيئاً
-      }
-      String snapshotPath;
-      try {
-        snapshotPath = await applyRestore(
-          db: widget.db,
-          candidate: candidate,
-          currentDbPath: widget.dbPath,
-          imagesDir: currentImages,
-          vaultKeys: storedVault,
-          logRootKey: liveLogRoot,
-          imagesCipher: ItemImagesStore.cipher,
-        );
-      } finally {
-        candidate.dispose();
-      }
-      if (!mounted) return;
-      _loadImagesInfo();
-      // F-154: سطر الإحالة — أين نسخة الرجوع
-      await showDialog<void>(
-        context: context,
-        builder: (_) => AlertDialog(
-          title:  Text(S.restoreDone),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-               Text(S.restoreRollbackAt),
-              const SizedBox(height: 12),
-              SelectableText(snapshotPath),
-              if (File(imagesSiblingPath(snapshotPath)).existsSync()) ...[
-                const SizedBox(height: 8),
-                 Text(S.restoreRollbackImagesAt),
-                SelectableText(imagesSiblingPath(snapshotPath)),
-              ],
-            ],
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child:  Text(S.continueAction),
-            ),
-          ],
-        ),
-      );
-      if (!mounted) return;
-      widget.onRestored();
-    } on BackupNewerSchemaException catch (e) {
-      await dqLog(widget.db, e, context: 'settings.restore');
-      messenger.showSnackBar(
-          SnackBar(content: Text('${e.toString()}${dqTag(e)}')));
-    } on BackupCipherException catch (e) {
-      await dqLog(widget.db, e, context: 'settings.restore');
-      messenger.showSnackBar(
-          SnackBar(content: Text('${e.message}${dqTag(e)}')));
-    } on CorruptBackupException catch (e) {
-      await dqLog(widget.db, e, context: 'settings.restore');
-      messenger.showSnackBar(
-          SnackBar(content: Text('${e.message}${dqTag(e)}')));
-    } catch (e) {
-      await dqLog(widget.db, e, context: 'settings.restore');
-      messenger.showSnackBar(SnackBar(
-          content: Text(S.restoreFailed(e, dqTag(e)))));
-    } finally {
-      if (mounted) setState(() => _busy = false);
+    // س385 (BX-1): بوابة المدير الموحدة (ث-12: roleCanManageBackups) —
+    // الاستعادة تستبدل القاعدة كلها بما فيها المستخدمون والأدوار
+    // وكلمات المرور، فلا تُفتح لوحدة النسخ، والجلسة الخالية تمر
+    // بعرف س332 (التأسيس).
+    final session = await loadSession(widget.db);
+    if (!mounted) return;
+    if (session != null && !roleCanManageBackups(session.permissions)) {
+      _denyManagerOnly(S.backupsRestoreManagerOnly);
+      return;
     }
+    await runRestoreFlow(
+      context,
+      db: widget.db,
+      dbPath: widget.dbPath,
+      backupPath: path,
+      onRestored: widget.onRestored,
+      password: _restorePassword.text.isEmpty ? null : _restorePassword.text,
+    );
   }
 
   /// س-130: نسخة الصور المستقلة — مجلد الصور وحده في ملف بنفس التغليف.

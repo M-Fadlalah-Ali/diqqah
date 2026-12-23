@@ -137,6 +137,18 @@ class _BackupsCatalogScreenState extends State<BackupsCatalogScreen> {
   }
 
   Future<void> _export(BackupCatalogEntry entry) async {
+    // س385 (BG-2 — الدفعة الآلية للصلاحيات 2/4): التصدير يخرج ملف
+    // النسخة ببيانات المنشأة كلها إلى أي تطبيق خارجي — بوابة المدير
+    // الموحدة (ث-12: roleCanManageBackups) كالاستعادة والحذف حوله،
+    // والجلسة الخالية تمر بعرفها (س332).
+    final session = await loadSession(widget.db);
+    if (session != null && !roleCanManageBackups(session.permissions)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(      SnackBar(
+            content: Text(S.backupsExportManagerOnly)));
+      }
+      return;
+    }
     try {
       await Share.shareXFiles(
         [XFile(_pathOf(entry))],

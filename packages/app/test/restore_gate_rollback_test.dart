@@ -160,9 +160,21 @@ void main() {
     expect(find.text('تأكيد الاستعادة'), findsOneWidget);
     expect(find.textContaining(snapshotName), findsNWidgets(2));
     await tester.tap(find.widgetWithText(FilledButton, 'استعادة'));
-    // prepareRestore وapplyRestore I/O ملفي حقيقي — استطلاع بنوافذ
-    // runAsync حتى يظهر حوار النجاح (نمط widget_test الموثق —
-    // درس CI الجولة 128: لا pumpAndSettle ولا نافذة واحدة).
+    // س385 (BX-3 — المسار الموحد): إعلان محتوى النسخة بالصور قبل أي
+    // تنفيذ (س-130: لا فجوة صامتة) — حوار «محتوى النسخة» ثم المتابعة
+    // فالإتمام. prepareRestore I/O ملفي حقيقي — استطلاع بنوافذ runAsync
+    // (نمط widget_test الموثق — درس CI الجولة 128).
+    var declared = false;
+    for (var i = 0; i < 60 && !declared; i++) {
+      await tester.runAsync(() =>
+          Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+      declared = find.text('محتوى النسخة').evaluate().isNotEmpty;
+    }
+    expect(declared, isTrue,
+        reason: 'حوار إعلان محتوى النسخة لم يظهر خلال مهلة النوافذ');
+    await tester.tap(find.text('متابعة'));
+    await tester.pump();
     var shown = false;
     for (var i = 0; i < 60 && !shown; i++) {
       await tester.runAsync(() =>

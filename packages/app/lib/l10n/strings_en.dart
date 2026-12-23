@@ -392,6 +392,9 @@ abstract final class SEn {
   static const String recoveryCodeBody = 'Unlocks locked backups when the password is forgotten or on a second device. Write it on paper now — its remainder is in the vault, viewable from this card anytime.';
   static const String recoveryCodeCopied = 'Code copied to the clipboard';
   static const String recoveryCodeLabel = 'Recovery code';
+  static const String recoveryPasswordBody = 'Type your login password to confirm viewing the recovery code';
+  static const String recoveryPasswordTitle = 'Password confirmation';
+  static const String recoveryPasswordWrong = 'Wrong password — the code is not shown';
   static const String recoveryCodeShort = 'Unlocks locked backups when the password is forgotten or on a second device.';
   static const String recoveryCodeTitle = 'Recovery code — record it off the device';
   static const String removeLockAction = 'Remove lock';
@@ -724,15 +727,18 @@ abstract final class SEn {
   static const String backupsEventSnapshotsNote = 'Standing event snapshots (displayed, not managed)';
   static const String backupsExportAction = 'Export off the device';
   static String backupsExportFailed(Object? p1, Object? p2) => 'Failed to write out the snapshot — ${p1}${p2}';
+  static const String backupsExportManagerOnly = 'Exporting a backup is reserved to the manager (domain guard)';
   static const String backupsFinalConfirm = 'Final confirmation';
   static const String backupsFloorNote = 'Last of its kind — protected (system floor)';
   static const String backupsFloorProtected = 'The last of its kind is protected by the system floor — not deleted from inside the app';
   static const String backupsFloorSuffix = ' • last of its kind — protected (system floor)';
   static const String backupsFullVerify = 'Full verify';
+  static const String backupsLockManagerOnly = 'Removing the backup lock is reserved to the manager (domain guard)';
   static const String backupsNeverDeletedNote = 'Never deleted from inside the app — D-4';
   static const String backupsNoMoreUndo = 'No more undo now — a deliberate correction or restore';
   static const String backupsPinnedSuffix = ' — pinned (undo window open)';
   static const String backupsQuickVerify = 'Quick verify';
+  static const String backupsRecoveryManagerOnly = 'Viewing the recovery code is reserved to the manager (domain guard)';
   static const String backupsRestoreManagerAction = 'Restore (manager)';
   static const String backupsRestoreManagerOnly = 'Restore is manager-only (domain guard)';
   static const String backupsStandingSuffix = ' — a standing snapshot restored through its own path';
@@ -740,6 +746,7 @@ abstract final class SEn {
   static const String backupsUndoLastRestore = 'Undo the last restore';
   static const String backupsUndoNote = 'Available until the first write — the button restores the pre-restore snapshot through the same restore path (double confirmation and a manager gate).';
   static const String backupsUndoWindowOpen = 'The undo window is open';
+  static const String backupsUnencryptedManagerOnly = 'Unencrypted backups are reserved to the manager (domain guard)';
   static const String backupsUnverifiedBadge = 'Unverified';
   static const String backupsVerifyAction = 'Verify';
   static String backupsVerifyFailed(Object? p1) => 'Verification failed: ${p1}';
@@ -1648,6 +1655,8 @@ abstract final class SEn {
   static String rolesRoleNumber(Object? p1) => 'Role #${p1}';
   static String rolesRowSummary(Object? p1, Object? p2) => '${p1} user(s) · permissions: ${p2}';
   static const String rolesSavePermissions = 'Save permissions';
+  static const String rolesSelfGuardDenied = 'Changing your own role is reserved to the manager (domain guard)';
+  static const String rolesStarGuardDenied = 'Granting all modules or touching a full role is reserved to the manager (domain guard)';
   static const String rolesSeededNote = 'The standard roles are seeded with their default permissions: manager with everything, accountant with all of accounting plus the gate for posting others\' drafts and the financial lists, storekeeper with items and stock reports only (S227: financial lists with their sub-gate), and seller and agent with parties, invoices, vouchers, and their own invoices, and the gate is granted to any role you wish even the seller. Edit as you wish — and enforcement on the main list applies to the session owner as soon as it closes.';
   static const String rolesSpecialGates = 'Special gates';
   static const String rolesTab = 'Roles';
