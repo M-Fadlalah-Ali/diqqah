@@ -1,7 +1,6 @@
 import 'package:drift/drift.dart' show Variable;
 import 'package:test/test.dart';
 
-import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 /// س385 (الدفعة الآلية للصلاحيات 2/4 — UR-2 بأمر المالك «تابع إلى تنفيذ
