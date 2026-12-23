@@ -17,13 +17,23 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 ///   `hidden` (النافذة مخفية كلياً — تصغير ويندوز أو إخفاء أندرويد)
 ///   و`paused` (الخلفية) تُقفلان الجلسة فوراً — و`inactive` لا يقفل
 ///   (حوارات النظام والمكالمات لا مغادرة).
+/// - **قانون الخمول بساعة الحائط (س387/TS-3 — علاج SG-2):** الفحص
+///   بنبضة دورية خفيفة كل خمس ثوان، والقياس بالزمن الفعلي المنقضي
+///   منذ آخر نشاط لا بعدّ النبضات — فسبات الجهاز أو قفل النظام
+///   يجمّدان المؤقت لا الساعة، وجهاز عاد من سباته يجد المنقضي
+///   بجدّه فتُقفل الجلسة عند أول استفتاء. والساعة قابلة للحقن
+///   اختباراً (debugNowOverride بعرف saveOverride: ما يُختبر هو ما
+///   يُشغّل حرفاً) فدرس الساعة الوهمية القائم (DateTime.now لا
+///   يتقدم بها) حُلّ بالحقن لا بالتنازل عن القياس الفعلي.
 /// - النشاط الذي يمدّ العدّ: لمس الشاشة وحركته وعجلة التمرير
-///   (بمستمع المؤشر على جذر MaterialApp)، والمفاتيح الصلبة
-///   (HardwareKeyboard — لوحات سطح المكتب). **الحد الصادق**: الكتابة
-///   بلوحة اللمس الناعمة على الهاتف بلا لمس شاشة لا تُرصد إشارةَ
-///   إطارٍ نقية في Flutter — فمدة الخمول لا تُمدّ بها (الفعل العملي
-///   مصحوب لمسات حقول، والفتح السريع بالبصمة ردٌّ فوري إن نال) —
-///   موثقة هنا وسجل العمل لا يُخفى.
+///   وحركة الفأرة بلا ضغط (س387/TS-3 — علاج SG-3: العجلة إشارة
+///   PointerSignal والحركة بلا ضغط Hover، وكان التوثيق يعد بهما
+///   والمستمع لا يسمعهما)، والمفاتيح الصلبة (HardwareKeyboard —
+///   لوحات سطح المكتب) بمستمع المؤشر على جذر MaterialApp.
+///   **الحد الصادق**: الكتابة بلوحة اللمس الناعمة على الهاتف بلا
+///   لمس شاشة لا تُرصد إشارةَ إطارٍ نقية في Flutter — فمدة الخمول
+///   لا تُمدّ بها (الفعل العملي مصحوب لمسات حقول، والفتح السريع
+///   بالبصمة ردٌّ فوري إن نال) — موثقة هنا وسجل العمل لا يُخفى.
 ///
 /// القفل عبر آلة الحالتين حصراً (س212/D-215): `lockSession(via: …)`
 /// تكتب الراية بالقاعدة فموتُ العملية بعدها يرد البوابة لا الرئيسية
@@ -46,15 +56,19 @@ class SessionIdleGuard {
   VoidCallback? _onLocked;
   bool _locking = false;
 
-  /// عدّ النبضات الخمولية المتتالية — قياس الخمول بنبضات المؤقت لا
-  /// بساعة الحائط: النشاط يصفّر العدّ وكل نبضة بلا نشاط تزيده،
-  /// والقفل عند (العدّ × فترة النبض) ≥ المدة النافذة. الدقة ± نبضة
-  /// واحدة فلا فرق إنتاجياً، والاختبارات تسير بالساعة الوهمية ذاتها
-  /// (نبضات tester.pump تُحصى حرفاً — درس الاختبار الموثق بالدفعة:
-  /// DateTime.now() لا يتقدم بالساعة الوهمية فالقياس الزمني الصريح
-  /// يفسد اختباراً وإنتاجاً على السواء).
-  int _idleTicks = 0;
-  bool _activitySinceTick = false;
+  /// س387 (الدفعة الآلية للصلاحيات 4/4 — TS-3/SG-2): ساعة الحائط
+  /// المحقونة — الإنتاج `DateTime.now` والاختبار يسوق ساعته فيُقاس
+  /// السبات والخمول بحق (عرف saveOverride: ما يُختبر هو ما يُشغّل
+  /// حرفاً).
+  @visibleForTesting
+  static DateTime Function()? debugNowOverride;
+
+  DateTime _now() => debugNowOverride?.call() ?? DateTime.now();
+
+  /// لحظة آخر نشاط بساعة الحائط (س387/TS-3): النشاط يجدّدها والنبضة
+  /// تسائل المنقضي منها — فالقياس زمن فعلي لا عدّ نبضات يجمّده سبات
+  /// الجهاز (علة SG-2: ثماني ساعات سبات لم تزد إلا بما قبل النوم).
+  DateTime _lastActivityAt = DateTime.fromMillisecondsSinceEpoch(0);
 
   /// الحارس قائم بجلسة نشطة — يُنادى من initState الرئيسية حصراً
   /// (وجه الجلسة النشطة) فالبوابة والتهيئة والاستعادة بلا حارس.
@@ -63,9 +77,8 @@ class SessionIdleGuard {
     _db = db;
     _onLocked = onLocked;
     _locking = false;
-    // افتتاح الجلسة نشاطٌ بذاته — أول نبضة تصفّر لا تُحتسب خمولاً.
-    _activitySinceTick = true;
-    _idleTicks = 0;
+    // افتتاح الجلسة نشاطٌ بذاته — ساعة آخر نشاط تبدأ الآن.
+    _lastActivityAt = _now();
     _lifecycle = AppLifecycleListener(onStateChange: _onLifecycleState);
     HardwareKeyboard.instance.addHandler(_onKeyEvent);
     _ticker = Timer.periodic(_tickPeriod, (_) => _checkIdle());
@@ -93,7 +106,7 @@ class SessionIdleGuard {
   /// نبض النشاط من مستمع المؤشر على جذر MaterialApp — اللمس
   /// والحركة والعجلة كلها تمدّ العدّ بلا تمييز عنصر.
   void noteActivity() {
-    _activitySinceTick = true;
+    _lastActivityAt = _now();
   }
 
   void _onLifecycleState(AppLifecycleState state) {
@@ -109,16 +122,13 @@ class SessionIdleGuard {
   Future<void> _checkIdle() async {
     final db = _db;
     if (db == null || _locking) return;
-    if (_activitySinceTick) {
-      _activitySinceTick = false;
-      _idleTicks = 0;
-      return;
-    }
-    _idleTicks++;
     try {
       if (await db.sessionLocked()) return;
       final minutes = await db.sessionIdleMinutes();
-      if (_tickPeriod * _idleTicks >=
+      // س387/TS-3 (SG-2): القياس بساعة الحائط — المنقضي الفعلي منذ
+      // آخر نشاط يقابل المدة النافذة، فسبات الجهاز يُحصى عند اليقظة
+      // (المؤقط المجمّد لا يخفي الزمن) والإعداد يُقرأ حياً كل نبضة.
+      if (_now().difference(_lastActivityAt) >=
           Duration(minutes: minutes)) {
         _lockNow('idle');
       }
@@ -155,6 +165,12 @@ class SessionIdleGuard {
       onPointerDown: (_) => instance.noteActivity(),
       onPointerMove: (_) => instance.noteActivity(),
       onPointerPanZoomUpdate: (_) => instance.noteActivity(),
+      // س387 (الدفعة الآلية للصلاحيات 4/4 — TS-3/SG-3): عجلة الفأرة
+      // حدث إشارة (PointerScrollEvent يصل إلى onPointerSignal) وحركتها
+      // بلا ضغط حدث Hover — كان الوعد بهما بالترويسة والمستمع لا
+      // يسمعهما فيُقفل قارئ التقرير الطويل بعجلة الفأرة بعد المدة.
+      onPointerSignal: (_) => instance.noteActivity(),
+      onPointerHover: (_) => instance.noteActivity(),
       child: child,
     );
   }

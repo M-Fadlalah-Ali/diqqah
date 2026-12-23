@@ -2247,7 +2247,7 @@ abstract final class SEn {
   static const String subGateLabelPostOthersInvoices = 'Post others\' draft invoices';
   static const String subGateLabelCreateUsers = 'Create a new user';
   static const String subGateLabelDeactivateUsers = 'Deactivate & reactivate a user';
-  static const String subGateLabelFinancialReports = 'Financial reports (trial balance, boxes, receivables, aging, currencies & statements)';
+  static const String subGateLabelFinancialReports = 'Financial reports (trial balance, journal book, stock match, taxes, statements, boxes, receivables, aging & currencies)';
   static const String subGateLabelHoldReceipts = 'Hold collections for approval (held receipts)';
   static const String subGateLabelApproveHeldReceipts = 'Approve held collections';
   static const String subGateLabelItemMoves = 'Item movement (per-item move detail)';
@@ -2255,7 +2255,7 @@ abstract final class SEn {
   static const String subGateHintPostOthersInvoices = 'Post invoice drafts saved by other users — your own draft is posted by you from its details without a gate (separation of hands).';
   static const String subGateHintCreateUsers = 'Create a new user — born with no permissions under the "User" role, forced to change their password at first sign-in, and their role is assigned later from the roles screen (least privilege at birth).';
   static const String subGateHintDeactivateUsers = 'Deactivate & reactivate a user by toggling status — the current session is not deactivated by its own hand, the last active user is never deactivated, and a user with all modules is not touched by a hand without full modules.';
-  static const String subGateHintFinancialReports = 'All financial reports — trial balance, boxes, receivables & aging, currency centers, and the income & balance statements — granted on top of the reports module, so its holder sees them while others do not (the default warehouse keeper sees inventory & movement reports only — "no money, ever" س227, and the gate widened س367).';
+  static const String subGateHintFinancialReports = 'All financial reports — trial balance, journal book, stock-ledger match, tax statement, account statement, boxes, receivables & aging, currency centers, and the income & balance statements — granted on top of the reports module, so its holder sees them while others do not (the default warehouse keeper sees inventory & movement reports only — "no money, ever" س227, and the gate widened س367 then س387 with the journal book, stock match, tax statement and account statement).';
   static const String subGateHintHoldReceipts = 'Receipts of roles holding this gate are saved pending on the in-transit account awaiting approval — they do not enter the box directly — and the star does not hold: the manager\'s receipt is direct.';
   static const String subGateHintApproveHeldReceipts = 'Approve others\' pending collections and release them to the box — the granter does not approve their own collection (guarded by session with submission identity).';
   static const String subGateHintItemMoves = 'Per-item move detail — inbound and outbound with their documents, warehouse and value — granted on top of the items module, so whoever lacks it sees the item card without the movement face (س366).';

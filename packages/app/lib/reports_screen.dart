@@ -17,6 +17,7 @@ import 'dq_log.dart';
 import 'date_picker.dart';
 import 'drilldown.dart'
     show AccountStatementScreen, showItemSheet, showPartySheet;
+import 'module_gate.dart' show pushGatedModuleScreen;
 import 'adaptive.dart';
 import 'report_table.dart';
 import 'share_flow.dart';
@@ -159,35 +160,44 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   _open(context, BalanceSheetView(db: widget.db)),
             ),
           ],
-          _reportsSectionHeader(context, S.booksMatchingTitle),
-          // س-152/D-150 (دفعة 15): دفتر اليومية — قيود المرحّل
-          // بترتيب الزمن بأسطرها بفلاتر المدى والدفتر.
-          ListTile(
-            leading: const Icon(Icons.menu_book_outlined),
-            title:  Text(S.journalBookTitle),
-            subtitle:  Text(
-                S.journalBookDesc),
-            onTap: () => _open(context, _JournalBookView(db: widget.db)),
-          ),
-          // الدفعة 31 (ثامنة م2): ربط المخزون بالدفتر بصرياً — ثابت
-          // المطابقة D-067/F-178 معروض بالأرقام لا كلاماً (07 §3.1).
-          ListTile(
-            leading: const Icon(Icons.rule_outlined),
-            title:  Text(S.stockLedgerMatchTitle),
-            subtitle:  Text(
-                S.stockLedgerMatchDesc),
-            onTap: () =>
-                _open(context, LedgerReconView(db: widget.db)),
-          ),
-          // س304 (الموجة 6 الدفعة 3/ب — D-314): كشف الضريبة — تفصيل
-          // النسب بأنواع المستندات ومركز الحساب الرئيسي الواحد
-          // «الضريبة المستحقة» (215) مطابقاً رصيد الدفتر.
-          ListTile(
-            leading: const Icon(Icons.receipt_long_outlined),
-            title:  Text(S.taxStatementTitle),
-            subtitle:  Text(S.taxStatementDesc),
-            onTap: () => _open(context, _TaxStatementView(db: widget.db)),
-          ),
+          // س387 (الدفعة الآلية للصلاحيات 4/4 — RS-1): قسم «الدفاتر
+          // والمطابقة» كله خلف البوابة المالية — دفتر اليومية ومطابقة
+          // دفتر المخزون بنص البند (ميزان المراجعة يعطي مجاميع
+          // الإيرادات والمصروفات حساباً حساباً فكان الفصل يتجاوز بنقرة)،
+          // وكشف الضريبة بامتداد مبدأ س367 «كل ما فيه نقود»: كشفه
+          // يجمع قواعد الضريبة ومجاميعها ورصيد مركزها (215) بالدفتر.
+          // فمن لا يملك reports.financials لا يرى للقسم أثراً أصلاً.
+          if (_canSeeFinancials) ...[
+            _reportsSectionHeader(context, S.booksMatchingTitle),
+            // س-152/D-150 (دفعة 15): دفتر اليومية — قيود المرحّل
+            // بترتيب الزمن بأسطرها بفلاتر المدى والدفتر.
+            ListTile(
+              leading: const Icon(Icons.menu_book_outlined),
+              title:  Text(S.journalBookTitle),
+              subtitle:  Text(
+                  S.journalBookDesc),
+              onTap: () => _open(context, _JournalBookView(db: widget.db)),
+            ),
+            // الدفعة 31 (ثامنة م2): ربط المخزون بالدفتر بصرياً — ثابت
+            // المطابقة D-067/F-178 معروض بالأرقام لا كلاماً (07 §3.1).
+            ListTile(
+              leading: const Icon(Icons.rule_outlined),
+              title:  Text(S.stockLedgerMatchTitle),
+              subtitle:  Text(
+                  S.stockLedgerMatchDesc),
+              onTap: () =>
+                  _open(context, LedgerReconView(db: widget.db)),
+            ),
+            // س304 (الموجة 6 الدفعة 3/ب — D-314): كشف الضريبة — تفصيل
+            // النسب بأنواع المستندات ومركز الحساب الرئيسي الواحد
+            // «الضريبة المستحقة» (215) مطابقاً رصيد الدفتر.
+            ListTile(
+              leading: const Icon(Icons.receipt_long_outlined),
+              title:  Text(S.taxStatementTitle),
+              subtitle:  Text(S.taxStatementDesc),
+              onTap: () => _open(context, _TaxStatementView(db: widget.db)),
+            ),
+          ],
           // س367: قسم الصناديق والذمم كله خلف البوابة ذاتها — فيه
           // النقود كلها (أرصدة الصناديق والذمم وأعمارها ومراكز العملات)
           // فلا يدخل من لا يملك «التقارير المالية».
@@ -254,7 +264,16 @@ class _ReportsScreenState extends State<ReportsScreen> {
             title:  Text(S.periodsClosingTitle),
             subtitle:  Text(
                 S.periodsClosingDesc),
-            onTap: () => _open(context, PeriodsScreen(db: widget.db)),
+            // س387 (الدفعة الآلية للصلاحيات 4/4 — RS-2أ): بلاطة الفترات
+            // والإقفال كانت تفتح شاشتها بلا فحص من أي داخل لشاشة
+            // التقارير — فصارت ببوابة وحدة وجهتها التي حكمت مسار
+            // المتابعات قبله (س384/FU-A): بوابة التقارير، وبابها
+            // الفرعي المستقل (PE-1) معلق بقرارات المالك على كتالوج
+            // الصلاحيات فلا يُسبق حسمه.
+            onTap: () => pushGatedModuleScreen(context,
+                db: widget.db,
+                moduleKey: 'reports',
+                builder: (_) => PeriodsScreen(db: widget.db)),
           ),
         ],
       ),

@@ -2254,7 +2254,7 @@ abstract final class SAr {
   static const String subGateLabelPostOthersInvoices = 'ترحيل مسودات الآخرين (الفواتير)';
   static const String subGateLabelCreateUsers = 'إنشاء مستخدم جديد';
   static const String subGateLabelDeactivateUsers = 'تعطيل مستخدم وفعّله';
-  static const String subGateLabelFinancialReports = 'التقارير المالية (ميزان وصناديق وذمم وأعمار وعملات وقوائم)';
+  static const String subGateLabelFinancialReports = 'التقارير المالية (ميزان ودفتر يومية ومطابقة وضريبة وقوائم وصناديق وذمم وأعمار وعملات)';
   static const String subGateLabelHoldReceipts = 'تعليق التحصيلات للاعتماد (القبض المعلق)';
   static const String subGateLabelApproveHeldReceipts = 'اعتماد التحصيلات المعلقة';
   static const String subGateLabelItemMoves = 'حركة المادة (تفصيل حركات الصنف)';
@@ -2262,7 +2262,7 @@ abstract final class SAr {
   static const String subGateHintPostOthersInvoices = 'ترحيل مسودات الفواتير المحفوظة بيد مستخدمين آخرين — ومسودة صاحب اليد تُرحَّل بيده هو من التفاصيل بلا بوابة (فصل الأيدي).';
   static const String subGateHintCreateUsers = 'إنشاء مستخدم جديد — يُولد بلا أي صلاحية بدور «مستخدم» ويُلزَم بتغيير كلمة مروره عند أول جلسة، وتعيين دوره لاحقاً من شاشة الصلاحيات (أقل امتياز عند الولادة).';
   static const String subGateHintDeactivateUsers = 'تعطيل مستخدم وفعّله بطي الحالة — الجلسة الحالية لا تُعطَّل بيدها وآخر مستخدم نشط لا يُعطَّل، ومستخدم كامل الوحدات لا يُمس بيدٍ غير كاملة الوحدات.';
-  static const String subGateHintFinancialReports = 'التقارير المالية كلها — الميزان والصناديق والذمم وأعمارها ومراكز العملات وقائمتا الدخل والميزانية — تُمنح فوق وحدة التقارير فيراها صاحبها دون من لا يملكها (أمين المستودع الافتراضي على تقارير المخزون والحركة حصراً — «بلا نقود باتاً» س227، واتسع الباب بس367).';
+  static const String subGateHintFinancialReports = 'التقارير المالية كلها — الميزان ودفتر اليومية ومطابقة دفتر المخزون وكشف الضريبة وكشف الحساب والصناديق والذمم وأعمارها ومراكز العملات وقائمتا الدخل والميزانية — تُمنح فوق وحدة التقارير فيراها صاحبها دون من لا يملكها (أمين المستودع الافتراضي على تقارير المخزون والحركة حصراً — «بلا نقود باتاً» س227، واتسع الباب بس367 ثم بس387 ببقية وجوه المال: الدفتر والمطابقة وكشف الضريبة وكشف الحساب).';
   static const String subGateHintHoldReceipts = 'قبض الدور حاملها يُحفظ معلقاً على حساب الطريق بانتظار الاعتماد لا يدخل الصندوق مباشرة — والنجمة لا تعلّق فقبض المدير مباشر.';
   static const String subGateHintApproveHeldReceipts = 'اعتماد تحصيلات الآخرين المعلقة وتسليمها للصندوق — والمانح لا يعتمد تحصيله هو (حارسه بالجلسة بهوية التقديم).';
   static const String subGateHintItemMoves = 'تفصيل حركات الصنف الواحد — واردُها وصادرُها بمستندها ومستودعها وقيمتها — تُمنح فوق وحدة الأصناف فمن لا يملكها يرى بطاقة الصنف بلا وجه الحركة (س366).';

@@ -9,6 +9,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_app/main.dart';
 import 'package:diqqah_app/device_gate_screen.dart' show DeviceGateScreen;
 import 'package:diqqah_app/settings_screen.dart' show SettingsScreen;
+import 'package:diqqah_app/session_guard.dart' show SessionIdleGuard;
 import 'package:diqqah_app/backup_center.dart' show kAppVersion;
 import 'settings_sheets_helper.dart';
 import 'test_guard.dart';
@@ -213,6 +214,15 @@ void main() {
   testWidgets('س213/D-217: الخمول يقفل بعد المدة الافتراضية 10 — '
       'والنشاط يمدّ العدّ (اللمس والحركة شاهد على الجلسة)',
       (tester) async {
+    // س387 (الدفعة الآلية للصلاحيات 4/4 — TS-3/SG-2): شُهّد اختبار
+    // الخمول بساعة الحائط المحقونة — نيّته قائمة حرفاً (المدة
+    // الافتراضية 10 والنشاط يمدّ) وآلته جدّدت: الحارس صار يقيس
+    // الزمن الفعلي منذ آخر نشاط لا عدّ النبضات، فالساعة تُساق
+    // بالحقن مع نبضات الاختبار خطوة بخطوة.
+    var fakeNow = DateTime(2026, 12, 24, 9);
+    SessionIdleGuard.debugNowOverride = () => fakeNow;
+    addTearDown(() => SessionIdleGuard.debugNowOverride = null);
+
     final db = newDb();
     addTearDown(db.close);
     final managerId = await db.createManager(
@@ -223,8 +233,20 @@ void main() {
     // س240/D-244: الدخول بالبوابة قبل جلسة الخمول الحية.
     await unlockGate(tester, password: 'owner-pass');
 
+    // الزمن يسير بنبضاته وساعته معاً — خطوات خمس ثوان.
+    Future<void> flow(Duration d) async {
+      var remaining = d;
+      while (remaining > Duration.zero) {
+        const step = Duration(seconds: 5);
+        final take = remaining < step ? remaining : step;
+        fakeNow = fakeNow.add(take);
+        await tester.pump(take);
+        remaining = remaining - take;
+      }
+    }
+
     // 9 دقائق خمول — أقل من العتبة فلا قفل
-    await tester.pump(const Duration(minutes: 9));
+    await flow(const Duration(minutes: 9));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('gate_login_field')), findsNothing);
 
@@ -235,13 +257,13 @@ void main() {
     await tester.pump();
 
     // 9 دقائق أخرى — المُنقضى منذ اللمسة 9 دقائق فلا قفل بعدُ
-    await tester.pump(const Duration(minutes: 9));
+    await flow(const Duration(minutes: 9));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('gate_login_field')), findsNothing,
         reason: 'النشاط مدّ العدّ — لا قفل عند 18 دقيقة');
 
     // دقيقتان أخريان — المُنقضى منذ اللمسة 11 دقيقة ≥ 10 فالقفل
-    await tester.pump(const Duration(minutes: 2));
+    await flow(const Duration(minutes: 2));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('gate_login_field')), findsOneWidget);

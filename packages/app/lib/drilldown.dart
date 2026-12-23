@@ -394,6 +394,28 @@ class AccountStatementScreen extends StatefulWidget {
 }
 
 class _AccountStatementScreenState extends State<AccountStatementScreen> {
+  /// س387 (الدفعة الآلية للصلاحيات 4/4 — RS-1): صلاحية الجلسة لكشف
+  /// الحساب — قيود دفتر كاملة (كل ما في ميزان المراجعة حساباً
+  /// حساباً) فبابه البوابة المالية، والجلسة الخالية تمر (عرف س332)،
+  /// وnull أثناء التحميل فلا حكم (عرف س227 الفشل المغلق).
+  RolePermissions? _perms;
+  bool _permsLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPerms();
+  }
+
+  Future<void> _loadPerms() async {
+    final perms = await widget.db.sessionPermissions();
+    if (!mounted) return;
+    setState(() {
+      _perms = perms;
+      _permsLoaded = true;
+    });
+  }
+
   /// المستقبل مرة واحدة لعمر الحالة — درس السرد الكسول الموثق.
   /// س374: القراءة مغلّفة بالتسجيل — فشلها يُسجّل برمزه وسياقه بالسجل
   /// ثم يُعرض ودّياً (الخام للسجل لا لسان المستخدم).
@@ -403,6 +425,26 @@ class _AccountStatementScreenState extends State<AccountStatementScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // س387 (RS-1): حرس النفس — كشف الحساب وجه مالي خلف البوابة،
+    // ومدخله (بلاطة الميزان) خلفها من قبل، فهذا الحرس الثالث بنمط
+    // استدراك F6/س367: الحكم عند الوصول لا عند البلاطة وحدها — فلا
+    // يُفتح من طريق قادم بلا بوابته.
+    if (_permsLoaded &&
+        _perms != null &&
+        !roleCanSeeFinancialReports(_perms!)) {
+      return Scaffold(
+        appBar: AppBar(title:       Text(S.drillStatementTitle)),
+        body: DiqqahAdaptiveCenter(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              S.drillTileDenied(S.drillStatementTitle),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title:       Text(S.drillStatementTitle)),
       body: DiqqahAdaptiveCenter(child: FutureBuilder<AccountStatementReport>(
