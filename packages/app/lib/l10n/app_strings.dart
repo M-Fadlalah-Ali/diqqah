@@ -948,6 +948,8 @@ abstract final class S {
   static String get homeDetailsAction => _code == 'en' ? SEn.homeDetailsAction : SAr.homeDetailsAction;
   static String get homeFavoritesFull => _code == 'en' ? SEn.homeFavoritesFull : SAr.homeFavoritesFull;
   static String get homeFavoritesHint => _code == 'en' ? SEn.homeFavoritesHint : SAr.homeFavoritesHint;
+  static String get homeFavoritesPinnedBadge => _code == 'en' ? SEn.homeFavoritesPinnedBadge : SAr.homeFavoritesPinnedBadge;
+  static String get homeFavoritesRemoveHint => _code == 'en' ? SEn.homeFavoritesRemoveHint : SAr.homeFavoritesRemoveHint;
   static String get homeFavoritesTitle => _code == 'en' ? SEn.homeFavoritesTitle : SAr.homeFavoritesTitle;
   static String get homeFollowupsNavDesc => _code == 'en' ? SEn.homeFollowupsNavDesc : SAr.homeFollowupsNavDesc;
   static String get homeImagesUnbacked => _code == 'en' ? SEn.homeImagesUnbacked : SAr.homeImagesUnbacked;
@@ -1596,6 +1598,7 @@ abstract final class S {
   static String get rolesSpecialGates => _code == 'en' ? SEn.rolesSpecialGates : SAr.rolesSpecialGates;
   static String get rolesTab => _code == 'en' ? SEn.rolesTab : SAr.rolesTab;
   static String get rolesTitle => _code == 'en' ? SEn.rolesTitle : SAr.rolesTitle;
+  static String get rolesUsersMergedTitle => _code == 'en' ? SEn.rolesUsersMergedTitle : SAr.rolesUsersMergedTitle;
   static String rolesUserLine(Object? p1, Object? p2, Object? p3) => _code == 'en' ? SEn.rolesUserLine(p1, p2, p3) : SAr.rolesUserLine(p1, p2, p3);
   static String rolesUserRoleOf(Object? p1) => _code == 'en' ? SEn.rolesUserRoleOf(p1) : SAr.rolesUserRoleOf(p1);
   static String get rolesUsersTab => _code == 'en' ? SEn.rolesUsersTab : SAr.rolesUsersTab;

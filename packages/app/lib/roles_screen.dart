@@ -82,15 +82,35 @@ String roleSummaryOf(RolePermissions p) {
 /// شاشة الصلاحيات — الكتابة الكاملة (F-080، دفعة إغلاق النواة س37).
 ///
 /// كانت بالعرض القراءة حصراً (س-94، D-097) بوصف التنفيذ دفعة تالية —
-/// وهذه هي الدفعة: الأدوار النمطية الأربعة مزروعة بأذوناتها الافتراضية
+/// وهذه هي الدفعة: الأدوار النمطية مزروعة بأذوناتها الافتراضية
 /// (D-100 معروض)، وإنشاء أدوار مخصصة وتعديل أذونات أي دور وتعيين الدور
 /// للمستخدمين من هنا — والفرض على الشاشة الهيكلية فوري لصاحب الجلسة
 /// (بإعادة بنائها) ولبقية المستخدمين عند تبديل الجلسة بكلمة المرور
 /// من الإعدادات.
+///
+/// س397 (الدمج بس395 — بأمر المالك «أوافق على الدمج المقترح» ضمن
+/// أ-2 المعدَّلة): شاشة واحدة بقسمين — الأدوار والمستخدمون — فُترت
+/// من بلاطتي المستخدمين والصلاحيات المتجاورتين بالإدارة والنظام
+/// (الشاشتان صارتا واحدة فلا ثانية): قسم الأدوار خلف وحدة roles
+/// وقسم المستخدمون خلف وحدة users (أو roles بقدر حاملها القائم
+/// قبل الدمج — فقد كان يرى قسمهما ويغيّر أدوارهم) — وقدرات شاشة
+/// المستخدمين (س211/D-216) كاملة هنا: الإنشاء ببوابة users.create
+/// والحالة (تعطيل/تفعيل بتأكيد صريح) ببوابة users.deactivate والوليد
+/// أعري بدور «مستخدم» بلا أي وحدة — وبوابتاها الفرعيتان تفصلان
+/// اليدَين كما وثق س211 حرفاً (قراءة خالصة لمن لا بوابة له).
 class RolesScreen extends StatefulWidget {
   final DiqqahDatabase db;
 
-  const RolesScreen({super.key, required this.db});
+  /// س211 (D-216 — انتقلت مع الدمج س397): تكرارات الهاش لكلمة المرور
+  /// الأولية — الافتراض العتبة الآمنة، والاختبارات تحقن قيماً صغيرة
+  /// بنمط first_run الموثق.
+  final int hasherIterations;
+
+  const RolesScreen({
+    super.key,
+    required this.db,
+    this.hasherIterations = PasswordHasher.secureIterations,
+  });
 
   @override
   State<RolesScreen> createState() => _RolesScreenState();
@@ -101,6 +121,11 @@ class _RolesScreenState extends State<RolesScreen> {
   List<UserListRow>? _users;
   List<String>? _errors;
 
+  /// س397 (الدمج بس395): صلاحيات صاحب الجلسة تحكم القسمين وأزرارهما
+  /// — وفراغها «قيد التحميل» فالأزرار معطلة حتى يجيب الدور (الفشل
+  /// المغلق — نمط س211/ن-03: لا فعل يُظهر قبل صلاحية).
+  RolePermissions? _perms;
+
   @override
   void initState() {
     super.initState();
@@ -109,17 +134,25 @@ class _RolesScreenState extends State<RolesScreen> {
     _reload();
   }
 
-  /// س386/UR-6: القراءة بلا تجزئات كلمات المرور (fetchUserListRows —
-  /// بند DG-5) ومحمية try/catch ففشلها رسالة معلنة لا شاشة بلا
-  /// حالة (كان النداء العاري يسقط الاستثناء بلا لافتة).
+  /// س386/UR-6 وس211: القراءة بلا تجزئات كلمات المرور (fetchUserListRows
+  /// — بند DG-5) ومحمية try/catch ففشلها رسالة معلنة لا شاشة بلا
+  /// حالة (كان النداء العاري يسقط الاستثناء بلا لافتة) — وبجلسة
+  /// صاحبها صلاحياتٌ تحكم القسمين وأزرارهما معاً (الدمج س397).
   Future<void> _reload() async {
     try {
       final roles = await widget.db.select(widget.db.roles).get();
       final users = await fetchUserListRows(widget.db);
+      final session = await widget.db.sessionUser();
+      RolePermissions? perms;
+      if (session != null) {
+        final role = await widget.db.roleOf(session);
+        if (role != null) perms = RolePermissions(role.permissions);
+      }
       if (!mounted) return;
       setState(() {
         _roles = roles;
         _users = users;
+        _perms = perms;
         _errors = null;
       });
     } catch (e) {
@@ -128,6 +161,25 @@ class _RolesScreenState extends State<RolesScreen> {
       setState(() => _errors = <String>[S.usersListLoadFailed]);
     }
   }
+
+  /// س211 (D-216 — مع الدمج س397): قدرتان منفصلتان لا واحدة (فصل
+  /// الأيدي): بوابة users.create للإنشاء وusers.deactivate للتعطيل
+  /// والتفعيل — ومن مُنح الوحدة وحدها يرى قراءةً خالصة، والنجمة تشمل
+  /// البوابتين.
+  bool get _canCreate => _perms?.allowsSub(kCreateUsersKey) ?? false;
+  bool get _canToggle => _perms?.allowsSub(kDeactivateUsersKey) ?? false;
+
+  /// س397: قسم الأدوار خلف وحدة roles — والجلسة الغائبة (بلا مستخدم
+  /// جلسة كبذر الاختبار الخالي) تبطيء القسمين معاً كعرف شاشة
+  /// المستخدمين قبل دمجها: الأقسام ظاهرة والأزرار معطلة بصلاحيات
+  /// الفراغ فلا انكسار ولا وهم حكم.
+  bool get _showRolesSection => _perms == null || _perms!.allows('roles');
+
+  /// س397: قسم المستخدمين خلف وحدة users — أو roles بقدر حاملها
+  /// القائم قبل الدمج (كان يرى قسمهم بشاشة الصلاحيات ويغيّر أدوارهم)
+  /// فلا يفقد حامل الصلاحيات قدره بتغيّر الباب الواحد.
+  bool get _showUsersSection =>
+      _perms == null || _perms!.allows('users') || _perms!.allows('roles');
 
   /// حوار أذونات دور — للإنشاء (اسم فارغ) وللتعديل (الدور القائم).
   /// المربعات على مفاتيح الوحدات بترتيبها، وبواباتها الفرعية (س164)
@@ -308,19 +360,190 @@ class _RolesScreenState extends State<RolesScreen> {
     await _reload();
   }
 
+  /// س211 (D-216 — انتقلت مع الدمج س397): حوار «مستخدم جديد» —
+  /// الولادة بأقل امتياز: دور «مستخدم» بلا أي وحدة وإلزام تغيير الكلمة
+  /// عند أول جلسة، وتفرد الدخول قيد القاعدة ذاته فالتكرار يُرفض
+  /// برسالته.
+  Future<void> _createUserDialog() async {
+    final name = TextEditingController();
+    final login = TextEditingController();
+    final password = TextEditingController();
+    final confirm = TextEditingController();
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title:       Text(S.usersNewTitle),
+          content: SizedBox(
+            width: 420,
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                TextField(
+                  controller: name,
+                  decoration:       InputDecoration(
+                    labelText: S.usersDisplayName,
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: login,
+                  decoration:       InputDecoration(
+                    labelText: S.usersLoginName,
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: password,
+                  obscureText: true,
+                  decoration:       InputDecoration(
+                    labelText: S.usersInitialPassword,
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: confirm,
+                  obscureText: true,
+                  decoration:       InputDecoration(
+                    labelText: S.usersConfirmPassword,
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  S.usersNewRoleNote(kBareUserRoleName),
+                  style: Theme.of(dialogContext).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child:       Text(S.stockCountCancelShort),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child:       Text(S.usersCreateAction),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (saved != true) return;
+    final trimmedName = name.text.trim();
+    final trimmedLogin = login.text.trim();
+    if (trimmedName.isEmpty ||
+        trimmedLogin.isEmpty ||
+        password.text.isEmpty) {
+      if (!mounted) return;
+      setState(() => _errors = <String>[
+            S.usersFieldsRequired,
+          ]);
+      return;
+    }
+    if (password.text != confirm.text) {
+      if (!mounted) return;
+      setState(() => _errors = <String>[S.usersConfirmMismatch]);
+      return;
+    }
+    try {
+      final salt = PasswordHasher.newSalt();
+      // س219: التجزئة بعزل الخلفية — لا تجميد واجهة عند إنشاء مستخدم
+      // (عقد قابلية الإرسال س218 بالمدار ذاته: الإغلاق قيم بسيطة حصراً).
+      final hash = await PasswordHasher.hashInBackground(
+          password.text, salt,
+          iterations: widget.hasherIterations);
+      await widget.db.createUser(
+        name: trimmedName,
+        login: trimmedLogin,
+        passwordHash:
+            PasswordHasher.formatStored(salt, hash, widget.hasherIterations),
+      );
+      await _reload();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(S.usersCreatedDone(trimmedName))),
+      );
+    } catch (e) {
+      await dqLog(widget.db, e, context: 'users.create');
+      if (!mounted) return;
+      setState(() => _errors = <String>[S.usersCreateRejected(e, dqTag(e))]);
+    }
+  }
+
+  /// س211 (D-216 — انتقلت مع الدمج س397): التعطيل والتفعيل بطيّ الحالة
+  /// — والرفض بالرسالة العربية للحماية الثلاث (الجلسة الحالية/آخر
+  /// نشط/النجمة) كما يصوغها التخزين.
+  /// س386/UR-6: التعطيل بتأكيد صريح أولاً — كان بنقرة واحدة فصار
+  /// بنافذة تسمّي صاحبها وأثرها (التفعيل بابه مباشر لا يستحق حاجزاً).
+  Future<void> _toggleActive(UserListRow user) async {
+    if (user.isActive) {
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title:       Text(S.usersDisableAction),
+          content:       Text(S.usersDisableConfirmBody(user.name)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child:       Text(S.stockCountCancelShort),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child:       Text(S.usersDisableAction),
+            ),
+          ],
+        ),
+      );
+      if (proceed != true) return;
+    }
+    try {
+      await widget.db.setUserActive(user.id, !user.isActive);
+      await _reload();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(user.isActive
+            ? S.usersDisabledDone(user.name)
+            : S.usersEnabledDone(user.name))),
+      );
+    } catch (e) {
+      await dqLog(widget.db, e, context: 'users.toggle');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(S.usersDisableRejected(e, dqTag(e)))),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final roles = _roles;
     final users = _users;
     return Scaffold(
       appBar: AppBar(
-        title:       Text(S.rolesTitle),
+        // س397 (الدمج بس395): الشاشة الواحدة بقسميها — الأدوار
+        // والمستخدمون — فالعنوان صادق عنها معاً (بلاطتا الدخول كلٌ
+        // بابها واسمها القائم بمجموعتها).
+        title:       Text(S.rolesUsersMergedTitle),
         actions: [
-          IconButton(
-            tooltip: S.rolesNewTitle,
-            icon: const Icon(Icons.add),
-            onPressed: () => _permissionsDialog(),
-          ),
+          if (_showRolesSection)
+            IconButton(
+              tooltip: S.rolesNewTitle,
+              icon: const Icon(Icons.add),
+              onPressed: () => _permissionsDialog(),
+            ),
+          // س211 (D-216 — مع الدمج س397): زر إنشاء المستخدم ببابه
+          // الفرعي — والصلاحية الفارغة تعطّله (الفشل المغلق).
+          if (_showUsersSection)
+            IconButton(
+              tooltip: S.usersNewTitle,
+              icon: const Icon(Icons.person_add_alt_outlined),
+              onPressed: _canCreate ? () => _createUserDialog() : null,
+            ),
         ],
       ),
       body: ListView(
@@ -330,101 +553,153 @@ class _RolesScreenState extends State<RolesScreen> {
             diqqahAdaptiveHorizontalMargin(context), 12,
             diqqahAdaptiveHorizontalMargin(context), 12),
         children: [
-          Card(
-            margin: const EdgeInsets.only(bottom: 12),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(
-                  S.rolesSeededNote,
-                  style: Theme.of(context).textTheme.bodyMedium),
-            ),
-          ),
           if (_errors != null) Text(_errors!.join('\n')),
-          Text(S.rolesTab, style: Theme.of(context).textTheme.titleMedium),
-          if (roles == null)
-            const Center(child: CircularProgressIndicator())
-          else if (roles.isEmpty)
-            // س208: الحالة الفارغة بلسان فعل — الزر موجود بالشريط العلوي.
-                  Padding(
-              padding: EdgeInsets.all(12),
-              child: Text(S.rolesEmptyHint),
-            )
-          else
-            for (final role in roles)
-              // س208: النمط الموحد — بطاقة بقائمة سياق س207 بفعاليات
-              // المضيف القائمة حصراً (أذونات الدور).
-              // س386/UR-6: نسخ المعرّف الداخلي أُزيل — أداة مطوّر
-              // لا شأن لها بوجه المالك.
-              Card(
-                margin: const EdgeInsets.symmetric(vertical: 4),
-                child: RecordContextMenu(
-                  actions: [
-                    RecordContextAction(
-                      label: S.rolesPermissionsTitle,
-                      icon: Icons.edit_outlined,
-                      onSelected: () => _permissionsDialog(role: role),
-                    ),
-                  ],
-                  child: ListTile(
-                    leading: const Icon(Icons.shield_outlined),
-                    title: Text(role.name),
-                    subtitle: Text(
-                        S.rolesRowSummary(_users?.where((u) => u.roleId == role.id).length ?? 0, roleSummaryOf(RolePermissions(role.permissions))),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis),
-                    trailing: IconButton(
-                      tooltip: S.rolesEditPermissions,
-                      icon: const Icon(Icons.edit_outlined),
-                      onPressed: () => _permissionsDialog(role: role),
-                    ),
-                  ),
-                ),
+          // ═══ س397: القسم الأول — الأدوار (خلف وحدة roles) ═══
+          if (_showRolesSection) ...[
+            Card(
+              margin: const EdgeInsets.only(bottom: 12),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(
+                    S.rolesSeededNote,
+                    style: Theme.of(context).textTheme.bodyMedium),
               ),
-          const Divider(),
-          Text(S.rolesUsersTab,
-              style: Theme.of(context).textTheme.titleMedium),
-          if (users == null)
-            const Center(child: CircularProgressIndicator())
-          else if (users.isEmpty)
-                  ListTile(title: Text(S.rolesNoUsers))
-          else
-            for (final user in users)
-              // س208: النمط الموحد — بطاقة بقائمة سياق س207 بفعاليات
-              // المضيف القائمة حصراً (تغيير الدور وإن وُجدت أدوار)،
-              // والقائمة الفارغة غلاف شفاف لا تُفتح.
-              // س386/UR-6: نسخ المعرّف أُزيل كأخيه بالأدوار، وصف
-              // المعطّل معتّم بنيوياً لا لاحقة نصية وحدها.
-              Opacity(
-                opacity: user.isActive ? 1 : 0.45,
-                child: Card(
+            ),
+            Text(S.rolesTab, style: Theme.of(context).textTheme.titleMedium),
+            if (roles == null)
+              const Center(child: CircularProgressIndicator())
+            else if (roles.isEmpty)
+              // س208: الحالة الفارغة بلسان فعل — الزر موجود بالشريط العلوي.
+                      Padding(
+                padding: EdgeInsets.all(12),
+                child: Text(S.rolesEmptyHint),
+              )
+            else
+              for (final role in roles)
+                // س208: النمط الموحد — بطاقة بقائمة سياق س207 بفعاليات
+                // المضيف القائمة حصراً (أذونات الدور).
+                // س386/UR-6: نسخ المعرّف الداخلي أُزيل — أداة مطوّر
+                // لا شأن لها بوجه المالك.
+                Card(
                   margin: const EdgeInsets.symmetric(vertical: 4),
                   child: RecordContextMenu(
                     actions: [
-                      if (roles != null && roles.isNotEmpty)
-                        RecordContextAction(
-                          label: S.rolesChangeRole,
-                          icon: Icons.manage_accounts_outlined,
-                          onSelected: () => _assignRoleDialog(user, roles),
-                        ),
+                      RecordContextAction(
+                        label: S.rolesPermissionsTitle,
+                        icon: Icons.edit_outlined,
+                        onSelected: () => _permissionsDialog(role: role),
+                      ),
                     ],
                     child: ListTile(
-                      leading: const Icon(Icons.person_outline),
-                      title: Text(user.name),
+                      leading: const Icon(Icons.shield_outlined),
+                      title: Text(role.name),
                       subtitle: Text(
-                          S.rolesUserLine(user.login, roleNameOf(roles, user.roleId), user.isActive ? '' : S.rolesDisabledSuffix),
+                          S.rolesRowSummary(_users?.where((u) => u.roleId == role.id).length ?? 0, roleSummaryOf(RolePermissions(role.permissions))),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis),
                       trailing: IconButton(
-                        tooltip: S.rolesChangeRole,
-                        icon: const Icon(Icons.manage_accounts_outlined),
-                        onPressed: roles == null || roles.isEmpty
-                            ? null
-                            : () => _assignRoleDialog(user, roles),
+                        tooltip: S.rolesEditPermissions,
+                        icon: const Icon(Icons.edit_outlined),
+                        onPressed: () => _permissionsDialog(role: role),
                       ),
                     ),
                   ),
                 ),
+          ],
+          // ═══ س397 (الدمج بس395): القسم الثاني — المستخدمون (خلف
+          // وحدة users أو roles بقدر حاملها) بقدرات شاشة المستخدمين
+          // كاملة: الإرشاد والإفصاح والإنشاء والحالة وتغيير الدور ═══
+          if (_showUsersSection) ...[
+            if (_showRolesSection) const Divider(),
+            Text(S.rolesUsersTab,
+                style: Theme.of(context).textTheme.titleMedium),
+            // س211 (D-216 — مع الدمج س397): بطاقة الإرشاد الثلاثي —
+            // الوليد أعري، الجلسة محمية، كامل الوحدات بيد كاملة —
+            // بلسان القسم الواحد بعد الدمج.
+            Card(
+              margin: const EdgeInsets.only(top: 8, bottom: 12),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(
+                    S.usersIntroNote(kBareUserRoleName),
+                    style: Theme.of(context).textTheme.bodyMedium),
               ),
+            ),
+            // س386/UR-6: سبب الزرين المعطّلين معلن بباب بوابته — رسالة
+            // تسمّي الحقيقة لا صمت (إظهار الواقع F-016)، وقرّاء الشاشة
+            // يجدونها نصاً لا رمزاً غامضاً.
+            if (!_canCreate)
+              Text(S.gateNeededReason(subGateLabelOf(kCreateUsersKey)),
+                  style: Theme.of(context).textTheme.bodySmall),
+            if (!_canToggle)
+              Text(S.gateNeededReason(subGateLabelOf(kDeactivateUsersKey)),
+                  style: Theme.of(context).textTheme.bodySmall),
+            if (users == null)
+              const Center(child: CircularProgressIndicator())
+            else if (users.isEmpty)
+                    ListTile(title: Text(S.rolesNoUsers))
+            else
+              for (final user in users)
+                // س208: النمط الموحد — بطاقة بقائمة سياق س207 بفعاليات
+                // المضيف القائمة حصراً (تغيير الدور وإن وُجدت أدوار)،
+                // والقائمة الفارغة غلاف شفاف لا تُفتح.
+                // س386/UR-6: نسخ المعرّف أُزيل كأخيه بالأدوار، وصف
+                // المعطّل معتّم بنيوياً لا لاحقة نصية وحدها.
+                // س211: صفه الكامل (سطر المستخدمين الأربعة) بمفتاحه
+                // البنيوي user_row_ الشأن بالاختبار.
+                Opacity(
+                  opacity: user.isActive ? 1 : 0.45,
+                  child: Card(
+                    margin: const EdgeInsets.symmetric(vertical: 4),
+                    child: RecordContextMenu(
+                      actions: [
+                        if (roles != null && roles.isNotEmpty)
+                          RecordContextAction(
+                            label: S.rolesChangeRole,
+                            icon: Icons.manage_accounts_outlined,
+                            onSelected: () => _assignRoleDialog(user, roles),
+                          ),
+                      ],
+                      child: ListTile(
+                        key: ValueKey('user_row_${user.id}'),
+                        leading: const Icon(Icons.person_outline),
+                        title: Text(user.name),
+                        subtitle: Text(
+                            S.usersRowLine(user.login, roleNameOf(roles, user.roleId), user.isActive ? '' : S.rolesDisabledSuffix, user.mustChangePassword ? S.usersMustChangeSuffix : ''),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis),
+                        // س397: زرا الصف كلاهما — تعيين الدور (عرف س208
+                        // بشاشة الصلاحيات) والحالة (س211 بشاشة المستخدمين)
+                        // فالدمج يضمّ قدرَيهما بالصف الواحد.
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: S.rolesChangeRole,
+                              icon: const Icon(
+                                  Icons.manage_accounts_outlined),
+                              onPressed: roles == null || roles.isEmpty
+                                  ? null
+                                  : () => _assignRoleDialog(user, roles),
+                            ),
+                            IconButton(
+                              tooltip: user.isActive
+                                  ? S.usersDisableAction
+                                  : S.usersEnableAction,
+                              icon: Icon(user.isActive
+                                  ? Icons.block_outlined
+                                  : Icons.check_circle_outline),
+                              onPressed: _canToggle
+                                  ? () => _toggleActive(user)
+                                  : null,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+          ],
         ],
       ),
     );

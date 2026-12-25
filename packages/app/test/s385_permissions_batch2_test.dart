@@ -251,8 +251,14 @@ void main() {
     final actorId = await userWithCustomRole(db, 'roles');
 
     await openRoles(tester, db);
-    // المستخدمون أسفل الأدوار الستة — تمرير قبل اللمس (عرف س-81).
-    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    // المستخدمون أسفل الأدوار الستة — س397: بطاقة إرشاد القسم صارت
+    // فوق صفوفه بالشاشة الموحدة فتُمرَّر إليه بالوصول لا بالسحب الثابت
+    // (عرف س-81 — والمعنى واحد: الصف يُبنى قبل اللمس).
+    await tester.scrollUntilVisible(
+      find.text('مختبر'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pump();
     final userCard = find
         .ancestor(of: find.text('مختبر'), matching: find.byType(Card))

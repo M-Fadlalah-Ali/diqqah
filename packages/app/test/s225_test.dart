@@ -52,8 +52,13 @@ void main() {
         reason: 'عائلة المال البنية');
     expect(home.contains('_neutralModuleKeys'), isTrue,
         reason: 'عائلة البنيوية المحايدة');
-    expect(home.contains('{required bool enabled}'), isTrue,
-        reason: 'المعطلة محايدة حرفاً فالقفل لا يدعو');
+    // س397 (أ-2 المعدَّلة): القرص المصدر الواحد صار بوسم البلاطة المثبتة
+    // — والتوقيع وسِع دونه تغيير (المعطلة محايدة حرفاً فالقفل لا يدعو).
+    expect(
+        home.contains(
+            '{required bool enabled, String discKeyPrefix = ' "'module_disc_'" '}'),
+        isTrue,
+        reason: 'المعطلة محايدة حرفاً فالقفل لا يدعو — وتوسعة س397 للوسم');
     // خ7: سلالم الليل مشتقة من البذرة على الخلفية المعتمدة.
     final theme = File(
             '${_repoRoot().path}/packages/app/lib/app_theme.dart')

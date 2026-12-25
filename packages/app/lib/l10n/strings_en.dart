@@ -998,8 +998,13 @@ abstract final class SEn {
   static const String homeDetailsAction = 'Details';
   // س395 (أ-1 المعدَّلة): عناوين الأقسام الخمسة بالترتيب — المفضلة
   // أولاً ثم المجموعات الأربع.
-  static const String homeFavoritesFull = 'Favorites hold four at most — remove one first';
-  static const String homeFavoritesHint = 'Long-press any tile to add it to favorites — limit is four';
+  // س397 (أ-2 المعدَّلة): المفضلة بست بلاطات منسوخة — الحد ستة برسالة
+  // لا صمت، والإزالة بضغطة مطولة على بلاطة المفضلة، والدبوس مع اللون
+  // الثاني علامةً للمثبتة ضمن مجموعتها (تعديل س225/خ2).
+  static const String homeFavoritesFull = 'Favorites hold six at most — remove one first';
+  static const String homeFavoritesHint = 'Long-press any tile to add it to favorites — limit is six';
+  static const String homeFavoritesPinnedBadge = 'Pinned to favorites';
+  static const String homeFavoritesRemoveHint = 'Long-press removes it from favorites';
   static const String homeFavoritesTitle = 'Favorites';
   static const String homeFollowupsNavDesc = 'Transition, opening, and storage follow-ups';
   static const String homeImagesUnbacked = 'Item images changed and no recent backup includes attachments — create a backup with attachments';
@@ -1669,6 +1674,8 @@ abstract final class SEn {
   static const String rolesSpecialGates = 'Special gates';
   static const String rolesTab = 'Roles';
   static const String rolesTitle = 'Permissions';
+  // س397 (الدمج بس395): الشاشة الواحدة بقسميها — الأدوار والمستخدمون.
+  static const String rolesUsersMergedTitle = 'Users & permissions';
   static String rolesUserLine(Object? p1, Object? p2, Object? p3) => 'login: ${p1} · role: ${p2}${p3}';
   static String rolesUserRoleOf(Object? p1) => 'Role of user "${p1}"';
   static const String rolesUsersTab = 'Users';
@@ -1879,10 +1886,10 @@ abstract final class SEn {
   static String usersEnabledDone(Object? p1) => 'User enabled: ${p1}';
   static const String usersFieldsRequired = 'Name, login, and password are mandatory — no emptiness';
   static const String usersInitialPassword = 'Initial password';
-  static String usersIntroNote(Object? p1) => 'A new user is born with no permission in role "${p1}" and is required to change the password at first session — and roles are assigned from the "Permissions" screen. The current session is not disabled by its own hand, the last active user is not disabled, and a user with full units is not touched by a hand without full units.';
+  static String usersIntroNote(Object? p1) => 'A new user is born with no permission in role "${p1}" and is required to change the password at first session — and roles are assigned from the Roles section in this screen (S397: one screen after the merge). The current session is not disabled by its own hand, the last active user is not disabled, and a user with full units is not touched by a hand without full units.';
   static const String usersLoginName = 'Login name';
   static const String usersMustChangeSuffix = ' — required to change the password';
-  static String usersNewRoleNote(Object? p1) => 'Born with no permission in role "${p1}" and required to change the password at first session — and the role is assigned later from the "Permissions" screen.';
+  static String usersNewRoleNote(Object? p1) => 'Born with no permission in role "${p1}" and required to change the password at first session — and the role is assigned later from the Roles section in this screen (S397: after the merge).';
   static const String usersNewTitle = 'New user';
   static String usersRowLine(Object? p1, Object? p2, Object? p3, Object? p4) => 'login: ${p1} · role: ${p2}${p3}${p4}';
   static String vouchersAdjustmentLine(Object? p1, Object? p2, Object? p3, Object? p4, Object? p5) => '${p1} · ${p2} · ${p3} · reason: ${p4} · ${p5}';

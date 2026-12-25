@@ -143,7 +143,9 @@ void main() {
       // س233 (D-230): شطر ملف الإعدادات — مالك تجزئة الكلمة صار ملف
       // الهوية (settings/identity_section.dart) فالحارس يتبعه.
       'settings/identity_section.dart',
-      'users_screen.dart',
+      // س397 (الدمج بس395): شاشة المستخدمين اندمجت بالصلاحيات فمالك
+      // تجزئة كلمة الإنشاء صار ملف الشاشة الموحدة نفسه.
+      'roles_screen.dart',
       'first_run_screen.dart',
     ];
     for (final name in screens) {

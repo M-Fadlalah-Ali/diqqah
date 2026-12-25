@@ -16,15 +16,14 @@ import 'test_guard.dart';
 /// موافقته على النقاط السبع): التجميع الخمسي بعناوين معنونة (المفضلة
 /// فالمالية والمحاسبة فالمخزون والمستودعات فالعلاقات والمتابعات
 /// فالإدارة والنظام)، وسقوط صندوق الوصول السريع بهجرة لاصقاته إلى قسم
-/// المفضلة بلا فقدان (مفتاح التخزين ذاته home_quick_access والحد أربعة
-/// ورسائله بلسان المفضلة حتى أ-2)، والتسميات الثلاث «العملات وأسعار
-/// الصرف» و«الصناديق والبنوك» و«التقارير»، والذمم ضمن المالية
-/// والمحاسبة، وبلاطتا المستخدمين والصلاحيات متجاورتان بالإدارة
-/// والنظام تمهيداً لدمجهما — والعشرون بلا فقدان.
+/// المفضلة بلا فقدان (مفتاح التخزين ذاته home_quick_access — وحدّه
+/// الستة وبلاطاته المنسوخة وإزالتها المطوّلة بس397 أ-2 المعدَّلة)،
+/// والتسميات الثلاث «العملات وأسعار الصرف» و«الصناديق والبنوك»
+/// و«التقارير»، والذمم ضمن المالية والمحاسبة، وبلاطتا المستخدمين
+/// والصلاحيات متجاورتان بالإدارة والنظام (دُمجت شاشتهما بس397).
 ///
 /// كُتبت حمراء قبل التنفيذ بعرف الدفعات القائم (اختبار أحمر أولاً) —
-/// وإلغاء اللاصقة بعلامة حذفها قائمة كما هي (أ-2 يوسّع المفضلة لست
-/// بلاطات منسوخة بإزالة مطوّلة).
+/// وتلاطات المفضلة بس397 بلاطات منسوخة بإزالة مطوّلة.
 ///
 /// نمط القاعدة inMemorySyncClose حصراً وضخّات محدودة بعد فتح الشاشات
 /// (درس س22..س26 الموثق) — والتنقل الحتمي س191.
@@ -75,10 +74,10 @@ void main() {
           findsNothing);
 
       // والإرشاد الجديد بتلميه على ترويسة المفضلة (عرف س270: تلميح
-      // طويل الضغط على الترويسة — لا نص مستقل).
+      // طويل الضغط على الترويسة — لا نص مستقل) — بس397: الحد ستة.
       expect(
           find.byTooltip(
-              'اضغط مطولاً على أي بلاطة لإضافتها إلى المفضلة — الحد أربعة'),
+              'اضغط مطولاً على أي بلاطة لإضافتها إلى المفضلة — الحد ستة'),
           findsOneWidget);
       expect(find.textContaining('اضغط مطولاً'), findsNothing);
     });
@@ -98,30 +97,30 @@ void main() {
       await unlockGate(tester);
       await settle(tester);
 
-      // اللاصقتان داخل قسم المفضلة (القسم بمفتاحه البنيوي الجديد).
-      final chips = find.descendant(
+      // البلاطتان المنسوختان داخل قسم المفضلة (القسم بمفتاحه البنيوي).
+      final tiles = find.descendant(
           of: find.byKey(const Key('home_favorites')),
-          matching: find.byType(InputChip));
-      expect(chips, findsNWidgets(2));
+          matching: find.byType(InkWell));
+      expect(tiles, findsNWidgets(2));
       expect(find.text('المبيعات'), findsNWidgets(2),
-          reason: 'بلاطة المجموعة ولاصقة المفضلة');
+          reason: 'بلاطة المجموعة وبلاطة المفضلة المنسوخة');
       expect(find.text('الأصناف'), findsNWidgets(2),
-          reason: 'بلاطة المجموعة ولاصقة المفضلة');
+          reason: 'بلاطة المجموعة وبلاطة المفضلة المنسوخة');
 
       // والتخزين لم يُمسّ: المفتاح ذاته بقيمته.
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getStringList('home_quick_access'), ['sales', 'items']);
 
-      // واللاصقة تفتح وحدتها (لاصقة ميتة النقر لا وجه حقيقي).
-      await tester.tap(find.byType(InputChip).first);
+      // والبلاطة المنسوخة تفتح وحدتها (وجه حقيقي لا ميت نقر).
+      await tester.tap(tiles.first);
       await settle(tester);
       expect(find.byType(InvoicesScreen), findsOneWidget,
-          reason: 'لاصقة المبيعات فتحت أرشيف فواتير البيع');
+          reason: 'بلاطة المبيعات المنسوخة فتحت أرشيف فواتير البيع');
     });
   });
 
-  group('س395 أ-1: التثبيت والإلغاء والحد بلسان المفضلة', () {
-    testWidgets('الضغطة المطولة تثبت بالمفضلة والحد أربعة برسالة',
+  group('س395 أ-1 (بس397): التثبيت والإلغاء والحد بلسان المفضلة', () {
+    testWidgets('الضغطة المطولة تثبت بالمفضلة والحد ستة برسالة',
         (tester) async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
@@ -132,10 +131,10 @@ void main() {
       await tester.pumpAndSettle();
       await unlockGate(tester);
 
-      int chips() => tester
-          .widgetList<InputChip>(find.descendant(
+      int favTiles() => tester
+          .widgetList<InkWell>(find.descendant(
               of: find.byKey(const Key('home_favorites')),
-              matching: find.byType(InputChip)))
+              matching: find.byType(InkWell)))
           .length;
 
       // التثبيت بالضغطة المطولة على بلاطة ظاهرة — بلسان المفضلة
@@ -155,8 +154,8 @@ void main() {
       final prefs1 = await SharedPreferences.getInstance();
       expect(prefs1.getStringList('home_quick_access'), ['parties']);
 
-      // ثلاثة أخرى بالتمرير — الأصناف والصناديق والبنوك والعملات
-      // وأسعار الصرف (بأسمائها الجديدة بس395).
+      // خمسة أخرى بالتمرير — الأصناف والصناديق والبنوك والعملات
+      // والتقارير والوحدات (بأسمائها الجديدة بس395) فتكتمل الستة بس397.
       Future<void> pinVisibleTile(String title) async {
         popSnackbar(tester);
         await tester.scrollUntilVisible(
@@ -172,19 +171,21 @@ void main() {
       await pinVisibleTile('الأصناف');
       await pinVisibleTile('الصناديق والبنوك');
       await pinVisibleTile('العملات وأسعار الصرف');
-      expect(chips(), 4, reason: 'أربعة مثبتة');
-
-      // الخامس يُرفض برسالة لا صمت — والحد فرض صارم.
-      popSnackbar(tester);
       await pinVisibleTile('التقارير');
-      expect(find.textContaining('أربعة كحد'), findsOneWidget,
-          reason: 'رسالة الامتلاء بلسان المفضلة ظاهرة');
-      expect(chips(), 4, reason: 'الخامس لم يدخل');
+      await pinVisibleTile('الوحدات');
+      expect(favTiles(), 6, reason: 'ست مثبتة — حد أ-2 بس397');
 
-      // الإلغاء بعلامة حذف اللاصقة (أ-2 يوسّعه للإزالة المطوّلة) —
-      // والمفضلة أول الأقسام فوق موضع التمرير الحالي فتُرْجَع إليها
-      // صعوداً أولاً ثم تُنقر علامتها (درس الجولة: النقر خارج الشاشة
-      // لا يصل بلاطته).
+      // السابع يُرفض برسالة لا صمت — والحد فرض صارم.
+      popSnackbar(tester);
+      await pinVisibleTile('المستودعات');
+      expect(find.textContaining('ستة كحد'), findsOneWidget,
+          reason: 'رسالة الامتلاء بلسان الستة ظاهرة');
+      expect(favTiles(), 6, reason: 'السابع لم يدخل');
+
+      // الإزالة بالضغطة المطولة على بلاطة المفضلة (س397 — كانت بعلامة
+      // الحذف فسقطت مع اللاصقة) — والمفضلة أول الأقسام فوق موضع التمرير
+      // الحالي فتُرْجَع إليها صعوداً أولاً ثم تُضغط بلاطتها المنسوخة
+      // ضغطاً مطولاً (درس الجولة: النقر خارج الشاشة لا يصل بلاطته).
       popSnackbar(tester);
       await tester.scrollUntilVisible(
         find.byKey(const Key('home_favorites')),
@@ -192,12 +193,16 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.clear).first);
+      await tester.longPress(find
+          .descendant(
+              of: find.byKey(const Key('home_favorites')),
+              matching: find.byType(InkWell))
+          .first);
       await settle(tester);
-      expect(chips(), 3, reason: 'أُزيلت واحدة');
+      expect(favTiles(), 5, reason: 'أُزيلت واحدة');
       expect(find.textContaining('أُزيلت من المفضلة'), findsOneWidget);
       final prefsAfter = await SharedPreferences.getInstance();
-      expect(prefsAfter.getStringList('home_quick_access')!.length, 3);
+      expect(prefsAfter.getStringList('home_quick_access')!.length, 5);
     });
   });
 

@@ -19,8 +19,9 @@ import 'boot_gate.dart';
 /// اختبارات س203 (بأمر المالك «تابع إلى ب60»):
 /// م0: تلميحات البلاطات بلا «متاحة الآن».
 /// م2: صندوق الوصول السريع (س203) — صار بس395 (أ-1 المعدَّلة) قسم
-///     «المفضلة» أول الأقسام الخمسة: التثبيت بالضغطة المطولة والإلغاء
-///     بعلامة اللاصقة والحد أربعة والتخزين المحلي — بمفتاحه ذاته.
+///     «المفضلة» أول الأقسام الخمسة ثم بس397 (أ-2 المعدَّلة) بست
+///     بلاطات منسوخة: التثبيت بالضغطة المطولة والإلغاء بضغطة مطولة
+///     على بلاطة المفضلة والحد ستة والتخزين المحلي — بمفتاحه ذاته.
 /// م3: «+» كشف حساب الطرف — السند بطرفه معبّأً: عميل يفتح القبض
 ///     ومورد يقلب النوع للصرف (خريطة الذمم 05 §5).
 /// م4: بيانات المنشأة — app_meta بلا ترحيلة والحفظ والتحديث والفاسد
@@ -101,7 +102,7 @@ void main() {
     });
   });
 
-  group('س203 م2 (بس395): قسم المفضلة — حد أربعة بضغطة مطولة', () {
+  group('س203 م2 (بس395 وس397): قسم المفضلة — حد ستة بضغطة مطولة', () {
     testWidgets('التثبيت والإلغاء والحد والتخزين المحلي', (tester) async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
@@ -114,11 +115,12 @@ void main() {
 
       // الفارغ إرشاد لا صندوق ميت (F-162 روحاً) — ولا Wrap ثانٍ
       // حتى يُثبت (عرف Scrollable الواحد والشبكة.Wrap الواحدة)
-      // — وس270 (D-270): الإرشاد صار Tooltip طويل الضغط على ترويسة
+      // — وس270 (D-270): الإرشاد Tooltip طويل الضغط على ترويسة
       // القسم فلا نص ظاهر بلا تثبيت (ناسخ شطر الواجهة من F-162).
+      // س397: الحد ستة بلسان أ-2 المعدَّلة.
       expect(
           find.byTooltip(
-              'اضغط مطولاً على أي بلاطة لإضافتها إلى المفضلة — الحد أربعة'),
+              'اضغط مطولاً على أي بلاطة لإضافتها إلى المفضلة — الحد ستة'),
           findsOneWidget);
       expect(find.byKey(const Key('home_favorites')), findsNothing);
 
@@ -134,16 +136,17 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const Key('home_favorites')), findsOneWidget,
-          reason: 'اللاصقة ظهرت وقسم المفضلة بحِدوده');
+          reason: 'البلاطة المنسوخة ظهرت وقسم المفضلة بحدود ستته');
       expect(find.textContaining('اضغط مطولاً'), findsNothing,
           reason: 'س270: الإرشاد Tooltip على الترويسة — لا نص ظاهر');
       expect(find.text('الأطراف'), findsNWidgets(2),
-          reason: 'بلاطة الشبكة ولاصقة المفضلة');
+          reason: 'بلاطة الشبكة وبلاطة المفضلة المنسوخة');
       // والتخزين المحلي كتب المفتاح (نمط D-104)
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getStringList('home_quick_access'), ['parties']);
 
-      // ثلاثة أخرى بالتمرير — الأصناف والصناديق والعملات
+      // خمسة أخرى بالتمرير — الأصناف والصناديق والعملات والتقارير
+      // والوحدات (بأسمائها بس395) فتكتمل الستة.
       Future<void> pinVisibleTile(String title) async {
         // زلقة بشّارة التثبيت السابقة لحظياً قبل الضغطة الجديدة —
         // فالطابور فارغ عند كل تثبيت ولا رسالة تنتظر من تحتها.
@@ -162,49 +165,48 @@ void main() {
       await pinVisibleTile('الأصناف');
       await pinVisibleTile('الصناديق والبنوك');
       await pinVisibleTile('العملات وأسعار الصرف');
-
-      int chips() => tester
-          .widgetList<InputChip>(find.descendant(
-              of: find.byKey(const Key('home_favorites')),
-              matching: find.byType(InputChip)))
-          .length;
-      expect(chips(), 4, reason: 'أربعة مثبتة');
-
-      // الخامس يُرفض برسالة لا صمت — والحد فرض صارم
       await pinVisibleTile('التقارير');
-      expect(find.textContaining('أربعة كحد'), findsOneWidget,
-          reason: 'رسالة الامتلاء ظاهرة');
-      expect(chips(), 4, reason: 'الخامس لم يدخل');
+      await pinVisibleTile('الوحدات');
 
-      // زلقة رسالة الحد لحظياً — فالإلغاء في الحالة ذاتها التي أقرت
-      // chips()=4 بلا أي تقدم زمني بينهما.
+      int favTiles() => tester
+          .widgetList<InkWell>(find.descendant(
+              of: find.byKey(const Key('home_favorites')),
+              matching: find.byType(InkWell)))
+          .length;
+      expect(favTiles(), 6, reason: 'ست مثبتة — حد أ-2 المعدَّلة');
+
+      // السابع يُرفض برسالة لا صمت — والحد فرض صارم
+      await pinVisibleTile('المستودعات');
+      expect(find.textContaining('ستة كحد'), findsOneWidget,
+          reason: 'رسالة الامتلاء بلسان الستة ظاهرة');
+      expect(favTiles(), 6, reason: 'السابع لم يدخل');
+
+      // زلقة رسالة الحد لحظياً — فالإزالة في الحالة ذاتها التي أقرت
+      // favTiles()=6 بلا أي تقدم زمني بينهما.
       popSnackbar(tester);
 
-      // الإلغاء بعلامة حذف اللاصقة.
+      // الإزالة بالضغطة المطولة على بلاطة المفضلة ذاتها (س397 —
+      // كانت بعلامة حذف اللاصقة فسقطت معها).
       //
-      // علة الجولة #396 الموثقة (حد صادق — نهاية سلسلة #392..#396):
-      // الـStateError المتعقب عبر أربع جولات بعلته الزمنية المتحصّرة
-      // لم يكن زمناً ولا طابوراً أصلاً — أيقونة الحذف الافتراضية
-      // للـInputChip في M3 بـFlutter 3.47.9 هي «Icons.clear» حصراً
-      // (input_chip.dart: resolvedDeleteIcon = deleteIcon ??
-      // const Icon(Icons.clear, size: 18)) لا «Icons.cancel» الكلاسيكية
-      // بـRawChip — فالباحث عن cancel يجد صفراً فينكسر «No element»
-      // وإن كانت الرقائق الأربع حاضرة بحذافيرها (الاستقصاء الحي:
-      // أربع أيقونات e168). الإنتاج سليم فلا مساس — والصواب هوية
-      // الأيقونة بالاختبار حصراً.
+      // المفضلة أول الأقسام فوق موضع التمرير الحالي فتُرْجَع إليها
+      // صعوداً أولاً ثم تُضغط بلاطتها المنسوخة ضغطاً مطولاً.
       await tester.scrollUntilVisible(
         find.byKey(const Key('home_favorites')),
         -200,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.clear).first);
+      await tester.longPress(find
+          .descendant(
+              of: find.byKey(const Key('home_favorites')),
+              matching: find.byType(InkWell))
+          .first);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
-      expect(chips(), 3, reason: 'أُزيلت واحدة');
+      expect(favTiles(), 5, reason: 'أُزيلت واحدة');
       expect(find.textContaining('أُزيلت من المفضلة'), findsOneWidget);
       final prefsAfter = await SharedPreferences.getInstance();
-      expect(prefsAfter.getStringList('home_quick_access')!.length, 3);
+      expect(prefsAfter.getStringList('home_quick_access')!.length, 5);
     });
   });
 

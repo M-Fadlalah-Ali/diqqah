@@ -24,7 +24,6 @@ import 'invoices_screen.dart';
 import 'vouchers_screen.dart';
 import 'boxes_screen.dart';
 import 'roles_screen.dart';
-import 'users_screen.dart';
 import 'delivery_screen.dart';
 import 'warehouses_screen.dart';
 import 'orders_screen.dart';
@@ -186,7 +185,8 @@ List<HomeAlert> homeAlerts({
 /// س395 (أ-1 المعدَّلة — نقاط المالك السبع): الصندوق سقط — ولاصقاته
 /// هاجرت إلى قسم «المفضلة» أول أقسام الرئيسية الخمسة بلا فقدان:
 /// المفتاح ذاته والحد أربعة والرسائل والإلغاء بعلامة الحذف كما
-/// كانت حرفاً — وأ-2 يوسّعها لست بلاطات منسوخة بدبوس ولون ثانٍ.
+/// كانت حرفاً — وأ-2 (س397) وسّعها ست بلاطات منسوخة بدبوس ولون ثانٍ
+/// وإزالة مطوّلة فسقطت اللاصقة وعلامتها معاً.
 ///
 /// س209 — الدفعة 3 (قانون عرض سطح المكتب والرئيسية الست طبقات بأمر
 /// المالك «تابع دفعة 3» — تفاصيل بند 6 قواعد الصناعة بيد المجلس
@@ -197,9 +197,11 @@ List<HomeAlert> homeAlerts({
 ///  2) **التنبيهات بالأولوية** — اللافتة والمدخل (س198 م12 قائمة حرفاً).
 ///  3) **نبض العمل** — بطاقات إحصاء قرائية من لقطة المتابعات المحمّلة
 ///     أصلاً حصراً (لا استعلام جديد ولا مساس بالمجال والتخزين).
-///  4) **المفضلة** — س395 (أ-1 المعدَّلة): صندوق الوصول السريع سقط
-///     ولاصقاته هاجرت إلى قسم المفضلة أول الأقسام بلا فقدان (المفتاح
-///     ذاته والحد أربعة — وأ-2 يوسّعها لست بلاطات منسوخة).
+///  4) **المفضلة** — س397 (أ-2 المعدَّلة): ست بلاطات منسوخة (البلاطة
+///     بالمفضلة وفي مجموعتها معاً — س390) — النسخة بلونها العام تفتح
+///     وحدتها بضغطة وتُزال بضغطة مطولة عليها، والمثبتة بمجموعتها
+///     باللون الثاني والدبوس معاً، والمفتاح ذاته home_quick_access
+///     والحد ستة برسالة لا صمت (نمط الثيم D-104 بلا ترحيلة).
 ///  5) **شبكة الأقسام** — س395: الأقسام الأربعة بعناوينها المعنونة
 ///     (المالية والمحاسبة فالمخزون والمستودعات فالعلاقات والمتابعات
 ///     فالإدارة والنظام) — والضيّق بلاطاته الأيقونية القائمة حرفاً
@@ -209,8 +211,9 @@ List<HomeAlert> homeAlerts({
 ///     (فارغ التطوير والاختبار بعرفها فلا ضجيج ولا كسر).
 const String kQuickAccessPrefsKey = 'home_quick_access';
 
-/// الحد الأقصى للبلاطات المثبتة — أربعة بأمر العرض.
-const int kQuickAccessLimit = 4;
+/// الحد الأقصى للبلاطات المثبتة — ستة بس397 (أ-2 المعدَّلة: كان أربعة
+/// بس203/س395) — والمفتاح ذاته فلا ترحيلة ولا فقدان للقديم.
+const int kQuickAccessLimit = 6;
 
 /// قراءة المثبتات المحفوظة — وأي فشل يعيد فراغاً بلا كسر (نمط
 /// loadThemeMode الموثق).
@@ -690,7 +693,7 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _pinned = saved);
   }
 
-  /// س203 (بس395): تثبيت بلاطة بالضغطة المطولة — والحد أربعة فرضاً
+  /// س203 (بس395): تثبيت بلاطة بالضغطة المطولة — والحد ستة بس397 فرضاً
   /// برسالة عربية لا صمت، والمثبت مسبقاً يعاد تجاهله.
   Future<void> _pinModule(String key) async {
     if (_pinned.contains(key)) return;
@@ -732,13 +735,16 @@ class _HomeScreenState extends State<HomeScreen> {
     _refreshFollowUps();
   }
 
-  /// س395 (أ-1 المعدَّلة — نقاط المالك السبع): قسم المفضلة — أول
-  /// الأقسام الخمسة، لاصقات الوحدات المثبتة بترتيب التثبيت مفلترة
-  /// بالصلاحية (لا لاصقة لوحدة من دورك مغلقة) وبمفاتيح قائمة
-  /// حصراً فلا مفتاح قديم يكسر، والفراغ إرشاد لا قسم ميت (F-162
-  /// روحاً) — وس270 (D-270): الإرشاد Tooltip طويل الضغط على ترويسة
-  /// القسم فلا نص مستقل — وكل سلوك س203 (المفتاح والحد الأربعة
-  /// والإلغاء بعلامة الحذف) قائم حرفاً — وأ-2 يوسّعها لست بلاطات.
+  /// س397 (أ-2 المعدَّلة — س390/س395): قسم المفضلة بست بلاطات
+  /// منسوخة — البلاطة نسخةٌ في المفضلة وفي مجموعتها معاً («البلاطة
+  /// في المفضلة وفي مجموعتها الأصلية معاً»): نسخة المفضلة بلونها
+  /// العام تفتح وحدتها بضغطة، والإزالة بضغطة مطولة عليها، والتثبيت
+  /// بالضغطة المطولة على بلاطة المجموعة كما هو (س203/س395) — والحد
+  /// ستة برسالة لا صمت، والتخزين بمفتاحه ذاته (نمط الثيم — D-104)،
+  /// واللاصقات مفلترة بالصلاحية (لا نسخة لوحدة من دورك مغلقة)
+  /// وبمفاتيح قائمة حصراً فلا مفتاح قديم يكسر، والفراغ إرشاد لا قسم
+  /// ميت (F-162 روحاً) — وس270 (D-270): الإرشاد Tooltip طويل الضغط
+  /// على ترويسة القسم فلا نص مستقل.
   Widget _favoritesSection(RolePermissions permissions) {
     final pinned = <(String, String, String, bool)>[
       for (final k in _pinned)
@@ -750,9 +756,6 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // س270 (D-270): تلميح التثبيت المطوّل صار Tooltip طويل
-          // الضغط على ترويسة القسم — فالضغطة المطولة للتثبيت باقية على
-          // البلاطات نفسها (س203) والقسم فارغاً يكتفي بعنوانه وتلميحه.
           _sectionHeader(S.homeFavoritesTitle, Icons.push_pin_outlined,
               hint: S.homeFavoritesHint),
           const SizedBox(height: kDiqqahSpacingS),
@@ -763,17 +766,53 @@ class _HomeScreenState extends State<HomeScreen> {
               runSpacing: kDiqqahSpacingS,
               children: [
                 for (final (key, title, _, __) in pinned)
-                  InputChip(
-                    avatar: Icon(
-                        _moduleIcons[key] ?? Icons.settings_outlined,
-                        size: 18),
-                    label: Text(title),
-                    onPressed: () => _openModule(key),
-                    onDeleted: () => _unpinModule(key),
+                  SizedBox(
+                    width: 104,
+                    height: 100,
+                    child: _favoriteTile(key, title),
                   ),
               ],
             ),
         ],
+      ),
+    );
+  }
+
+  /// س397 (أ-2 المعدَّلة): بلاطة المفضلة المنسوخة — عرف بلاطة الشبكة
+  /// الضيّق ذاته (قرص وأسفل الاسم) بكامل الأوضاع فالشريط خفيف لا
+  /// بطاقات عريضة تثقل رأس الشاشة (قانون العرض س209: المفضلة شريط
+  /// لا شبكة) — والضغطة تفتح وحدتها (وجه حقيقي لا ميت نقر) والضغطة
+  /// المطولة تزيلها، والتلميح يشرح الإزالة، وقرصها بلونها العام بلا
+  /// دبوس (الدبوس علامة المثبتة بمجموعتها حصراً).
+  Widget _favoriteTile(String key, String title) {
+    final scheme = Theme.of(context).colorScheme;
+    final icon = _moduleIcons[key] ?? Icons.settings_outlined;
+    return Tooltip(
+      message: S.homeFavoritesRemoveHint,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => _openModule(key),
+        // س397: الإزالة بضغطة مطولة على بلاطة المفضلة — والدبوس
+        // بلونها الثاني بمجموعتها إشارتا التثبيت هناك.
+        onLongPress: () => _unpinModule(key),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            _moduleDisc(key, icon, scheme, 56,
+                enabled: true, discKeyPrefix: 'favorite_disc_'),
+            const SizedBox(height: 6),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                title,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1209,34 +1248,49 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// القرص الأيقوني بشارة المتابعات — مصدر واحد للبلاطة والبطاقة
-  /// معاً (درس الجولة #385 الموثق: مصدر واحد لا ازدواج)، والموضع
-  /// اتجاهي بعرف م18 (الشارة فوق زاوية القرص بالنهاية الاتجاهية).
+  /// ونْسَخة المفضلة معاً (درس الجولة #385 الموثق: مصدر واحد لا
+  /// ازدواج)، والموضع اتجاهي بعرف م18 (الشارة فوق زاوية القرص
+  /// بالنهاية الاتجاهية).
   /// س225 (خ2): لون القرص بعائلة وحدته أعلاه — المال بنية والعلاقات
   /// ثانوية والبنيوية محايدة، والمعطلة محايدة دائماً.
+  /// س397 (أ-2 المعدَّلة — تعديل س225/خ2 الموثق): البلاطة المثبتة
+  /// بمجموعتها قرصها باللون الثاني (secondaryContainer) والدبوس
+  /// بركنه الأسفل البادئ معه — إشارتا التثبيت معاً (اللون والدبوس)
+  /// فلا اعتماد على اللون وحده (ذوو ضعف اللون) — والدبوس بالركن
+  /// الأسفل فلا يصطدم بشارة المتابعات بالركن الأعلى المنتهي —
+  /// وقرصها بمفتاحه البنيوي (module_disc_/favorite_disc_) فصورة
+  /// واحدة لكل مكان واللون قابل للفحص بالاختبار مباشرة.
   Widget _moduleDisc(
       String key, IconData icon, ColorScheme scheme, double size,
-      {required bool enabled}) {
+      {required bool enabled, String discKeyPrefix = 'module_disc_'}) {
+    // س397: هل الوحدة مثبتة بالمفضلة؟ — القرص المصدر الواحد يعرفها
+    // فتتغير البلاطة بمجموعها وتظهر النسخة بالمفضلة.
+    final pinned = _pinned.contains(key);
     final (Color discColor, Color discFg) = !enabled
         ? (scheme.surfaceContainerHighest, scheme.onSurfaceVariant)
-        : switch (key) {
-            _ when _moneyModuleKeys.contains(key) => (
-                scheme.primaryContainer,
-                scheme.onPrimaryContainer,
-              ),
-            _ when _neutralModuleKeys.contains(key) => (
-                scheme.surfaceContainerHighest,
-                scheme.onSurfaceVariant,
-              ),
-            _ => (
-                scheme.secondaryContainer,
-                scheme.onSecondaryContainer,
-              ),
-          };
+        : pinned
+            // س397: اللون الثاني للتثبيت حصراً (وأ-4 يوحّد بقية العائلات).
+            ? (scheme.secondaryContainer, scheme.onSecondaryContainer)
+            : switch (key) {
+                _ when _moneyModuleKeys.contains(key) => (
+                    scheme.primaryContainer,
+                    scheme.onPrimaryContainer,
+                  ),
+                _ when _neutralModuleKeys.contains(key) => (
+                    scheme.surfaceContainerHighest,
+                    scheme.onSurfaceVariant,
+                  ),
+                _ => (
+                    scheme.secondaryContainer,
+                    scheme.onSecondaryContainer,
+                  ),
+              };
     return Stack(
       clipBehavior: Clip.none,
       alignment: AlignmentDirectional.center,
       children: [
         Container(
+          key: ValueKey('$discKeyPrefix$key'),
           width: size,
           height: size,
           alignment: AlignmentDirectional.center,
@@ -1246,6 +1300,30 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           child: Icon(icon, color: discFg),
         ),
+        // س397 (أ-2 المعدَّلة): دبوس التثبيت على بلاطة المجموعة حصراً
+        // — لا دبوس على نسخة المفضلة (هي ذاتها علامة التثبيت هناك
+        // بلونها العام) — والتلميح اسميُّ المكان للمس واللوحة.
+        if (pinned && enabled && discKeyPrefix == 'module_disc_')
+          PositionedDirectional(
+            bottom: -2,
+            start: -2,
+            child: Tooltip(
+              message: S.homeFavoritesPinnedBadge,
+              child: Container(
+                key: ValueKey('pinned_badge_$key'),
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: scheme.secondary,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.push_pin,
+                  size: 10,
+                  color: scheme.onSecondary,
+                ),
+              ),
+            ),
+          ),
         if (key == 'followups' && _followUpsCount > 0)
           PositionedDirectional(
             top: -2,
@@ -1411,9 +1489,11 @@ class _HomeScreenState extends State<HomeScreen> {
         // س178 (تفعيل المزامنة): نافذة العمل الجماعي ذاتها المدخلة من
         // الإعدادات (س175) — لا شاشة ثانية.
         'sync' => SyncWorkScreen(db: widget.db),
-        // س211 (D-216): شاشة المستخدمين الجديدة — الإنشاء والحالة
-        // بحمولة البوابتين الفرعيتين.
-        'users' => UsersScreen(db: widget.db),
+        // س397 (الدمج بس395 — بأمر المالك «أوافق على الدمج المقترح»):
+        // بلاطة المستخدمون تفتر الشاشة الواحدة بقسميها (الأدوار
+        // والمستخدمون) — وبلاطة الصلاحيات المجاورة تفتر الشاشة ذاتها
+        // فباب واحد لمن يحمل أي المفتاحين بقدره من الأقسام.
+        'users' => RolesScreen(db: widget.db),
         _ => SettingsScreen(
             db: widget.db,
             dbPath: widget.dbPath,

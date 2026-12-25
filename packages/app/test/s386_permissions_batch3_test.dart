@@ -8,11 +8,11 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'package:diqqah_app/invoices_screen.dart';
 import 'package:diqqah_app/l10n/app_strings.dart';
-import 'package:diqqah_app/roles_screen.dart' show subGateLabelOf;
+import 'package:diqqah_app/roles_screen.dart'
+    show RolesScreen, subGateLabelOf;
 import 'package:diqqah_app/session.dart';
 import 'package:diqqah_app/settings_screen.dart';
 import 'package:diqqah_app/swipe_reveal.dart';
-import 'package:diqqah_app/users_screen.dart';
 import 'package:diqqah_app/vouchers_screen.dart';
 
 import 'seed_cycle.dart';
@@ -34,6 +34,11 @@ import 'test_guard.dart';
 ///   والمعطّل معتّم، وأسباب الزرين معلنة، ونسخ المعرّف الداخلي أُزيل.
 /// - **IS-7**: كشف التكلفة والربح بمحرر فاتورة البيع خلف بوابة
 ///   «التقارير المالية» (معالجة عملة الهامش لجلسة الدولرة).
+///
+/// س397 (الدمج بس395 — بسند قراره بعرف س387): محتِّر الشاشة الموحدة
+/// (RolesScreen بقسميها) بدل شاشة المستخدمين الساقطة — والسلوك
+/// واحد حرفاً (الصف بمفتاحه والزران والإفصاحان والتأكيد) مع تمرير
+/// إلى القسم (الأدوار فوقه — عرف س-81).
 ///
 /// نمط الجولات القائمة: القاعدة `inMemorySyncClose` وضخّات محدودة
 /// والحكم بنصوص مفاتيح فريدة — والاختبارات أمام التنفيذ حمراء عمداً.
@@ -279,8 +284,15 @@ void main() {
     final targetId = await db.createUser(
         name: 'موظف التجربة', login: 'target-user', passwordHash: 'h');
 
-    await tester.pumpWidget(MaterialApp(home: UsersScreen(db: db)));
-    await until(tester, find.byKey(ValueKey('user_row_$targetId')));
+    await tester.pumpWidget(MaterialApp(home: RolesScreen(db: db)));
+    // س397: قسم المستخدمون أسفل الأدوار بالشاشة الواحدة — تمرير إلى
+    // الصف حتى يُبنى (لا فحص الغائب — عرف س-81).
+    await tester.scrollUntilVisible(
+      find.byKey(ValueKey('user_row_$targetId')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump();
 
     // النقرة الأولى تفتح التأكيد لا أن تعطّل فوراً (كانت بنقرة واحدة)
     // — وزر الصف المحدد لا زر غيره (صف المدير له زره أيضاً).
@@ -324,10 +336,18 @@ void main() {
         name: 'زميل', login: 'peer', passwordHash: 'h');
     await userWithCustomRole(db, 'قارئ المستخدمين', 'users');
 
-    await tester.pumpWidget(MaterialApp(home: UsersScreen(db: db)));
+    await tester.pumpWidget(MaterialApp(home: RolesScreen(db: db)));
     await settle(tester);
 
-    final create = find.byType(IconButton).first;
+    // س397: زر الإنشاء بالاسم لا بالموضع — صفوف المستخدمين بالشاشة
+    // الموحدة صار فيها زر تعيين الدور فعنصرُها الأول لم يبق زر الإنشاء
+    // (سند تحديث الاختبار المجمد بقرار الدمج بعرف س387 — المعنى واحد:
+    // زر الإنشاء معطّل بغياب بوابته).
+    final create = find
+        .ancestor(
+            of: find.byTooltip(S.usersNewTitle),
+            matching: find.byType(IconButton))
+        .first;
     expect((tester.widget(create) as IconButton).onPressed, isNull,
         reason: 'UR-6: زر الإنشاء معطّل بغياب بوابته');
     expect(find.text(S.gateNeededReason(subGateLabelOf(kCreateUsersKey))),

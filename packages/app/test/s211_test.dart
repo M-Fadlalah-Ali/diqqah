@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
-import 'package:diqqah_app/users_screen.dart';
+import 'package:diqqah_app/roles_screen.dart';
 import 'package:diqqah_app/settings_screen.dart' show SettingsScreen;
 import 'package:diqqah_app/backup_center.dart'
     show kAppVersion;
@@ -16,6 +16,12 @@ import 'test_guard.dart';
 /// بالوحدة والبوابتين، والولادة بأقل امتياز، وحمايات التخزين الثلاث
 /// معروضة برسائلها، وإلزام تغيير الكلمة بعد التبديل، وتغيير الكلمة
 /// الذاتي الطوعي، والإصدار الموحد.
+///
+/// س397 (الدمج بس395 — بسند قراره بعرف س387): شاشة المستخدمين صارت
+/// قسم «المستخدمون» بالشاشة الواحدة الموحدة (RolesScreen بقسميها)
+/// فمحتِّرها (openUsers) يفتح الشاشة الموحدة — والسلوك واحد حرفاً
+/// (الزران والحوار والحمايات وسطر الصف) مع تمرير أولي لقسمه
+/// (الأدوار فوقه — عرف س-81 بالتمرير قبل الفحص).
 void main() {
   installTestTimeoutGuard();
   EditableText.debugDeterministicCursor = true;
@@ -40,8 +46,9 @@ void main() {
   }
 
   Future<void> openUsers(WidgetTester tester, DiqqahDatabase db) async {
+    // س397: الشاشة الواحدة بقسميها — قسم المستخدمين بها.
     await tester.pumpWidget(MaterialApp(
-        home: UsersScreen(db: db, hasherIterations: 50)));
+        home: RolesScreen(db: db, hasherIterations: 50)));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
@@ -90,6 +97,14 @@ void main() {
     // عودة (نمط س217 الموثق — درس الجولة الحاكمة #443)
     await pumpIsolateHops(tester, hops: 1);
 
+    // س397: قسم المستخدمون أسفل قسم الأدوار بالشاشة الواحدة — عرف
+    // س-81: تمرير حتى يظهر الصف قبل الفحص (لا فحص الغائب).
+    await tester.scrollUntilVisible(
+      find.text('كاشير أول'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump();
     expect(find.text('كاشير أول'), findsOneWidget);
     expect(find.textContaining('دخوله: cashier'), findsOneWidget);
     expect(find.textContaining('دور: $kBareUserRoleName'), findsOneWidget);
@@ -151,6 +166,15 @@ void main() {
     await db.setCurrentUserId(managerId);
 
     await openUsers(tester, db);
+
+    // س397: قسم المستخدمون أسفل قسم الأدوار بالشاشة الواحدة — تمرير
+    // حتى يظهر الصف أولاً (عرف س-81).
+    await tester.scrollUntilVisible(
+      find.text('كاشير أول'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump();
 
     // زر التعطيل على صف الكاشير حصراً — صف الجلسة محمي بالتخزين
     final cashierRow = find.ancestor(

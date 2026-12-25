@@ -1008,8 +1008,13 @@ abstract final class SAr {
   static const String homeDetailsAction = 'التفاصيل';
   // س395 (أ-1 المعدَّلة): عناوين الأقسام الخمسة بالترتيب — المفضلة
   // أولاً ثم المجموعات الأربع.
-  static const String homeFavoritesFull = 'المفضلة أربعة كحدٍّ أقصى — أزل واحداً أولاً';
-  static const String homeFavoritesHint = 'اضغط مطولاً على أي بلاطة لإضافتها إلى المفضلة — الحد أربعة';
+  // س397 (أ-2 المعدَّلة): المفضلة بست بلاطات منسوخة — الحد ستة برسالة
+  // لا صمت، والإزالة بضغطة مطولة على بلاطة المفضلة، والدبوس مع اللون
+  // الثاني علامةً للمثبتة ضمن مجموعتها (تعديل س225/خ2).
+  static const String homeFavoritesFull = 'المفضلة ستة كحدٍّ أقصى — أزل واحداً أولاً';
+  static const String homeFavoritesHint = 'اضغط مطولاً على أي بلاطة لإضافتها إلى المفضلة — الحد ستة';
+  static const String homeFavoritesPinnedBadge = 'مثبتة بالمفضلة';
+  static const String homeFavoritesRemoveHint = 'ضغطة مطولة تزيلها من المفضلة';
   static const String homeFavoritesTitle = 'المفضلة';
   static const String homeFollowupsNavDesc = 'متابعات الانتقال والافتتاح والتخزين';
   static const String homeImagesUnbacked = 'صور الأصناف تغيرت ولم تدخل أي نسخة حديثة تضم المرفقات — أنشئ نسخة مع المرفقات';
@@ -1680,6 +1685,8 @@ abstract final class SAr {
   static const String rolesSpecialGates = 'بوابات خاصة';
   static const String rolesTab = 'الأدوار';
   static const String rolesTitle = 'الصلاحيات';
+  // س397 (الدمج بس395): الشاشة الواحدة بقسميها — الأدوار والمستخدمون.
+  static const String rolesUsersMergedTitle = 'المستخدمون والصلاحيات';
   static String rolesUserLine(Object? p1, Object? p2, Object? p3) => 'دخوله: ${p1} · دور: ${p2}${p3}';
   static String rolesUserRoleOf(Object? p1) => 'دور المستخدم «${p1}»';
   static const String rolesUsersTab = 'المستخدمون';
@@ -1890,10 +1897,10 @@ abstract final class SAr {
   static String usersEnabledDone(Object? p1) => 'فُعّل المستخدم: ${p1}';
   static const String usersFieldsRequired = 'الاسم واسم الدخول والكلمة إلزامية — لا فراغات';
   static const String usersInitialPassword = 'كلمة المرور الأولية';
-  static String usersIntroNote(Object? p1) => 'المستخدم الجديد يُولد بلا أي صلاحية بدور «${p1}» ويُلزَم بتغيير كلمة مروره عند أول جلسة — وتعيين الأدوار من شاشة «الصلاحيات». الجلسة الحالية لا تُعطَّل بيدها، وآخر مستخدم نشط لا يُعطَّل، ومستخدم كامل الوحدات لا يُمس بيدٍ غير كاملة الوحدات.';
+  static String usersIntroNote(Object? p1) => 'المستخدم الجديد يُولد بلا أي صلاحية بدور «${p1}» ويُلزَم بتغيير كلمة مروره عند أول جلسة — وتعيين الأدوار بقسم «الأدوار» في هذه الشاشة (س397: الشاشة واحدة بعد الدمج). الجلسة الحالية لا تُعطَّل بيدها، وآخر مستخدم نشط لا يُعطَّل، ومستخدم كامل الوحدات لا يُمس بيدٍ غير كاملة الوحدات.';
   static const String usersLoginName = 'اسم الدخول';
   static const String usersMustChangeSuffix = ' — يُلزَم بتغيير كلمته';
-  static String usersNewRoleNote(Object? p1) => 'يُولد بلا أي صلاحية بدور «${p1}» ويُلزَم بتغيير كلمة مروره عند أول جلسة — وتعيين دوره لاحقاً من شاشة «الصلاحيات».';
+  static String usersNewRoleNote(Object? p1) => 'يُولد بلا أي صلاحية بدور «${p1}» ويُلزَم بتغيير كلمة مروره عند أول جلسة — وتعيين دوره لاحقاً بقسم «الأدوار» في هذه الشاشة (س397: بعد الدمج).';
   static const String usersNewTitle = 'مستخدم جديد';
   static String usersRowLine(Object? p1, Object? p2, Object? p3, Object? p4) => 'دخوله: ${p1} · دور: ${p2}${p3}${p4}';
   static String vouchersAdjustmentLine(Object? p1, Object? p2, Object? p3, Object? p4, Object? p5) => '${p1} · ${p2} · ${p3} · السبب: ${p4} · ${p5}';
