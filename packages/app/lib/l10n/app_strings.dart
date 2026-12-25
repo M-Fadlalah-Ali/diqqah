@@ -215,6 +215,8 @@ abstract final class S {
   static String get searchReceivablesHint => _code == 'en' ? SEn.searchReceivablesHint : SAr.searchReceivablesHint;
   static String get searchReturnOriginHint => _code == 'en' ? SEn.searchReturnOriginHint : SAr.searchReturnOriginHint;
   static String get searchVouchersHint => _code == 'en' ? SEn.searchVouchersHint : SAr.searchVouchersHint;
+  static String get transfersSearchHint => _code == 'en' ? SEn.transfersSearchHint : SAr.transfersSearchHint;
+  static String get adjustmentsSearchHint => _code == 'en' ? SEn.adjustmentsSearchHint : SAr.adjustmentsSearchHint;
   static String get selectAllResults => _code == 'en' ? SEn.selectAllResults : SAr.selectAllResults;
   static String get serviceSuffix => _code == 'en' ? SEn.serviceSuffix : SAr.serviceSuffix;
   static String get shareAction => _code == 'en' ? SEn.shareAction : SAr.shareAction;
@@ -508,6 +510,12 @@ abstract final class S {
   static String get itemSalesMovementTitle => _code == 'en' ? SEn.itemSalesMovementTitle : SAr.itemSalesMovementTitle;
   static String get itemSingular => _code == 'en' ? SEn.itemSingular : SAr.itemSingular;
   static String get itsDate => _code == 'en' ? SEn.itsDate : SAr.itsDate;
+  static String get journalEntryTitle => _code == 'en' ? SEn.journalEntryTitle : SAr.journalEntryTitle;
+  static String get journalLinesLabel => _code == 'en' ? SEn.journalLinesLabel : SAr.journalLinesLabel;
+  static String get journalAddLine => _code == 'en' ? SEn.journalAddLine : SAr.journalAddLine;
+  static String get journalRemoveLine => _code == 'en' ? SEn.journalRemoveLine : SAr.journalRemoveLine;
+  static String get journalPickAccountHint => _code == 'en' ? SEn.journalPickAccountHint : SAr.journalPickAccountHint;
+  static String get journalPostedDone => _code == 'en' ? SEn.journalPostedDone : SAr.journalPostedDone;
   static String get journalBookDesc => _code == 'en' ? SEn.journalBookDesc : SAr.journalBookDesc;
   static String get journalBookTitle => _code == 'en' ? SEn.journalBookTitle : SAr.journalBookTitle;
   static String get journalPdf => _code == 'en' ? SEn.journalPdf : SAr.journalPdf;
@@ -935,6 +943,8 @@ abstract final class S {
   static String hijriSuffix(Object? p1, Object? p2) => _code == 'en' ? SEn.hijriSuffix(p1, p2) : SAr.hijriSuffix(p1, p2);
   static String get homeActiveFollowups => _code == 'en' ? SEn.homeActiveFollowups : SAr.homeActiveFollowups;
   static String get homeAddedToFavorites => _code == 'en' ? SEn.homeAddedToFavorites : SAr.homeAddedToFavorites;
+  static String get homeAdjustmentsNav => _code == 'en' ? SEn.homeAdjustmentsNav : SAr.homeAdjustmentsNav;
+  static String get homeAdjustmentsNavDesc => _code == 'en' ? SEn.homeAdjustmentsNavDesc : SAr.homeAdjustmentsNavDesc;
   static String get homeAlertsTitle => _code == 'en' ? SEn.homeAlertsTitle : SAr.homeAlertsTitle;
   static String homeBackupFailedWithDetails(Object? p1) => _code == 'en' ? SEn.homeBackupFailedWithDetails(p1) : SAr.homeBackupFailedWithDetails(p1);
   static String get homeBackupNow => _code == 'en' ? SEn.homeBackupNow : SAr.homeBackupNow;
@@ -946,6 +956,8 @@ abstract final class S {
   static String get homeCurrenciesNavDesc => _code == 'en' ? SEn.homeCurrenciesNavDesc : SAr.homeCurrenciesNavDesc;
   static String get homeDeliveryNavDesc => _code == 'en' ? SEn.homeDeliveryNavDesc : SAr.homeDeliveryNavDesc;
   static String get homeDetailsAction => _code == 'en' ? SEn.homeDetailsAction : SAr.homeDetailsAction;
+  static String get homeExpensesNav => _code == 'en' ? SEn.homeExpensesNav : SAr.homeExpensesNav;
+  static String get homeExpensesNavDesc => _code == 'en' ? SEn.homeExpensesNavDesc : SAr.homeExpensesNavDesc;
   static String get homeFavoritesFull => _code == 'en' ? SEn.homeFavoritesFull : SAr.homeFavoritesFull;
   static String get homeFavoritesHint => _code == 'en' ? SEn.homeFavoritesHint : SAr.homeFavoritesHint;
   static String get homeFavoritesPinnedBadge => _code == 'en' ? SEn.homeFavoritesPinnedBadge : SAr.homeFavoritesPinnedBadge;
@@ -956,6 +968,8 @@ abstract final class S {
   static String get homeItemsBelowMin => _code == 'en' ? SEn.homeItemsBelowMin : SAr.homeItemsBelowMin;
   static String get homeItemsNav => _code == 'en' ? SEn.homeItemsNav : SAr.homeItemsNav;
   static String get homeItemsNavDesc => _code == 'en' ? SEn.homeItemsNavDesc : SAr.homeItemsNavDesc;
+  static String get homeJournalNav => _code == 'en' ? SEn.homeJournalNav : SAr.homeJournalNav;
+  static String get homeJournalNavDesc => _code == 'en' ? SEn.homeJournalNavDesc : SAr.homeJournalNavDesc;
   static String get homeLedgerNavDesc => _code == 'en' ? SEn.homeLedgerNavDesc : SAr.homeLedgerNavDesc;
   static String get homeLockSession => _code == 'en' ? SEn.homeLockSession : SAr.homeLockSession;
   static String homeMoreAlerts(Object? p1) => _code == 'en' ? SEn.homeMoreAlerts(p1) : SAr.homeMoreAlerts(p1);
@@ -973,11 +987,15 @@ abstract final class S {
   static String get homePartiesOverdue => _code == 'en' ? SEn.homePartiesOverdue : SAr.homePartiesOverdue;
   static String get homePayablesNav => _code == 'en' ? SEn.homePayablesNav : SAr.homePayablesNav;
   static String get homePayablesNavDesc => _code == 'en' ? SEn.homePayablesNavDesc : SAr.homePayablesNavDesc;
+  static String get homePaymentsNav => _code == 'en' ? SEn.homePaymentsNav : SAr.homePaymentsNav;
+  static String get homePaymentsNavDesc => _code == 'en' ? SEn.homePaymentsNavDesc : SAr.homePaymentsNavDesc;
   static String get homePulseTitle => _code == 'en' ? SEn.homePulseTitle : SAr.homePulseTitle;
   static String get homePurchasesNav => _code == 'en' ? SEn.homePurchasesNav : SAr.homePurchasesNav;
   static String get homePurchasesNavDesc => _code == 'en' ? SEn.homePurchasesNavDesc : SAr.homePurchasesNavDesc;
   static String get homeQuotationsNav => _code == 'en' ? SEn.homeQuotationsNav : SAr.homeQuotationsNav;
   static String get homeQuotationsNavDesc => _code == 'en' ? SEn.homeQuotationsNavDesc : SAr.homeQuotationsNavDesc;
+  static String get homeReceiptsNav => _code == 'en' ? SEn.homeReceiptsNav : SAr.homeReceiptsNav;
+  static String get homeReceiptsNavDesc => _code == 'en' ? SEn.homeReceiptsNavDesc : SAr.homeReceiptsNavDesc;
   static String get homeRemovedFromFavorites => _code == 'en' ? SEn.homeRemovedFromFavorites : SAr.homeRemovedFromFavorites;
   static String get homeSectionAdmin => _code == 'en' ? SEn.homeSectionAdmin : SAr.homeSectionAdmin;
   static String get homeSectionFinance => _code == 'en' ? SEn.homeSectionFinance : SAr.homeSectionFinance;
@@ -994,6 +1012,8 @@ abstract final class S {
   static String get homeSwitchUser => _code == 'en' ? SEn.homeSwitchUser : SAr.homeSwitchUser;
   static String get homeSyncNav => _code == 'en' ? SEn.homeSyncNav : SAr.homeSyncNav;
   static String get homeSyncNavDesc => _code == 'en' ? SEn.homeSyncNavDesc : SAr.homeSyncNavDesc;
+  static String get homeTransfersNav => _code == 'en' ? SEn.homeTransfersNav : SAr.homeTransfersNav;
+  static String get homeTransfersNavDesc => _code == 'en' ? SEn.homeTransfersNavDesc : SAr.homeTransfersNavDesc;
   static String get homeUnitsNav => _code == 'en' ? SEn.homeUnitsNav : SAr.homeUnitsNav;
   static String get homeUnitsNavDesc => _code == 'en' ? SEn.homeUnitsNavDesc : SAr.homeUnitsNavDesc;
   static String get homeUsersNavDesc => _code == 'en' ? SEn.homeUsersNavDesc : SAr.homeUsersNavDesc;
@@ -1820,7 +1840,6 @@ abstract final class S {
   static String get vouchersAdjustmentsEmptyHint => _code == 'en' ? SEn.vouchersAdjustmentsEmptyHint : SAr.vouchersAdjustmentsEmptyHint;
   static String get vouchersAdjustmentsCount => _code == 'en' ? SEn.vouchersAdjustmentsCount : SAr.vouchersAdjustmentsCount;
   static String get vouchersAdjustmentsLog => _code == 'en' ? SEn.vouchersAdjustmentsLog : SAr.vouchersAdjustmentsLog;
-  static String get vouchersAdjustmentsTab => _code == 'en' ? SEn.vouchersAdjustmentsTab : SAr.vouchersAdjustmentsTab;
   static String vouchersAgentRoleNote(Object? p1) => _code == 'en' ? SEn.vouchersAgentRoleNote(p1) : SAr.vouchersAgentRoleNote(p1);
   static String vouchersAgoDays(Object? p1) => _code == 'en' ? SEn.vouchersAgoDays(p1) : SAr.vouchersAgoDays(p1);
   static String vouchersAgoDaysPlural(Object? p1) => _code == 'en' ? SEn.vouchersAgoDaysPlural(p1) : SAr.vouchersAgoDaysPlural(p1);
@@ -1853,6 +1872,9 @@ abstract final class S {
   static String get vouchersDifferenceReason => _code == 'en' ? SEn.vouchersDifferenceReason : SAr.vouchersDifferenceReason;
   static String get vouchersDirectAccount => _code == 'en' ? SEn.vouchersDirectAccount : SAr.vouchersDirectAccount;
   static String get vouchersEmptyHint => _code == 'en' ? SEn.vouchersEmptyHint : SAr.vouchersEmptyHint;
+  static String get vouchersReceiptsEmptyHint => _code == 'en' ? SEn.vouchersReceiptsEmptyHint : SAr.vouchersReceiptsEmptyHint;
+  static String get vouchersPaymentsEmptyHint => _code == 'en' ? SEn.vouchersPaymentsEmptyHint : SAr.vouchersPaymentsEmptyHint;
+  static String get vouchersExpensesEmptyHint => _code == 'en' ? SEn.vouchersExpensesEmptyHint : SAr.vouchersExpensesEmptyHint;
   static String vouchersEqualsInBase(Object? p1, Object? p2) => _code == 'en' ? SEn.vouchersEqualsInBase(p1, p2) : SAr.vouchersEqualsInBase(p1, p2);
   static String get vouchersFromCashbox => _code == 'en' ? SEn.vouchersFromCashbox : SAr.vouchersFromCashbox;
   static String get vouchersFromCashboxSender => _code == 'en' ? SEn.vouchersFromCashboxSender : SAr.vouchersFromCashboxSender;
@@ -1860,8 +1882,14 @@ abstract final class S {
   static String get vouchersInTransitTitle => _code == 'en' ? SEn.vouchersInTransitTitle : SAr.vouchersInTransitTitle;
   static String get vouchersLeavePending => _code == 'en' ? SEn.vouchersLeavePending : SAr.vouchersLeavePending;
   static String get vouchersLog => _code == 'en' ? SEn.vouchersLog : SAr.vouchersLog;
+  static String get vouchersReceiptsLog => _code == 'en' ? SEn.vouchersReceiptsLog : SAr.vouchersReceiptsLog;
+  static String get vouchersPaymentsLog => _code == 'en' ? SEn.vouchersPaymentsLog : SAr.vouchersPaymentsLog;
+  static String get vouchersExpensesLog => _code == 'en' ? SEn.vouchersExpensesLog : SAr.vouchersExpensesLog;
   static String get vouchersMyCollections => _code == 'en' ? SEn.vouchersMyCollections : SAr.vouchersMyCollections;
   static String get vouchersNewAdjustment => _code == 'en' ? SEn.vouchersNewAdjustment : SAr.vouchersNewAdjustment;
+  static String get vouchersNewReceiptVoucher => _code == 'en' ? SEn.vouchersNewReceiptVoucher : SAr.vouchersNewReceiptVoucher;
+  static String get vouchersNewPaymentVoucher => _code == 'en' ? SEn.vouchersNewPaymentVoucher : SAr.vouchersNewPaymentVoucher;
+  static String get vouchersNewExpenseVoucher => _code == 'en' ? SEn.vouchersNewExpenseVoucher : SAr.vouchersNewExpenseVoucher;
   static String get vouchersNewTransfer => _code == 'en' ? SEn.vouchersNewTransfer : SAr.vouchersNewTransfer;
   static String get vouchersNoBalance => _code == 'en' ? SEn.vouchersNoBalance : SAr.vouchersNoBalance;
   static String get vouchersNoOpenInvoices => _code == 'en' ? SEn.vouchersNoOpenInvoices : SAr.vouchersNoOpenInvoices;
@@ -1898,7 +1926,6 @@ abstract final class S {
   static String get vouchersTransfersEmptyHint => _code == 'en' ? SEn.vouchersTransfersEmptyHint : SAr.vouchersTransfersEmptyHint;
   static String get vouchersTransfersCount => _code == 'en' ? SEn.vouchersTransfersCount : SAr.vouchersTransfersCount;
   static String get vouchersTransfersLog => _code == 'en' ? SEn.vouchersTransfersLog : SAr.vouchersTransfersLog;
-  static String get vouchersTransfersTab => _code == 'en' ? SEn.vouchersTransfersTab : SAr.vouchersTransfersTab;
   static String get vouchersTypeLabel => _code == 'en' ? SEn.vouchersTypeLabel : SAr.vouchersTypeLabel;
   static String get vouchersTypeOfVoucher => _code == 'en' ? SEn.vouchersTypeOfVoucher : SAr.vouchersTypeOfVoucher;
   static String vouchersUnderCeilingSuffix(Object? p1) => _code == 'en' ? SEn.vouchersUnderCeilingSuffix(p1) : SAr.vouchersUnderCeilingSuffix(p1);
@@ -2388,8 +2415,6 @@ abstract final class S {
   static String get dq1027Guidance => _code == 'en' ? SEn.dq1027Guidance : SAr.dq1027Guidance;
   static String get dq0999Title => _code == 'en' ? SEn.dq0999Title : SAr.dq0999Title;
   static String get dq0999Guidance => _code == 'en' ? SEn.dq0999Guidance : SAr.dq0999Guidance;
-
-  // ── س386 (الدفعة الآلية للصلاحيات 3/4): مفاتيح الدفعة. ──
   static String get settingsManagerOnlyPolicies => _code == 'en' ? SEn.settingsManagerOnlyPolicies : SAr.settingsManagerOnlyPolicies;
   static String gateNeededReason(Object? p1) => _code == 'en' ? SEn.gateNeededReason(p1) : SAr.gateNeededReason(p1);
   static String usersDisableConfirmBody(Object? p1) => _code == 'en' ? SEn.usersDisableConfirmBody(p1) : SAr.usersDisableConfirmBody(p1);

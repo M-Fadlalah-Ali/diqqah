@@ -24,6 +24,7 @@ import 'package:diqqah_app/delivery_screen.dart';
 import 'package:diqqah_app/delivery_summary.dart' show DeliveryBasis;
 import 'package:diqqah_app/receivables_screen.dart';
 import 'package:diqqah_app/vouchers_screen.dart';
+import 'package:diqqah_app/box_transfers_screen.dart';
 
 import 'seed_cycle.dart';
 import 'test_guard.dart';
@@ -175,12 +176,12 @@ void main() {
       addTearDown(db.close);
       await seedKnownCycle(db);
 
-      await tester.pumpWidget(MaterialApp(home: VouchersScreen(db: db)));
+      // س400/ب-1: شاشة التحويلات المستقلة (كانت تبويباً بالجامع).
+      await tester.pumpWidget(
+          MaterialApp(home: BoxTransfersScreen(db: db)));
       await settle(tester);
 
-      // الانتقال لتبويب التحويلات ثم فتح ورقة قمعه.
-      await tester.tap(find.text('التحويلات'));
-      await settle(tester);
+      // فتح ورقة قمعها.
       await tester
           .tap(find.byKey(const ValueKey('archive_filter_funnel')));
       await settle(tester);

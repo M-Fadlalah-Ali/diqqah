@@ -68,7 +68,7 @@ List<VoucherAllocationDraft> liveVoucherAllocations(
 /// صورٌ واحدة لعرضٍ واحد) فالوجهة (تنزيل أو حفظ) — وبلا خطوة نطاق
 /// للمستند الواحد (نطاقه ذاته — لا خيارات كاذبة). القسيمة القائمة
 /// (D-101 أ-5 طولية) بياناتها المرسلة حصراً لا حساب جديد.
-Future<void> _shareVoucherDoc(
+Future<void> shareVoucherDoc(
   BuildContext context, {
   required DiqqahDatabase db,
   required String title,
@@ -118,7 +118,7 @@ Future<void> _shareVoucherDoc(
 /// زر مشاركة صف السند — بجوار المبلغ في نفس السطر (د6: أيقونة المشاركة
 /// الواحدة عرف D-257 — زر الطباعة القديم دخل مسار المشاركة فصار خيار
 /// صيغته الأولى).
-Widget _voucherShareTrailing({
+Widget voucherShareTrailing({
   required VoidCallback onShare,
   required String amountText,
 }) =>
@@ -139,7 +139,7 @@ Widget _voucherShareTrailing({
 /// والعدّاد مصادر موحدة للمطبوع والمصدَّر فالثلاثة صورٌ واحدة لعرضٍ
 /// واحد (F-166) — والنطاقات بثلاثتها الصادقة (ج كل السجلات من
 /// البداية بلا فلاتر / ب نتيجة الفلاتر الجارية / أ المعروض بتدريجه).
-Future<void> _shareVoucherArchive<T>({
+Future<void> shareVoucherArchive<T>({
   required BuildContext context,
   required DiqqahDatabase db,
   required String logTitle,
@@ -196,131 +196,91 @@ Future<void> _shareVoucherArchive<T>({
   );
 }
 
+/// س400 (ب-1): نطاق شاشة السندات — الأرشيف الجامع أو أحد الأبواب
+/// الثلاثة من قاعدة «الطرف أو الحساب المباشر» القائمة (قرار الجولة
+/// الرابعة س393): المقبوضات كل القبض والمدفوعات دفع بطرف جهة
+/// والمصاريف دفع بحساب مباشر — فلتر عرض فوق القراءة لا مرشحات
+/// محركية (سابقة س202: كل سند يوجد بابه وفي الجامع).
+enum VouchersScope { archive, receipts, payments, expenses }
+
 /// شاشة السندات والصناديق المالية — دفعة (6-ج) واجهات الإدخال
-/// (س-89..س-94، D-094..D-096 معروض): ثلاث تبويبات قراءة لحظية من
-/// المرحّل (السندات الطرفية وغير الطرفية، التحويلات، التسويات) ونماذج
-/// إنشاء يفوض الحكم كله للمحرك — المدقق البنيوي ثم الفحوص المحركية
+/// (س-89..س-94، D-094..D-096 معروض): قراءة لحظية من المرحّل ونماذج
+/// إنشاء تفوّض الحكم كله للمحرك — المدقق البنيوي ثم الفحوص المحركية
 /// ثم حواجز القاعدة (منع السالب الموحد) — والواجهة تعرض رسائل المدقق
-/// العربية كما هي.
+/// العربية كما هي — وس400 (ب-1): سُحب تبويبا التحويلات والتسويات
+/// لشاشتين مستقلتين فبقي أرشيف السندات وحده بزره «سند جديد» فقط،
+/// وصارت أبواب المقبوضات والمدفوعات والمصاريف نطاقات لهذه الشاشة
+/// ذاتها بأزرارها المعتمدة.
 ///
-/// درس CI (س36): زر الإنشاء زرٌّ واحد في Scaffold الأم يتبدل نصه وعمله
-/// بالتبويب النشط — لا FAB داخل كل تبويب فتتكدس الأزرار في
-/// PageView ويتحجب بعضها بعضاً في الاختبارات ولا يُضرب.
+/// درس CI (س36): زر الإنشاء زرٌّ واحد في Scaffold الأم — وبلا تبويبات
+/// أصلاً بعد سحب العائلتين.
 /// ودفعة الإغلاق (س37): زر طباعة / PDF بكل صف (D-016).
 class VouchersScreen extends StatefulWidget {
   final DiqqahDatabase db;
-  const VouchersScreen({super.key, required this.db});
+
+  /// س400 (ب-1): نطاق القائمة وزر الإنشاء — الأرشيف الجامع (الافتراضي
+  /// القائم) أو أحد أبواب الإدخال الثلاثة.
+  final VouchersScope scope;
+
+  const VouchersScreen(
+      {super.key, required this.db, this.scope = VouchersScope.archive});
 
   @override
   State<VouchersScreen> createState() => _VouchersScreenState();
 }
 
-class _VouchersScreenState extends State<VouchersScreen>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 3, vsync: this);
-
+class _VouchersScreenState extends State<VouchersScreen> {
   final GlobalKey<_VouchersTabState> _voucherTabKey =
       GlobalKey<_VouchersTabState>();
-  final GlobalKey<_TransfersTabState> _transfersTabKey =
-      GlobalKey<_TransfersTabState>();
-  final GlobalKey<_AdjustmentsTabState> _adjustmentsTabKey =
-      GlobalKey<_AdjustmentsTabState>();
 
   /// س327 (مسار التجربة الموحد — الالتحاق بالقالب): اختيار اللوحة
-  /// المضمّنة للعائلة الثلاثية — والبيانات بصف القائمة ذاته فشاشات
-  /// التفاصيل قراءة خالصة بلا جلب ولا حالة (لقطة كالقسيمة: ما تراه
-  /// الورقة تراه الشاشة).
-  ///
-  /// س338 (خلل المالك على 0.314 ويندوز): كان الاختيار خانة واحدة
-  /// مشتركة فبقي السند المختار معروضاً بعد الانتقال إلى التحويلات أو
-  /// التسويات — فصار لكل عائلة اختيارها، واللوحة تعرض مختار
-  /// التبويب النشط حصراً: سندٌ بتبويبه وتحويلٌ بتبويبه وتسويةٌ
-  /// بتبويبها — فلا محتوى من عائلة غير نشطة يبقى باللوحة، ولا
-  /// يضيع اختيار العائلة بالتنقل بين تبويباتها (كلٌّ بانتظار عودته).
+  /// المضمّنة — والبيانات بصف القائمة ذاته فشاشات التفاصيل قراءة
+  /// خالصة بلا جلب ولا حالة (لقطة كالقسيمة: ما تراه الورقة تراه
+  /// الشاشة) — وس338 القائم: اللوحة للمختار وحده.
   VoucherListRow? _pickedVoucher;
-  BoxTransferListRow? _pickedTransfer;
-  CashAdjustmentListRow? _pickedAdjustment;
 
   void _pickVoucher(VoucherListRow row) =>
       setState(() => _pickedVoucher = row);
 
-  void _pickTransfer(BoxTransferListRow row) =>
-      setState(() => _pickedTransfer = row);
-
-  void _pickAdjustment(CashAdjustmentListRow row) =>
-      setState(() => _pickedAdjustment = row);
-
   /// س327: جسم لوحة التفاصيل — الفراغ بلسانه قبل أول اختيار، وشاشة
-  /// تفاصيل المستند المختار بعده (عقد الفواتير والطلبات والعروض:
-  /// اللوحة المضمّنة بلا رجوع — الشل يملك التنقل).
-  ///
-  /// س338: اللسان والاختيار بتبويبه النشط — فبديل الفراغ يسمّي
-  /// عائلة التبويب لا السندات وحدها.
+  /// تفاصيل المستند المختار بعده.
   Widget _desktopDetailBody() {
-    switch (_tabs.index) {
-      case 0:
-        final voucher = _pickedVoucher;
-        if (voucher != null) {
-          return VoucherDetailScreen(
-              db: widget.db, row: voucher, embedded: true);
-        }
-        return DiqqahEmptyState(
-          icon: Icons.payments_outlined,
-          message: S.desktopShellPickVoucher,
-        );
-      case 1:
-        final transfer = _pickedTransfer;
-        if (transfer != null) {
-          return TransferDetailScreen(
-              db: widget.db, row: transfer, embedded: true);
-        }
-        return DiqqahEmptyState(
-          icon: Icons.payments_outlined,
-          message: S.desktopShellPickTransfer,
-        );
-      default:
-        final adjustment = _pickedAdjustment;
-        if (adjustment != null) {
-          return AdjustmentDetailScreen(
-              db: widget.db, row: adjustment, embedded: true);
-        }
-        return DiqqahEmptyState(
-          icon: Icons.payments_outlined,
-          message: S.desktopShellPickAdjustment,
-        );
+    final voucher = _pickedVoucher;
+    if (voucher != null) {
+      return VoucherDetailScreen(db: widget.db, row: voucher, embedded: true);
     }
+    return DiqqahEmptyState(
+      icon: Icons.payments_outlined,
+      message: S.desktopShellPickVoucher,
+    );
   }
 
-  /// د6 (س315): متانة صفوف كل تبويب — يغذيها التبويب عند انقلابها
+  /// د6 (س315): متانة صفوف القائمة — يغذيها التبويب عند انقلابها
   /// بإطار تالٍ مرة واحدة (عرف درس س301: تمكين زر مشاركة الأرشيف
   /// بالشريط العلوي يقيّم لحظة بناء الشريط وهو خارج بناء
   /// FutureBuilder فلا يتجدد إلا بإعادة بناء الشاشة).
-  final Map<int, bool> _tabHasRows = {0: false, 1: false, 2: false};
+  bool _hasRows = false;
 
-  void _onTabRows(int index, bool hasRows) {
-    if (_tabHasRows[index] == hasRows) return;
+  void _onTabRows(bool hasRows) {
+    if (_hasRows == hasRows) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() => _tabHasRows[index] = hasRows);
+      if (mounted) setState(() => _hasRows = hasRows);
     });
   }
 
-  /// س318 (د8 — D-321): عدّاد الفلاتر النشطة للتبويب النشط على كتف
-  /// القُمع — يغذّيه كل تبويب عند تغير فلاتره (نمط إعلام الأم بمتانة
-  /// الصفوف ذاته — عرف درس س301: الزر بالشريط خارج بناء التبويب
-  /// فلا يتجدد إلا بإعادة بناء الأم).
-  final Map<int, int> _tabActiveFilters = {0: 0, 1: 0, 2: 0};
+  /// س318 (د8 — D-321): عدّاد الفلاتر النشطة على كتف القُمع.
+  int _activeFilters = 0;
 
-  void _onTabFilters(int index, int count) {
-    if (_tabActiveFilters[index] == count) return;
+  void _onTabFilters(int count) {
+    if (_activeFilters == count) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() => _tabActiveFilters[index] = count);
+      if (mounted) setState(() => _activeFilters = count);
     });
   }
 
   /// س318 (د8 — D-321): عدسة البحث بالشريط العلوي — كلمة واحدة للشاشة
-  /// تتبع التبويب النشط بمفاتيحه (رقم السند أو الجهة أو الصندوق)
-  /// — والإغلاق يمسح الكلمة فلا يبقى شرط تصفية خفي (عرف D-273
-  /// بسجلات المستندات يسري على الثانوية ذاته).
+  /// (رقم السند أو الجهة أو الصندوق) — والإغلاق يمسح الكلمة فلا يبقى
+  /// شرط تصفية خفي (عرف D-273 بسجلات المستندات).
   final TextEditingController _search = TextEditingController();
   bool _searchOpen = false;
 
@@ -329,99 +289,68 @@ class _VouchersScreenState extends State<VouchersScreen>
     setState(() => _searchOpen = false);
   }
 
-  /// س318 (د8): ورقة قمع التبويب النشط — كل تبويب يفتح ورقته بحالته
-  /// الحية (نمط مشاركة الأرشيف للتبويب النشط ذاته).
+  /// س318 (د8): ورقة قمع القائمة بحالتها الحية (نمط مشاركة الأرشيف
+  /// ذاته).
   Future<void> _openActiveTabFilters() async {
-    switch (_tabs.index) {
-      case 0:
-        await _voucherTabKey.currentState?.openFilterSheet();
-      case 1:
-        await _transfersTabKey.currentState?.openFilterSheet();
-      default:
-        await _adjustmentsTabKey.currentState?.openFilterSheet();
-    }
+    await _voucherTabKey.currentState?.openFilterSheet();
   }
 
-  /// د6 (س315): مشاركة أرشيف التبويب النشط — يستدعي مشاركة التبويب
-  /// الجاري بمفاتيحه العالمية القائمة (نمط إعادة التحميل بعد النموذج).
+  /// د6 (س315): مشاركة أرشيف القائمة — يستدعي مشاركتها بمفاتيحها
+  /// العالمية القائمة (نمط إعادة التحميل بعد النموذج).
   Future<void> _shareActiveTab() async {
-    switch (_tabs.index) {
-      case 0:
-        await _voucherTabKey.currentState?.shareList();
-      case 1:
-        await _transfersTabKey.currentState?.shareList();
-      default:
-        await _adjustmentsTabKey.currentState?.shareList();
-    }
+    await _voucherTabKey.currentState?.shareList();
   }
 
   @override
   void dispose() {
-    _tabs.dispose();
     _search.dispose();
     super.dispose();
   }
 
+  /// س400 (ب-1): زر الإنشاء الواحد — نصه وهدفه بنطاق الشاشة من خريطة
+  /// الأزرار المعتمدة (س393): الأرشيف «سند جديد» ببابه العام القائم،
+  /// والمقبوضات «سند قبض جديد» تعبئة القبض، والمدفوعات «سند دفع جديد»
+  /// دفعاً بطرف جهة، والمصاريف «سند صرف جديد» دفعاً بحساب مباشر
+  /// (الدفع والصرف تخزيناً نوع واحد — التمايز تسمية إدخال).
   Future<void> _openCreate() async {
-    final Widget target = switch (_tabs.index) {
-      0 => VoucherEditScreen(db: widget.db),
-      1 => TransferEditScreen(db: widget.db),
-      _ => AdjustmentEditScreen(db: widget.db),
+    final (VoucherKind kind, bool partyVoucher) = switch (widget.scope) {
+      VouchersScope.archive => (VoucherKind.receipt, true),
+      VouchersScope.receipts => (VoucherKind.receipt, true),
+      VouchersScope.payments => (VoucherKind.payment, true),
+      VouchersScope.expenses => (VoucherKind.payment, false),
     };
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => target),
-    );
-    // بعد العودة من النموذج تُحدّث قائمة التبويب المنشئ حصراً
-    switch (_tabs.index) {
-      case 0:
-        _voucherTabKey.currentState?.reload();
-      case 1:
-        _transfersTabKey.currentState?.reload();
-      default:
-        _adjustmentsTabKey.currentState?.reload();
-    }
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => VoucherEditScreen(
+        db: widget.db,
+        initialKind: kind,
+        initialPartyVoucher: partyVoucher,
+      ),
+    ));
+    // بعد العودة من النموذج تُحدَّث القائمة.
+    _voucherTabKey.currentState?.reload();
   }
 
   @override
   Widget build(BuildContext context) {
-    // س327 (مسار التجربة الموحد): فوق حد م06 يسكن سجل السندات شلّ
-    // سطح المكتب — التبويبات الثلاثة بعمود القائمة الرئيسية ولوحة
-    // التفاصيل للسجل المختار عموداً ثانياً («الشل يهجر الشاشةَ الشاشة»
-    // docs/20 §1.5 — بعد الفواتير والطلبات والعروض) — وعنده وأدنه
+    // س327 (مسار التجربة الموحد): فوق حد م06 يسكن سجل السندات شلَّ
+    // سطح المكتب — قائمة وحيدة بلوحة التفاصيل للسجل المختار عموداً
+    // ثانياً («الشل يهجر الشاشةَ الشاشة» docs/20 §1.5) — وعنده وأدنه
     // البنية القائمة كما هي حرفاً فلا موضع مختبر قائم يتحرك.
     final desktopShell = diqqahDesktopShellActive(context);
-    final tabsBody = TabBarView(
-      controller: _tabs,
-      children: [
-        _VouchersTab(
-            key: _voucherTabKey,
-            db: widget.db,
-            search: _search,
-            onPick: _pickVoucher,
-            onFiltersChanged: (c) => _onTabFilters(0, c),
-            onRowsChanged: (v) => _onTabRows(0, v)),
-        _TransfersTab(
-            key: _transfersTabKey,
-            db: widget.db,
-            search: _search,
-            onPick: _pickTransfer,
-            onFiltersChanged: (c) => _onTabFilters(1, c),
-            onRowsChanged: (v) => _onTabRows(1, v)),
-        _AdjustmentsTab(
-            key: _adjustmentsTabKey,
-            db: widget.db,
-            search: _search,
-            onPick: _pickAdjustment,
-            onFiltersChanged: (c) => _onTabFilters(2, c),
-            onRowsChanged: (v) => _onTabRows(2, v)),
-      ],
+    final body = _VouchersTab(
+      key: _voucherTabKey,
+      db: widget.db,
+      scope: widget.scope,
+      search: _search,
+      onPick: _pickVoucher,
+      onFiltersChanged: _onTabFilters,
+      onRowsChanged: _onTabRows,
     );
     return Scaffold(
       appBar: AppBar(
         // س318 (د8 — D-321): العدسة تفتح البحث مكان العنوان (الإغلاق
         // يمسح الكلمة فلا يبقى شرط تصفية خفي) والقُمع يفتح ورقة فلاتر
-        // التبويب النشط بحالته الحية — والجسم للقائمة وحده لا سطر
-        // قبله (عقد D-273 بسجلات المستندات يسري على الثانوية ذاته).
+        // القائمة بحالتها الحية — والجسم للقائمة وحده لا سطر قبله.
         title: _searchOpen
             ? TextField(
                 key: const ValueKey('vouchers_search_field'),
@@ -434,7 +363,7 @@ class _VouchersScreenState extends State<VouchersScreen>
                   border: InputBorder.none,
                 ),
               )
-            : Text(S.homeVouchersNav),
+            : Text(_scopeTitle),
         actions: [
           // س318: العدسة والإغلاق وجهان لعملة واحدة — الفتح يقيم الحقل
           // والإغلاق يمسح كلمته فلا يبقى شرط تصفية خفي (عرف D-273).
@@ -452,52 +381,26 @@ class _VouchersScreenState extends State<VouchersScreen>
               icon: const Icon(Icons.search),
               onPressed: () => setState(() => _searchOpen = true),
             ),
-          // س318 (د8): قُمع التبويب النشط وعلى كتفه عدّاد فلاتره
-          // النشطة — يفتح ورقة فلاتر التبويب بحالته الحية (نمط مشاركة
-          // الأرشيف للتبويب النشط ذاته).
-          AnimatedBuilder(
-            animation: _tabs,
-            builder: (context, _) => DiqqahFilterFunnelButton(
-              activeCount: _tabActiveFilters[_tabs.index] ?? 0,
-              onPressed: _openActiveTabFilters,
-            ),
+          // س318 (د8): قُمع القائمة وعلى كتفه عدّاد فلاترها النشطة.
+          DiqqahFilterFunnelButton(
+            activeCount: _activeFilters,
+            onPressed: _openActiveTabFilters,
           ),
           // د6 (س315 — تعميم المشاركة الثنائية للسندات): مشاركة أرشيف
-          // التبويب النشط بمسار المشاركة الموحد (D-258/D-313) — أيقونة
-          // واحدة بالشريط العلوي سطراً مستقلاً (D-257) تفتح الصيغ الثلاث
-          // فالنطاقات الثلاثة فالوجهة — والتمكين بمتانة صفوف التبويب
-          // النشط فلا زر ميت (عرف زر تسليم الكل).
-          AnimatedBuilder(
-            animation: _tabs,
-            builder: (context, _) => IconButton(
-              tooltip: S.shareAction,
-              icon: const Icon(Icons.ios_share),
-              onPressed:
-                  (_tabHasRows[_tabs.index] ?? false) ? _shareActiveTab : null,
-            ),
+          // القائمة بمسار المشاركة الموحد (D-258/D-313) — والتمكين
+          // بمتانة الصفوف فلا زر ميت (عرف زر تسليم الكل).
+          IconButton(
+            tooltip: S.shareAction,
+            icon: const Icon(Icons.ios_share),
+            onPressed: _hasRows ? _shareActiveTab : null,
           ),
         ],
-        bottom: TabBar(
-          controller: _tabs,
-          tabs: [
-            Tab(text: S.homeVouchersNav),
-            Tab(text: S.vouchersTransfersTab),
-            Tab(text: S.vouchersAdjustmentsTab),
-          ],
-        ),
       ),
-      // زر واحد لا ثلاثة — والنص يتبدل بالتبويب (درس CI أعلاه)
-      floatingActionButton: AnimatedBuilder(
-        animation: _tabs,
-        builder: (context, _) => FloatingActionButton.extended(
-          onPressed: _openCreate,
-          icon: const Icon(Icons.add_circle_outline),
-          label: Text(switch (_tabs.index) {
-            0 => S.receivablesNewVoucher,
-            1 => S.vouchersNewTransfer,
-            _ => S.vouchersNewAdjustment,
-          }),
-        ),
+      // زر واحد — ونصه بنطاق الشاشة من الخريطة المعتمدة (درس CI أعلاه).
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _openCreate,
+        icon: const Icon(Icons.add_circle_outline),
+        label: Text(_scopeFabLabel),
       ),
       // س327 (عقد السجلات الكبرى): على العريض زر الإنشاء يقيم جهة
       // البداية فوق عمود القائمة (اليمين بالعربية) لا فوق لوحة
@@ -506,26 +409,33 @@ class _VouchersScreenState extends State<VouchersScreen>
           ? FloatingActionButtonLocation.startFloat
           : null,
       body: desktopShell
-          ? DiqqahDesktopShell(
-              master: tabsBody,
-              // س338: اللوحة تُبنى بلسان التبويب النشط لحظياً —
-              // AnimatedBuilder على واجهة التبويب فيتجدد جسم اللوحة
-              // مع كل تبدل تبويب (نقرة ترويسة أو سحب الصفحات) فلا
-              // يبقى فيها محتوى عائلة غير نشطة.
-              detail: AnimatedBuilder(
-                animation: _tabs,
-                builder: (context, _) => _desktopDetailBody(),
-              ),
-            )
-          : tabsBody,
+          ? DiqqahDesktopShell(master: body, detail: _desktopDetailBody())
+          : body,
     );
   }
+
+  /// س400 (ب-1): عنوان الشاشة بنطاقه — الأرشيف بلسانه القائم والأبواب
+  /// بألسنة بلاطاتها (تسمية موحدة بين البلاطة والباب).
+  String get _scopeTitle => switch (widget.scope) {
+        VouchersScope.archive => S.homeVouchersNav,
+        VouchersScope.receipts => S.homeReceiptsNav,
+        VouchersScope.payments => S.homePaymentsNav,
+        VouchersScope.expenses => S.homeExpensesNav,
+      };
+
+  /// س400 (ب-1): نص زر الإنشاء من خريطة الأزرار المعتمدة (س393).
+  String get _scopeFabLabel => switch (widget.scope) {
+        VouchersScope.archive => S.receivablesNewVoucher,
+        VouchersScope.receipts => S.vouchersNewReceiptVoucher,
+        VouchersScope.payments => S.vouchersNewPaymentVoucher,
+        VouchersScope.expenses => S.vouchersNewExpenseVoucher,
+      };
 }
 
 /// س318 (د8): اختصار المدى الموافق لمدى التبويب الحالي — للتلوين
 /// الصادق عند فتح ورقة القُمع (عرف D-273 بسجل الفواتير ذاته:
 /// مرور الشاشة الاختصار الموافق لمداها فيفتح الشريط بتلوين صادق).
-DiqqahRangePreset? _matchingRangePreset(
+DiqqahRangePreset? matchingRangePreset(
     TextEditingController from, TextEditingController to) {
   final f = from.text.trim();
   final t = to.text.trim();
@@ -544,7 +454,7 @@ DiqqahRangePreset? _matchingRangePreset(
 
 /// بناء القائمة القرائية الموحد للتبويبات الثلاثة — رسالة المدقق تظهر
 /// لا صمتاً، والفراغ رسالة إرشاد لا شاشة خاوية (F-162 روحاً).
-Widget _tabList<T>(BuildContext context, AsyncSnapshot<List<T>> snapshot,
+Widget tabList<T>(BuildContext context, AsyncSnapshot<List<T>> snapshot,
     String emptyMessage, Widget Function(T row) builder,
     {required int displayLimit, required VoidCallback onExpand,
     List<T>? rows, required String loadTitle}) {
@@ -611,6 +521,11 @@ Widget _tabList<T>(BuildContext context, AsyncSnapshot<List<T>> snapshot,
 class _VouchersTab extends StatefulWidget {
   final DiqqahDatabase db;
 
+  /// س400 (ب-1): نطاق القائمة — الأرشيف كل السندات، والمقبوضات كل
+  /// القبض، والمدفوعات دفع بطرف جهة، والمصاريف دفع بحساب مباشر
+  /// (تصفية عرض فوق القراءة لا مرشحات محركية — سابقة س202).
+  final VouchersScope scope;
+
   /// د6 (س315): إعلام الأم بمتانة الصفوف عند انقلابها — خدمة تمكين
   /// زر مشاركة الأرشيف بالشريط العلوي (عرف درس س301).
   final ValueChanged<bool>? onRowsChanged;
@@ -629,6 +544,7 @@ class _VouchersTab extends StatefulWidget {
   const _VouchersTab({
     super.key,
     required this.db,
+    this.scope = VouchersScope.archive,
     this.onRowsChanged,
     this.search,
     this.onFiltersChanged,
@@ -765,7 +681,7 @@ class _VouchersTabState extends State<_VouchersTab>
         from: _from,
         to: _to,
         onReload: _reload,
-        selectedPreset: _matchingRangePreset(_from, _to),
+        selectedPreset: matchingRangePreset(_from, _to),
       ),
       sectionsBuilder: () => [
         DiqqahFilterSection(
@@ -899,7 +815,11 @@ class _VouchersTabState extends State<_VouchersTab>
   }
 
   /// س162: القائمة بفلتر الحالة من القاعدة — والقصر «تحصيلاتي» طبقة
-  /// عرض فوقها بهوية آخر تقديم (voucherIdsSubmittedBy) فلا مسار موازٍ.
+  /// عرض فوقها بهوية آخر تقديم (voucherIdsSubmittedBy) فلا مسار موازٍ
+  /// — وس400 (ب-1): نطاق الشاشة كذلك طبقة عرض فوق القراءة من قاعدة
+  /// «الطرف أو الحساب المباشر» القائمة (المقبوضات كل القبض والمدفوعات
+  /// دفع بطرف جهة والمصاريف دفع بحساب مباشر) — لا مرشحات محركية
+  /// جديدة (قرار الجولة الرابعة س393).
   Future<List<VoucherListRow>> _loadRows() async {
     final rows = await widget.db.vouchersListReport(
       fromText: _from.text.trim(),
@@ -907,13 +827,60 @@ class _VouchersTabState extends State<_VouchersTab>
       // س104: فلتر الحالة يمر للقاعدة مع البقية.
       stateFilter: _state,
     );
-    if (!_mineOnly) return rows;
+    final scoped = _applyScope(rows);
+    if (!_mineOnly) return scoped;
     final ids = await widget.db.voucherIdsSubmittedBy(_session?.user.id ?? 0);
     return [
-      for (final r in rows)
+      for (final r in scoped)
         if (ids.contains(r.id)) r
     ];
   }
+
+  /// س400 (ب-1): فراغ القائمة بلسان بابها — لسان الأرشيف القائم
+  /// للأرشيف، وألسنة الأبواب بأزرارها الصادقة (F-162 روحاً: الفراغ
+  /// رسالة إرشاد بلسان صاحبه).
+  String get _scopeEmptyHint => switch (widget.scope) {
+        VouchersScope.archive => S.vouchersEmptyHint,
+        VouchersScope.receipts => S.vouchersReceiptsEmptyHint,
+        VouchersScope.payments => S.vouchersPaymentsEmptyHint,
+        VouchersScope.expenses => S.vouchersExpensesEmptyHint,
+      };
+
+  /// س400 (ب-1): عنوان التحميل لرسائل الفشل الودية بلسان النطاق.
+  String get _scopeLoadTitle => switch (widget.scope) {
+        VouchersScope.archive => S.homeVouchersNav,
+        VouchersScope.receipts => S.homeReceiptsNav,
+        VouchersScope.payments => S.homePaymentsNav,
+        VouchersScope.expenses => S.homeExpensesNav,
+      };
+
+  /// س400 (ب-1): عنوان سجل المشاركة بلسان النطاق.
+  String get _scopeLogTitle => switch (widget.scope) {
+        VouchersScope.archive => S.vouchersLog,
+        VouchersScope.receipts => S.vouchersReceiptsLog,
+        VouchersScope.payments => S.vouchersPaymentsLog,
+        VouchersScope.expenses => S.vouchersExpensesLog,
+      };
+
+  /// س400 (ب-1): تصفية النطاق — عرض فوق القراءة حصراً.
+  List<VoucherListRow> _applyScope(List<VoucherListRow> rows) => [
+        for (final r in rows)
+          if (switch (widget.scope) {
+            VouchersScope.archive => true,
+            // كل القبض: طرفي وغير طرفي معاً.
+            VouchersScope.receipts =>
+              r.kind == VoucherKind.receipt.storageValue,
+            // دفع بطرف جهة حصراً.
+            VouchersScope.payments =>
+              r.kind == VoucherKind.payment.storageValue &&
+                  r.partyName != null,
+            // دفع بحساب مباشر حصراً (الصرف دفع تخزيناً نوعاً واحداً).
+            VouchersScope.expenses =>
+              r.kind == VoucherKind.payment.storageValue &&
+                  r.directAccountCode != null,
+          })
+            r
+      ];
 
   /// د6 (س315): بناءات النطاق الثلاثة لمشاركة أرشيف التبويب —
   /// (ج) كل السجلات من البداية باستعلام جديد بلا مدى ولا حالة ولا
@@ -939,10 +906,10 @@ class _VouchersTabState extends State<_VouchersTab>
     final rows = _tabRows;
     if (rows == null || rows.isEmpty) return;
     if (!mounted) return;
-    await _shareVoucherArchive<VoucherListRow>(
+    await shareVoucherArchive<VoucherListRow>(
       context: context,
       db: widget.db,
-      logTitle: S.vouchersLog,
+      logTitle: _scopeLogTitle,
       countLabel: S.vouchersCount,
       columns: _vouchersLogColumns,
       rowGrid: _vouchersLogRows,
@@ -1141,8 +1108,12 @@ class _VouchersTabState extends State<_VouchersTab>
         // س104: بطاقة العهدة للمعتمد حصراً — من بيده الاعتماد يعلم من
         // يحمل نقد المنشأة الآن، والقراءة خالصة تتجدد مع القائمة.
         // س105: مع السقف إن وُجد — الأعمار من طوابع التقديم والمتباح
-        // تحت السقف (نمط القلب: التخزين يقرأ واللسان هنا).
-        if (_canApprove)
+        // تحت السقف (نمط القلب: التخزين يقرأ واللسان هنا) — وس400
+        // (ب-1): العهدة تحصيلات معلقة (قبض) فمكانها الأرشيف وباب
+        // المقبوضات دون أبواب الدفع والصرف.
+        if (_canApprove &&
+            (widget.scope == VouchersScope.archive ||
+                widget.scope == VouchersScope.receipts))
           FutureBuilder<
               (List<HeldCollectionCustodyRow>, int, List<HeldCustodyEntry>)>(
             key: ValueKey(_custodyTick),
@@ -1215,16 +1186,16 @@ class _VouchersTabState extends State<_VouchersTab>
                   }
                 });
               }
-              return _tabList<VoucherListRow>(
+              return tabList<VoucherListRow>(
                 context,
                 snapshot,
-                S.vouchersEmptyHint,
-                loadTitle: S.homeVouchersNav,
+                _scopeEmptyHint,
+                loadTitle: _scopeLoadTitle,
                 (row) {
                   // س208: النمط الموحد — بطاقة بقائمة سياق س207 بفعاليات
                   // المضيف القائمة حصراً (المشاركة د6 — د6/س315) ونسخ
                   // المعرّف، وأيقونة الاتجاه قبض/دفع وسطر معلومات مقصوص.
-                  final onShare = () => _shareVoucherDoc(
+                  final onShare = () => shareVoucherDoc(
                         db: widget.db,
                         context,
                         title: voucherRowDisplayLabel(row),
@@ -1308,7 +1279,7 @@ class _VouchersTabState extends State<_VouchersTab>
                                 onPressed: () => _reject(row),
                               ),
                             ],
-                            _voucherShareTrailing(
+                            voucherShareTrailing(
                               amountText:
                                   '${formatMinorAmount(row.amountDocMinor)}'
                                   ' ${row.currencyCode}',
@@ -1332,627 +1303,6 @@ class _VouchersTabState extends State<_VouchersTab>
     );
   }
 }
-
-/// تبويب التحويلات بين الصناديق (س-16/D-087 معتمد) — القيد بسطرين
-/// «صندوق المستلم مدين / صندوق المرسل دائن» والقراءة تعرض الطرفين.
-class _TransfersTab extends StatefulWidget {
-  final DiqqahDatabase db;
-
-  /// د6 (س315): إعلام الأم بمتانة الصفوف عند انقلابها — خدمة تمكين
-  /// زر مشاركة الأرشيف بالشريط العلوي (عرف درس س301).
-  final ValueChanged<bool>? onRowsChanged;
-
-  /// س318 (د8 — D-321): عدسة البحث المشتركة من الأم (رقم التحويل أو
-  /// صناديقه) — طبقة عرض فوق القراءة.
-  final TextEditingController? search;
-
-  /// س318 (د8): إعلام الأم بعدّاد الفلاتر النشطة — خدمة كتف القُمع.
-  final ValueChanged<int>? onFiltersChanged;
-
-  /// س327 (مسار التجربة الموحد): ترفع البطاقةُ صفّها للأم فوق الحد
-  /// فتُبنى لوحة الشل منه — وعنده وأدنه يدفع التبويب شاشة كاملة.
-  final ValueChanged<BoxTransferListRow>? onPick;
-
-  const _TransfersTab({
-    super.key,
-    required this.db,
-    this.onRowsChanged,
-    this.search,
-    this.onFiltersChanged,
-    this.onPick,
-  });
-
-  @override
-  State<_TransfersTab> createState() => _TransfersTabState();
-}
-
-class _TransfersTabState extends State<_TransfersTab>
-    with AutomaticKeepAliveClientMixin {
-  final TextEditingController _from = TextEditingController();
-  final TextEditingController _to = TextEditingController();
-  Future<List<BoxTransferListRow>>? _rows;
-
-  /// د6 (س315): الصفوف المحلولة لقائمة التبويب — تُلتقط من باني
-  /// القائمة بلا setState (عرف س301) لخدمة مشاركة الأرشيف ونطاقاتها.
-  List<BoxTransferListRow>? _tabRows;
-
-  /// د6 (س315): متانة الصفوف قبل البناء — انقلابها يستدعي إعلام الأم
-  /// بإطار تالٍ مرة واحدة (درس س301 الموثق بجولته).
-  bool _rowsEmptyBeforeBuild = true;
-
-  /// س223 — الحد المتدرج لقائمة التبويب (المتبقي من د5 بنمط
-  /// list_display.dart): شحنة [kListDisplayPageSize] صفّاً ثم توسيع
-  /// بضغطة ويصفر مع كل استعلام جديد فالفلتر المنعش يبدأ من أعلى
-  /// القائمة.
-  int _displayLimit = kListDisplayPageSize;
-
-  /// س318 (د8 — D-321): عدّاد الفلاتر النشطة للتبويب — المدى حصره
-  /// (بلا حالة ولا قصر — لا خيارات كاذبة لعقد D-273).
-  int get activeFilterCount =>
-      (_from.text.trim().isNotEmpty || _to.text.trim().isNotEmpty) ? 1 : 0;
-
-  /// س318 (د8): ورقة قمع التبويب — المدى بشريطه القائم حصراً (بتلوين
-  /// صادق) و«مسح الفلاتر» بالقاع — لا أقسام فواتر كاذبة لمن لا فلاتر
-  /// له (لا خيارات كاذبة — عرف المستند الواحد بس301 ذاته).
-  Future<void> openFilterSheet() {
-    return showDiqqahFilterSheet(
-      context: context,
-      title: Text(S.filtersAction),
-      rangeBar: DiqqahInstantRangeBar(
-        from: _from,
-        to: _to,
-        onReload: _reload,
-        selectedPreset: _matchingRangePreset(_from, _to),
-      ),
-      sectionsBuilder: () => const [],
-      onClear: _clearFilters,
-    );
-  }
-
-  /// س318 (د8): مسح فلاتر التبويب — يعيد السذاجة الأولى (بلا مدى).
-  void _clearFilters() {
-    _from.clear();
-    _to.clear();
-    _reload();
-  }
-
-  /// س318 (د8 — D-321): عدسة البحث فوق القراءة — رقم التحويل أو
-  /// صناديقه الطرفين (عدسة الشاشة الواحدة بلسانها العام).
-  List<BoxTransferListRow> _applySearch(List<BoxTransferListRow> rows) {
-    final q = widget.search?.text.trim().toLowerCase() ?? '';
-    if (q.isEmpty) return rows;
-    return [
-      for (final r in rows)
-        if (r.number.toLowerCase().contains(q) ||
-            r.fromBoxName.toLowerCase().contains(q) ||
-            r.toBoxName.toLowerCase().contains(q))
-          r
-    ];
-  }
-
-  @override
-  bool get wantKeepAlive => true;
-
-  @override
-  void initState() {
-    super.initState();
-    _reload();
-    // س318 (د8): الكتابة بالعدسة تُطبق فورها — والحد المتدرج يصفر
-    // معها (عقد س223).
-    widget.search?.addListener(_onSearchChanged);
-  }
-
-  void _onSearchChanged() {
-    if (!mounted) return;
-    setState(() => _displayLimit = kListDisplayPageSize);
-  }
-
-  @override
-  void dispose() {
-    widget.search?.removeListener(_onSearchChanged);
-    _from.dispose();
-    _to.dispose();
-    super.dispose();
-  }
-
-  void _reload() {
-    // س318 (د8): كتف القُمع يتغدى عند كل تحميل — عدّاد فلاتر التبويب.
-    widget.onFiltersChanged?.call(activeFilterCount);
-    setState(() {
-      // س223: استعلام جديد فالحد المتدرج يصفر — البدء من أعلى القائمة.
-      _displayLimit = kListDisplayPageSize;
-      _rows = dqLogged(
-          widget.db,
-          'vouchers.transfers',
-          () => widget.db.boxTransfersListReport(
-              fromText: _from.text.trim(), toText: _to.text.trim()));
-    });
-  }
-
-  /// س327 (مسار التجربة الموحد): النقرة تعرض التفاصيل — عقد سجلات
-  /// المستندات القائم (D-246): فوق الحد لوحة الشل المضمّنة (ترفع
-  /// الصف للأم)، وعنده وأدنه شاشة كاملة.
-  void _openDetail(BoxTransferListRow row) {
-    if (diqqahDesktopShellActive(context)) {
-      widget.onPick?.call(row);
-      return;
-    }
-    Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => TransferDetailScreen(db: widget.db, row: row)));
-  }
-
-  /// د6 (س315): بناءات النطاق الثلاثة لمشاركة أرشيف التبويب —
-  /// (ج) كل السجلات من البداية باستعلام جديد بلا مدى (عين س301)
-  /// و(ب) نتيجة المدى الجاري كاملة — و(أ) صفح العرض بتدريجه (س223).
-  Future<List<BoxTransferListRow>> _shareScopeRows(
-      DiqqahShareScope scope) async {
-    switch (scope) {
-      case DiqqahShareScope.displayed:
-        final current = _tabRows;
-        if (current == null) return const [];
-        return listDisplayPage(current, limit: _displayLimit);
-      case DiqqahShareScope.filtered:
-        return _tabRows ?? const [];
-      case DiqqahShareScope.allRecords:
-        return await widget.db.boxTransfersListReport();
-    }
-  }
-
-  /// د6 (س315 — تعميم المشاركة الثنائية للسندات): مشاركة أرشيف
-  /// التحويلات بالصيغ الثلاث ونطاقاتها الثلاثة (F-166: الثلاث صورٌ
-  /// واحدة لعرضٍ واحد).
-  Future<void> shareList() async {
-    final rows = _tabRows;
-    if (rows == null || rows.isEmpty) return;
-    if (!mounted) return;
-    await _shareVoucherArchive<BoxTransferListRow>(
-      context: context,
-      db: widget.db,
-      logTitle: S.vouchersTransfersLog,
-      countLabel: S.vouchersTransfersCount,
-      columns: _transfersLogColumns,
-      rowGrid: _transfersLogRows,
-      // ن-45: صندوقا المصدر والوجهة (2، 3) أسماء حرة.
-      textColumns: const [false, false, true, true, false, false],
-      scopeRows: _shareScopeRows,
-      logContext: 'vouchers.transfers_share',
-    );
-  }
-
-  /// د6 (س315): أعمدة سجل التحويلات — صورة عرض القائمة ذاتها (F-166).
-  static List<String> get _transfersLogColumns => [
-    S.numberLabel,
-    S.dateLabel,
-    S.vouchersFromCashbox,
-    S.vouchersToCashbox,
-    S.vouchersStatusLabel,
-    S.amountLabel,
-  ];
-
-  static List<List<String>> _transfersLogRows(List<BoxTransferListRow> rows) =>
-      [
-        for (final row in rows)
-          [
-            row.number.isEmpty ? '—' : row.number,
-            displayDate(row.transferDate),
-            row.fromBoxName,
-            row.toBoxName,
-            boxTransferRowStateLabel(row),
-            '${formatMinorAmount(row.amountDocMinor)} ${row.currencyCode}',
-          ],
-      ];
-
-  /// إعادة التحميل من الأم (بعد العودة من نموذج إنشاء)
-  void reload() => _reload();
-
-  @override
-  Widget build(BuildContext context) {
-    super.build(context);
-    return Column(
-      children: [
-        // س318 (د8 — D-321): شريط المدى انتقل إلى ورقة القُمع بالشريط
-        // العلوي (عقد D-273 — الجسم للقائمة وحده لا سطر قبله).
-        Expanded(
-          child: FutureBuilder<List<BoxTransferListRow>>(
-            future: _rows,
-            builder: (context, snapshot) {
-              // س318 (د8 — D-321): العدسة فوق القراءة — الصفوف المبحوثة
-              // مصدر العرض ونطاقَي المشاركة (ب) و(أ) فالبحث جارٍ كالفلاتر
-              // — والالتقاط بلا setState عرف س301 — والانقلاب يستدعي
-              // الأم بإطار تالٍ مرة واحدة (درس س301 بجولته).
-              final searched = _applySearch(snapshot.data ?? const []);
-              _tabRows = searched;
-              final nowEmpty = !snapshot.hasData || searched.isEmpty;
-              if (_rowsEmptyBeforeBuild != nowEmpty) {
-                _rowsEmptyBeforeBuild = nowEmpty;
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (mounted) {
-                    widget.onRowsChanged?.call(!nowEmpty);
-                  }
-                });
-              }
-              return _tabList<BoxTransferListRow>(
-                context,
-                snapshot,
-                S.vouchersTransfersEmptyHint,
-                loadTitle: S.homeVouchersNav,
-                (row) {
-                  // س208: النمط الموحد — بطاقة بقائمة سياق س207 وأيقونة
-                  // الاتجاه وسطر معلومات مقصوص (نمط الطلبات).
-                  final onShare = () => _shareVoucherDoc(
-                        db: widget.db,
-                        context,
-                        title: boxTransferRowDisplayLabel(row),
-                        headerPairs: [
-                          (S.dateLabel, row.transferDate),
-                          (S.vouchersStatusLabel, boxTransferRowStateLabel(row)),
-                          (S.vouchersFromCashbox, row.fromBoxName),
-                          (S.vouchersToCashbox, row.toBoxName),
-                        ],
-                        amountLabel: '${formatMinorAmount(row.amountDocMinor)} '
-                            '${row.currencyCode}',
-                      );
-                  return Card(
-                    key: ValueKey('cash_transfer_row_${row.id}'),
-                    margin: const EdgeInsets.symmetric(vertical: 4),
-                    child: RecordContextMenu(
-                      actions: [
-                        RecordContextAction(
-                          label: S.vouchersShareTransfer,
-                          icon: Icons.ios_share,
-                          onSelected: onShare,
-                        ),
-                        copyIdAction(context, row.id),
-                      ],
-                      child: ListTile(
-                        onTap: () => _openDetail(row),
-                        leading: const Icon(Icons.swap_horiz_outlined),
-                        title: Text(boxTransferRowDisplayLabel(row)),
-                        subtitle: Text(
-                            S.vouchersTransferLine(row.transferDate,
-                                row.fromBoxName, row.toBoxName, boxTransferRowStateLabel(row)),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis),
-                        trailing: _voucherShareTrailing(
-                          amountText: '${formatMinorAmount(row.amountDocMinor)}'
-                              ' ${row.currencyCode}',
-                          onShare: onShare,
-                        ),
-                      ),
-                    ),
-                  );
-                },
-                displayLimit: _displayLimit,
-                onExpand: () =>
-                    setState(() => _displayLimit += kListDisplayPageSize),
-                rows: searched,
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// تبويب تسويات الصناديق (س-17/F-067) — الاتجاه والسبب الظاهران بالصف.
-class _AdjustmentsTab extends StatefulWidget {
-  final DiqqahDatabase db;
-
-  /// د6 (س315): إعلام الأم بمتانة الصفوف عند انقلابها — خدمة تمكين
-  /// زر مشاركة الأرشيف بالشريط العلوي (عرف درس س301).
-  final ValueChanged<bool>? onRowsChanged;
-
-  /// س318 (د8 — D-321): عدسة البحث المشتركة من الأم (رقم التسوية أو
-  /// صندوقها أو سببها) — طبقة عرض فوق القراءة.
-  final TextEditingController? search;
-
-  /// س318 (د8): إعلام الأم بعدّاد الفلاتر النشطة — خدمة كتف القُمع.
-  final ValueChanged<int>? onFiltersChanged;
-
-  /// س327 (مسار التجربة الموحد): ترفع البطاقةُ صفّها للأم فوق الحد
-  /// فتُبنى لوحة الشل منه — وعنده وأدنه يدفع التبويب شاشة كاملة.
-  final ValueChanged<CashAdjustmentListRow>? onPick;
-
-  const _AdjustmentsTab({
-    super.key,
-    required this.db,
-    this.onRowsChanged,
-    this.search,
-    this.onFiltersChanged,
-    this.onPick,
-  });
-
-  @override
-  State<_AdjustmentsTab> createState() => _AdjustmentsTabState();
-}
-
-class _AdjustmentsTabState extends State<_AdjustmentsTab>
-    with AutomaticKeepAliveClientMixin {
-  final TextEditingController _from = TextEditingController();
-  final TextEditingController _to = TextEditingController();
-  Future<List<CashAdjustmentListRow>>? _rows;
-
-  /// د6 (س315): الصفوف المحلولة لقائمة التبويب — تُلتقط من باني
-  /// القائمة بلا setState (عرف س301) لخدمة مشاركة الأرشيف ونطاقاتها.
-  List<CashAdjustmentListRow>? _tabRows;
-
-  /// د6 (س315): متانة الصفوف قبل البناء — انقلابها يستدعي إعلام الأم
-  /// بإطار تالٍ مرة واحدة (درس س301 الموثق بجولته).
-  bool _rowsEmptyBeforeBuild = true;
-
-  /// س223 — الحد المتدرج لقائمة التبويب (المتبقي من د5 بنمط
-  /// list_display.dart): شحنة [kListDisplayPageSize] صفّاً ثم توسيع
-  /// بضغطة ويصفر مع كل استعلام جديد فالفلتر المنعش يبدأ من أعلى
-  /// القائمة.
-  int _displayLimit = kListDisplayPageSize;
-
-  /// س318 (د8 — D-321): عدّاد الفلاتر النشطة للتبويب — المدى حصره
-  /// (بلا حالة — لا خيارات كاذبة لعقد D-273).
-  int get activeFilterCount =>
-      (_from.text.trim().isNotEmpty || _to.text.trim().isNotEmpty) ? 1 : 0;
-
-  /// س318 (د8): ورقة قمع التبويب — المدى بشريطه القائم حصراً (بتلوين
-  /// صادق) و«مسح الفلاتر» بالقاع — لا أقسام فواتر كاذبة لمن لا فلاتر
-  /// له (لا خيارات كاذبة — عرف المستند الواحد بس301 ذاته).
-  Future<void> openFilterSheet() {
-    return showDiqqahFilterSheet(
-      context: context,
-      title: Text(S.filtersAction),
-      rangeBar: DiqqahInstantRangeBar(
-        from: _from,
-        to: _to,
-        onReload: _reload,
-        selectedPreset: _matchingRangePreset(_from, _to),
-      ),
-      sectionsBuilder: () => const [],
-      onClear: _clearFilters,
-    );
-  }
-
-  /// س318 (د8): مسح فلاتر التبويب — يعيد السذاجة الأولى (بلا مدى).
-  void _clearFilters() {
-    _from.clear();
-    _to.clear();
-    _reload();
-  }
-
-  /// س318 (د8 — D-321): عدسة البحث فوق القراءة — رقم التسوية أو
-  /// صندوقها أو سببها (عدسة الشاشة الواحدة بلسانها العام).
-  List<CashAdjustmentListRow> _applySearch(
-      List<CashAdjustmentListRow> rows) {
-    final q = widget.search?.text.trim().toLowerCase() ?? '';
-    if (q.isEmpty) return rows;
-    return [
-      for (final r in rows)
-        if (r.number.toLowerCase().contains(q) ||
-            r.boxName.toLowerCase().contains(q) ||
-            r.reason.toLowerCase().contains(q))
-          r
-    ];
-  }
-
-  @override
-  bool get wantKeepAlive => true;
-
-  @override
-  void initState() {
-    super.initState();
-    _reload();
-    // س318 (د8): الكتابة بالعدسة تُطبق فورها — والحد المتدرج يصفر
-    // معها (عقد س223).
-    widget.search?.addListener(_onSearchChanged);
-  }
-
-  void _onSearchChanged() {
-    if (!mounted) return;
-    setState(() => _displayLimit = kListDisplayPageSize);
-  }
-
-  @override
-  void dispose() {
-    widget.search?.removeListener(_onSearchChanged);
-    _from.dispose();
-    _to.dispose();
-    super.dispose();
-  }
-
-  void _reload() {
-    // س318 (د8): كتف القُمع يتغدى عند كل تحميل — عدّاد فلاتر التبويب.
-    widget.onFiltersChanged?.call(activeFilterCount);
-    setState(() {
-      // س223: استعلام جديد فالحد المتدرج يصفر — البدء من أعلى القائمة.
-      _displayLimit = kListDisplayPageSize;
-      _rows = dqLogged(
-          widget.db,
-          'vouchers.adjustments',
-          () => widget.db.cashAdjustmentsListReport(
-              fromText: _from.text.trim(), toText: _to.text.trim()));
-    });
-  }
-
-  /// س327 (مسار التجربة الموحد): النقرة تعرض التفاصيل — عقد سجلات
-  /// المستندات القائم (D-246): فوق الحد لوحة الشل المضمّنة (ترفع
-  /// الصف للأم)، وعنده وأدنه شاشة كاملة.
-  void _openDetail(CashAdjustmentListRow row) {
-    if (diqqahDesktopShellActive(context)) {
-      widget.onPick?.call(row);
-      return;
-    }
-    Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => AdjustmentDetailScreen(db: widget.db, row: row)));
-  }
-
-  /// د6 (س315): بناءات النطاق الثلاثة لمشاركة أرشيف التبويب —
-  /// (ج) كل السجلات من البداية باستعلام جديد بلا مدى (عين س301)
-  /// و(ب) نتيجة المدى الجاري كاملة — و(أ) صفح العرض بتدريجه (س223).
-  Future<List<CashAdjustmentListRow>> _shareScopeRows(
-      DiqqahShareScope scope) async {
-    switch (scope) {
-      case DiqqahShareScope.displayed:
-        final current = _tabRows;
-        if (current == null) return const [];
-        return listDisplayPage(current, limit: _displayLimit);
-      case DiqqahShareScope.filtered:
-        return _tabRows ?? const [];
-      case DiqqahShareScope.allRecords:
-        return await widget.db.cashAdjustmentsListReport();
-    }
-  }
-
-  /// د6 (س315 — تعميم المشاركة الثنائية للسندات): مشاركة أرشيف
-  /// التسويات بالصيغ الثلاث ونطاقاتها الثلاثة (F-166: الثلاث صورٌ
-  /// واحدة لعرضٍ واحد).
-  Future<void> shareList() async {
-    final rows = _tabRows;
-    if (rows == null || rows.isEmpty) return;
-    if (!mounted) return;
-    await _shareVoucherArchive<CashAdjustmentListRow>(
-      context: context,
-      db: widget.db,
-      logTitle: S.vouchersAdjustmentsLog,
-      countLabel: S.vouchersAdjustmentsCount,
-      columns: _adjustmentsLogColumns,
-      rowGrid: _adjustmentsLogRows,
-      // ن-45: الصندوق (3) والسبب (4) نصوص حرة.
-      textColumns: const [false, false, false, true, true, false, false],
-      scopeRows: _shareScopeRows,
-      logContext: 'vouchers.adjustments_share',
-    );
-  }
-
-  /// د6 (س315): أعمدة سجل التسويات — صورة عرض القائمة ذاتها (F-166).
-  static List<String> get _adjustmentsLogColumns => [
-    S.numberLabel,
-    S.dateLabel,
-    S.directionLabel,
-    S.vouchersCashboxLabel,
-    S.vouchersReasonLabel,
-    S.vouchersStatusLabel,
-    S.amountLabel,
-  ];
-
-  static List<List<String>> _adjustmentsLogRows(
-          List<CashAdjustmentListRow> rows) =>
-      [
-        for (final row in rows)
-          [
-            row.number.isEmpty ? '—' : row.number,
-            displayDate(row.adjustmentDate),
-            cashAdjustmentRowDirectionLabel(row),
-            row.boxName,
-            row.reason,
-            cashAdjustmentRowStateLabel(row),
-            '${formatMinorAmount(row.amountDocMinor)} ${row.currencyCode}',
-          ],
-      ];
-
-  /// إعادة التحميل من الأم (بعد العودة من نموذج إنشاء)
-  void reload() => _reload();
-
-  @override
-  Widget build(BuildContext context) {
-    super.build(context);
-    return Column(
-      children: [
-        // س318 (د8 — D-321): شريط المدى انتقل إلى ورقة القُمع بالشريط
-        // العلوي (عقد D-273 — الجسم للقائمة وحده لا سطر قبله).
-        Expanded(
-          child: FutureBuilder<List<CashAdjustmentListRow>>(
-            future: _rows,
-            builder: (context, snapshot) {
-              // س318 (د8 — D-321): العدسة فوق القراءة — الصفوف المبحوثة
-              // مصدر العرض ونطاقَي المشاركة (ب) و(أ) فالبحث جارٍ كالفلاتر
-              // — والالتقاط بلا setState عرف س301 — والانقلاب يستدعي
-              // الأم بإطار تالٍ مرة واحدة (درس س301 بجولته).
-              final searched = _applySearch(snapshot.data ?? const []);
-              _tabRows = searched;
-              final nowEmpty = !snapshot.hasData || searched.isEmpty;
-              if (_rowsEmptyBeforeBuild != nowEmpty) {
-                _rowsEmptyBeforeBuild = nowEmpty;
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (mounted) {
-                    widget.onRowsChanged?.call(!nowEmpty);
-                  }
-                });
-              }
-              return _tabList<CashAdjustmentListRow>(
-                context,
-                snapshot,
-                S.vouchersAdjustmentsEmptyHint,
-                loadTitle: S.homeVouchersNav,
-                (row) {
-                  // س208: النمط الموحد — بطاقة بقائمة سياق س207 وأيقونة
-                  // الاتجاه وسطر معلومات مقصوص (نمط الطلبات).
-                  final onShare = () => _shareVoucherDoc(
-                        db: widget.db,
-                        context,
-                        title: cashAdjustmentRowDisplayLabel(row),
-                        headerPairs: [
-                          (S.dateLabel, row.adjustmentDate),
-                          (S.vouchersStatusLabel, cashAdjustmentRowStateLabel(row)),
-                          (S.vouchersCashboxLabel, row.boxName),
-                          (S.printOrientation, cashAdjustmentRowDirectionLabel(row)),
-                          (S.vouchersReasonLabel, row.reason),
-                        ],
-                        amountLabel: '${formatMinorAmount(row.amountDocMinor)} '
-                            '${row.currencyCode}',
-                      );
-                  return Card(
-                    key: ValueKey('cash_adjustment_row_${row.id}'),
-                    margin: const EdgeInsets.symmetric(vertical: 4),
-                    child: RecordContextMenu(
-                      actions: [
-                        RecordContextAction(
-                          label: S.vouchersShareAdjustment,
-                          icon: Icons.ios_share,
-                          onSelected: onShare,
-                        ),
-                        copyIdAction(context, row.id),
-                      ],
-                      child: ListTile(
-                        onTap: () => _openDetail(row),
-                        leading: const Icon(Icons.balance_outlined),
-                        title: Text(cashAdjustmentRowDisplayLabel(row)),
-                        subtitle: Text(
-                            S.vouchersAdjustmentLine(
-                                row.adjustmentDate,
-                                row.boxName,
-                                cashAdjustmentRowDirectionLabel(row),
-                                row.reason,
-                                cashAdjustmentRowStateLabel(row)),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis),
-                        trailing: _voucherShareTrailing(
-                          amountText: '${formatMinorAmount(row.amountDocMinor)}'
-                              ' ${row.currencyCode}',
-                          onShare: onShare,
-                        ),
-                      ),
-                    ),
-                  );
-                },
-                displayLimit: _displayLimit,
-                onExpand: () =>
-                    setState(() => _displayLimit += kListDisplayPageSize),
-                rows: searched,
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// ═══ س327 (مسار التجربة الموحد) — شاشات تفاصيل العائلة الثلاثية ═══
-///
-/// قراءة خالصة ببيانات صف القائمة ذاته (لقطة عرض كالقسيمة: ما تراه
-/// الورقة تراه الشاشة — لا جلب ولا حساب جديد ولا مساس قيد): البيانات
-/// بالباني فلا حالة ولا initState أصلاً — فعيب اللوحة الجامدة (س326)
-/// لا سبيل إليه هنا البتة، والنقرة تفتحها لوحةً مضمّنة فوق الحد (بلا
-/// رجوع — الشل يملك التنقل) أو شاشة كاملة عنده وأدنه — وشارك القسيمة
-/// أيقونة الشريط ذاتها (د6/س315 القائم).
 
 /// سطر معلومات موحد بشاشات العائلة — تسمية بعرض ثابت وقيمة تتمدد
 /// (نمط سطر معلومات التفاصيل القائم بسجلات المستندات).
@@ -2008,7 +1358,7 @@ class VoucherDetailScreen extends StatelessWidget {
     return Scaffold(
       appBar: diqqahDocTopBar(
         label: voucherRowDisplayLabel(row),
-        onShare: () => _shareVoucherDoc(
+        onShare: () => shareVoucherDoc(
           context,
           db: db,
           title: voucherRowDisplayLabel(row),
@@ -2080,7 +1430,7 @@ class TransferDetailScreen extends StatelessWidget {
     return Scaffold(
       appBar: diqqahDocTopBar(
         label: boxTransferRowDisplayLabel(row),
-        onShare: () => _shareVoucherDoc(
+        onShare: () => shareVoucherDoc(
           context,
           db: db,
           title: boxTransferRowDisplayLabel(row),
@@ -2140,7 +1490,7 @@ class AdjustmentDetailScreen extends StatelessWidget {
     return Scaffold(
       appBar: diqqahDocTopBar(
         label: cashAdjustmentRowDisplayLabel(row),
-        onShare: () => _shareVoucherDoc(
+        onShare: () => shareVoucherDoc(
           context,
           db: db,
           title: cashAdjustmentRowDisplayLabel(row),
@@ -2209,10 +1559,21 @@ class VoucherEditScreen extends StatefulWidget {
   /// نموذج حر كما كان حرفاً.
   final int? initialPartyId;
 
+  /// س400 (ب-1): تعبئة النوع من باب الشاشة — المقبوضات تفتح القبض
+  /// والمدفوعات دفعاً بطرف جهة والمصاريف دفعاً بحساب مباشر (خريطة
+  /// الأزرار المعتمدة س393) — والغائب نموذج حر كما كان (الأرشيف
+  /// «سند جديد» ببابه العام القائم).
+  final VoucherKind? initialKind;
+
+  /// س400 (ب-1): تعبئة نمط الطرف (جهة أو حساب مباشر) من باب الشاشة.
+  final bool? initialPartyVoucher;
+
   const VoucherEditScreen({
     super.key,
     required this.db,
     this.initialPartyId,
+    this.initialKind,
+    this.initialPartyVoucher,
   });
 
   @override
@@ -2220,6 +1581,7 @@ class VoucherEditScreen extends StatefulWidget {
 }
 
 class _VoucherEditScreenState extends State<VoucherEditScreen> {
+  // س400 (ب-1): النمط المعبأ من باب الشاشة — والغائب حر كما كان.
   VoucherKind _kind = VoucherKind.receipt;
   bool _partyVoucher = true;
   int? _boxId;
@@ -2289,6 +1651,15 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
         : 0;
     if (!mounted) return;
     setState(() {
+      // س400 (ب-1): تعبئة النوع والنمط من باب الشاشة قبل أي تعبئة طرف.
+      final presetKind = widget.initialKind;
+      if (presetKind != null) {
+        _kind = presetKind;
+      }
+      final presetPartyVoucher = widget.initialPartyVoucher;
+      if (presetPartyVoucher != null) {
+        _partyVoucher = presetPartyVoucher;
+      }
       _boxes = boxes;
       _parties = parties.where((p) => p.isActive).toList();
       _accounts = accounts.where((a) => a.isActive && a.isLeaf).toList();

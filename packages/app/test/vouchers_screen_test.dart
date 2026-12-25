@@ -3,6 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_app/vouchers_screen.dart';
+// س400 (ب-1): الشاشتان المستقلتان بعد سحب التبويبين من الجامع
+// (قرار الجولة الرابعة س393 — تحديث مجمد بسنده بعرف س387).
+import 'package:diqqah_app/box_transfers_screen.dart';
+import 'package:diqqah_app/cash_adjustments_screen.dart';
 
 import 'seed_cycle.dart';
 import 'test_guard.dart';
@@ -46,8 +50,10 @@ void main() {
     expect(find.textContaining('سند قبض 26000001'), findsOneWidget);
     expect(find.textContaining('حساب 311'), findsOneWidget);
 
-    // تبويب التسويات — عجز 5,000 بسبب «فرق جرد يومي» (س-17)
-    await tester.tap(find.text('التسويات'));
+    // شاشة التسويات المستقلة — عجز 5,000 بسبب «فرق جرد يومي» (س-17)
+    // (س400/ب-1: كانت تبويباً بالجامع فصارت شاشة مستقلة).
+    await tester.pumpWidget(
+        MaterialApp(home: CashAdjustmentsScreen(db: db)));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
@@ -62,14 +68,13 @@ void main() {
     addTearDown(db.close);
     await seedKnownCycle(db);
 
-    await tester.pumpWidget(MaterialApp(home: VouchersScreen(db: db)));
+    // س400/ب-1: شاشة التسويات المستقلة (كانت تبويباً بالجامع).
+    await tester.pumpWidget(
+        MaterialApp(home: CashAdjustmentsScreen(db: db)));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
 
-    await tester.tap(find.text('التسويات'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
     await tester.tap(find.text('تسوية جديدة'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -106,14 +111,12 @@ void main() {
     // صندوق ثانٍ بالعملة الأساسية — التحويل بين عملتين مؤجل (D-087)
     await db.createCashBox(name: 'صندوق الفرع', currencyId: 1);
 
-    await tester.pumpWidget(MaterialApp(home: VouchersScreen(db: db)));
+    // س400/ب-1: شاشة التحويلات المستقلة (كانت تبويباً بالجامع).
+    await tester.pumpWidget(MaterialApp(home: BoxTransfersScreen(db: db)));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
 
-    await tester.tap(find.text('التحويلات'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
     await tester.tap(find.text('تحويل جديد'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));

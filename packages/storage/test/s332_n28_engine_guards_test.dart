@@ -125,7 +125,7 @@ void main() {
         ],
       ),
       throwsA(isA<StateError>().having(
-          (e) => '$e', 'message', contains('الدفتر المحاسبي'))),
+          (e) => '$e', 'message', contains('دليل الحسابات'))),
     );
   });
 

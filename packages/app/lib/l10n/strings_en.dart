@@ -208,6 +208,11 @@ abstract final class SEn {
   // س318 (د8 — D-321): عدسة أرشيف السندات بتبويباته الثلاثة.
   static const String searchVouchersHint =
       'Search by voucher number, party, or cashbox';
+  // س400 (ب-1): عدسة الشاشتين المستقلتين بألسنتهما الصادقة.
+  static const String transfersSearchHint =
+      'Search by transfer number or its boxes';
+  static const String adjustmentsSearchHint =
+      'Search by adjustment number, its box, or reason';
   static const String selectAllResults = 'Select all results';
   static const String serviceSuffix = ' (service)';
   // D-258 (س244): two-step share flow — format first, then destination —
@@ -508,6 +513,13 @@ abstract final class SEn {
   static const String itemSalesMovementTitle = 'Sales and item movement';
   static const String itemSingular = 'Item';
   static const String itsDate = 'Its date';
+  // س400 (ب-1): مفاتيح شاشة قيد اليومية الجديدة.
+  static const String journalEntryTitle = 'Journal entry';
+  static const String journalLinesLabel = 'Entry lines';
+  static const String journalAddLine = 'Add line';
+  static const String journalRemoveLine = 'Remove line';
+  static const String journalPickAccountHint = 'Pick the line account';
+  static const String journalPostedDone = 'The entry was posted successfully';
   static const String journalBookDesc = 'Every entry with its lines in chronological order — both totals balanced';
   static const String journalBookTitle = 'Journal book';
   static const String journalPdf = 'Journal book.pdf';
@@ -985,6 +997,9 @@ abstract final class SEn {
   // س395 (أ-1 المعدَّلة — نقاط المالك السبع): قسم المفضلة حلّ محل
   // صندوق الوصول السريع — لاصقاته هاجرت إليه بلا فقدان والمفتاح ذاته.
   static const String homeAddedToFavorites = 'Added to favorites';
+  // س400 (ب-1 — قرار الجولة الرابعة س393): البلاطات السبع قسم «المال».
+  static const String homeAdjustmentsNav = 'Adjustments';
+  static const String homeAdjustmentsNavDesc = 'Cash box adjustments, shortage and surplus';
   static const String homeAlertsTitle = 'Alerts';
   static String homeBackupFailedWithDetails(Object? p1) => 'Backup failed: ${p1} — review the backups catalog in settings';
   static const String homeBackupNow = 'Back up now';
@@ -996,6 +1011,9 @@ abstract final class SEn {
   static const String homeCurrenciesNavDesc = 'Multiple currencies and daily exchange rates';
   static const String homeDeliveryNavDesc = 'Undelivered sales lines and the responsible supplier';
   static const String homeDetailsAction = 'Details';
+  // س400 (ب-1): المصاريف دفع بحساب مباشر (تصحيح المالك).
+  static const String homeExpensesNav = 'Expenses';
+  static const String homeExpensesNavDesc = 'Payment on a direct account (salaries, rent, and the like)';
   // س395 (أ-1 المعدَّلة): عناوين الأقسام الخمسة بالترتيب — المفضلة
   // أولاً ثم المجموعات الأربع.
   // س397 (أ-2 المعدَّلة): المفضلة بست بلاطات منسوخة — الحد ستة برسالة
@@ -1011,6 +1029,9 @@ abstract final class SEn {
   static const String homeItemsBelowMin = 'Items below minimum';
   static const String homeItemsNav = 'Items';
   static const String homeItemsNavDesc = 'The item card and base units';
+  // س400 (ب-1): قيد اليومية خلف صلاحية الدفتر.
+  static const String homeJournalNav = 'Journal entry';
+  static const String homeJournalNavDesc = 'The manual multi-party entry on the complete engine';
   static const String homeLedgerNavDesc = 'The chart of accounts and each account\'s statement (version 1 — the base)';
   static const String homeLockSession = 'Lock session';
   static String homeMoreAlerts(Object? p1) => 'Other alerts: ${p1}';
@@ -1034,12 +1055,18 @@ abstract final class SEn {
   static const String homePartiesOverdue = 'Parties past their payment term';
   static const String homePayablesNav = 'Balances';
   static const String homePayablesNavDesc = 'Party balances and their ages and each party\'s statement';
+  // س400 (ب-1): المدفوعات دفع بطرف جهة.
+  static const String homePaymentsNav = 'Payments';
+  static const String homePaymentsNavDesc = 'Payment vouchers to a party';
   static const String homePulseTitle = 'Business pulse';
   static const String homePurchasesNav = 'Purchases';
   static const String homePurchasesNavDesc = 'Purchase invoices and their returns with a counterparty filter';
   // س246 — وحدة عروض الأسعار (البلاطة الرابعة D-267).
   static const String homeQuotationsNav = 'Quotations';
   static const String homeQuotationsNavDesc = 'Sales and purchase quotations and conversion to orders';
+  // س400 (ب-1): المقبوضات كل القبض.
+  static const String homeReceiptsNav = 'Receipts';
+  static const String homeReceiptsNavDesc = 'All receipt vouchers, partied and direct';
   static const String homeRemovedFromFavorites = 'Removed from favorites';
   static const String homeSectionAdmin = 'Administration and system';
   static const String homeSectionFinance = 'Finance and accounting';
@@ -1056,6 +1083,9 @@ abstract final class SEn {
   static const String homeSwitchUser = 'Switch user';
   static const String homeSyncNav = 'Sync';
   static const String homeSyncNavDesc = 'The join code, device log, and cloud archiving state';
+  // س400 (ب-1): التحويلات بابها المستقل.
+  static const String homeTransfersNav = 'Transfers';
+  static const String homeTransfersNavDesc = 'Cash transfers between cash boxes';
   static const String homeUnitsNav = 'Units';
   static const String homeUnitsNavDesc = 'Packing groups and their prices and the unit snapshot in invoices';
   static const String homeUsersNavDesc = 'Creating users and their status and disabling them';
@@ -1238,7 +1268,7 @@ abstract final class SEn {
   static const String ledgerNoAccounts = 'No accounts — the chart is empty';
   static const String ledgerNoEntries = 'No posted entries on the account';
   static String ledgerStatementOf(Object? p1) => 'Account statement — ${p1}';
-  static const String ledgerTitle = 'Accounting ledger';
+  static const String ledgerTitle = 'Chart of accounts';
   static String ledgerTotalsBlock(Object? p1, Object? p2, Object? p3) => 'Debit ${p1}\nCredit ${p2}\nRunning balance: ${p3}';
   static String listShowMoreRemaining(Object? p1) => 'Show more — ${p1} remaining';
   static const String mainAppWord = 'Diqqah';
@@ -1897,7 +1927,6 @@ abstract final class SEn {
   static const String vouchersAdjustmentsEmptyHint = 'No adjustments yet — add the first one with "New adjustment"';
   static const String vouchersAdjustmentsCount = 'Cash adjustment count';
   static const String vouchersAdjustmentsLog = 'Cash adjustment log';
-  static const String vouchersAdjustmentsTab = 'Adjustments';
   static String vouchersAgentRoleNote(Object? p1) => 'In the "${p1}" role: the collection is saved pending in "collections in transit" — posted at save time to the in-transit account and clearing the customer\'s balance, and it neither enters cash nor gets its number until approved and handed over by the authorized owner.';
   static String vouchersAgoDays(Object? p1) => '${p1} days ago';
   static String vouchersAgoDaysPlural(Object? p1) => '${p1} days ago';
@@ -1931,6 +1960,10 @@ abstract final class SEn {
   static const String vouchersDifferenceReason = 'Difference reason (mandatory — documented with the document)';
   static const String vouchersDirectAccount = 'Direct account (311 deposits — 321 drawings — 54x expenses)';
   static const String vouchersEmptyHint = 'No vouchers yet — add the first one with "New voucher"';
+  // س400 (ب-1): فراغات النطاقات الثلاثة.
+  static const String vouchersReceiptsEmptyHint = 'No receipt vouchers yet — add the first with "New receipt voucher"';
+  static const String vouchersPaymentsEmptyHint = 'No payment vouchers yet — add the first with "New payment voucher"';
+  static const String vouchersExpensesEmptyHint = 'No expense vouchers yet — add the first with "New expense voucher"';
   static String vouchersEqualsInBase(Object? p1, Object? p2) => 'equals ${p1} ${p2} in base';
   static const String vouchersFromCashbox = 'From cashbox';
   static const String vouchersFromCashboxSender = 'From cashbox (sender)';
@@ -1938,8 +1971,16 @@ abstract final class SEn {
   static const String vouchersInTransitTitle = 'Collections in transit — agents\' custody';
   static const String vouchersLeavePending = 'Leave it pending';
   static const String vouchersLog = 'Voucher log';
+  // س400 (ب-1): سجلات النطاقات الثلاثة.
+  static const String vouchersReceiptsLog = 'Receipts log';
+  static const String vouchersPaymentsLog = 'Payments log';
+  static const String vouchersExpensesLog = 'Expenses log';
   static const String vouchersMyCollections = 'My collections';
   static const String vouchersNewAdjustment = 'New adjustment';
+  // س400 (ب-1): أزرار الأبواب الثلاثة (خريطة الأزرار المعتمدة س393).
+  static const String vouchersNewReceiptVoucher = 'New receipt voucher';
+  static const String vouchersNewPaymentVoucher = 'New payment voucher';
+  static const String vouchersNewExpenseVoucher = 'New expense voucher';
   static const String vouchersNewTransfer = 'New transfer';
   static const String vouchersNoBalance = 'No outstanding balance yet';
   static const String vouchersNoOpenInvoices = 'No open invoices for this party in the cashbox currency — the whole amount is an "advance balance"';
@@ -1976,7 +2017,6 @@ abstract final class SEn {
   static const String vouchersTransfersEmptyHint = 'No transfers yet — add the first one with "New transfer"';
   static const String vouchersTransfersCount = 'Box transfer count';
   static const String vouchersTransfersLog = 'Box transfer log';
-  static const String vouchersTransfersTab = 'Transfers';
   static const String vouchersTypeLabel = 'Type';
   static const String vouchersTypeOfVoucher = 'Voucher type';
   static String vouchersUnderCeilingSuffix(Object? p1) => ' — ${p1} available under the ceiling';
@@ -2249,7 +2289,7 @@ abstract final class SEn {
   static const String moduleLabelReceivables = 'Receivables';
   static const String moduleLabelDelivery = 'Delivery tracking';
   static const String moduleLabelBoxes = 'Cash boxes and banks';
-  static const String moduleLabelLedger = 'General ledger';
+  static const String moduleLabelLedger = 'Chart of accounts';
   static const String moduleLabelCurrencies = 'Currencies and exchange rates';
   static const String moduleLabelRoles = 'Roles & permissions';
   static const String moduleLabelReports = 'Reports';

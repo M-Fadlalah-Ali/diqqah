@@ -214,6 +214,9 @@ abstract final class SAr {
   static const String searchReturnOriginHint = 'بحث بالرقم أو الطرف أو المادة';
   // س318 (د8 — D-321): عدسة أرشيف السندات بتبويباته الثلاثة.
   static const String searchVouchersHint = 'ابحث برقم السند أو الجهة أو الصندوق';
+  // س400 (ب-1): عدسة الشاشتين المستقلتين بألسنتهما الصادقة.
+  static const String transfersSearchHint = 'ابحث برقم التحويل أو صناديقه';
+  static const String adjustmentsSearchHint = 'ابحث برقم التسوية أو صندوقها أو سببها';
   static const String selectAllResults = 'تحديد كل النتائج';
   static const String serviceSuffix = ' (خدمة)';
   // D-258 (س244): مسار المشاركة الثنائي — الصيغة فالوجهة — وD-257:
@@ -514,6 +517,14 @@ abstract final class SAr {
   static const String itemSalesMovementTitle = 'مبيعات وحركة الأصناف';
   static const String itemSingular = 'صنف';
   static const String itsDate = 'تاريخه';
+  // س400 (ب-1): مفاتيح شاشة قيد اليومية — الإدخال الجديد على محركه
+  // الكامل (createMoveDraft فpostMove) خلف صلاحية الدفتر.
+  static const String journalEntryTitle = 'قيد اليومية';
+  static const String journalLinesLabel = 'أسطر القيد';
+  static const String journalAddLine = 'إضافة سطر';
+  static const String journalRemoveLine = 'حذف السطر';
+  static const String journalPickAccountHint = 'اختر حساب السطر';
+  static const String journalPostedDone = 'رُحِّل القيد بنجاح';
   static const String journalBookDesc = 'كل قيد بأسطره بترتيب الزمن — ومجموعاه متوازنان';
   static const String journalBookTitle = 'دفتر اليومية';
   static const String journalPdf = 'دفتر اليومية.pdf';
@@ -995,6 +1006,10 @@ abstract final class SAr {
   // س395 (أ-1 المعدَّلة — نقاط المالك السبع): قسم المفضلة حلّ محل
   // صندوق الوصول السريع — لاصقاته هاجرت إليه بلا فقدان والمفتاح ذاته.
   static const String homeAddedToFavorites = 'أُضيفت إلى المفضلة';
+  // س400 (ب-1 — قرار الجولة الرابعة س393): البلاطات السبع قسم «المال»
+  // — التسويات بابها المستقل (سُحب تبويبها من السندات الجامع).
+  static const String homeAdjustmentsNav = 'التسويات';
+  static const String homeAdjustmentsNavDesc = 'تسويات الصناديق بعجزها وزيادتها';
   static const String homeAlertsTitle = 'التنبيهات';
   static String homeBackupFailedWithDetails(Object? p1) => 'فشل النسخ الاحتياطي: ${p1} — راجع كتالوج النسخ بالإعدادات';
   static const String homeBackupNow = 'نسخ الآن';
@@ -1006,6 +1021,10 @@ abstract final class SAr {
   static const String homeCurrenciesNavDesc = 'تعدد العملات وأسعار الصرف اليومية';
   static const String homeDeliveryNavDesc = 'أسطر البيع غير المستلمة والمورد المسؤول';
   static const String homeDetailsAction = 'التفاصيل';
+  // س400 (ب-1): المصاريف دفع بحساب مباشر (تصحيح المالك: الصرف لطرفه
+  // حساب مباشر — الدفع لطرفه جهة).
+  static const String homeExpensesNav = 'المصاريف';
+  static const String homeExpensesNavDesc = 'الدفع بحساب مباشر (الرواتب والإيجارات ونحوها)';
   // س395 (أ-1 المعدَّلة): عناوين الأقسام الخمسة بالترتيب — المفضلة
   // أولاً ثم المجموعات الأربع.
   // س397 (أ-2 المعدَّلة): المفضلة بست بلاطات منسوخة — الحد ستة برسالة
@@ -1021,6 +1040,10 @@ abstract final class SAr {
   static const String homeItemsBelowMin = 'أصناف تحت الحد الأدنى';
   static const String homeItemsNav = 'الأصناف';
   static const String homeItemsNavDesc = 'بطاقة الصنف والوحدات الأساسية';
+  // س400 (ب-1): قيد اليومية خلف صلاحية الدفتر — تسمية موحدة بين
+  // البلاطة والشاشة (ترجيح س392 الملازم).
+  static const String homeJournalNav = 'قيد اليومية';
+  static const String homeJournalNavDesc = 'القيد اليدوي متعدد الطرفين على محركه الكامل';
   static const String homeLedgerNavDesc = 'دليل الحسابات وكشف حساب كل حساب (الإصدار 1 — الأساس)';
   static const String homeLockSession = 'قفل الجلسة';
   static String homeMoreAlerts(Object? p1) => 'تنبيهات أخرى: ${p1}';
@@ -1044,12 +1067,18 @@ abstract final class SAr {
   static const String homePartiesOverdue = 'أطراف تجاوزت مدة السداد';
   static const String homePayablesNav = 'الذمم';
   static const String homePayablesNavDesc = 'أرصدة الأطراف وأعمارها وكشف حساب كل طرف';
+  // س400 (ب-1): المدفوعات دفع بطرف جهة (تصحيح المالك).
+  static const String homePaymentsNav = 'المدفوعات';
+  static const String homePaymentsNavDesc = 'سندات الدفع بطرف جهة';
   static const String homePulseTitle = 'نبض العمل';
   static const String homePurchasesNav = 'المشتريات';
   static const String homePurchasesNavDesc = 'فواتير الشراء ومردودها بفلتر جهتهما';
   // س246 — وحدة عروض الأسعار (البلاطة الرابعة D-267).
   static const String homeQuotationsNav = 'العروض';
   static const String homeQuotationsNavDesc = 'عروض الأسعار بيعاً وشراءً والتحويل إلى أمر';
+  // س400 (ب-1): المقبوضات كل القبض طرفية وغير طرفية معاً.
+  static const String homeReceiptsNav = 'المقبوضات';
+  static const String homeReceiptsNavDesc = 'كل سندات القبض طرفية وغير طرفية';
   static const String homeRemovedFromFavorites = 'أُزيلت من المفضلة';
   static const String homeSectionAdmin = 'الإدارة والنظام';
   static const String homeSectionFinance = 'المالية والمحاسبة';
@@ -1066,6 +1095,9 @@ abstract final class SAr {
   static const String homeSwitchUser = 'تبديل المستخدم';
   static const String homeSyncNav = 'المزامنة';
   static const String homeSyncNavDesc = 'رمز الانضمام وسجل الأجهزة وحالة الأرشفة السحابية';
+  // س400 (ب-1): التحويلات بابها المستقل (سُحب تبويبها من الجامع).
+  static const String homeTransfersNav = 'التحويلات';
+  static const String homeTransfersNavDesc = 'التحويل بين الصناديق بالنقد';
   static const String homeUnitsNav = 'الوحدات';
   static const String homeUnitsNavDesc = 'مجموعات التعبئة وأسعارها ولقطة الوحدة بالفواتير';
   static const String homeUsersNavDesc = 'إنشاء المستخدمين وحالتهم وتعطيلهم';
@@ -1248,7 +1280,7 @@ abstract final class SAr {
   static const String ledgerNoAccounts = 'لا حسابات — الدليل فارغ';
   static const String ledgerNoEntries = 'لا قيود مرحّلة على الحساب';
   static String ledgerStatementOf(Object? p1) => 'كشف الحساب — ${p1}';
-  static const String ledgerTitle = 'الدفتر المحاسبي';
+  static const String ledgerTitle = 'دليل الحسابات';
   static String ledgerTotalsBlock(Object? p1, Object? p2, Object? p3) => 'مدين ${p1}\nدائن ${p2}\nالرصيد التراكمي: ${p3}';
   static String listShowMoreRemaining(Object? p1) => 'عرض المزيد — الباقي ${p1}';
   static const String mainAppWord = 'دِقَّة';
@@ -1908,7 +1940,6 @@ abstract final class SAr {
   static const String vouchersAdjustmentsEmptyHint = 'لا تسويات بعد — أضف أول تسوية بزر «تسوية جديدة»';
   static const String vouchersAdjustmentsCount = 'عدد التسويات';
   static const String vouchersAdjustmentsLog = 'سجل التسويات';
-  static const String vouchersAdjustmentsTab = 'التسويات';
   static String vouchersAgentRoleNote(Object? p1) => 'بدور «${p1}»: يُحفظ التحصيل معلّقاً في «تحصيلات في الطريق» — يُقيد لحظة الحفظ على حساب الطريق وتصفو ذمة العميل، ولا يدخل الصندوق النقدي ولا يُمنح رقمه إلا باعتماده وتسليمه من صاحب الصلاحية.';
   static String vouchersAgoDays(Object? p1) => 'منذ ${p1} يوماً';
   static String vouchersAgoDaysPlural(Object? p1) => 'منذ ${p1} أيام';
@@ -1942,6 +1973,10 @@ abstract final class SAr {
   static const String vouchersDifferenceReason = 'سبب الفرق (إلزامي — يوثق بالمستند)';
   static const String vouchersDirectAccount = 'الحساب المباشر (311 ضخ — 321 مسحوبات — 54x مصروف)';
   static const String vouchersEmptyHint = 'لا سندات بعد — أضف أول سند بزر «سند جديد»';
+  // س400 (ب-1): فراغات النطاقات الثلاثة بألسنة أبوابها.
+  static const String vouchersReceiptsEmptyHint = 'لا سندات قبض بعد — أضف أول سند قبض بزر «سند قبض جديد»';
+  static const String vouchersPaymentsEmptyHint = 'لا سندات دفع بعد — أضف أول سند دفع بزر «سند دفع جديد»';
+  static const String vouchersExpensesEmptyHint = 'لا سندات صرف بعد — أضف أول سند صرف بزر «سند صرف جديد»';
   static String vouchersEqualsInBase(Object? p1, Object? p2) => 'تعادل ${p1} ${p2} بالأساسية';
   static const String vouchersFromCashbox = 'من صندوق';
   static const String vouchersFromCashboxSender = 'من صندوق (المرسل)';
@@ -1949,8 +1984,16 @@ abstract final class SAr {
   static const String vouchersInTransitTitle = 'تحصيلات في الطريق — عهدة المندوبين';
   static const String vouchersLeavePending = 'تركه معلّقاً';
   static const String vouchersLog = 'سجل السندات';
+  // س400 (ب-1): سجلات النطاقات الثلاثة بألسنة أبوابها.
+  static const String vouchersReceiptsLog = 'سجل المقبوضات';
+  static const String vouchersPaymentsLog = 'سجل المدفوعات';
+  static const String vouchersExpensesLog = 'سجل المصاريف';
   static const String vouchersMyCollections = 'تحصيلاتي';
   static const String vouchersNewAdjustment = 'تسوية جديدة';
+  // س400 (ب-1): أزرار الأبواب الثلاثة (خريطة الأزرار المعتمدة س393).
+  static const String vouchersNewReceiptVoucher = 'سند قبض جديد';
+  static const String vouchersNewPaymentVoucher = 'سند دفع جديد';
+  static const String vouchersNewExpenseVoucher = 'سند صرف جديد';
   static const String vouchersNewTransfer = 'تحويل جديد';
   static const String vouchersNoBalance = 'بلا ذمة بعد';
   static const String vouchersNoOpenInvoices = 'لا فواتير مفتوحة لهذا الطرف بعملة الصندوق — المبلغ كله «رصيد مقدَّم»';
@@ -1987,7 +2030,6 @@ abstract final class SAr {
   static const String vouchersTransfersEmptyHint = 'لا تحويلات بعد — أضف أول تحويل بزر «تحويل جديد»';
   static const String vouchersTransfersCount = 'عدد التحويلات';
   static const String vouchersTransfersLog = 'سجل التحويلات';
-  static const String vouchersTransfersTab = 'التحويلات';
   static const String vouchersTypeLabel = 'النوع';
   static const String vouchersTypeOfVoucher = 'نوع السند';
   static String vouchersUnderCeilingSuffix(Object? p1) => ' — المتباح تحت السقف ${p1}';
@@ -2256,7 +2298,7 @@ abstract final class SAr {
   static const String moduleLabelReceivables = 'الذمم';
   static const String moduleLabelDelivery = 'متابعة التسليم';
   static const String moduleLabelBoxes = 'الصناديق والبنوك';
-  static const String moduleLabelLedger = 'الدفتر المحاسبي';
+  static const String moduleLabelLedger = 'دليل الحسابات';
   static const String moduleLabelCurrencies = 'العملات وأسعار الصرف';
   static const String moduleLabelRoles = 'الصلاحيات';
   static const String moduleLabelReports = 'التقارير';

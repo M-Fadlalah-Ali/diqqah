@@ -8797,6 +8797,13 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   Future<int> _journalIdByCodeTx(String code) async => v_journalIdByCodeTx(this, code);
 
+  /// س400 (ب-1): معرف الدفتر بالكود — قراءة خالصة لشاشة قيد اليومية
+  /// (دفتر القيد العام 'general' هو دفتر القيود اليدوية — 05 §5) —
+  /// استعلام موجود بوجهه العام فوق الشطر المحركي نفسه (لا محرك جديد
+  /// ولا ترحيلة).
+  Future<int> journalIdByCode(String code) async =>
+      v_journalIdByCodeTx(this, code);
+
   Future<int> _postMoveWithinTx( int moveId, { required String sequenceKind, bool bypassClosedPeriod = false, }) async => v_postMoveWithinTx(this, moveId, sequenceKind: sequenceKind, bypassClosedPeriod: bypassClosedPeriod);
 
   Future<int> _insertMoveDraftWithinTx(MoveDraft draft) async => v_insertMoveDraftWithinTx(this, draft);

@@ -5,6 +5,9 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'package:diqqah_app/vouchers_screen.dart';
+// س400 (ب-1): الشاشتان المستقلتان بعد سحب التبويبين من الجامع.
+import 'package:diqqah_app/box_transfers_screen.dart';
+import 'package:diqqah_app/cash_adjustments_screen.dart';
 import 'package:diqqah_app/l10n/app_strings.dart';
 
 import 'seed_cycle.dart';
@@ -14,7 +17,13 @@ import 'test_guard.dart';
 /// أحد السندات يعرض في المساحة المخصصة، أما عند الانتقال بعدها إلى
 /// التحويلات أو التسويات فيبقى السند معروضاً».
 ///
-/// **العقد بعد الإصلاح**: لوحة الشل بتبويبها النشط حصراً — لكل عائلة
+/// **س400 (ب-1 بسند قرار الجولة الرابعة س393 — تحديث مجمد بعرف س387):**
+/// سُحب تبويبا التحويلات والتسويات من السندات الجامع فصارت كل عائلة
+/// شاشة مستقلة بلوحة شل الخاصة — فالعقد «لكل عائلة اختيارها» صار
+/// «لكل شاشة عائلتها» بعينه: لا محتوى عائلة بشاشة أختها، ولسان فراغ
+/// كل شاشة بلسان عائلتها — والأرشيف وحده بلا TabBar أصلاً.
+///
+/// **العقد بعد الإصلاح (بصيغته بس327/س338 القائمة)**: لوحة الشل بعائلتها حصراً — لكل عائلة
 /// من العائلة الثلاثية (السند والتحويل والتسوية) اختيارها، واللوحة
 /// تعرض مختار التبويب النشط: فلا يبقى سندٌ معروضاً بالتحويلات ولا
 /// تحويلٌ بالسندات، ولا يضيع اختيار العائلة بالتنقل (كلٌّ بانتظار
@@ -40,16 +49,6 @@ Future<void> _pumpAndSettleList(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
   await tester.pump(const Duration(milliseconds: 100));
-}
-
-/// الانتقال إلى تبويب السندات الأول — عنوان الشاشة وتبويبها بلفظ واحد
-/// («السندات») فالنقر يستهدف تبويب شريط التبويب حصراً لا العنوان.
-Future<void> _openVouchersTab(WidgetTester tester) async {
-  await tester.tap(find.descendant(
-    of: find.byType(TabBar),
-    matching: find.text(S.homeVouchersNav),
-  ));
-  await _pumpAndSettleList(tester);
 }
 
 /// تاريخ الدورة المعروف للبذر المباشر.
@@ -97,8 +96,8 @@ void main() {
   EditableText.debugDeterministicCursor = true;
 
   testWidgets('س338-1: خلل المالك حرفاً — السند المختار لا يبقى معروضاً '
-      'باللوحة بعد الانتقال إلى التحويلات أو التسويات، ويعود بانتظاره '
-      'برجوع تبويبه', (tester) async {
+      'بلوحة أخت عائلته بعد س400 (ب-1: كل عائلة شاشة مستقلة بلوحتها)',
+      (tester) async {
     _bigView(tester);
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
@@ -115,31 +114,37 @@ void main() {
     await _pumpAndSettleList(tester);
     expect(find.byType(VoucherDetailScreen), findsOneWidget);
 
-    // الانتقال إلى التحويلات: السند يزول ولا يبقى معروضاً — ولسان
-    // فراغ التحويل بلسانه هو المعرض (لا لسان السندات).
-    await tester.tap(find.text(S.vouchersTransfersTab));
+    // س400 (ب-1): شاشة التحويلات المستقلة — لوحتها بعائلتها حصراً فلا
+    // سند فيها ولا لسان سندات (كان الخلل: السند يبقى معروضاً بعد
+    // الانتقال — واليوم لا انتقال أصلاً بل شاشة أخت مستقلة).
+    await tester.pumpWidget(
+        MaterialApp(home: BoxTransfersScreen(db: db)));
     await _pumpAndSettleList(tester);
     expect(find.byType(VoucherDetailScreen), findsNothing,
-        reason: 'خلل المالك: السند كان يبقى معروضاً بعد الانتقال');
+        reason: 'س400: لا سند بشاشة التحويلات — كل شاشة عائلتها');
     expect(find.byType(TransferDetailScreen), findsNothing,
         reason: 'لا تحويل مختاراً بعد — الفراغ لا يخترع اختياراً');
     expect(find.text(S.desktopShellPickTransfer), findsOneWidget,
-        reason: 'بديل الفراغ بلسان عائلة التبويب النشط');
+        reason: 'بديل الفراغ بلسان عائلة الشاشة');
     expect(find.text(S.desktopShellPickVoucher), findsNothing,
-        reason: 'لسان السندات لا يُعرض بتبويب التحويلات');
+        reason: 'لسان السندات لا يُعرض بشاشة التحويلات');
 
-    // الانتقال إلى التسويات كذلك — لسان التسوية بلسانه.
-    await tester.tap(find.text(S.vouchersAdjustmentsTab));
+    // وشاشة التسويات كذلك — لسان التسوية بلسانه.
+    await tester.pumpWidget(
+        MaterialApp(home: CashAdjustmentsScreen(db: db)));
     await _pumpAndSettleList(tester);
     expect(find.byType(VoucherDetailScreen), findsNothing);
     expect(find.byType(AdjustmentDetailScreen), findsNothing);
     expect(find.text(S.desktopShellPickAdjustment), findsOneWidget,
-        reason: 'بديل الفراغ بلسان عائلة التبويب النشط');
+        reason: 'بديل الفراغ بلسان عائلة الشاشة');
 
-    // الرجوع إلى السندات: اختيار العائلة بانتظار عودته — لم يضع.
-    await _openVouchersTab(tester);
-    expect(find.byType(VoucherDetailScreen), findsOneWidget,
-        reason: 'اختيار السند لم يضع بالتنقل — عاد مع تبويبه');
+    // والعودة إلى الأرشيف: شاشة جديدة ساذجة — لوحته بلسان عائلتها لا
+    // بمحتوى أختها (كل شاشة مستقلة بسلها وحدها — عقد س338 روحاً).
+    await tester.pumpWidget(MaterialApp(home: VouchersScreen(db: db)));
+    await _pumpAndSettleList(tester);
+    expect(find.byType(VoucherDetailScreen), findsNothing);
+    expect(find.text(S.desktopShellPickVoucher), findsOneWidget,
+        reason: 'الأرشيف المستقل يعود ساذجاً بلسان عائلته');
   });
 
   testWidgets('س338-2: اختيار التحويل كذلك لا يبقى معروضاً بتبويب '
@@ -152,29 +157,23 @@ void main() {
     final date = await _cycleDate(db);
     final transferId = await _seedTransfer(db, date);
 
-    await tester.pumpWidget(MaterialApp(home: VouchersScreen(db: db)));
-    await _pumpAndSettleList(tester);
-
-    // اختيار تحويل بتبويبه.
-    await tester.tap(find.text(S.vouchersTransfersTab));
+    // س400 (ب-1): شاشة التحويلات المستقلة — اختيار التحويل بلوحتها.
+    await tester.pumpWidget(
+        MaterialApp(home: BoxTransfersScreen(db: db)));
     await _pumpAndSettleList(tester);
     await tester.tap(find.byKey(ValueKey('cash_transfer_row_$transferId')));
     await _pumpAndSettleList(tester);
     expect(find.byType(TransferDetailScreen), findsOneWidget);
 
-    // الانتقال إلى السندات: التحويل يزول ولسان السندات هو المعرض.
-    await _openVouchersTab(tester);
+    // والأرشيف: لا تحويل فيه — لسان السندات هو المعرض (العقد يسري على
+    // التحويل كما السند — لا محتوى عائلة بشاشة أختها).
+    await tester.pumpWidget(MaterialApp(home: VouchersScreen(db: db)));
+    await _pumpAndSettleList(tester);
     expect(find.byType(TransferDetailScreen), findsNothing,
         reason: 'العقد يسري على التحويل كما السند — لا محتوى عابس');
     expect(find.byType(VoucherDetailScreen), findsNothing,
         reason: 'لا سند مختاراً بعد');
     expect(find.text(S.desktopShellPickVoucher), findsOneWidget);
-
-    // العودة إلى التحويلات: اختياره بانتظار عودته.
-    await tester.tap(find.text(S.vouchersTransfersTab));
-    await _pumpAndSettleList(tester);
-    expect(find.byType(TransferDetailScreen), findsOneWidget,
-        reason: 'اختيار التحويل لم يضع بالتنقل');
   });
 
   testWidgets('س338-3: العائلات الثلاث المستقلة — لكل تبويب اختياره '
@@ -188,36 +187,29 @@ void main() {
     final adjustmentId = await _seedAdjustment(db, date);
     final voucher = (await db.vouchersListReport()).first;
 
+    // س400 (ب-1): العائلات الثلاث المستقلة — كل شاشة عائلتها حصراً.
     await tester.pumpWidget(MaterialApp(home: VouchersScreen(db: db)));
     await _pumpAndSettleList(tester);
-
-    // اختيار من كل عائلة: سند فتحويل فتسوية.
     await tester.tap(find.byKey(ValueKey('voucher_row_${voucher.id}')));
     await _pumpAndSettleList(tester);
-    await tester.tap(find.text(S.vouchersTransfersTab));
-    await _pumpAndSettleList(tester);
-    await tester.tap(find.byKey(ValueKey('cash_transfer_row_$transferId')));
-    await _pumpAndSettleList(tester);
-    await tester.tap(find.text(S.vouchersAdjustmentsTab));
-    await _pumpAndSettleList(tester);
-    await tester
-        .tap(find.byKey(ValueKey('cash_adjustment_row_$adjustmentId')));
-    await _pumpAndSettleList(tester);
-    expect(find.byType(AdjustmentDetailScreen), findsOneWidget);
-
-    // دورة كاملة بالتبويبات الثلاثة: كل تبويب يعرض مختاره وحده.
-    await _openVouchersTab(tester);
     expect(find.byType(VoucherDetailScreen), findsOneWidget);
     expect(find.byType(TransferDetailScreen), findsNothing);
     expect(find.byType(AdjustmentDetailScreen), findsNothing);
 
-    await tester.tap(find.text(S.vouchersTransfersTab));
+    await tester.pumpWidget(
+        MaterialApp(home: BoxTransfersScreen(db: db)));
+    await _pumpAndSettleList(tester);
+    await tester.tap(find.byKey(ValueKey('cash_transfer_row_$transferId')));
     await _pumpAndSettleList(tester);
     expect(find.byType(TransferDetailScreen), findsOneWidget);
     expect(find.byType(VoucherDetailScreen), findsNothing);
     expect(find.byType(AdjustmentDetailScreen), findsNothing);
 
-    await tester.tap(find.text(S.vouchersAdjustmentsTab));
+    await tester.pumpWidget(
+        MaterialApp(home: CashAdjustmentsScreen(db: db)));
+    await _pumpAndSettleList(tester);
+    await tester
+        .tap(find.byKey(ValueKey('cash_adjustment_row_$adjustmentId')));
     await _pumpAndSettleList(tester);
     expect(find.byType(AdjustmentDetailScreen), findsOneWidget);
     expect(find.byType(VoucherDetailScreen), findsNothing);

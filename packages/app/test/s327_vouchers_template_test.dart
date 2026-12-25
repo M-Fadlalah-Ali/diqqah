@@ -6,6 +6,9 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'package:diqqah_app/desktop_shell.dart';
 import 'package:diqqah_app/vouchers_screen.dart';
+// س400 (ب-1): الشاشتان المستقلتان بعد سحب التبويبين من الجامع.
+import 'package:diqqah_app/box_transfers_screen.dart';
+import 'package:diqqah_app/cash_adjustments_screen.dart';
 import 'package:diqqah_app/l10n/app_strings.dart';
 import 'package:diqqah_app/doc_labels.dart';
 
@@ -112,9 +115,11 @@ void main() {
     expect(find.text(S.desktopShellPickVoucher), findsOneWidget,
         reason: 'بديل الفراغ بلسانه قبل أول اختيار — لا نص مضمن');
     expect(find.byType(VoucherDetailScreen), findsNothing);
-    // والتبويبات الثلاثة بعمود القائمة الرئيسية.
-    expect(find.text(S.vouchersTransfersTab), findsOneWidget);
-    expect(find.text(S.vouchersAdjustmentsTab), findsOneWidget);
+    // وس400 (ب-1 بسند قرار س393): سُحب تبويبا التحويلات والتسويات
+    // فبقي الأرشيف وحده — لا TabBar أصلاً وعائلتاه بشاشتين مستقلتين.
+    expect(find.byType(TabBar), findsNothing,
+        reason: 'س400: الأرشيف الجامع وحده — التحويلات والتسويات '
+            'بشاشتين مستقلتين');
   });
 
   testWidgets('س327-2: نقرة بطاقة السند تفتح تفاصيله باللوحة — '
@@ -191,16 +196,12 @@ void main() {
     final transferId = await _seedTransfer(db, date);
     final recorder = _PushRecorder();
 
+    // س400 (ب-1 بسند س393): التحويل شاشة مستقلة — لا تبويب بالجامع.
     await tester.pumpWidget(MaterialApp(
-      home: VouchersScreen(db: db),
+      home: BoxTransfersScreen(db: db),
       navigatorObservers: [recorder],
     ));
     await _pumpAndSettleList(tester);
-
-    await tester.tap(find.text(S.vouchersTransfersTab));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.pump(const Duration(milliseconds: 100));
     recorder.pushes = 0;
 
     await tester.tap(find.byKey(ValueKey('cash_transfer_row_$transferId')));
@@ -230,16 +231,12 @@ void main() {
     final adjustmentId = await _seedAdjustment(db, date);
     final recorder = _PushRecorder();
 
+    // س400 (ب-1 بسند س393): التسوية شاشة مستقلة — لا تبويب بالجامع.
     await tester.pumpWidget(MaterialApp(
-      home: VouchersScreen(db: db),
+      home: CashAdjustmentsScreen(db: db),
       navigatorObservers: [recorder],
     ));
     await _pumpAndSettleList(tester);
-
-    await tester.tap(find.text(S.vouchersAdjustmentsTab));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.pump(const Duration(milliseconds: 100));
     recorder.pushes = 0;
 
     await tester

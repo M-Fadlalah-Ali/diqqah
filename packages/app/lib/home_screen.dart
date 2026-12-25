@@ -21,6 +21,12 @@ import 'currencies_screen.dart';
 import 'reports_screen.dart';
 import 'invoices_screen.dart';
 import 'vouchers_screen.dart';
+// س400 (ب-1): الشاشتان المستقلتان للتحويلات والتسويات وشاشة قيد
+// اليومية الجديدة — بسحب التبويبين من السندات الجامع بقرار الجولة
+// الرابعة س393.
+import 'box_transfers_screen.dart';
+import 'cash_adjustments_screen.dart';
+import 'journal_entry_screen.dart';
 import 'boxes_screen.dart';
 import 'roles_screen.dart';
 import 'delivery_screen.dart';
@@ -323,6 +329,23 @@ class _HomeScreenState extends State<HomeScreen> {
     // الإدارة والتحويل بين المستودعات (س-18) بشاشتها (س-18/05 §3.3).
     ('warehouses', S.warehousesTitle, S.homeWarehousesNavDesc, true),
     ('vouchers', S.homeVouchersNav, S.homeVouchersNavDesc, true),
+    // س400 (ب-1 — بأمر المالك «انتقل إلى تنفيذ ب-1» وقرارات الجولة
+    // الرابعة س393): البلاطات السبع من قاعدة «الطرف أو الحساب المباشر»
+    // القائمة لا مرشحات محركية — المقبوضات (كل القبض) والمدفوعات
+    // (دفع بطرف جهة) والمصاريف (دفع بحساب مباشر — والصرف دفع تخزيناً
+    // نوعاً واحداً) نوافذ إدخال على أرشيف السندات نفسه بفلتر عرض فوق
+    // القراءة (سابقة س202: كل سند يوجد بابه وفي الجامع) — والتحويلات
+    // والتسويات بابان على شاشتين مستقلتين (سُحب تبويباهما من السندات
+    // الجامع فبقي أرشيف السندات وحده بزره «سند جديد» فقط).
+    ('receipts', S.homeReceiptsNav, S.homeReceiptsNavDesc, true),
+    ('payments', S.homePaymentsNav, S.homePaymentsNavDesc, true),
+    ('expenses', S.homeExpensesNav, S.homeExpensesNavDesc, true),
+    ('transfers', S.homeTransfersNav, S.homeTransfersNavDesc, true),
+    ('adjustments', S.homeAdjustmentsNav, S.homeAdjustmentsNavDesc, true),
+    // س400 (ب-1): قيد اليومية خلف صلاحية الدفتر [قرر] — شاشة إدخال
+    // جديدة على محركه الكامل (createMoveDraft فpostMove) خلف
+    // صلاحية الدفتر (إجابة المالك (5)).
+    ('journal', S.homeJournalNav, S.homeJournalNavDesc, true),
     // س-139/D-133 (دفعة 12): شاشة متابعة أسطر البيع غير المستلمة —
     // بصلاحية مستقلة افتراضها للمدير حصراً وقابلة للتفويض.
     ('delivery', S.deliveryTitleShort, S.homeDeliveryNavDesc, true),
@@ -366,23 +389,25 @@ class _HomeScreenState extends State<HomeScreen> {
     ('settings', S.homeSettingsNav, S.homeSettingsNavDesc, true),
   ];
 
-  /// س395 (أ-1 المعدَّلة) ثم س398 (الدمج وأ-3 المعدَّلة): الأقسام
-  /// الأربعة بعد المفضلة — المالية والمحاسبة فالمخزون والمستودعات
-  /// فالعلاقات والمتابعات فالإدارة والنظام — والبلاطات مفاتيحها
-  /// (لا نسخ بيانات — مصدرها _modules الواحد): المالية والمحاسبة
-  /// {المبيعات والمشتريات والسندات والصناديق والبنوك والدفتر المحاسبي
-  /// (تسميه ب-1 «دليل الحسابات») والعملات وأسعار الصرف والذمم
-  /// والتقارير} والمخزون والمستودعات {الأصناف والمستودعات — الوحدات
-  /// سُحبت بأ-3 إلى شريط الأصناف القائم} والعلاقات والمتابعات
-  /// {الأطراف والطلبات والعروض ومتابعة التسليم والمتابعات}
-  /// والإدارة والنظام {بلاطة «المستخدمون والصلاحيات» الموحدة بس398
-  /// فالإعدادات — المزامنة سُحبت بأ-3 إلى بطاقة العمل الجماعي
-  /// بالإعدادات القائمة} — **سبع عشرة** بلاطة (كانت عشرين: دمج
-  /// البلاطتين بس398 وسحب الوحدات والمزامنة بأ-3 المعدَّلة).
+  /// س395 (أ-1 المعدَّلة) ثم س398 (الدمج وأ-3 المعدَّلة) ثم س400
+  /// (ب-1): الأقسام الأربعة بعد المفضلة — المالية والمحاسبة فالمخزون
+  /// والمستودعات فالعلاقات والمتابعات فالإدارة والنظام — والبلاطات
+  /// مفاتيحها (لا نسخ بيانات — مصدرها _modules الواحد): المالية
+  /// والمحاسبة {المبيعات والمشتريات ثم البلاطات السبع بترتيب قرار
+  /// الجولة الرابعة: المقبوضات فالمدفوعات فالمصاريف فالتحويلات
+  /// فالتسويات فالسندات فقيد اليومية ثم الصناديق والبنوك ودليل
+  /// الحسابات والعملات وأسعار الصرف والذمم والتقارير} والمخزون
+  /// والمستودعات {الأصناف والمستودعات — الوحدات سُحبت بأ-3 إلى شريط
+  /// الأصناف القائم} والعلاقات والمتابعات {الأطراف والطلبات والعروض
+  /// ومتابعة التسليم والمتابعات} والإدارة والنظام {بلاطة «المستخدمون
+  /// والصلاحيات» الموحدة بس398 فالإعدادات — المزامنة سُحبت بأ-3 إلى
+  /// بطاقة العمل الجماعي بالإعدادات القائمة} — **ثلاث وعشرون** بلاطة
+  /// (كانت سبع عشرة بس399: + الست الجديدة بب-1).
   static const List<(String, List<String>)> _homeSections = [
     ('finance', [
-      'sales', 'purchases', 'vouchers', 'boxes', 'ledger',
-      'currencies', 'receivables', 'reports',
+      'sales', 'purchases', 'receipts', 'payments', 'expenses',
+      'transfers', 'adjustments', 'vouchers', 'journal', 'boxes',
+      'ledger', 'currencies', 'receivables', 'reports',
     ]),
     ('inventory', ['items', 'warehouses']),
     ('relations', [
@@ -421,6 +446,16 @@ class _HomeScreenState extends State<HomeScreen> {
     'items': Icons.inventory_2_outlined,
     'warehouses': Icons.warehouse_outlined, // الدفعة 24 (أولى م2)
     'vouchers': Icons.request_quote_outlined,
+    // س400 (ب-1): أيقونات البلاطات السبع — قبض بداخلِه (سهم داخل
+    // بعرف سطر السند القائم) ودفع بخروجه، والمصاريف فاتورة مصاريف،
+    // والتحويل بين صندوقين بسهميه المتقابلين، والتسوية ميزانها،
+    // والقيد قلمه المدوّن.
+    'receipts': Icons.south_west_outlined,
+    'payments': Icons.north_east_outlined,
+    'expenses': Icons.receipt_long_outlined,
+    'transfers': Icons.swap_horiz,
+    'adjustments': Icons.tune,
+    'journal': Icons.edit_note,
     'delivery': Icons.local_shipping_outlined, // متابعة التسليم (D-133)
     'orders': Icons.assignment_outlined, // الطلبات (س123)
     'quotations': Icons.price_check_outlined, // العروض (س246)
@@ -995,9 +1030,21 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// س202: مفتاح صلاحية البلاطة — مفتاحا بلاطتَي الفواتير الجهويان
-  /// يحسمان إلى الصلاحية الأم «invoices» والبقية بمفتاحها القائم.
-  static String _permissionKeyOf(String key) =>
-      key == 'sales' || key == 'purchases' ? 'invoices' : key;
+  /// يحسمان إلى الصلاحية الأم «invoices» والبقية بمفتاحها القائم —
+  /// وس400 (ب-1): نوافذ عائلة السندات الخمس (المقبوضات والمدفوعات
+  /// والمصاريف والتحويلات والتسويات) تحسم إلى الصلاحية الأم
+  /// «vouchers» كالبلاطتين الجهويتين للفواتير، وقيد اليومية إلى
+  /// صلاحية الدفتر «ledger» (بوابة البلاطة [قرر]).
+  static String _permissionKeyOf(String key) => switch (key) {
+        'sales' || 'purchases' => 'invoices',
+        'receipts' ||
+        'payments' ||
+        'expenses' ||
+        'transfers' ||
+        'adjustments' => 'vouchers',
+        'journal' => 'ledger',
+        _ => key,
+      };
 
   /// ن-03 (س321): لافتة فشل قراءة الجلسة — الصلاحيات مقفلة كلها حتى
   /// تنجح إعادة المحاولة (السقوط المغلق)، والخطأ مسجَّل بجذر الجهاز
@@ -1460,6 +1507,17 @@ class _HomeScreenState extends State<HomeScreen> {
         'warehouses' => WarehousesScreen(db: widget.db),
         'reports' => ReportsScreen(db: widget.db),
         'vouchers' => VouchersScreen(db: widget.db),
+        // س400 (ب-1): نوافذ عائلة السندات بترتيب قرار الجولة الرابعة
+        // — المقبوضات كل القبض والمدفوعات دفع بطرف جهة والمصاريف
+        // دفع بحساب مباشر (نطاقات الشاشة الموحدة بس400)، والتحويلات
+        // والتسويات شاشتاهما المستقلتان، وقيد اليومية شاشة الإدخال
+        // الجديدة خلف صلاحية الدفتر.
+        'receipts' => VouchersScreen(db: widget.db, scope: VouchersScope.receipts),
+        'payments' => VouchersScreen(db: widget.db, scope: VouchersScope.payments),
+        'expenses' => VouchersScreen(db: widget.db, scope: VouchersScope.expenses),
+        'transfers' => BoxTransfersScreen(db: widget.db),
+        'adjustments' => CashAdjustmentsScreen(db: widget.db),
+        'journal' => JournalEntryScreen(db: widget.db),
         'delivery' => DeliveryScreen(db: widget.db),
         'orders' => OrdersScreen(db: widget.db),
         // س246: البلاطة الرابعة — سجل العروض بيعاً وشراءً بـ«اليوم»

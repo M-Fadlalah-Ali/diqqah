@@ -159,16 +159,18 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
 
+    // س400 (ب-1 بسند قرار س393 إجابته (4)): البلاطة صارت «دليل
+    // الحسابات» بمواضعها الثلاثة — والمجمد يتبع القرار بعرف س387.
     await tester.scrollUntilVisible(
-      find.text('الدفتر المحاسبي'),
+      find.text('دليل الحسابات'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.text('الدفتر المحاسبي'));
+    await tester.tap(find.text('دليل الحسابات'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(LedgerScreen), findsOneWidget,
-        reason: 'الدفتر المحاسبي فُتح بشاشته الجديدة س125');
+        reason: 'دليل الحسابات فُتح بشاشته س125 — والتسمية الموحدة بس400');
     expect(find.textContaining('دليل الحسابات — '), findsOneWidget);
   });
 }
