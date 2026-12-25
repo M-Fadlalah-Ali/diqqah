@@ -84,11 +84,11 @@ void main() {
           .widgetList<Tooltip>(find.byType(Tooltip))
           .map((t) => t.message ?? '')
           .toList();
-      expect(tips.length, 22,
-          reason: 'بلاطة لكل تلميح — 19 وحدة + الإعدادات '
-              '(س211: المستخدمون) (س246: العروض) (س212: شارة الجلسة '
-              'قائمة أفعال D-215 بتلميحها) (س270: ترويسة الوصول '
-              'السريع بتلميح التثبيت)');
+      expect(tips.length, 19,
+          reason: 'بلاطة لكل تلميح — سبع عشرة بلاطة بس398 (كانت عشرين: '
+              'دمج بلاطتي المستخدمين والصلاحيات وسحب الوحدات والمزامنة '
+              'بأ-3 المعدَّلة) (س212: شارة الجلسة قائمة أفعال D-215 '
+              'بتلميحها) (س270: ترويسة المفضلة بتلميح التثبيت)');
       for (final m in tips) {
         expect(m, isNot(contains('متاحة الآن')),
             reason: 'البادئة زالت والتلميح بلسان الوصف ذاته: $m');
@@ -166,7 +166,7 @@ void main() {
       await pinVisibleTile('الصناديق والبنوك');
       await pinVisibleTile('العملات وأسعار الصرف');
       await pinVisibleTile('التقارير');
-      await pinVisibleTile('الوحدات');
+      await pinVisibleTile('المستودعات');
 
       int favTiles() => tester
           .widgetList<InkWell>(find.descendant(
@@ -175,8 +175,9 @@ void main() {
           .length;
       expect(favTiles(), 6, reason: 'ست مثبتة — حد أ-2 المعدَّلة');
 
-      // السابع يُرفض برسالة لا صمت — والحد فرض صارم
-      await pinVisibleTile('المستودعات');
+      // السابع يُرفض برسالة لا صمت — والحد فرض صارم (الطلبات — الوحدات
+      // والمزامنة سقطتا بس398 فالطلبات بدلهما)
+      await pinVisibleTile('الطلبات');
       expect(find.textContaining('ستة كحد'), findsOneWidget,
           reason: 'رسالة الامتلاء بلسان الستة ظاهرة');
       expect(favTiles(), 6, reason: 'السابع لم يدخل');

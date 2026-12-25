@@ -17,7 +17,6 @@ import 'settings_screen.dart'
     show SettingsScreen, diqqahVersionLine, kAppVersion, kBuildNumber;
 import 'parties_screen.dart';
 import 'items_screen.dart';
-import 'unit_groups_screen.dart';
 import 'currencies_screen.dart';
 import 'reports_screen.dart';
 import 'invoices_screen.dart';
@@ -30,7 +29,6 @@ import 'orders_screen.dart';
 import 'quotations_screen.dart';
 import 'receivables_screen.dart';
 import 'ledger_screen.dart';
-import 'sync_work_screen.dart';
 import 'session_guard.dart';
 import 'dq_log.dart';
 
@@ -312,16 +310,13 @@ class _HomeScreenState extends State<HomeScreen> {
         S.homeQuotationsNavDesc, true),
     ('parties', S.homePartiesNav, S.homePartiesNavDesc, true),
     ('items', S.homeItemsNav, S.homeItemsNavDesc, true),
-    // D-198 (س98): فُتحت البلاطتان بدفعة ما بعد م2 — الوحدات منفذة
-    // بالدفعات 27 (F-032/F-033) و30 (س-10 لقطة الوحدة والعامل) والعملات
-    // بالدفعة 34 (F-120/F-121/F-124) — فالنص الفرعي واقع لا وعد.
-    // س202 (بأمر المالك «تصحيح إلى وحدات»): لسان البلاطة بالمختصر
-    // المقروء والاسم الكامل عنوان الشاشة وتلميحها ذاته.
-    // س395 (أ-1 المعدَّلة — النقطة ١): بلاطة العملات بلسانها الكامل
-    // «العملات وأسعار الصرف» كعنوان شاشتها القائم (currenciesTitle) —
-    // فتسمية البلاطة تسمية وحدتها، واللسان القصير يبقى لساناً داخلها.
-    ('units', S.homeUnitsNav,
-        S.homeUnitsNavDesc, true),
+    // D-198 (س98): بلاطة الوحدات فُتحت بدفعة ما بعد م2 — س398 (أ-3
+    // المعدَّلة بأمر المالك «انتقل إلى تنفيذ أ-3 المعدَّلة»): سُحبت
+    // من الرئيسية (س95 «أوافق على تعديل أ-3» — الوحدات ضمن الأصناف)
+    // فمدخلها شريط الأصناف القائم بس27/D-026 وصلاحيتها القائمة لا
+    // مساس (مدخلها بالإعدادات كذلك قائم بس98) — والنص التاريخي التالي
+    // وقائع تاريخ: الوحدات منفذة بالدفعات 27 (F-032/F-033) و30 (س-10
+    // لقطة الوحدة والعامل).
     // الدفعة 24 (أولى م2 — س77/D-185): المستودعات خرجت من مفرغها —
     // الإدارة والتحويل بين المستودعات (س-18) بشاشتها (س-18/05 §3.3).
     ('warehouses', S.warehousesTitle, S.homeWarehousesNavDesc, true),
@@ -351,49 +346,47 @@ class _HomeScreenState extends State<HomeScreen> {
         S.homeLedgerNavDesc, true),
     ('currencies', S.currenciesTitle,
         S.homeCurrenciesNavDesc, true),
-    ('roles', S.rolesTitle, S.homeRolesNavDesc, true),
+    // س398 (بأمر المالك «أوافق على دمج البلاطتين»): بلاطة الإدارة
+    // والنظام الواحدة «المستخدمون والصلاحيات» — دمج بلاطتي المستخدمين
+    // (س211/D-216) والصلاحيات (س37/D-100) في شاشة س397 الموحدة بقسميها
+    // — وتظهر لحامل أي المفتاحين (roles أو users) فبأمّ حامله بابه
+    // والبوابة الفرعية للإنشاء والتغيير تحرس محركها كعهدها.
+    ('roles', S.rolesUsersMergedTitle, S.homeRolesNavDesc, true),
     ('reports', S.homeReportsNav, S.homeReportsNavDesc, true),
     // س141 (د-7/§25.9 — الوحدة الثامنة عشرة): المتابعات — تجميع عرض فوق
     // المصادر، والشارة الحمراء على الرئيسية حتى تُعالج.
     ('followups', S.followupsTitle,
         S.homeFollowupsNavDesc, true),
-    // س178 (تفعيل المزامنة): البلاطة خرجت من مفرغها بكلمة المالك
-    // «لا زالت بلاطة المزامنة غير مفعلة في نسخة b55» بعد اكتمال دفعات
-    // م4 الست (د0..د6 — س160..س177) — تفتح نافذة العمل الجماعي ذاتها
-    // (س175) خلف صلاحية «sync» والحد الصادق بلسان الشاشة ذاتها: لا
-    // مزوّد مضبوطاً بعد والفرض الخادمي موضع س-25 بتصديق مكتوب.
-    ('sync', S.homeSyncNav,
-        S.homeSyncNavDesc,
-        true),
+    // س178 (تفعيل المزامنة): البلاطة فُتحت بكلمة المالك «لا زالت بلاطة
+    // المزامنة غير مفعلة في نسخة b55» — س398 (أ-3 المعدَّلة): سُحبت من
+    // الرئيسية (المزامنة ضمن الإعدادات ببطاقة العمل الجماعي القائمة
+    // بس175/د6 بورقة العمليات) وصلاحيتها القائمة لا مساس.
     ('settings', S.homeSettingsNav, S.homeSettingsNavDesc, true),
-    // س211 (D-216): وحدة «المستخدمون» — إنشاء المستخدمين وحالتهم
-    // (المفتاح المفقود للتبديل) — نهاية القائمة عرف D-098 فلا تُزيح
-    // بنداً ولا ميزانية سحب، وبوابتاها الفرعيتان تفصلان اليدَين.
-    ('users', S.rolesUsersTab,
-        S.homeUsersNavDesc, true),
   ];
 
-  /// س395 (أ-1 المعدَّلة — نقاط المالك السبع): الأقسام الأربعة بعد
-  /// المفضلة — المالية والمحاسبة فالمخزون والمستودعات فالعلاقات
-  /// والمتابعات فالإدارة والنظام — بترتيب كلمته حرفاً، والبلاطات
-  /// مفاتيحها (لا نسخ بيانات — مصدرها _modules الواحد): المالية
-  /// والمحاسبة {المبيعات والمشتريات والسندات والصناديق والبنوك
-  /// والدفتر المحاسبي (تسميه ب-1 «دليل الحسابات») والعملات وأسعار
-  /// الصرف والذمم والتقارير} والمخزون والمستودعات {الأصناف والوحدات
-  /// والمستودعات} والعلاقات والمتابعات {الأطراف والطلبات والعروض
-  /// ومتابعة التسليم والمتابعات} والإدارة والنظام {المستخدمون والصلاحيات
-  /// والمزامنة والإعدادات} — عشرون بلا فقدان، والوحدات والمزامنة
-  /// تغادران الرئيسية لاحقاً بأ-3 المعدَّلة.
+  /// س395 (أ-1 المعدَّلة) ثم س398 (الدمج وأ-3 المعدَّلة): الأقسام
+  /// الأربعة بعد المفضلة — المالية والمحاسبة فالمخزون والمستودعات
+  /// فالعلاقات والمتابعات فالإدارة والنظام — والبلاطات مفاتيحها
+  /// (لا نسخ بيانات — مصدرها _modules الواحد): المالية والمحاسبة
+  /// {المبيعات والمشتريات والسندات والصناديق والبنوك والدفتر المحاسبي
+  /// (تسميه ب-1 «دليل الحسابات») والعملات وأسعار الصرف والذمم
+  /// والتقارير} والمخزون والمستودعات {الأصناف والمستودعات — الوحدات
+  /// سُحبت بأ-3 إلى شريط الأصناف القائم} والعلاقات والمتابعات
+  /// {الأطراف والطلبات والعروض ومتابعة التسليم والمتابعات}
+  /// والإدارة والنظام {بلاطة «المستخدمون والصلاحيات» الموحدة بس398
+  /// فالإعدادات — المزامنة سُحبت بأ-3 إلى بطاقة العمل الجماعي
+  /// بالإعدادات القائمة} — **سبع عشرة** بلاطة (كانت عشرين: دمج
+  /// البلاطتين بس398 وسحب الوحدات والمزامنة بأ-3 المعدَّلة).
   static const List<(String, List<String>)> _homeSections = [
     ('finance', [
       'sales', 'purchases', 'vouchers', 'boxes', 'ledger',
       'currencies', 'receivables', 'reports',
     ]),
-    ('inventory', ['items', 'units', 'warehouses']),
+    ('inventory', ['items', 'warehouses']),
     ('relations', [
       'parties', 'orders', 'quotations', 'delivery', 'followups',
     ]),
-    ('admin', ['users', 'roles', 'sync', 'settings']),
+    ('admin', ['roles', 'settings']),
   ];
 
   /// عنوان القسم بمعرّفه — المفضلة أولها ثم المجموعات الأربع (س395).
@@ -432,17 +425,13 @@ class _HomeScreenState extends State<HomeScreen> {
     'receivables': Icons.handshake_outlined, // الذمم (س125)
     'ledger': Icons.menu_book_outlined, // الدفتر المحاسبي (س125)
     'boxes': Icons.account_balance_wallet_outlined,
-    'roles': Icons.shield_outlined,
+    // س398 (الدمج): أيقونة البلاطة الموحدة «المستخدمون والصلاحيات» —
+    // إدارة الحسابات تجمع الشخوص وسلطتهم، وأيقونتا الوحدات والمستخدمين
+    // والمزامنة زالت مع بلاطاتها الساقطة (أ-3 المعدَّلة والدمج).
+    'roles': Icons.manage_accounts_outlined,
     'reports': Icons.query_stats,
-    // D-198 (س98): أيقتا الوحدتين والعملات بعد فتح بلاطتيهما.
-    'units': Icons.straighten_outlined,
     'currencies': Icons.currency_exchange,
     'followups': Icons.notifications_active_outlined, // س141 (د-7)
-    // س178: بلاطة المزامنة بأيقونة بطاقة الإعدادات ذاتها (نافذة واحدة).
-    'sync': Icons.devices_other_outlined,
-    // س211 (D-216): بلاطة المستخدمين — إنشاء من زر الإضافة وحالتهم
-    // بالقائمة، والأيقونة جمعُ الأشخاص لا التعيين.
-    'users': Icons.group_outlined,
   };
 
   // س225 (خ2 من الدفعة الأولى للحيوية بأمر المالك): تمايز الوحدات
@@ -456,8 +445,8 @@ class _HomeScreenState extends State<HomeScreen> {
     'sales', 'purchases', 'vouchers', 'boxes',
   };
   static const Set<String> _neutralModuleKeys = {
-    'items', 'units', 'warehouses', 'ledger', 'reports',
-    'currencies', 'roles', 'users', 'settings', 'sync',
+    'items', 'warehouses', 'ledger', 'reports',
+    'currencies', 'roles', 'settings',
   };
 
   /// صلاحيات صاحب الجلسة — فراغها «قيد التحميل» فيعرض مؤقت الانتظار
@@ -735,6 +724,16 @@ class _HomeScreenState extends State<HomeScreen> {
     _refreshFollowUps();
   }
 
+  /// س202: مفتاح صلاحية البلاطة — مفتاحا بلاطتَي الفواتير الجهويان
+  /// يحسمان إلى الصلاحية الأم «invoices» والبقية بمفتاحها القائم —
+  /// وس398 (الدمج): البلاطة الموحدة «المستخدمون والصلاحيات» تظهر
+  /// لحامل أي المفتاحين (roles أو users) فبأمّ حامله بابه —
+  /// فالبلاطة الواحدة للشاشة الواحدة بابُ كليهما.
+  static bool _tileAllowedFor(RolePermissions permissions, String key) =>
+      key == 'roles'
+          ? permissions.allows('roles') || permissions.allows('users')
+          : permissions.allows(_permissionKeyOf(key));
+
   /// س397 (أ-2 المعدَّلة — س390/س395): قسم المفضلة بست بلاطات
   /// منسوخة — البلاطة نسخةٌ في المفضلة وفي مجموعتها معاً («البلاطة
   /// في المفضلة وفي مجموعتها الأصلية معاً»): نسخة المفضلة بلونها
@@ -749,7 +748,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final pinned = <(String, String, String, bool)>[
       for (final k in _pinned)
         for (final m in _modules)
-          if (m.$1 == k && permissions.allows(_permissionKeyOf(k))) m,
+          if (m.$1 == k && _tileAllowedFor(permissions, k)) m,
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
@@ -1203,8 +1202,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final (id, keys) = _homeSections[index];
     final visible = <(String, String, String, bool)>[
       for (final k in keys)
-        if (!byKey[k]!.$4 || permissions.allows(_permissionKeyOf(k)))
-          byKey[k]!,
+        if (!byKey[k]!.$4 || _tileAllowedFor(permissions, k)) byKey[k]!,
     ];
     if (visible.isEmpty) return const <Widget>[];
     return <Widget>[
@@ -1450,6 +1448,11 @@ class _HomeScreenState extends State<HomeScreen> {
   /// هدف فتح الوحدة — بالمفتاح الثابت لا بالاسم الظاهر (س202: التسميتان
   /// «الوحدات»/«الطلبات» اختصرتا بلسان المالك فصار التوجيه بالمفتاح
   /// لا بنص الواجهة المتغير، وبلاطتا الفواتير بجهتيهما).
+  /// س398 (أ-3 المعدَّلة + الدمج): البلاطات الساقطة لا أهداف لها
+  /// بعد اليوم — الوحدات من شريط الأصناف (س27) والمزامنة من بطاقة
+  /// العمل الجماعي بالإعدادات (س175/د6) والبلاطة الموحدة للشاشة
+  /// الموحدة — والمفاتيح الساقطة بالمفضلة القديمة لا تُفتح أصلاً
+  /// (لا بلاطة لها فلا نسخة بالمفضلة — سقوط س203 القائم).
   Widget _moduleTarget(String key) => switch (key) {
         // س202: بلاطتا الفواتير تفتحان الأرشيف بجهته — فلتر الجهة
         // وورقة الإدخال بإدراك الجهة (س202 بشاشة الفواتير والتخزين).
@@ -1476,24 +1479,15 @@ class _HomeScreenState extends State<HomeScreen> {
         'receivables' => ReceivablesScreen(db: widget.db),
         'ledger' => LedgerScreen(db: widget.db),
         'boxes' => BoxesScreen(db: widget.db),
+        // س398 (الدمج): البلاطة الموحدة «المستخدمون والصلاحيات» تفتح
+        // الشاشة الموحدة بس397 بقسميها — لحامل أي المفتاحين.
         'roles' => RolesScreen(db: widget.db),
-        // D-198 (س98): بلاطتا الوحدات والعملات تفتحان شاشتيهما —
-        // نفس الشاشتين المدخلتين من الأصناف والإعدادات.
-        'units' => UnitGroupsScreen(db: widget.db),
         'currencies' => CurrenciesScreen(db: widget.db),
         // س141 (د-7/§25.9): المتابعات بلاطتها بشائرتها.
         'followups' => FollowUpsScreen(
             db: widget.db,
             dbPath: widget.dbPath,
             onRestored: widget.onRestored),
-        // س178 (تفعيل المزامنة): نافذة العمل الجماعي ذاتها المدخلة من
-        // الإعدادات (س175) — لا شاشة ثانية.
-        'sync' => SyncWorkScreen(db: widget.db),
-        // س397 (الدمج بس395 — بأمر المالك «أوافق على الدمج المقترح»):
-        // بلاطة المستخدمون تفتر الشاشة الواحدة بقسميها (الأدوار
-        // والمستخدمون) — وبلاطة الصلاحيات المجاورة تفتر الشاشة ذاتها
-        // فباب واحد لمن يحمل أي المفتاحين بقدره من الأقسام.
-        'users' => RolesScreen(db: widget.db),
         _ => SettingsScreen(
             db: widget.db,
             dbPath: widget.dbPath,

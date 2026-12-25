@@ -88,10 +88,12 @@ void main() {
       // (س211/D-216: بلاطة «المستخدمون» نهايتها).
       expect(
           find.text('فواتير البيع ومردودها بفلتر جهتهما'), findsOneWidget);
+      // س398: سبع عشرة (كانت عشرين — دمج البلاطتين وسحب الوحدات
+      // والمزامنة بأ-3 المعدَّلة).
       final gridCards = find.descendant(
           of: find.byKey(const Key('home_modules_grid')),
           matching: find.byType(Card));
-      expect(gridCards, findsNWidgets(20));
+      expect(gridCards, findsNWidgets(17));
 
       // شبكة أعمدة محسوبة: عمود البطاقة 188 بالضبط (800 - 24 هامشاً
       // - 24 فجوات ثلاثة على الأربعة) وبطاقة النبض 384 بالضبط
@@ -135,7 +137,7 @@ void main() {
       final tiles = tester.widgetList<InkWell>(find.descendant(
           of: find.byKey(const Key('home_modules_grid')),
           matching: find.byType(InkWell)));
-      expect(tiles.length, 20); // + المستخدمون (س211) والعروض (س246)
+      expect(tiles.length, 17); // بس398: البلاطة الموحدة بدل بلاطتيهما وسحب الوحدات والمزامنة
       expect(
           find.descendant(
               of: find.byKey(const Key('home_modules_grid')),

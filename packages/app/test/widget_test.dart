@@ -71,7 +71,10 @@ void main() {
     // F-016: بعد التهيئة تُفتح الشاشة الهيكلية بشبكة وحدات
     expect(find.text('المالك'), findsNothing); // لا معلومات المستخدم على الشاشة
     expect(find.text('الأطراف'), findsOneWidget);
-    expect(find.text('المزامنة'), findsOneWidget);
+    // س398 (أ-3 المعدَّلة): بلاطة المزامنة سقطت من الرئيسية (مدخلها
+    // ببطاقة العمل الجماعي بالإعدادات) — والوحدات كذلك (مدخلها بالأصناف).
+    expect(find.text('المزامنة'), findsNothing);
+    expect(find.text('الوحدات'), findsNothing);
     // دفعة (18) — س-163/D-161: الفواتير خرجت من القائمة إلى بطاقتها
     // بأزرار الأنواع ثم سُحبت البطاقة بكلمته س202 فصارت بلاطتا
     // المبيعات والمشتريات أول الشبكة — س141: المتابعات بلاطتها.
@@ -82,13 +85,13 @@ void main() {
     // س209: طبقة النبض Wrap ثانية بالوجود (بداية السنة غير المصدقة
     // متابعة قائمة على القاعدة النظيفة) — فالشبكة بمفتاحها لا بالنوع
     // فلا التباس بين الWrapين، والدرس باقٍ: لا Scrollable ثانٍ داخل
-    // التمرير (النبض Wrap فوق الشبكة لا Scrollable أصلاً) — و20 بلاطة
-    // ببلاطة «العروض» رابعة الشبكة س246 (و«المستخدمون» قبل نهايتها
-    // س211) — وس212: شارة الجلسة صارت قائمة أفعال D-215 بتلميحها
-    // فالواحد والعشرون (20 بلاطة + الجلسة) — وس270 (D-270): ترويسة
-    // الوصول السريع بتلميح التثبيت فالاثنان والعشرون.
+    // التمرير (النبض Wrap فوق الشبكة لا Scrollable أصلاً) — وسبع عشرة
+    // بلاطة بس398 (كانت عشرين: دمج بلاطتي المستخدمين والصلاحيات وسحب
+    // الوحدات والمزامنة بأ-3 المعدَّلة) — وس212: شارة الجلسة قائمة
+    // أفعال D-215 بتلميحها فالثمانية عشرة (17 بلاطة + الجلسة) —
+    // وس270 (D-270): ترويسة المفضلة بتلميح التثبيت فالتسعة عشرة.
     expect(find.byKey(const Key('home_modules_grid')), findsOneWidget);
-    expect(find.byType(Tooltip), findsNWidgets(22));
+    expect(find.byType(Tooltip), findsNWidgets(19));
 
     // F-015: device_id وُلد خلال التهيئة وأصبح في القاعدة
     expect(await db.deviceId(), hasLength(36));
@@ -127,14 +130,13 @@ void main() {
     await tester.pumpAndSettle();
     await unlockGate(tester);
 
-    // س182: بلاطات الشبكة — 19 بلاطة (18 وحدة + الإعدادات — س208: والمستخدمون نهايتها): بلاطتا
-    // الفواتير الجهويتان دخلتا الشبكة أولها بكلمته س202
-    // («التراجع عنه إلى أيقونتين كالبقية») وبطاقة الأنواع سُحبت
-    // والمعطّل بلاطة بلا فتح (onTap=null).
+    // س182 (بس398): بلاطات الشبكة — سبع عشرة بلاطة (كانت عشرين: دمج
+    // بلاطتي المستخدمين والصلاحيات بلاطةً موحدة بس398 وسحب الوحدات
+    // والمزامنة بأ-3 المعدَّلة — مدخلهما القائم بالأصناف والإعدادات).
     final tiles = tester.widgetList<InkWell>(find.descendant(
         of: find.byKey(const Key('home_modules_grid')),
         matching: find.byType(InkWell)));
-    expect(tiles.length, 20); // 19 وحدة (المبيعات والمشتريات أولها — س202، والعروض رابعة الشبكة — س246، والمستخدمون قبل نهايتها — س211) + الإعدادات
+    expect(tiles.length, 17); // المبيعات والمشتريات أولها — س202، والعروض رابعة الشبكة — س246، والبلاطة الموحدة بالإدارة والنظام — س398
     final locked = tiles.where((t) => t.onTap == null).length;
     expect(locked, 0,
         reason: 'المبيعات والمشتريات (س202) والأطراف والأصناف والتقارير اليومية (دفعات م1 1..6-ب) '
@@ -146,7 +148,7 @@ void main() {
             'المزامنة غير مفعلة في نسخة b55» (س178) فلا معطلات بعد — '
             'وبطاقة الفواتير سُحبت بدفعة س202 فصارت البلاطتان أول الشبكة');
     final open = tiles.where((t) => t.onTap != null).length;
-    expect(open, 20, // + المستخدمون (س211) والعروض (س246)
+    expect(open, 17, // بس398: سبع عشرة بلاطة (البلاطة الموحدة بدل الثلاث — س398)
         reason: 'المبيعات والمشتريات (س202) والأطراف والأصناف والوحدات والمستودعات '
             'والسندات ومتابعة التسليم والطلبات (س123) والعروض (س246) '
             'والذمم والدفتر المحاسبي (س125) '
@@ -183,23 +185,31 @@ void main() {
     await tester.pumpAndSettle();
     await unlockGate(tester);
 
-    // بلاطة الوحدات تسمى «الوحدات» بأمر المالك س202 («تصحيح إلى وحدات»)
-    // — تمرير حتى الظهور ثم فتحها
-    // (نمط اختبار الأطراف: ضخّات محدودة لا pumpAndSettle بعد الفتح).
+    // س398 (أ-3 المعدَّلة — بسنده بعرف س387): بلاطة الوحدات سقطت من
+    // الرئيسية فمدخلها شريط الأصناف القائم (س27/D-026) — فتح الأصناف
+    // ثم زر مجموعات التعبئة بشريطها (نمط ضخّات محدودة لا pumpAndSettle
+    // بعد الفتح).
     await tester.scrollUntilVisible(
-      find.text('الوحدات'),
+      find.text('الأصناف'),
       200,
       scrollable: find.byType(Scrollable),
     );
-    await tester.tap(find.text('الوحدات'));
+    await tester.tap(find.text('الأصناف'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(ItemsScreen), findsOneWidget);
+    await tester.tap(find.byTooltip('مجموعات التعبئة'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(UnitGroupsScreen), findsOneWidget,
         reason: 'الوحدات فُتحت بشاشة مجموعات التعبئة نفسها');
     expect(find.text('مجموعات التعبئة'), findsOneWidget);
 
-    // رجوع ثم فتح بلاطة العملات بنفس النمط — الرجوع بحالة الملاح
-    // مباشرة (المطبوعات Material لا Cupertino فلا pageBack).
+    // رجوع ثم فتح بلاطة العملات بنفس النمط — والرجوع رجعتان بس398
+    // (من الوحدات إلى الأصناف ثم إلى الرئيسية) بحالة الملاح مباشرة
+    // (المطبوعات Material لا Cupertino فلا pageBack).
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
@@ -215,9 +225,10 @@ void main() {
     expect(find.text('إضافة عملة'), findsOneWidget);
   });
 
-  testWidgets('س178 (تفعيل المزامنة بكلمة المالك «لا زالت بلاطة المزامنة '
-      'غير مفعلة في نسخة b55»): بلاطة المزامنة مفتوحة بالهيكلية وتفتح '
-      'نافذة العمل الجماعي ذاتها المدخلة من الإعدادات (س175)',
+  testWidgets('س178 (تفعيل المزامنة بس175 — بس398/أ-3 المعدَّلة بسنده '
+      'بعرف س387: بلاطتها سقطت من الرئيسية فمدخلها بطاقة العمل الجماعي '
+      'بورقة العمليات بالإعدادات — القائم قبل الدفعة): تفتح نافذة العمل '
+      'الجماعي ذاتها',
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
     addTearDown(db.close);
@@ -227,15 +238,25 @@ void main() {
     await tester.pumpAndSettle();
     await unlockGate(tester);
 
-    // البلاطة قبل الإعدادات آخر القائمة — تمرير حتى الظهور ثم فتحها
-    // (نمط اختبار D-198: ضخّات محدودة لا pumpAndSettle بعد الفتح —
-    // مؤقت شاشة العضوية يتحرك حتى تصدر القراءة).
+    // س398: المدخل من الإعدادات — ورقة العمليات فبطاقة العمل الجماعي
+    // (س175/د6) — بضخّات محدودة لا pumpAndSettle بعد الفتح (مؤقت شاشة
+    // العضوية يتحرك حتى تصدر القراءة).
     await tester.scrollUntilVisible(
-      find.text('المزامنة'),
+      find.text('الإعدادات'),
       200,
       scrollable: find.byType(Scrollable),
     );
-    await tester.tap(find.text('المزامنة'));
+    await tester.tap(find.text('الإعدادات'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await openSettingsSheet(tester, 'العمليات');
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('settings_sync_work')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('settings_sync_work')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(SyncWorkScreen), findsOneWidget,
@@ -373,13 +394,14 @@ void main() {
     await tester.tap(find.backButton());
     await tester.pumpAndSettle();
 
-    // الصلاحيات — عرض قراءة حصراً (D-097)
+    // المستخدمون والصلاحيات — البلاطة الموحدة بس398 تفتح الشاشة
+    // الموحدة بس397 بقسميها (كانت بلاطة «الصلاحيات» وحدها).
     await tester.scrollUntilVisible(
-      find.text('الصلاحيات'),
+      find.text('المستخدمون والصلاحيات'),
       200,
       scrollable: find.byType(Scrollable),
     );
-    await tester.tap(find.text('الصلاحيات'));
+    await tester.tap(find.text('المستخدمون والصلاحيات'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));

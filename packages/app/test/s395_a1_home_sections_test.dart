@@ -119,7 +119,7 @@ void main() {
     });
   });
 
-  group('س395 أ-1 (بس397): التثبيت والإلغاء والحد بلسان المفضلة', () {
+  group('س395 أ-1 (بس397 وس398): التثبيت والإلغاء والحد بلسان المفضلة', () {
     testWidgets('الضغطة المطولة تثبت بالمفضلة والحد ستة برسالة',
         (tester) async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
@@ -155,7 +155,8 @@ void main() {
       expect(prefs1.getStringList('home_quick_access'), ['parties']);
 
       // خمسة أخرى بالتمرير — الأصناف والصناديق والبنوك والعملات
-      // والتقارير والوحدات (بأسمائها الجديدة بس395) فتكتمل الستة بس397.
+      // والتقارير والمستودعات (بأسمائها بس395 — والوحدات سقطت بس398
+      // فالمستودعات بدلها) فتكتمل الستة.
       Future<void> pinVisibleTile(String title) async {
         popSnackbar(tester);
         await tester.scrollUntilVisible(
@@ -172,12 +173,13 @@ void main() {
       await pinVisibleTile('الصناديق والبنوك');
       await pinVisibleTile('العملات وأسعار الصرف');
       await pinVisibleTile('التقارير');
-      await pinVisibleTile('الوحدات');
+      await pinVisibleTile('المستودعات');
       expect(favTiles(), 6, reason: 'ست مثبتة — حد أ-2 بس397');
 
-      // السابع يُرفض برسالة لا صمت — والحد فرض صارم.
+      // السابع يُرفض برسالة لا صمت — والحد فرض صارم (الطلبات — الوحدات
+      // والمزامنة سقطتا بس398 فالطلبات بدلهما).
       popSnackbar(tester);
-      await pinVisibleTile('المستودعات');
+      await pinVisibleTile('الطلبات');
       expect(find.textContaining('ستة كحد'), findsOneWidget,
           reason: 'رسالة الامتلاء بلسان الستة ظاهرة');
       expect(favTiles(), 6, reason: 'السابع لم يدخل');
@@ -206,7 +208,7 @@ void main() {
     });
   });
 
-  group('س395 أ-1: التسميات الثلاث والذمم والعشرون بلا فقدان', () {
+  group('س395 أ-1 (بس398): التسميات الثلاث والذمم والسبع عشرة بلا فقدان', () {
     testWidgets('الأسماء الجديدة حاضرة والقديمة سقطت', (tester) async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
@@ -228,7 +230,7 @@ void main() {
       expect(find.text('العملات'), findsNothing);
     });
 
-    testWidgets('الذمم ضمن المالية والمحاسبة والمستخدمون والصلاحيات بالإدارة',
+    testWidgets('الذمم ضمن المالية والمحاسبة والبلاطة الموحدة بالإدارة',
         (tester) async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
@@ -250,17 +252,20 @@ void main() {
       expect(receivablesRect.top, lessThan(inventoryTop),
           reason: 'الذمم ليست في قسم أدنى');
 
-      // النقطة ٥ تمهيداً للدمج: المستخدمون والصلاحيات متجاوران بالإدارة
-      // والنظام — آخر الأقسام.
+      // النقطة ٥ بتمامها بس398 (دمج البلاطتين): البلاطة الموحدة
+      // «المستخدمون والصلاحيات» بالإدارة والنظام — آخر الأقسام.
       final adminTop = tester.getRect(find.text('الإدارة والنظام')).top;
-      expect(tester.getRect(find.text('المستخدمون')).top, greaterThan(adminTop));
-      expect(tester.getRect(find.text('الصلاحيات')).top, greaterThan(adminTop));
+      expect(
+          tester.getRect(find.text('المستخدمون والصلاحيات')).top,
+          greaterThan(adminTop),
+          reason: 'البلاطة الموحدة بالإدارة والنظام');
 
-      // والعشرون بلا فقدان — شبكتها بمفتاحها القائم.
+      // والسبع عشرة بلا فقدان — شبكتها بمفتاحها القائم (كانت عشرين:
+      // دمج البلاطتين وسحب الوحدات والمزامنة بس398).
       final tiles = tester.widgetList<InkWell>(find.descendant(
           of: find.byKey(const Key('home_modules_grid')),
           matching: find.byType(InkWell)));
-      expect(tiles.length, 20);
+      expect(tiles.length, 17);
     });
   });
 
@@ -308,7 +313,7 @@ void main() {
       expect(tiles.length, 4);
     });
 
-    testWidgets('العريض: بطاقات بعشرين وبطاقة القسم الأول بعرضها القائم',
+    testWidgets('العريض: بطاقات بسبع عشرة وبطاقة القسم الأول بعرضها القائم',
         (tester) async {
       tester.view.physicalSize = const Size(1600, 900);
       tester.view.devicePixelRatio = 1.0;
@@ -322,12 +327,13 @@ void main() {
       await tester.pumpAndSettle();
       await unlockGate(tester);
 
-      // قانون العرض القائم (س209): البطاقات العشرون بأعمدتها المحسوبة
-      // — والترويسات الخمسة فوقها بلا Card (لا تفسد العدّ القائم).
+      // قانون العرض القائم (س209): البطاقات السبع عشرة بأعمدتها المحسوبة
+      // (كانت عشرين — دمج البلاطتين وسحب الوحدات والمزامنة بس398)
+      // — والترويسات فوقها بلا Card (لا تفسد العدّ القائم).
       final gridCards = find.descendant(
           of: find.byKey(const Key('home_modules_grid')),
           matching: find.byType(Card));
-      expect(gridCards, findsNWidgets(20));
+      expect(gridCards, findsNWidgets(17));
       expect(tester.getRect(gridCards.first).width, 188);
       expect(find.text('المفضلة'), findsOneWidget);
       expect(find.text('الإدارة والنظام'), findsOneWidget);

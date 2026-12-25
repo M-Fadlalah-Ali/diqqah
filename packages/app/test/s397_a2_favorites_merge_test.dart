@@ -262,19 +262,28 @@ void main() {
       await tester.pumpAndSettle();
       await unlockGate(tester);
 
-      // بلاطة المستخدمين (الإدارة والنظام أسفل الشاشة) تُمرَّر إليها
-      // ثم تفتح الشاشة الموحدة بقسميها (عرف s203 نفسه بالتمرير أولاً).
+      // س398 (دمج البلاطتين): البلاطة الموحدة (الإدارة والنظام أسفل
+      // الشاشة) تُمرَّر إليها ثم تفتح الشاشة الموحدة بقسميها (كانت
+      // بلاطة المستخدمين وبلاطة الصلاحيات قبل الدمج) — وهي باب واحد:
+      // لا نص ثانٍ بجوارها داخل الشبكة بعد الدمج.
       await tester.scrollUntilVisible(
-        find.text('المستخدمون'),
+        find.text('المستخدمون والصلاحيات'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pump();
-      await tester.tap(find.text('المستخدمون'));
+      expect(
+          find.descendant(
+              of: find.byKey(const Key('home_modules_grid')),
+              matching: find.text('المستخدمون والصلاحيات')),
+          findsOneWidget,
+          reason: 'س398: باب واحد للشاشة الواحدة داخل الشبكة');
+      await tester.tap(find.text('المستخدمون والصلاحيات'));
       await settle(tester);
       expect(find.byType(RolesScreen), findsOneWidget);
-      expect(find.text('المستخدمون والصلاحيات'), findsOneWidget,
-          reason: 'عنوان الشاشة الموحدة الصادق بقسميها');
+      expect(find.text('المستخدمون والصلاحيات'),
+          findsAtLeastNWidgets(1),
+          reason: 'عنوان الشاشة الموحدة الصادق بقسميها (والبلاطة خلفها)');
       expect(find.text('الأدوار'), findsOneWidget,
           reason: 'القسم الأول: الأدوار');
 
@@ -293,19 +302,6 @@ void main() {
       expect(find.byTooltip('تغيير الدور'), findsOneWidget,
           reason: 'زر تعيين الدور بالشاشة الموحدة');
 
-      // وبلاطة الصلاحيات المجاورة تفتر الشاشة ذاتها — شاشة واحدة.
-      await tester.tap(find.backButton());
-      await settle(tester);
-      await tester.scrollUntilVisible(
-        find.text('الصلاحيات'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pump();
-      await tester.tap(find.text('الصلاحيات'));
-      await settle(tester);
-      expect(find.byType(RolesScreen), findsOneWidget);
-      expect(find.text('المستخدمون والصلاحيات'), findsOneWidget);
     });
 
     testWidgets('حامل users وحده: قسم الأدوار يخفى — وحامله مع users يبقيان معاً',

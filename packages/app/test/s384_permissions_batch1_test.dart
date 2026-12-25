@@ -181,8 +181,9 @@ void main() {
         reason: 'لا بلاطة إعدادات لمن تعذرت قراءة دوره');
     expect(find.text(S.homeReportsNav), findsNothing,
         reason: 'لا بلاطة تقارير');
-    expect(find.text(S.rolesTitle), findsNothing,
-        reason: 'لا بلاطة صلاحيات');
+    // س398 (الدمج): البلاطة الموحدة — لحامل أي المفتاحين اسمها الموحد.
+    expect(find.text(S.rolesUsersMergedTitle), findsNothing,
+        reason: 'لا بلاطة مستخدمين وصلاحيات');
   });
 
   test('س384 HM-1ب: الحرس البنيوي — السقوط المفتوح لا يعود لرئيسية '
