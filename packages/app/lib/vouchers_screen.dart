@@ -27,6 +27,7 @@ import 'dq_log.dart';
 import 'date_picker.dart';
 import 'share_flow.dart';
 import 'l10n/app_strings.dart';
+import 'voucher_chain_screen.dart';
 
 /// تصفية صفوف التوزيع الحية (س202 — علّة الدفع الجزئي الموثقة): كانت
 /// المسودة تُرسل كل صفوف المطابقة المعروضة بما فيها غير الممسوسة
@@ -330,6 +331,28 @@ class _VouchersScreenState extends State<VouchersScreen> {
     _voucherTabKey.currentState?.reload();
   }
 
+  /// س403 (ب-2): زر «إدخال متعدد» الثانوي — بأبواب المقبوضات
+  /// والمدفوعات والمصاريف حصراً (خريطة الأزرار المعتمدة س393 — والأرشيف
+  /// «سند جديد» فقط)، ويفتح شاشة سلسلة السندات بنوع بابه ونمط طرفه
+  /// الثانوي (كما يفتح النموذج المفرد ذاته — تعبئة الباب نفسها).
+  Future<void> _openMultiEntry() async {
+    final (VoucherKind kind, bool partyVoucher) = switch (widget.scope) {
+      VouchersScope.archive => (VoucherKind.receipt, true),
+      VouchersScope.receipts => (VoucherKind.receipt, true),
+      VouchersScope.payments => (VoucherKind.payment, true),
+      VouchersScope.expenses => (VoucherKind.payment, false),
+    };
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => VoucherChainScreen(
+        db: widget.db,
+        kind: kind,
+        partyVoucher: partyVoucher,
+      ),
+    ));
+    // بعد العودة تُحدَّث القائمة (سندات السلسلة المرحّلة تظهر ببابها).
+    _voucherTabKey.currentState?.reload();
+  }
+
   @override
   Widget build(BuildContext context) {
     // س327 (مسار التجربة الموحد): فوق حد م06 يسكن سجل السندات شلَّ
@@ -408,9 +431,28 @@ class _VouchersScreenState extends State<VouchersScreen> {
       floatingActionButtonLocation: desktopShell
           ? FloatingActionButtonLocation.startFloat
           : null,
+      // س403 (ب-2): زر «إدخال متعدد» أسفل السجل — الثانوي من الثلاثية
+      // المعتمدة (س393/ب-4 قرار موضعه «الزر أسفل السجل») بأبواب
+      // المقبوضات والمدفوعات والمصاريف حصراً — والأرشيف بلا زر.
+      bottomNavigationBar: _multiEntryBar,
       body: desktopShell
           ? DiqqahDesktopShell(master: body, detail: _desktopDetailBody())
           : body,
+    );
+  }
+
+  /// س403 (ب-2): شريط الإدخال المتعدد أسفل السجل — للأبواب الثلاثة
+  /// حصراً، والأرشيف بلا شريط (زر الإنشاء المفرد يكفيه بخريطة س393).
+  Widget? get _multiEntryBar {
+    if (widget.scope == VouchersScope.archive) return null;
+    return SafeArea(
+      minimum: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: OutlinedButton.icon(
+        key: const ValueKey('vouchers_multi_entry'),
+        onPressed: _openMultiEntry,
+        icon: const Icon(Icons.dynamic_feed_outlined),
+        label: Text(S.vouchersMultiEntry),
+      ),
     );
   }
 

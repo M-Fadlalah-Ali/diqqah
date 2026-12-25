@@ -547,3 +547,48 @@ List<(String, int, int)> custodyAgeSliceDistribution(
       if (counts[s]!.$1 > 0) (s, counts[s]!.$1, counts[s]!.$2),
   ];
 }
+
+/// ─── مدقق بنية سلسلة السندات (س403 ب-2) — نقي بلا قاعدة ───
+
+/// مشتركات السلسلة الخمسة: أسطر السلسلة الواحدة تشترك في النوع
+/// والتاريخ الواحد (قرار (4)) والصندوق الواحد بسقوطه المغلق (ضمان (هـ))
+/// وعملته ولقطة سعره — والواجهة تجمعها بحقولها العليا فيحرسها المحرك من
+/// الوصول المخالف (المحرك هو الحارس).
+const List<String> kVoucherChainSharedFields = [
+  'kind',
+  'dateText',
+  'cashBoxId',
+  'currencyId',
+  'fxRate',
+];
+
+/// مدقق بنية السلسلة الصرف: الفراغ سلسلة مرفوضة، وكل سطر يوافق أولها
+/// في مشتركاتها الخمسة — أما فحوص السند لكل سطر بذاته فتسير بمحركها
+/// القائم عند الترحيل (لا تُكرر هنا — نمط الفصل القائم).
+List<VoucherChainError> validateVoucherChainStructure(
+    List<VoucherDraft> lines) {
+  if (lines.isEmpty) {
+    return const [VoucherChainEmpty()];
+  }
+  final head = lines.first;
+  final errors = <VoucherChainError>[];
+  for (var i = 1; i < lines.length; i++) {
+    final line = lines[i];
+    if (line.kind != head.kind) {
+      errors.add(VoucherChainSharedMismatch(i, 'kind'));
+    }
+    if (line.dateText != head.dateText) {
+      errors.add(VoucherChainSharedMismatch(i, 'dateText'));
+    }
+    if (line.cashBoxId != head.cashBoxId) {
+      errors.add(VoucherChainSharedMismatch(i, 'cashBoxId'));
+    }
+    if (line.currencyId != head.currencyId) {
+      errors.add(VoucherChainSharedMismatch(i, 'currencyId'));
+    }
+    if (line.fxRate != head.fxRate) {
+      errors.add(VoucherChainSharedMismatch(i, 'fxRate'));
+    }
+  }
+  return errors;
+}

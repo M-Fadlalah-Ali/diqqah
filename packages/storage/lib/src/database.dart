@@ -8997,6 +8997,11 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   Future<int> postVoucher(int voucherId) async => vPostVoucher(this, voucherId);
 
+  /// س403 (ب-2): ترحيل سلسلة السندات — كل سطر سند تام برقم مستقل
+  /// بمعاملة ذرّ واحدة (كله أو لا شيء) — يرجع الحصيلة بأرقامها المتتالية.
+  Future<VoucherChainPosted> postVoucherChain(List<VoucherDraft> drafts) async =>
+      vPostVoucherChain(this, drafts);
+
   Future<void> deleteVoucherDraft(int voucherId) async => vDeleteVoucherDraft(this, voucherId);
 
   Future<int> createHeldVoucher( VoucherDraft draft, { required int userId, required String userName, required String roleName, }) async => vCreateHeldVoucher(this, draft, userId: userId, userName: userName, roleName: roleName);

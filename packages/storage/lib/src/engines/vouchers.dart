@@ -205,7 +205,21 @@ Future<void> vDisableCashBox(DiqqahDatabase db, int boxId) async {
   );
 }
 
-  /// س-63..س-67: إنشاء مسودة سند — المدقق البنيوي ثم الفحوص المحركية،
+  /// ن-28 (م7/س332): بوابة القبض المعلق محركية مشتركة — دور الجلسة
+/// الحامل لبوابة التعليق لا يرحّل قبضه مباشرة بل يحفظه معلقاً من بابه
+/// (كان حراسة واجهة بس104 — والجلسة الخالية تمر كالجهاز الواحد) —
+/// فالسند المفرد وأسطر السلسلة يشتركان بالباب الواحد بلا ازدواج.
+Future<void> _vAssertReceiptNotHeldTx(
+    DiqqahDatabase db, VoucherKind kind) async {
+  if (!kind.isReceipt) return;
+  final perms = await db.sessionPermissions();
+  if (perms != null && roleHoldsReceiptsForApproval(perms)) {
+    throw StateError('قبض هذا الدور يُحفظ معلقاً للاعتماد — سجّله '
+        'من باب التحصيل المعلق (بوابة الدور التعليق)');
+  }
+}
+
+/// س-63..س-67: إنشاء مسودة سند — المدقق البنيوي ثم الفحوص المحركية،
   /// وصفوف المطابقة صفوف مسودة تُثبت مكافئاتها عند الترحيل (عرف المسودات
   /// والترقيم لحظة الترحيل حصراً — 07 §1.9).
 Future<int> vCreateVoucherDraft(DiqqahDatabase db, VoucherDraft draft) async {
@@ -215,36 +229,45 @@ Future<int> vCreateVoucherDraft(DiqqahDatabase db, VoucherDraft draft) async {
     if (errors.isNotEmpty) {
       throw VoucherValidationException(errors);
     }
-    final now = DateTime.now().millisecondsSinceEpoch;
-    await db.customStatement(
-      "INSERT INTO vouchers (kind, number, party_id, direct_account_id, "
-      "cash_box_id, voucher_date, currency_id, fx_rate, amount_doc_minor, "
-      "amount_base_minor, state, move_id, narration, uuid, created_at, "
-      "updated_at, is_deleted) "
-      "VALUES (?, '', ?, ?, ?, ?, ?, ?, ?, ?, 'draft', NULL, ?, ?, ?, ?, 0)",
-      [
-        draft.kind.storageValue,
-        draft.partyId,
-        draft.directAccountId,
-        draft.cashBoxId,
-        draft.dateText,
-        draft.currencyId,
-        draft.fxRate,
-        draft.amountDocMinor,
-        convertToBaseMinor(draft.amountDocMinor, draft.fxRate),
-        draft.narration,
-        const Uuid().v4(),
-        now,
-        now,
-      ],
-    );
-    final voucherId = (await db.customSelect('SELECT last_insert_rowid() AS id')
-            .getSingle())
-        .data['id'] as int;
-    await v_replaceVoucherAllocationsTx(db, voucherId, draft.allocations, now);
-    await v_recordVoucherEventTx(db, voucherId: voucherId, action: 'created');
-    return voucherId;
+    return _vInsertVoucherDraftRowsTx(db, draft);
   });
+}
+
+/// س403 (ب-2): كتابة صفوف مسودة السند وحدها داخل معاملة جارية — بلا
+/// فحص (فُحصت المسودة لتوّها بمستدعيها) — الإدراج والمطابقات وحدث
+/// الإنشاء — يرجع معرف المسودة الجديدة.
+Future<int> _vInsertVoucherDraftRowsTx(
+    DiqqahDatabase db, VoucherDraft draft) async {
+  final now = DateTime.now().millisecondsSinceEpoch;
+  await db.customStatement(
+    "INSERT INTO vouchers (kind, number, party_id, direct_account_id, "
+    "cash_box_id, voucher_date, currency_id, fx_rate, amount_doc_minor, "
+    "amount_base_minor, state, move_id, narration, uuid, created_at, "
+    "updated_at, is_deleted) "
+    "VALUES (?, '', ?, ?, ?, ?, ?, ?, ?, ?, 'draft', NULL, ?, ?, ?, ?, 0)",
+    [
+      draft.kind.storageValue,
+      draft.partyId,
+      draft.directAccountId,
+      draft.cashBoxId,
+      draft.dateText,
+      draft.currencyId,
+      draft.fxRate,
+      draft.amountDocMinor,
+      convertToBaseMinor(draft.amountDocMinor, draft.fxRate),
+      draft.narration,
+      const Uuid().v4(),
+      now,
+      now,
+    ],
+  );
+  final voucherId = (await db
+          .customSelect('SELECT last_insert_rowid() AS id')
+          .getSingle())
+      .data['id'] as int;
+  await v_replaceVoucherAllocationsTx(db, voucherId, draft.allocations, now);
+  await v_recordVoucherEventTx(db, voucherId: voucherId, action: 'created');
+  return voucherId;
 }
 
   /// كتابة صفوف مطابقة السند — الإدراج والمسح معاً كي يوافق المدقق دائماً
@@ -293,21 +316,29 @@ Future<int> vPostVoucher(DiqqahDatabase db, int voucherId) async {
     }
     final allocRows = await v_voucherAllocationsTx(db, voucherId);
     final draft = v_voucherDraftFromRows(db, v, allocRows);
-    // ن-28 (م7/س332): بوابة القبض المعلق محركية — دور الجلسة الحامل
-    // لبوابة التعليق لا يرحّل قبضه مباشرة بل يحفظه معلقاً من بابه
-    // (كان حراسة واجهة بس104 — والجلسة الخالية تمر كالجهاز الواحد).
-    if (draft.kind.isReceipt) {
-      final perms = await db.sessionPermissions();
-      if (perms != null && roleHoldsReceiptsForApproval(perms)) {
-        throw StateError('قبض هذا الدور يُحفظ معلقاً للاعتماد — سجّله '
-            'من باب التحصيل المعلق (بوابة الدور التعليق)');
-      }
-    }
+    await _vAssertReceiptNotHeldTx(db, draft.kind);
     final errors =
         await v_collectVoucherErrors(db, draft, forPosting: true);
     if (errors.isNotEmpty) {
       throw VoucherValidationException(errors);
     }
+    await _vPostVoucherCoreTx(db, voucherId);
+    return voucherId;
+  });
+}
+
+/// س403 (ب-2): جسم الترحيل وحده داخل معاملة جارية — بعد فحوصه وبواباته
+/// (فُحصت المسودة لتوّها بمستدعيها) — يرجع رقم السند المرحّل. استخرج
+/// من جسد vPostVoucher القائم حرفاً بلا مساس لسلوكه: الرقم من تسلسل
+/// نوعه ثم القيد من دفتر النقدية بأرجل اللقطات ثم مكافئات المطابقات
+/// بلقطة الفاتورة وحركة الصندوق ثم الحالة والرقم والقيد فاشتقاق حالات
+/// الفواتير وحدث «posted» — فمسار السند المفرد ومسار السلسلة يشتركان
+/// في الجسم الواحد بلا ازدواج (درس الجولة #385).
+Future<String> _vPostVoucherCoreTx(
+    DiqqahDatabase db, int voucherId) async {
+    final v = await v_voucherRowTx(db, voucherId);
+    final allocRows = await v_voucherAllocationsTx(db, voucherId);
+    final draft = v_voucherDraftFromRows(db, v!, allocRows);
     final now = DateTime.now().millisecondsSinceEpoch;
     final year = yearOfIsoDate(draft.dateText);
     final voucherNumber = formatDocumentNumber(year,
@@ -546,7 +577,70 @@ Future<int> vPostVoucher(DiqqahDatabase db, int voucherId) async {
     }
 
     await v_recordVoucherEventTx(db, voucherId: voucherId, action: 'posted');
-    return voucherId;
+    // س403 (ب-2): الجسم يرجع رقم السند المرحّل — فمسار السند المفرد
+    // يرجع معرفه من غلافه ومسار السلسلة يجمّع أرقام أسطرها.
+    return voucherNumber;
+}
+
+/// س403 (ب-2) — ترحيل سلسلة السندات (بأمر المالك «انتقل إلى تنفيذ ب-2»):
+/// نموذج الإدخال المتعدد بقرار الجولة الثالثة (202): الطرف الأساسي أعلى
+/// النموذج (الصندوق المشترك بسقوطه المغلق) وسطر لكل حركة، وعند الحفظ
+/// يتولد لكل سطر سند برقم مستقل — والحفظ الذرّ: كله أو لا شيء بالترحيل
+/// (فالكل أو لا شيء حكم الترحيل لا حكم الإدخال — الجولة الخامسة).
+///
+/// معاملة واحدة تحرس الخطوات كلها ففشل سطر يهدم السلسلة بلا كتابة ولا
+/// رقم يهدر (التراجع يعيد العدّاد — 07 §1.9):
+/// 1. بنية السلسلة: أسطرها تشترك في النوع والتاريخ الواحد (قرار (4))
+///    والصندوق الواحد وعملته ولقطته (ضمان (هـ)).
+/// 2. بوابة القبض المعلق (ن-28/س104): دور الجلسة الحامل للتعليق لا
+///    يرحّل قبضه سلسلةً بل سنداً سنداً بمساره الأحادي.
+/// 3. فحص رصيد الصندوق على المجموع مرة واحدة (ضمان (هـ)) — الدفع حصراً:
+///    كل سطر وحده قد يصح والمجموع هو الذي يحرس (القبض مال داخل فلا
+///    رصيد يحرسه).
+/// 4. لكل سطر بذاته: فحوص السند القائمة كاملة بموضعه (فترة وصندوق
+///    ومطابقات س104 — والقاعدة حية فالأسطر المتأخرة ترى تغطية من
+///    قبلها) ثم كتابة صفوفه وجسم ترحيله برقمه المستقل.
+///
+/// والرجوع [VoucherChainPosted]: معرفات السندات وأرقامها المتتالية —
+/// فالعدد ونطاق الأرقام لسان رسالة النجاح (ضمان (هـ)).
+Future<VoucherChainPosted> vPostVoucherChain(
+    DiqqahDatabase db, List<VoucherDraft> drafts) async {
+  return db.transaction(() async {
+    final chainErrors = validateVoucherChainStructure(drafts);
+    if (chainErrors.isNotEmpty) {
+      throw VoucherChainException(chainErrors: chainErrors);
+    }
+    final head = drafts.first;
+    await _vAssertReceiptNotHeldTx(db, head.kind);
+    if (!head.kind.isReceipt) {
+      var totalBase = 0;
+      for (final d in drafts) {
+        totalBase += convertToBaseMinor(d.amountDocMinor, d.fxRate);
+      }
+      final balance = await v_cashBoxBalanceTx(db, head.cashBoxId);
+      if (totalBase > balance) {
+        throw VoucherChainException(chainErrors: [
+          VoucherChainBoxInsufficient(
+              balanceBaseMinor: balance, totalBaseMinor: totalBase),
+        ]);
+      }
+    }
+    final ids = <int>[];
+    final numbers = <String>[];
+    for (var i = 0; i < drafts.length; i++) {
+      final line = drafts[i];
+      final errors =
+          await v_collectVoucherErrors(db, line, forPosting: true);
+      if (errors.isNotEmpty) {
+        throw VoucherChainException(lineErrors: [
+          VoucherChainLineErrors(line: i, errors: errors),
+        ]);
+      }
+      final id = await _vInsertVoucherDraftRowsTx(db, line);
+      numbers.add(await _vPostVoucherCoreTx(db, id));
+      ids.add(id);
+    }
+    return VoucherChainPosted(voucherIds: ids, numbers: numbers);
   });
 }
 

@@ -176,3 +176,29 @@ class VoucherDraft {
   /// الفائض غير المطابق — «رصيد مقدّم» على الذمة (س-12/س5).
   int get unappliedDocMinor => amountDocMinor - appliedDocTotal;
 }
+
+/// حصيلة ترحيل سلسلة السندات (س403 ب-2): السندات المرحّلة بمعرفاتها
+/// وأرقامها المستقلة المتتالية — كل سطر سند تام برقم مستقل (قرار الجولة
+/// الثانية (202)) — فالعدد ونطاق الأرقام (من الأول إلى الأخير) لسان
+/// رسالة النجاح (ضمان (هـ) «رسالة نجاح تعرض نطاق الأرقام»).
+class VoucherChainPosted {
+  /// معرفات السندات المرحّلة بترتيب أسطرها.
+  final List<int> voucherIds;
+
+  /// أرقام السندات المرحّلة بترتيب أسطرها (متتالية لنوعها الواحد).
+  final List<String> numbers;
+
+  const VoucherChainPosted({
+    required this.voucherIds,
+    required this.numbers,
+  });
+
+  /// عدد أسطر السلسلة المرحّلة.
+  int get count => numbers.length;
+
+  /// رقم أول سند بالسلسلة (وفي الأحادية هو آخرها كذلك).
+  String get firstNumber => numbers.first;
+
+  /// رقم آخر سند بالسلسلة.
+  String get lastNumber => numbers.last;
+}

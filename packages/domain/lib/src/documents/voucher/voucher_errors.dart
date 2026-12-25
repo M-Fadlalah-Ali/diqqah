@@ -256,3 +256,68 @@ class VoucherCustodyCapExceeded extends VoucherValidationError {
     required this.incomingBaseMinor,
   });
 }
+
+/// ─── سلسلة السندات (س403 ب-2) — أنواع محمولة بيانات لا ألسنا (س369) ───
+
+/// خطأ على مستوى السلسلة كلها — لا على سطر بعينه.
+sealed class VoucherChainError {
+  const VoucherChainError();
+}
+
+/// سلسلة بلا أسطر — لا ترحيل لفراغ.
+class VoucherChainEmpty extends VoucherChainError {
+  const VoucherChainEmpty();
+}
+
+/// سطر يخالف مشترك السلسلة (النوع أو التاريخ الواحد أو الصندوق الواحد
+/// أو عملته أو لقطته) — الأسطر تشترك في مشتركاتها حرفاً (قرار (4)
+/// «التاريخ الواحد» وضمان (هـ) «الصندوق بسقوط مغلق»).
+class VoucherChainSharedMismatch extends VoucherChainError {
+  /// موضع السطر المخالف (صفري الأصل — الواجهة تعرضه بواحد).
+  final int line;
+
+  /// اسم الحقل المشترك المخالف: kind/dateText/cashBoxId/currencyId/fxRate.
+  final String field;
+
+  const VoucherChainSharedMismatch(this.line, this.field);
+}
+
+/// مجموع سلسلة الدفع يتجاوز رصيد صندوقها المشترك — فحص المجموع مرة
+/// واحدة (س392 (هـ)): كل سطر وحده قد يصح والمجموع هو الذي يحرس.
+class VoucherChainBoxInsufficient extends VoucherChainError {
+  /// رصيد الصندوق الآن بالوحدات الصغرى من العملية الأساسية.
+  final int balanceBaseMinor;
+
+  /// مجموع السلسلة كلها بالأساسية.
+  final int totalBaseMinor;
+
+  const VoucherChainBoxInsufficient({
+    required this.balanceBaseMinor,
+    required this.totalBaseMinor,
+  });
+}
+
+/// أخطاء سطر بعينه من أسطر السلسلة — فحوص السند القائمة نفسها للسطر
+/// نفسه، بموضعه لتسمّيه الواجهة (الإشارة إلى السطر المعطوب — قرار (ج)).
+class VoucherChainLineErrors {
+  /// موضع السطر (صفري الأصل — الواجهة تعرضه بواحد).
+  final int line;
+
+  /// أخطاء فحوص السند القائمة للسطر المعني.
+  final List<VoucherValidationError> errors;
+
+  const VoucherChainLineErrors({required this.line, required this.errors});
+}
+
+/// رفض ترحيل السلسلة — يحمل أخطاء مستوييها: مستوى السلسلة (مشتركاتها
+/// ورصيد مجموعها) ومستوى السطر (فحوص السند لكل سطر بموضعه)، فلا سكوت
+/// عن موضع الخطأ (نمط VoucherValidationException نفسه).
+class VoucherChainException implements Exception {
+  final List<VoucherChainError> chainErrors;
+  final List<VoucherChainLineErrors> lineErrors;
+
+  const VoucherChainException({
+    this.chainErrors = const [],
+    this.lineErrors = const [],
+  });
+}
