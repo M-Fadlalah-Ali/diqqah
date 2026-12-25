@@ -188,7 +188,7 @@ void main() {
       expect(find.byKey(const ValueKey('pinned_badge_sales')), findsOneWidget,
           reason: 'الدبوس على بلاطة المجموعة المثبتة');
 
-      // نسخة المفضلة: اللون العام (عائلة المال البنية) بلا دبوس —
+      // نسخة المفضلة: اللون العام (الأساس الموحد بس399/أ-4) بلا دبوس —
       // والدبوس واحد بالشجرة كلها (بلاطة المجموعة حصراً).
       expect(discColorOf('favorite_disc_sales'), scheme.primaryContainer,
           reason: 'س397: نسخة المفضلة بلونها العام');
@@ -199,8 +199,8 @@ void main() {
           findsNothing,
           reason: 'لا دبوس على نسخة المفضلة');
 
-      // وغير المثبتة بلون عائلتها (المشتريات بنية المال) — فالتغيير
-      // للتثبيت حصراً لا يعمّ البلاطات.
+      // وغير المثبتة بالأساس الموحد (المشتريات كذلك — س399/أ-4) —
+      // فالثاني للتثبيت حصراً لا يعود هوية لوحدة.
       expect(discColorOf('module_disc_purchases'), scheme.primaryContainer);
     });
 
