@@ -473,7 +473,7 @@ abstract final class SEn {
   static const String boxesBalanceBase = 'Boxes balance (base)';
   static const String boxesReportDesc = 'Each box balance with its own box equation — the disabled shown with its mark, not hidden';
   static const String boxesReportTitle = 'Boxes report';
-  static const String boxesTitle = 'Boxes';
+  static const String boxesTitle = 'Cash boxes and banks';
   static const String byLedgerEntries = 'By entries';
   static const String byMovements = 'By movements';
   static const String byTypeLabel = 'By type';
@@ -482,7 +482,7 @@ abstract final class SEn {
   static const String currencyCentersTitle = 'Currency centers';
   static const String currencyLabel = 'Currency';
   static const String currentPeriodResult = 'Current period result';
-  static const String dailyReportsTitle = 'Daily reports';
+  static const String dailyReportsTitle = 'Reports';
   static String debitCreditOf(Object? p1, Object? p2) => 'Debit ${p1} · Credit ${p2}';
   static const String debitLabel = 'Debit';
   static const String detailLabel = 'Detail';
@@ -982,6 +982,9 @@ abstract final class SEn {
   static String gateErrorTitle(Object? p1) => 'Diqqah startup error\n\n${p1}\n';
   static String hijriSuffix(Object? p1, Object? p2) => '${p1} (AH ${p2})';
   static const String homeActiveFollowups = 'Active follow-ups';
+  // س395 (أ-1 المعدَّلة — نقاط المالك السبع): قسم المفضلة حلّ محل
+  // صندوق الوصول السريع — لاصقاته هاجرت إليه بلا فقدان والمفتاح ذاته.
+  static const String homeAddedToFavorites = 'Added to favorites';
   static const String homeAlertsTitle = 'Alerts';
   static String homeBackupFailedWithDetails(Object? p1) => 'Backup failed: ${p1} — review the backups catalog in settings';
   static const String homeBackupNow = 'Back up now';
@@ -993,6 +996,11 @@ abstract final class SEn {
   static const String homeCurrenciesNavDesc = 'Multiple currencies and daily exchange rates';
   static const String homeDeliveryNavDesc = 'Undelivered sales lines and the responsible supplier';
   static const String homeDetailsAction = 'Details';
+  // س395 (أ-1 المعدَّلة): عناوين الأقسام الخمسة بالترتيب — المفضلة
+  // أولاً ثم المجموعات الأربع.
+  static const String homeFavoritesFull = 'Favorites hold four at most — remove one first';
+  static const String homeFavoritesHint = 'Long-press any tile to add it to favorites — limit is four';
+  static const String homeFavoritesTitle = 'Favorites';
   static const String homeFollowupsNavDesc = 'Transition, opening, and storage follow-ups';
   static const String homeImagesUnbacked = 'Item images changed and no recent backup includes attachments — create a backup with attachments';
   static const String homeItemsBelowMin = 'Items below minimum';
@@ -1021,17 +1029,18 @@ abstract final class SEn {
   static const String homePartiesOverdue = 'Parties past their payment term';
   static const String homePayablesNav = 'Balances';
   static const String homePayablesNavDesc = 'Party balances and their ages and each party\'s statement';
-  static const String homePinnedToQuickAccess = 'Pinned to quick access';
   static const String homePulseTitle = 'Business pulse';
   static const String homePurchasesNav = 'Purchases';
   static const String homePurchasesNavDesc = 'Purchase invoices and their returns with a counterparty filter';
-  static const String homeQuickAccess = 'Quick access';
-  static const String homeQuickAccessFull = 'Quick access holds four at most — remove one first';
-  static const String homeQuickAccessHint = 'Long-press any tile to pin it here — limit is four';
   // س246 — وحدة عروض الأسعار (البلاطة الرابعة D-267).
   static const String homeQuotationsNav = 'Quotations';
   static const String homeQuotationsNavDesc = 'Sales and purchase quotations and conversion to orders';
-  static const String homeReportsNav = 'Daily reports';
+  static const String homeRemovedFromFavorites = 'Removed from favorites';
+  static const String homeSectionAdmin = 'Administration and system';
+  static const String homeSectionFinance = 'Finance and accounting';
+  static const String homeSectionInventory = 'Inventory and warehouses';
+  static const String homeSectionRelations = 'Relations and follow-ups';
+  static const String homeReportsNav = 'Reports';
   static const String homeReportsNavDesc = 'The six reports and periods and closing';
   static const String homeRolesNavDesc = 'Roles and their permissions and users';
   static const String homeSalesNav = 'Sales';
@@ -1044,7 +1053,6 @@ abstract final class SEn {
   static const String homeSyncNavDesc = 'The join code, device log, and cloud archiving state';
   static const String homeUnitsNav = 'Units';
   static const String homeUnitsNavDesc = 'Packing groups and their prices and the unit snapshot in invoices';
-  static const String homeUnpinned = 'Unpinned';
   static const String homeUsersNavDesc = 'Creating users and their status and disabling them';
   static const String homeViewAction = 'View';
   static const String homeVouchersNav = 'Vouchers';
@@ -2233,11 +2241,11 @@ abstract final class SEn {
   static const String moduleLabelOrders = 'Purchase & sale orders';
   static const String moduleLabelReceivables = 'Receivables';
   static const String moduleLabelDelivery = 'Delivery tracking';
-  static const String moduleLabelBoxes = 'Cash boxes';
+  static const String moduleLabelBoxes = 'Cash boxes and banks';
   static const String moduleLabelLedger = 'General ledger';
-  static const String moduleLabelCurrencies = 'Currencies';
+  static const String moduleLabelCurrencies = 'Currencies and exchange rates';
   static const String moduleLabelRoles = 'Roles & permissions';
-  static const String moduleLabelReports = 'Daily reports';
+  static const String moduleLabelReports = 'Reports';
   static const String moduleLabelSync = 'Sync';
   static const String moduleLabelSettings = 'Settings';
   static const String moduleLabelBackup = 'Backup';

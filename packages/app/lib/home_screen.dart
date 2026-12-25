@@ -183,6 +183,11 @@ List<HomeAlert> homeAlerts({
 /// بالإعدادات المشتركة بنمط الثيم (D-104): الفشل سقوط آمن لا كسر —
 /// والترتيب بترتيب التثبيت (السحب والتدريج لاحقاً بأمر المالك).
 ///
+/// س395 (أ-1 المعدَّلة — نقاط المالك السبع): الصندوق سقط — ولاصقاته
+/// هاجرت إلى قسم «المفضلة» أول أقسام الرئيسية الخمسة بلا فقدان:
+/// المفتاح ذاته والحد أربعة والرسائل والإلغاء بعلامة الحذف كما
+/// كانت حرفاً — وأ-2 يوسّعها لست بلاطات منسوخة بدبوس ولون ثانٍ.
+///
 /// س209 — الدفعة 3 (قانون عرض سطح المكتب والرئيسية الست طبقات بأمر
 /// المالك «تابع دفعة 3» — تفاصيل بند 6 قواعد الصناعة بيد المجلس
 /// س207): الرئيسية ست طبقات بضوء تركيب لوحات Filament القياسي
@@ -191,15 +196,15 @@ List<HomeAlert> homeAlerts({
 ///  1) **الترويسة والهوية** — شريط العنوان بالاسم وصاحب الجلسة (قائمة).
 ///  2) **التنبيهات بالأولوية** — اللافتة والمدخل (س198 م12 قائمة حرفاً).
 ///  3) **نبض العمل** — بطاقات إحصاء قرائية من لقطة المتابعات المحمّلة
-///     أصلاً حصراً (لا استعلام جديد ولا مساس بالمجال والتخزين):
-///     البطاقة الجامعة بفعلها كلما كان هناك متابعات — وبداية السنة
-///     غير المصدقة متابعة قائمة على القاعدة النظيفة فالجامعة
-///     تظهر بالوجود — والتفصيلية الثلاث بوجود عدّادها حصراً فلا
-///     بطاقة صفرية تزاحم الشاشة (الصمت الهادئ عرف س198).
-///  4) **الوصول السريع** — اللاصقات المثبتة (س203 قائمة حرفاً).
-///  5) **شبكة الوحدات** — الضيّق بلاطاته الأيقونية القائمة حرفاً
-///     (س182 بأمر المالك) والعريض فوق حد التوسيط بطاقات بشبكة
-///     أعمدة (قانون العرض: بطاقة لا أيقونة بوصف المرحلة ظاهراً).
+///     أصلاً حصراً (لا استعلام جديد ولا مساس بالمجال والتخزين).
+///  4) **المفضلة** — س395 (أ-1 المعدَّلة): صندوق الوصول السريع سقط
+///     ولاصقاته هاجرت إلى قسم المفضلة أول الأقسام بلا فقدان (المفتاح
+///     ذاته والحد أربعة — وأ-2 يوسّعها لست بلاطات منسوخة).
+///  5) **شبكة الأقسام** — س395: الأقسام الأربعة بعناوينها المعنونة
+///     (المالية والمحاسبة فالمخزون والمستودعات فالعلاقات والمتابعات
+///     فالإدارة والنظام) — والضيّق بلاطاته الأيقونية القائمة حرفاً
+///     (س182) والعريض فوق حد التوسيط بطاقات بشبكة أعمدة (قانون
+///     العرض: بطاقة لا أيقونة بوصف المرحلة ظاهراً).
 ///  6) **التذييل** — سطر الإصدار بدالة العرض القائمة diqqahVersionLine
 ///     (فارغ التطوير والاختبار بعرفها فلا ضجيج ولا كسر).
 const String kQuickAccessPrefsKey = 'home_quick_access';
@@ -274,6 +279,12 @@ class _HomeScreenState extends State<HomeScreen> {
   /// فُتحت بدفعة 6-ج نفسها (F-196..F-198).
   /// **س178 (تفعيل المزامنة)**: آخر المعطلات خرج من مفرغه بكلمة المالك
   /// «لا زالت بلاطة المزامنة غير مفعلة في نسخة b55» — فلا معطلات بعد.
+  /// س395 (أ-1 المعدَّلة — نقاط المالك السبع): عرض الشبكة صار
+  /// بأقسامها الخمسة (المفضلة ثم _homeSections الأربعة) — فترتيب
+  /// العرض بترتيب أقسامه لا بترتيب هذه القائمة (مصدر البيانات
+  /// الواحد للبلاطة واللاصقة والهدف معاً — درس الجولة #385)،
+  /// والتعليقات التاريخية على مواضعها القديمة وقائع تاريخ لا ترتيب
+  /// راهن.
   static final List<(String, String, String, bool)> _modules = [
     // س202: الفواتير بلاطتا جهتها أول الشبكة — المبيعات ثم المشتريات —
     // على موضع بطاقة دفعة (18) ذاته لأنها أكثر ما يستعمله صاحب المنشأة،
@@ -303,6 +314,9 @@ class _HomeScreenState extends State<HomeScreen> {
     // بالدفعة 34 (F-120/F-121/F-124) — فالنص الفرعي واقع لا وعد.
     // س202 (بأمر المالك «تصحيح إلى وحدات»): لسان البلاطة بالمختصر
     // المقروء والاسم الكامل عنوان الشاشة وتلميحها ذاته.
+    // س395 (أ-1 المعدَّلة — النقطة ١): بلاطة العملات بلسانها الكامل
+    // «العملات وأسعار الصرف» كعنوان شاشتها القائم (currenciesTitle) —
+    // فتسمية البلاطة تسمية وحدتها، واللسان القصير يبقى لساناً داخلها.
     ('units', S.homeUnitsNav,
         S.homeUnitsNavDesc, true),
     // الدفعة 24 (أولى م2 — س77/D-185): المستودعات خرجت من مفرغها —
@@ -332,7 +346,7 @@ class _HomeScreenState extends State<HomeScreen> {
     ('boxes', S.boxesTitle, S.homeCashboxesNavDesc, true),
     ('ledger', S.ledgerTitle,
         S.homeLedgerNavDesc, true),
-    ('currencies', S.currenciesTab,
+    ('currencies', S.currenciesTitle,
         S.homeCurrenciesNavDesc, true),
     ('roles', S.rolesTitle, S.homeRolesNavDesc, true),
     ('reports', S.homeReportsNav, S.homeReportsNavDesc, true),
@@ -355,6 +369,48 @@ class _HomeScreenState extends State<HomeScreen> {
     ('users', S.rolesUsersTab,
         S.homeUsersNavDesc, true),
   ];
+
+  /// س395 (أ-1 المعدَّلة — نقاط المالك السبع): الأقسام الأربعة بعد
+  /// المفضلة — المالية والمحاسبة فالمخزون والمستودعات فالعلاقات
+  /// والمتابعات فالإدارة والنظام — بترتيب كلمته حرفاً، والبلاطات
+  /// مفاتيحها (لا نسخ بيانات — مصدرها _modules الواحد): المالية
+  /// والمحاسبة {المبيعات والمشتريات والسندات والصناديق والبنوك
+  /// والدفتر المحاسبي (تسميه ب-1 «دليل الحسابات») والعملات وأسعار
+  /// الصرف والذمم والتقارير} والمخزون والمستودعات {الأصناف والوحدات
+  /// والمستودعات} والعلاقات والمتابعات {الأطراف والطلبات والعروض
+  /// ومتابعة التسليم والمتابعات} والإدارة والنظام {المستخدمون والصلاحيات
+  /// والمزامنة والإعدادات} — عشرون بلا فقدان، والوحدات والمزامنة
+  /// تغادران الرئيسية لاحقاً بأ-3 المعدَّلة.
+  static const List<(String, List<String>)> _homeSections = [
+    ('finance', [
+      'sales', 'purchases', 'vouchers', 'boxes', 'ledger',
+      'currencies', 'receivables', 'reports',
+    ]),
+    ('inventory', ['items', 'units', 'warehouses']),
+    ('relations', [
+      'parties', 'orders', 'quotations', 'delivery', 'followups',
+    ]),
+    ('admin', ['users', 'roles', 'sync', 'settings']),
+  ];
+
+  /// عنوان القسم بمعرّفه — المفضلة أولها ثم المجموعات الأربع (س395).
+  static String _sectionTitleOf(String id) => switch (id) {
+        'finance' => S.homeSectionFinance,
+        'inventory' => S.homeSectionInventory,
+        'relations' => S.homeSectionRelations,
+        'admin' => S.homeSectionAdmin,
+        _ => S.homeFavoritesTitle,
+      };
+
+  /// أيقونة ترويسة القسم — عرف ترويسة النبض نفسه (س209: أيقونة صغيرة
+  /// بلون onSurfaceVariant) — والمفضلة بالدبوس.
+  static IconData _sectionIconOf(String id) => switch (id) {
+        'finance' => Icons.account_balance_outlined,
+        'inventory' => Icons.warehouse_outlined,
+        'relations' => Icons.diversity_3_outlined,
+        'admin' => Icons.settings_outlined,
+        _ => Icons.push_pin_outlined,
+      };
 
   /// أيقونات الوحدات المفتوحة — خريطة ثابتة بدل سلسلة الشروط الطويلة،
   /// والغائب يأخذ أيقونة الإعدادات الاعتيادية.
@@ -634,13 +690,13 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _pinned = saved);
   }
 
-  /// س203: تثبيت بلاطة بالضغطة المطولة — والحد أربعة فرضاً صارماً
+  /// س203 (بس395): تثبيت بلاطة بالضغطة المطولة — والحد أربعة فرضاً
   /// برسالة عربية لا صمت، والمثبت مسبقاً يعاد تجاهله.
   Future<void> _pinModule(String key) async {
     if (_pinned.contains(key)) return;
     if (_pinned.length >= kQuickAccessLimit) {
       ScaffoldMessenger.of(context).showSnackBar(      SnackBar(
-        content: Text(S.homeQuickAccessFull),
+        content: Text(S.homeFavoritesFull),
       ));
       return;
     }
@@ -648,11 +704,11 @@ class _HomeScreenState extends State<HomeScreen> {
     await saveQuickAccess(_pinned);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(      SnackBar(
-      content: Text(S.homePinnedToQuickAccess),
+      content: Text(S.homeAddedToFavorites),
     ));
   }
 
-  /// س203: إلغاء التثبيت بعلامة حذف اللاصقة.
+  /// س203 (بس395): إلغاء التثبيت بعلامة حذف اللاصقة.
   Future<void> _unpinModule(String key) async {
     setState(() => _pinned = [
           for (final k in _pinned)
@@ -661,7 +717,7 @@ class _HomeScreenState extends State<HomeScreen> {
     await saveQuickAccess(_pinned);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(      SnackBar(
-      content: Text(S.homeUnpinned),
+      content: Text(S.homeRemovedFromFavorites),
     ));
   }
 
@@ -676,13 +732,14 @@ class _HomeScreenState extends State<HomeScreen> {
     _refreshFollowUps();
   }
 
-  /// س203: صندوق الوصول السريع — فوق الشبكة بمعزل عنها: لاصقات
-  /// الوحدات المثبتة بترتيب التثبيت، مفلترة بالصلاحية (لا لاصقة
-  /// لوحدة من دورك مغلقة) وبمفاتيح قائمة حصراً فلا مفتاح قديم
-  /// يكسر، والفراغ إرشاد لا صندوق ميت (F-162 روحاً) — وس270 (D-270):
-  /// الإرشاد صار Tooltip طويل الضغط على ترويسة القسم فلا نص مستقل.
-  Widget _quickAccessBox(RolePermissions permissions) {
-    final scheme = Theme.of(context).colorScheme;
+  /// س395 (أ-1 المعدَّلة — نقاط المالك السبع): قسم المفضلة — أول
+  /// الأقسام الخمسة، لاصقات الوحدات المثبتة بترتيب التثبيت مفلترة
+  /// بالصلاحية (لا لاصقة لوحدة من دورك مغلقة) وبمفاتيح قائمة
+  /// حصراً فلا مفتاح قديم يكسر، والفراغ إرشاد لا قسم ميت (F-162
+  /// روحاً) — وس270 (D-270): الإرشاد Tooltip طويل الضغط على ترويسة
+  /// القسم فلا نص مستقل — وكل سلوك س203 (المفتاح والحد الأربعة
+  /// والإلغاء بعلامة الحذف) قائم حرفاً — وأ-2 يوسّعها لست بلاطات.
+  Widget _favoritesSection(RolePermissions permissions) {
     final pinned = <(String, String, String, bool)>[
       for (final k in _pinned)
         for (final m in _modules)
@@ -696,20 +753,12 @@ class _HomeScreenState extends State<HomeScreen> {
           // س270 (D-270): تلميح التثبيت المطوّل صار Tooltip طويل
           // الضغط على ترويسة القسم — فالضغطة المطولة للتثبيت باقية على
           // البلاطات نفسها (س203) والقسم فارغاً يكتفي بعنوانه وتلميحه.
-          Tooltip(
-            message: S.homeQuickAccessHint,
-            child: Row(children: [
-              Icon(Icons.push_pin_outlined,
-                  size: 16, color: scheme.onSurfaceVariant),
-              const SizedBox(width: kDiqqahSpacingS),
-              Text(S.homeQuickAccess,
-                  style: Theme.of(context).textTheme.labelMedium),
-            ]),
-          ),
+          _sectionHeader(S.homeFavoritesTitle, Icons.push_pin_outlined,
+              hint: S.homeFavoritesHint),
           const SizedBox(height: kDiqqahSpacingS),
           if (pinned.isNotEmpty)
             Wrap(
-              key: const ValueKey('home_quick_access'),
+              key: const ValueKey('home_favorites'),
               spacing: kDiqqahSpacingS,
               runSpacing: kDiqqahSpacingS,
               children: [
@@ -881,12 +930,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         // الواجهة مباشرة لا القائمة»): شبكة أيقونات
                         // الوحدات بدل قائمة الأسطر — فرض الصلاحيات كما
                         // كان (F-080/D-100) والمتابعات بشائرتها (س141).
-                        // س202: بطاقة الفواتير سُحبت من فوق الشبكة
-                        // (بأمر المالك «التراجع عنه إلى أيقونتين كالبقية»)
-                        // — بلاطتا المبيعات والمشتريات أولها بنَسَق البقية
-                        // وبصلاحية «الفواتير» ذاتها — واستدعاء واحد لا
-                        // ثانٍ (درس الجولة #385: الازدواج ضاعف الشبكة).
-                        // س203: الوصول السريع فوق الشبكة بمعزل عنها.
                         // س209 الطبقة 3: نبض العمل — بالوجود لا بالوعد
                         // (التفصيلية الصفرية غائبة) فلا بطاقة صفرية
                         // تزاحم الشاشة.
@@ -894,10 +937,15 @@ class _HomeScreenState extends State<HomeScreen> {
                         // ن-03 (س321): لافتة فشل قراءة الجلسة — الباب
                         // مقفول حتى تنجح إعادة المحاولة.
                         if (_sessionLoadFailed) _sessionFailedBanner(context),
-                        _quickAccessBox(permissions),
-                        // س209 الطبقة 5: شبكة الوحدات — بطاقات على العريض
-                        // وبلاطاتها القائمة على الضيّق (قانون العرض).
-                        _modulesGrid(permissions),
+                        // س395 (أ-1 المعدَّلة): المفضلة أول الأقسام —
+                        // هجرة لاصقات الوصول السريع (س203) إليها بلا
+                        // فقدان (المفتاح ذاته والحد أربعة).
+                        _favoritesSection(permissions),
+                        // س395 (أ-1 المعدَّلة) وس209 الطبقة 5: شبكة
+                        // الأقسام الأربعة بعناوينها المعنونة — بطاقات
+                        // على العريض وبلاطات قائمة على الضيّق (قانون
+                        // العرض).
+                        _sectionsGrid(permissions),
                         // س209 الطبقة 6: التذييل — سطر الإصدار.
                         _homeFooter(),
                       ],
@@ -1071,18 +1119,18 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// س182 (بأمر المالك «اعتمد مبدأ الأيقونات في الواجهة مباشرة لا
-  /// القائمة» — استئناس غير ملزم بما أعجبه بواجهة aureuserp): شبكة
-  /// الوحدات — كل وحدة بلاطة أيقونة دائرية بلسانها تحت اسمها تفتح
-  /// شاشتها بضغطة واحدة، بدل قائمة أسطر طويلة. فرض الصلاحيات كما كان
+  /// القائمة»): بلاطات الوحدات — كل وحدة بلاطة أيقونة دائرية بلسانها
+  /// تحت اسمها تفتح شاشتها بضغطة واحدة. فرض الصلاحيات كما كان
   /// (F-080/D-100): وحدات الدور المفتوحة حصراً والمعطلات للجميع
   /// (إظهار الواقع F-016 بأيقونة القفل) — ووصف المرحلة انتقل إلى
   /// تلميح الأيقونة فلا معلومة ضاعت ولا حاشية أثقلت البلاطة.
-  Widget _modulesGrid(RolePermissions permissions) {
-    final visible = <(String, String, String, bool)>[
-      for (final (key, title, stage, enabled) in _modules)
-        if (!enabled || permissions.allows(_permissionKeyOf(key)))
-          (key, title, stage, enabled),
-    ];
+  ///
+  /// س395 (أ-1 المعدَّلة — نقاط المالك السبع): الشبكة صارت أقسامها
+  /// الأربعة بعناوينها المعنونة (المفضلة فوقها بند مستقل) — والقسم
+  /// بلا بلاطة ظاهرة لدوره يخفى كلَّه (لا ترويسة لقسم فارغ — الصمت
+  /// الهادئ عرف س198)، والمفتاح البنيوي home_modules_grid القائم على
+  /// جماع الأقسام فلا موضع مختبر يتحرك.
+  Widget _sectionsGrid(RolePermissions permissions) {
     // Wrap لا GridView عمداً: الشبكة تخلق Scrollable ثانياً داخل تمرير
     // الرئيسية فيكسر عرف اختباراتها القائمة (find.byType(Scrollable)
     // الواحد) — وWrap يوزع البلاطات صفوفاً بتلقائية العرض نفسه.
@@ -1093,10 +1141,38 @@ class _HomeScreenState extends State<HomeScreen> {
     // فالبطاقة تُفعّل حيث يُفعّل التوسيط بالضبط فلا سلوكان للحدين.
     final width = MediaQuery.sizeOf(context).width;
     final cards = width > kDiqqahAdaptiveMaxWidth;
+    final byKey = <String, (String, String, String, bool)>{
+      for (final m in _modules) m.$1: m,
+    };
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-      child: Wrap(
+      child: Column(
         key: const ValueKey('home_modules_grid'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var s = 0; s < _homeSections.length; s++)
+            ..._sectionBlock(s, permissions, cards, byKey),
+        ],
+      ),
+    );
+  }
+
+  /// بلاطات قسم واحد بترتيبه — ترويسته المعنونة ثم Wrap بلاطاته،
+  /// وإن لم يكن له بلاطة ظاهرة لدور الجلسة فلا يُبنى له شيء (س395).
+  List<Widget> _sectionBlock(int index, RolePermissions permissions,
+      bool cards, Map<String, (String, String, String, bool)> byKey) {
+    final (id, keys) = _homeSections[index];
+    final visible = <(String, String, String, bool)>[
+      for (final k in keys)
+        if (!byKey[k]!.$4 || permissions.allows(_permissionKeyOf(k)))
+          byKey[k]!,
+    ];
+    if (visible.isEmpty) return const <Widget>[];
+    return <Widget>[
+      if (index > 0) const SizedBox(height: kDiqqahSpacingM),
+      _sectionHeader(_sectionTitleOf(id), _sectionIconOf(id)),
+      const SizedBox(height: kDiqqahSpacingS),
+      Wrap(
         spacing: cards ? kDiqqahSpacingS : 4,
         runSpacing: cards ? kDiqqahSpacingS : 4,
         children: [
@@ -1115,7 +1191,21 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: _moduleTile(key, title, stage, enabled)),
         ],
       ),
-    );
+    ];
+  }
+
+  /// ترويسة قسم — عرف ترويسة النبض نفسه (س209): أيقونة صغيرة بلون
+  /// onSurfaceVariant وعنوان labelMedium — وبلا Tooltip للمجموعات
+  /// (ترويستها بيانُ نفسها فلا ضجيج — وعرف س270: التلميح حصراً
+  /// لترويسة المفضلة إرشاداً للتثبيت).
+  Widget _sectionHeader(String title, IconData icon, {String? hint}) {
+    final scheme = Theme.of(context).colorScheme;
+    final row = Row(children: [
+      Icon(icon, size: 16, color: scheme.onSurfaceVariant),
+      const SizedBox(width: kDiqqahSpacingS),
+      Text(title, style: Theme.of(context).textTheme.labelMedium),
+    ]);
+    return hint == null ? row : Tooltip(message: hint, child: row);
   }
 
   /// القرص الأيقوني بشارة المتابعات — مصدر واحد للبلاطة والبطاقة
@@ -1198,7 +1288,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: enabled ? () => _openModule(key) : null,
-        // س203: الضغطة المطولة تثبت بالوصول السريع كما في البلاطة.
+        // س203 (بس395): الضغطة المطولة تثبت بالمفضلة كما في البلاطة.
         onLongPress: enabled ? () => _pinModule(key) : null,
         child: Padding(
           padding: const EdgeInsets.all(kDiqqahSpacingM),
@@ -1250,7 +1340,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: enabled ? () => _openModule(key) : null,
-        // س203: الضغطة المطولة تثبت بالوصول السريع — الحد أربعة
+        // س203 (بس395): الضغطة المطولة تثبت بالمفضلة — الحد أربعة
         // والرسالة عند الامتلاء لا صمت.
         onLongPress: enabled ? () => _pinModule(key) : null,
         child: Column(

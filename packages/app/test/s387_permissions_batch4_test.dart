@@ -291,7 +291,7 @@ void main() {
 
     expect(
         find.text(S.moduleGateDenied(S.moduleLabelReports)), findsOneWidget,
-        reason: 'رسالة بوابة الوحدة تسمّي «التقارير اليومية»');
+        reason: 'رسالة بوابة الوحدة تسمّي «التقارير»');
     expect(find.byType(PeriodsScreen), findsNothing,
         reason: 'لا تُفتح شاشة الفترات بلا وحدة التقارير');
   });

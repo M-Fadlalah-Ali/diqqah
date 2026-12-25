@@ -934,6 +934,7 @@ abstract final class S {
   static String gateErrorTitle(Object? p1) => _code == 'en' ? SEn.gateErrorTitle(p1) : SAr.gateErrorTitle(p1);
   static String hijriSuffix(Object? p1, Object? p2) => _code == 'en' ? SEn.hijriSuffix(p1, p2) : SAr.hijriSuffix(p1, p2);
   static String get homeActiveFollowups => _code == 'en' ? SEn.homeActiveFollowups : SAr.homeActiveFollowups;
+  static String get homeAddedToFavorites => _code == 'en' ? SEn.homeAddedToFavorites : SAr.homeAddedToFavorites;
   static String get homeAlertsTitle => _code == 'en' ? SEn.homeAlertsTitle : SAr.homeAlertsTitle;
   static String homeBackupFailedWithDetails(Object? p1) => _code == 'en' ? SEn.homeBackupFailedWithDetails(p1) : SAr.homeBackupFailedWithDetails(p1);
   static String get homeBackupNow => _code == 'en' ? SEn.homeBackupNow : SAr.homeBackupNow;
@@ -945,6 +946,9 @@ abstract final class S {
   static String get homeCurrenciesNavDesc => _code == 'en' ? SEn.homeCurrenciesNavDesc : SAr.homeCurrenciesNavDesc;
   static String get homeDeliveryNavDesc => _code == 'en' ? SEn.homeDeliveryNavDesc : SAr.homeDeliveryNavDesc;
   static String get homeDetailsAction => _code == 'en' ? SEn.homeDetailsAction : SAr.homeDetailsAction;
+  static String get homeFavoritesFull => _code == 'en' ? SEn.homeFavoritesFull : SAr.homeFavoritesFull;
+  static String get homeFavoritesHint => _code == 'en' ? SEn.homeFavoritesHint : SAr.homeFavoritesHint;
+  static String get homeFavoritesTitle => _code == 'en' ? SEn.homeFavoritesTitle : SAr.homeFavoritesTitle;
   static String get homeFollowupsNavDesc => _code == 'en' ? SEn.homeFollowupsNavDesc : SAr.homeFollowupsNavDesc;
   static String get homeImagesUnbacked => _code == 'en' ? SEn.homeImagesUnbacked : SAr.homeImagesUnbacked;
   static String get homeItemsBelowMin => _code == 'en' ? SEn.homeItemsBelowMin : SAr.homeItemsBelowMin;
@@ -967,15 +971,16 @@ abstract final class S {
   static String get homePartiesOverdue => _code == 'en' ? SEn.homePartiesOverdue : SAr.homePartiesOverdue;
   static String get homePayablesNav => _code == 'en' ? SEn.homePayablesNav : SAr.homePayablesNav;
   static String get homePayablesNavDesc => _code == 'en' ? SEn.homePayablesNavDesc : SAr.homePayablesNavDesc;
-  static String get homePinnedToQuickAccess => _code == 'en' ? SEn.homePinnedToQuickAccess : SAr.homePinnedToQuickAccess;
   static String get homePulseTitle => _code == 'en' ? SEn.homePulseTitle : SAr.homePulseTitle;
   static String get homePurchasesNav => _code == 'en' ? SEn.homePurchasesNav : SAr.homePurchasesNav;
   static String get homePurchasesNavDesc => _code == 'en' ? SEn.homePurchasesNavDesc : SAr.homePurchasesNavDesc;
-  static String get homeQuickAccess => _code == 'en' ? SEn.homeQuickAccess : SAr.homeQuickAccess;
-  static String get homeQuickAccessFull => _code == 'en' ? SEn.homeQuickAccessFull : SAr.homeQuickAccessFull;
-  static String get homeQuickAccessHint => _code == 'en' ? SEn.homeQuickAccessHint : SAr.homeQuickAccessHint;
   static String get homeQuotationsNav => _code == 'en' ? SEn.homeQuotationsNav : SAr.homeQuotationsNav;
   static String get homeQuotationsNavDesc => _code == 'en' ? SEn.homeQuotationsNavDesc : SAr.homeQuotationsNavDesc;
+  static String get homeRemovedFromFavorites => _code == 'en' ? SEn.homeRemovedFromFavorites : SAr.homeRemovedFromFavorites;
+  static String get homeSectionAdmin => _code == 'en' ? SEn.homeSectionAdmin : SAr.homeSectionAdmin;
+  static String get homeSectionFinance => _code == 'en' ? SEn.homeSectionFinance : SAr.homeSectionFinance;
+  static String get homeSectionInventory => _code == 'en' ? SEn.homeSectionInventory : SAr.homeSectionInventory;
+  static String get homeSectionRelations => _code == 'en' ? SEn.homeSectionRelations : SAr.homeSectionRelations;
   static String get homeReportsNav => _code == 'en' ? SEn.homeReportsNav : SAr.homeReportsNav;
   static String get homeReportsNavDesc => _code == 'en' ? SEn.homeReportsNavDesc : SAr.homeReportsNavDesc;
   static String get homeRolesNavDesc => _code == 'en' ? SEn.homeRolesNavDesc : SAr.homeRolesNavDesc;
@@ -989,7 +994,6 @@ abstract final class S {
   static String get homeSyncNavDesc => _code == 'en' ? SEn.homeSyncNavDesc : SAr.homeSyncNavDesc;
   static String get homeUnitsNav => _code == 'en' ? SEn.homeUnitsNav : SAr.homeUnitsNav;
   static String get homeUnitsNavDesc => _code == 'en' ? SEn.homeUnitsNavDesc : SAr.homeUnitsNavDesc;
-  static String get homeUnpinned => _code == 'en' ? SEn.homeUnpinned : SAr.homeUnpinned;
   static String get homeUsersNavDesc => _code == 'en' ? SEn.homeUsersNavDesc : SAr.homeUsersNavDesc;
   static String get homeViewAction => _code == 'en' ? SEn.homeViewAction : SAr.homeViewAction;
   static String get homeVouchersNav => _code == 'en' ? SEn.homeVouchersNav : SAr.homeVouchersNav;

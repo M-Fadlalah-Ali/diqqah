@@ -479,7 +479,7 @@ abstract final class SAr {
   static const String boxesBalanceBase = 'رصيد الصناديق (أساسي)';
   static const String boxesReportDesc = 'رصيد كل صندوق بمعادلة الصندوق ذاتها — والمعطل بشارته لا يُخفى';
   static const String boxesReportTitle = 'تقرير الصناديق';
-  static const String boxesTitle = 'الصناديق';
+  static const String boxesTitle = 'الصناديق والبنوك';
   static const String byLedgerEntries = 'بالقيود';
   static const String byMovements = 'بالحركات';
   static const String byTypeLabel = 'حسب النوع';
@@ -488,7 +488,7 @@ abstract final class SAr {
   static const String currencyCentersTitle = 'مراكز العملات';
   static const String currencyLabel = 'العملة';
   static const String currentPeriodResult = 'نتيجة الفترة الجارية';
-  static const String dailyReportsTitle = 'التقارير اليومية';
+  static const String dailyReportsTitle = 'التقارير';
   static String debitCreditOf(Object? p1, Object? p2) => 'مدين ${p1} · دائن ${p2}';
   static const String debitLabel = 'مدين';
   static const String detailLabel = 'التفصيل';
@@ -992,6 +992,9 @@ abstract final class SAr {
   static String gateErrorTitle(Object? p1) => 'خطأ افتتاح دِقَّة\n\n${p1}\n';
   static String hijriSuffix(Object? p1, Object? p2) => '${p1} (هـ ${p2})';
   static const String homeActiveFollowups = 'متابعات نشطة';
+  // س395 (أ-1 المعدَّلة — نقاط المالك السبع): قسم المفضلة حلّ محل
+  // صندوق الوصول السريع — لاصقاته هاجرت إليه بلا فقدان والمفتاح ذاته.
+  static const String homeAddedToFavorites = 'أُضيفت إلى المفضلة';
   static const String homeAlertsTitle = 'التنبيهات';
   static String homeBackupFailedWithDetails(Object? p1) => 'فشل النسخ الاحتياطي: ${p1} — راجع كتالوج النسخ بالإعدادات';
   static const String homeBackupNow = 'نسخ الآن';
@@ -1003,6 +1006,11 @@ abstract final class SAr {
   static const String homeCurrenciesNavDesc = 'تعدد العملات وأسعار الصرف اليومية';
   static const String homeDeliveryNavDesc = 'أسطر البيع غير المستلمة والمورد المسؤول';
   static const String homeDetailsAction = 'التفاصيل';
+  // س395 (أ-1 المعدَّلة): عناوين الأقسام الخمسة بالترتيب — المفضلة
+  // أولاً ثم المجموعات الأربع.
+  static const String homeFavoritesFull = 'المفضلة أربعة كحدٍّ أقصى — أزل واحداً أولاً';
+  static const String homeFavoritesHint = 'اضغط مطولاً على أي بلاطة لإضافتها إلى المفضلة — الحد أربعة';
+  static const String homeFavoritesTitle = 'المفضلة';
   static const String homeFollowupsNavDesc = 'متابعات الانتقال والافتتاح والتخزين';
   static const String homeImagesUnbacked = 'صور الأصناف تغيرت ولم تدخل أي نسخة حديثة تضم المرفقات — أنشئ نسخة مع المرفقات';
   static const String homeItemsBelowMin = 'أصناف تحت الحد الأدنى';
@@ -1031,17 +1039,18 @@ abstract final class SAr {
   static const String homePartiesOverdue = 'أطراف تجاوزت مدة السداد';
   static const String homePayablesNav = 'الذمم';
   static const String homePayablesNavDesc = 'أرصدة الأطراف وأعمارها وكشف حساب كل طرف';
-  static const String homePinnedToQuickAccess = 'ثُبّت في الوصول السريع';
   static const String homePulseTitle = 'نبض العمل';
   static const String homePurchasesNav = 'المشتريات';
   static const String homePurchasesNavDesc = 'فواتير الشراء ومردودها بفلتر جهتهما';
-  static const String homeQuickAccess = 'الوصول السريع';
-  static const String homeQuickAccessFull = 'الوصول السريع أربعة كحدٍّ أقصى — ألغِ واحداً أولاً';
-  static const String homeQuickAccessHint = 'اضغط مطولاً على أي بلاطة لتثبيتها هنا — الحد أربعة';
   // س246 — وحدة عروض الأسعار (البلاطة الرابعة D-267).
   static const String homeQuotationsNav = 'العروض';
   static const String homeQuotationsNavDesc = 'عروض الأسعار بيعاً وشراءً والتحويل إلى أمر';
-  static const String homeReportsNav = 'التقارير اليومية';
+  static const String homeRemovedFromFavorites = 'أُزيلت من المفضلة';
+  static const String homeSectionAdmin = 'الإدارة والنظام';
+  static const String homeSectionFinance = 'المالية والمحاسبة';
+  static const String homeSectionInventory = 'المخزون والمستودعات';
+  static const String homeSectionRelations = 'العلاقات والمتابعات';
+  static const String homeReportsNav = 'التقارير';
   static const String homeReportsNavDesc = 'التقارير الست والفترات والإقفال';
   static const String homeRolesNavDesc = 'الأدوار وأذوناتها والمستخدمون';
   static const String homeSalesNav = 'المبيعات';
@@ -1054,7 +1063,6 @@ abstract final class SAr {
   static const String homeSyncNavDesc = 'رمز الانضمام وسجل الأجهزة وحالة الأرشفة السحابية';
   static const String homeUnitsNav = 'الوحدات';
   static const String homeUnitsNavDesc = 'مجموعات التعبئة وأسعارها ولقطة الوحدة بالفواتير';
-  static const String homeUnpinned = 'أُلغي التثبيت';
   static const String homeUsersNavDesc = 'إنشاء المستخدمين وحالتهم وتعطيلهم';
   static const String homeViewAction = 'عرض';
   static const String homeVouchersNav = 'السندات';
@@ -2240,11 +2248,11 @@ abstract final class SAr {
   static const String moduleLabelOrders = 'طلبات الشراء والبيع';
   static const String moduleLabelReceivables = 'الذمم';
   static const String moduleLabelDelivery = 'متابعة التسليم';
-  static const String moduleLabelBoxes = 'الصناديق';
+  static const String moduleLabelBoxes = 'الصناديق والبنوك';
   static const String moduleLabelLedger = 'الدفتر المحاسبي';
-  static const String moduleLabelCurrencies = 'العملات';
+  static const String moduleLabelCurrencies = 'العملات وأسعار الصرف';
   static const String moduleLabelRoles = 'الصلاحيات';
-  static const String moduleLabelReports = 'التقارير اليومية';
+  static const String moduleLabelReports = 'التقارير';
   static const String moduleLabelSync = 'المزامنة';
   static const String moduleLabelSettings = 'الإعدادات';
   static const String moduleLabelBackup = 'النسخ الاحتياطي';

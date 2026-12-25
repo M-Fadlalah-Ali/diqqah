@@ -203,11 +203,11 @@ void main() {
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('العملات'),
+      find.text('العملات وأسعار الصرف'),
       200,
       scrollable: find.byType(Scrollable),
     );
-    await tester.tap(find.text('العملات'));
+    await tester.tap(find.text('العملات وأسعار الصرف'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(CurrenciesScreen), findsOneWidget,
@@ -357,11 +357,11 @@ void main() {
     await tester.tap(find.backButton());
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('الصناديق'),
+      find.text('الصناديق والبنوك'),
       200,
       scrollable: find.byType(Scrollable),
     );
-    await tester.tap(find.text('الصناديق'));
+    await tester.tap(find.text('الصناديق والبنوك'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));

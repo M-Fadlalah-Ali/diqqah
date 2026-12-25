@@ -108,7 +108,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.textContaining('الأذونات: الأطراف، الأصناف، التقارير اليومية'),
+      find.textContaining('الأذونات: الأطراف، الأصناف، التقارير'),
       findsOneWidget,
     );
   });
