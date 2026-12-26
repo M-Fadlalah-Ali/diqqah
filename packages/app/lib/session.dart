@@ -58,6 +58,16 @@ class SessionInfo {
   /// للواجهة تخفي أزرار الإنشاء لأصحابه (المحرك يرفض الكتابة من
   /// تلقاء نفسه — الآلية المزدوجة).
   bool get isReadOnly => role.isReadOnly;
+
+  /// س409 (ج-2 — تدرج الإجراء س1): هل يمتلك فعل الوحدة فعلاً؟ —
+  /// الصيغة الفعّالة (ابن الدور الشرعي) تحسبه بمدرجه واستثناءاته،
+  /// ودور بلا استثناءات وحدته = أفعالها كلها (العرف القائم).
+  bool allowsAction(String moduleKey, String actionKey) {
+    final p = permissions;
+    return p is EffectivePermissions
+        ? p.allowsAction(moduleKey, actionKey)
+        : p.allows(moduleKey);
+  }
 }
 
 /// قراءة الجلسة من القاعدة — null عند غياب المستخدم أو فشل القراءة
@@ -70,10 +80,13 @@ Future<SessionInfo?> loadSession(DiqqahDatabase db) async {
     if (user == null) return null;
     final role = await db.roleOf(user);
     if (role == null) return null;
+    // س409 (ج-2): الصلاحية الفعّالة فوق الدور — الدور + المنح − المنع
+    // (قراءة جدول الاستثناءات لحظة الجلسة — الكتالوق §9).
+    final effective = await db.sessionEffectivePermissions();
     return SessionInfo(
       user: user,
       role: role,
-      permissions: RolePermissions(role.permissions),
+      permissions: effective ?? RolePermissions(role.permissions),
     );
   } catch (_) {
     return null;

@@ -43,7 +43,12 @@ import '../sync/sync_bundle.dart';
 import '../sync/sync_file_bridge.dart';
 import '../documents/voucher/voucher.dart';
 import '../accounting/year_close.dart';
-import '../security/permissions.dart' show ReadOnlySessionException;
+import '../security/permissions.dart'
+    show
+        ReadOnlySessionException,
+        MissingActionException,
+        SelfEditException,
+        StarDenyException;
 
 /// مدخل واحد بالسجل — س369 (نقطة اللغة 3): المحرك سلطةُ ترقيمٍ
 /// لا سلطةُ لسان — الرمز وحده هنا والعنوان والإرشاد بلسانهما
@@ -173,6 +178,12 @@ const List<DiqqahErrorCode> diqqahErrorCodes = <DiqqahErrorCode>[
   DiqqahErrorCode('DQ-1127'),
   DiqqahErrorCode('DQ-1128'),
   DiqqahErrorCode('DQ-1129'),
+  // س409 (ج-2 — كتالوق الصلاحيات المرحلة الثانية): الفعل الناقص
+  // (تدرج الإجراء — حامل الوحدة الناقص فعله DQ-1130) وتعديل الذات
+  // (استثناءاته DQ-1131) وتقييد صاحب النجمة بمنع (DQ-1132).
+  DiqqahErrorCode('DQ-1130'),
+  DiqqahErrorCode('DQ-1131'),
+  DiqqahErrorCode('DQ-1132'),
 
   // ── حزم المزامنة .dsync (د1 — س169: عقد المزامنة النقي و§10) ──
   DiqqahErrorCode('DQ-1109'),
@@ -276,5 +287,11 @@ String? dqCodeForDomainError(Object error) {
   // المحرك يرفض كتابة جلسة دورها للقراءة فقط (مسودات مهيكلة لا
   // ألسن — التفسير بلسان الشل ومرجع الأخطاء).
   if (error is ReadOnlySessionException) return 'DQ-1129';
+  // س409 (ج-2 — كتالوق المرحلة الثانية): الفعل الناقص بحامل
+  // وحدته (تدرج الإجراء)، وتعديل استثناءات الذات، وتقييد صاحب
+  // النجمة بمنع — مسودات مهيكلة كعرفها.
+  if (error is MissingActionException) return 'DQ-1130';
+  if (error is SelfEditException) return 'DQ-1131';
+  if (error is StarDenyException) return 'DQ-1132';
   return null;
 }

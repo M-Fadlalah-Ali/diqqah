@@ -94,6 +94,10 @@ String dqTitleOf(String code) => switch (code) {
       'DQ-1127' => S.dq1127Title,
       'DQ-1128' => S.dq1128Title,
       'DQ-1129' => S.dq1129Title,
+      // س409 (ج-2): الفعل الناقص وتعديل الذات وتقييد النجمة.
+      'DQ-1130' => S.dq1130Title,
+      'DQ-1131' => S.dq1131Title,
+      'DQ-1132' => S.dq1132Title,
       'DQ-1109' => S.dq1109Title,
       'DQ-1110' => S.dq1110Title,
       'DQ-1111' => S.dq1111Title,
@@ -214,6 +218,10 @@ String dqGuidanceOf(String code) => switch (code) {
       'DQ-1127' => S.dq1127Guidance,
       'DQ-1128' => S.dq1128Guidance,
       'DQ-1129' => S.dq1129Guidance,
+      // س409 (ج-2): إرشادات الثلاثة الجديدة.
+      'DQ-1130' => S.dq1130Guidance,
+      'DQ-1131' => S.dq1131Guidance,
+      'DQ-1132' => S.dq1132Guidance,
       'DQ-1109' => S.dq1109Guidance,
       'DQ-1110' => S.dq1110Guidance,
       'DQ-1111' => S.dq1111Guidance,

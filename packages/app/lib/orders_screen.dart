@@ -278,8 +278,13 @@ class _OrdersScreenState extends State<OrdersScreen> {
   /// س408 (ج-1 — كتالوق §6): أزرار الكتابة تختفي من واجهة دور
   /// القراءة فقط (الآلية المزدوجة — والمحرك يرفض الكتابة وحده):
   /// زر إنشاء هذا السطح يغيب لصاحب الدور القارئ.
-  late final Future<bool> _writesBlocked =
-      loadSession(widget.db).then((s) => s?.isReadOnly ?? false);
+  /// س409 (ج-2): وزيادة — فعل الإنشاء الفعّال (الدور + الاستثناء)
+  /// تدرجه: من لا يملك إنشاء الوحدة لا يرى زره (المحرك يرفضه
+  /// وحده — الآلية المزدوجة).
+  late final Future<bool> _writesBlocked = loadSession(widget.db)
+      .then((s) =>
+          (s?.isReadOnly ?? false) ||
+          !(s?.allowsAction('orders', kOrdersCreateKey) ?? true));
 
 
   /// فلترا القائمة — القيمة التخزينية وnull الكل (عرف فلتر الأرشيف).

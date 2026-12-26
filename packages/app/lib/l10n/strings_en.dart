@@ -2696,4 +2696,63 @@ abstract final class SEn {
   static String usersDisableConfirmBody(Object? p1) => 'Deactivating "${p1}" blocks their sign-in without touching their ledger trail — deactivate now?';
   static const String usersListLoadFailed = 'Could not read the list — reopen the screen and try again.';
   static const String vouchersSelfHeldNote = 'Your own submission — another hand approves it.';
+  // ── s409 (ج-2 — user exceptions over the role and full action
+  // granularity per decision س1): the 33 action labels (module.action —
+  // shell tongue for the permissions dialog and exceptions screen), then
+  // the exceptions screen strings themselves.
+  static const String actionPartiesCreate = 'Create party';
+  static const String actionPartiesEdit = 'Edit and toggle party';
+  static const String actionItemsCreate = 'Create item';
+  static const String actionItemsEdit = 'Edit and toggle item';
+  static const String actionUnitsCreate = 'Create unit and packing group';
+  static const String actionUnitsEdit = 'Edit packing levels';
+  static const String actionWarehousesCreate = 'Create warehouse';
+  static const String actionWarehousesEdit = 'Edit and toggle warehouse';
+  static const String actionInvoicesCreate = 'Create invoice';
+  static const String actionInvoicesEdit = 'Edit draft lines';
+  static const String actionInvoicesDelete = 'Delete invoice draft';
+  static const String actionInvoicesPost = 'Post invoice';
+  static const String actionVouchersCreate = 'Create voucher and template';
+  static const String actionVouchersEdit = 'Edit voucher and template';
+  static const String actionVouchersDelete = 'Delete voucher draft and template';
+  static const String actionVouchersPost = 'Post voucher and its chain';
+  static const String actionOrdersCreate = 'Create order';
+  static const String actionOrdersEdit = 'Edit order';
+  static const String actionOrdersDelete = 'Delete order draft';
+  static const String actionOrdersPost = 'Confirm, cancel and close order';
+  static const String actionQuotationsCreate = 'Create quotation';
+  static const String actionQuotationsEdit = 'Edit quotation';
+  static const String actionQuotationsDelete = 'Delete quotation draft';
+  static const String actionQuotationsPost = 'Send, accept and reject quotation';
+  static const String actionBoxesCreate = 'Create cash box';
+  static const String actionBoxesDisable = 'Disable cash box';
+  static const String actionLedgerCreate = 'Create journal entry and reversal';
+  static const String actionLedgerDelete = 'Delete entry draft';
+  static const String actionLedgerPost = 'Post journal entry';
+  static const String actionFollowupsEdit = 'Mark follow-ups reviewed';
+  static const String actionRolesCreate = 'Create role';
+  static const String actionRolesEdit = 'Edit role permissions';
+  static const String actionRolesAssign = 'Assign user role';
+  static const String userExceptionsTitle = 'User permissions above the role';
+  static String userExceptionsOf(Object? p1) => 'Permissions of «${p1}» above their role';
+  static const String userExceptionsIntro = 'The role is the base, and above it these exceptions are yours alone: Grant shows what the role lacks, Deny hides what it has, and Like role follows it as is — deny beats grant on conflict.';
+  static const String userExceptionsStateInherit = 'Like role';
+  static const String userExceptionsStateGrant = 'Grant';
+  static const String userExceptionsStateDeny = 'Deny';
+  static const String userExceptionsUnitsSection = 'The twenty modules';
+  static const String userExceptionsGatesSection = 'Sub-gates';
+  static const String userExceptionsActionsHint = 'Module actions (action granularity) — opened by the arrow beside the module in the permissions dialog.';
+  static const String userExceptionsSaveAction = 'Save exceptions';
+  static const String userExceptionsSaved = 'Exceptions saved — computed at their next sign-in';
+  static const String userExceptionsLoadFailed = 'Could not read exceptions — reopen the screen and try again.';
+  static const String userExceptionsStarNote = 'Full modules is never restricted by a deny — the restore guard stands.';
+  static const String userExceptionsSelfNote = 'Your own exceptions are set by someone else — never by your own hand.';
+  static const String rolesActionsArrowHint = 'Module actions';
+  static const String rolesActionsFullNote = 'No selection = all actions (the standing convention for all roles).';
+  static const String dq1130Title = 'Action missing from permission';
+  static const String dq1130Guidance = 'The session role owns the module but the action is outside its listed actions or denied by an exception above it. Adjust the action granularity in the permissions dialog or the exception with the manager.';
+  static const String dq1131Title = 'No one edits own permissions';
+  static const String dq1131Guidance = "A user's exceptions are never set by their own hand — even the manager's. Ask someone else who holds the roles module.";
+  static const String dq1132Title = 'Full modules is never restricted';
+  static const String dq1132Guidance = 'The star owner (full modules) is never bound by a deny so the last manager is never lost — the restore guard stands. Grants change nothing and full stays full.';
 }

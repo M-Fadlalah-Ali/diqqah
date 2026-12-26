@@ -42,3 +42,31 @@ Future<void> createPermissionAuditTable(DatabaseConnectionUser db) async {
     await db.customStatement(sql);
   }
 }
+
+/// س409 (ج-2 — كتالوق §9 «الاستثناءات فوق الدور» بقراره س6):
+/// جدول استثناءات المستخدم الصغير — مستخدم (user_id) وبند (item_key:
+/// وحدة أو بوابة أو مفتاح فعل) وحالته (state: 'grant' منح / 'deny'
+/// منع — والغياب «مثل دوره» الافتراضي فلا صف أصلاً). فهرس فريد على
+/// (user_id, item_key) فحالة واحدة للبند لا اثنتان — والصف يحذف حذفاً
+/// صريحاً عند عودته «مثل دوره» (تاريخه بسجل الرقابة لا هنا — الجدول
+/// حالة راهنة لا سجل). آمن التكرار بIF NOT EXISTS بنمط v15..v53 —
+/// وonCreate زرعه فالترحيلة مسار القديم حده (عرف v52/v53 حرفاً).
+Future<void> createUserPermissionExceptionsTable(
+    DatabaseConnectionUser db) async {
+  const statements = <String>[
+    'CREATE TABLE IF NOT EXISTS "user_permission_exceptions" ('
+        '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
+        '"user_id" INTEGER NOT NULL REFERENCES app_users(id), '
+        '"item_key" TEXT NOT NULL, '
+        '"state" TEXT NOT NULL, '
+        '"uuid" TEXT NOT NULL, '
+        '"created_at" INTEGER NOT NULL DEFAULT 0, '
+        '"updated_at" INTEGER NOT NULL DEFAULT 0)',
+    'CREATE UNIQUE INDEX IF NOT EXISTS '
+        'ix_user_perm_exceptions_unique '
+        'ON user_permission_exceptions (user_id, item_key)',
+  ];
+  for (final sql in statements) {
+    await db.customStatement(sql);
+  }
+}

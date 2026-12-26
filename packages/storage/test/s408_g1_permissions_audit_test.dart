@@ -28,7 +28,7 @@ void main() {
       'بأعمدته وحارسَيه الملحقيين', () async {
     final db = newDb();
     addTearDown(db.close);
-    expect(DiqqahDatabase.schemaVersionValue, 53, reason: 'الرقم الحاكم من الشيفرة');
+    expect(DiqqahDatabase.schemaVersionValue, 54, reason: 'الرقم الحاكم من الشيفرة — س409 (ج-2) بعرف س387');
     final roleCols =
         await db.customSelect('SELECT name FROM pragma_table_info(\'roles\')').get();
     expect(roleCols.map((r) => r.data['name']), contains('is_read_only'),
@@ -280,7 +280,7 @@ void main() {
     final db = DiqqahDatabase(filePath: path);
     await db.customSelect('SELECT 1').get();
     addTearDown(db.close);
-    expect(db.schemaVersion, 53, reason: 'الترقية جرت بالفتح');
+    expect(db.schemaVersion, 54, reason: 'الترقية جرت بالفتح');
     // حدث رقابي واحد بعد الترقية (بجلسة خالية — الجهاز الواحد)
     // ثم حارس الحذف فوقه.
     await db.createRole(

@@ -126,16 +126,23 @@ class RolePermissions {
   /// مفاتيحها بالصيغة)، والقائمة الفارغة صيغة صالحة (دور بلا وحدات
   /// ظاهرة — يرى الرئيسية المعطلة وحدها). والبوابات الفرعية (س164)
   /// تُلحق بعد مفاتيح الوحدات بترتيبها المعروف حصراً.
+  /// س409 (ج-2): ومفاتيح الأفعال (تدرج الإجراء) بعد البوابات — بشرط
+  /// وحدتها المختارة (مفتاح فعل بلا وحدته يتيم يسقط — عرف «حارسان
+  /// معاً») واختيار كل الوحدات نجمة تسقطها معها (النجمة كل شيء).
   static String format(Iterable<String> selected,
       {Set<String> subs = const <String>{}}) {
     final chosen = selected.toSet();
     if (chosen.containsAll(moduleKeys)) return allModulesToken;
-    final chosenSubs = subs.intersection(subGateKeys.toSet());
+    final chosenSubs =
+        subs.intersection(<String>{...subGateKeys, ...allActionKeys});
     return <String>[
       for (final key in moduleKeys)
         if (chosen.contains(key)) key,
       for (final key in subGateKeys)
         if (chosenSubs.contains(key)) key,
+      for (final key in allActionKeys)
+        if (chosenSubs.contains(key) &&
+            chosen.contains(actionModuleOf(key)!)) key,
     ].join(',');
   }
 
@@ -237,6 +244,53 @@ class ReadOnlySessionException implements Exception {
 
   @override
   String toString() => 'ReadOnlySessionException: $actionLabel';
+}
+
+/// س409 (ج-2 — كتالوق §10 بقرار المالك س1 «الامتداد الشامل بجولة
+/// واحدة»): استثناء الفعل الناقص — حامل الوحدة يملك من أفعالها ما
+/// مدرجٌ بصيغته (أو كُلَّها إن لم يدرج منها شيئاً — توافق القائم)،
+/// فطلبُه فعلاً خارج مدرجته مرفوض. مسودة مهيكلة (س369): الوحدة
+/// والفعل بيانان واللسان التفسيري بلسان الشل ومرجع الأخطاء —
+/// والرمز DQ-1130 بخريطة المجال الحاكمة.
+class MissingActionException implements Exception {
+  /// وحدة الفعل المرفوض (بيان).
+  final String moduleKey;
+
+  /// مفتاح الفعل المرفوض (بيان).
+  final String actionKey;
+
+  const MissingActionException(this.moduleKey, this.actionKey);
+
+  @override
+  String toString() =>
+      'MissingActionException: $actionKey on $moduleKey';
+}
+
+/// س409 (ج-2 — كتالوق §9 قاعدته الصلدة الأولى بقراره س6): لا أحد
+/// يعدّل صلاحيات نفسه — ولو كان المدير — فطلب ضبط استثناءات مستهدفه
+/// بذاته مرفوض. الهدف بيان (دخول المستخدم) والرمز DQ-1131.
+class SelfEditException implements Exception {
+  /// دخول المستخدم الهدف (بيان).
+  final String targetLogin;
+
+  const SelfEditException(this.targetLogin);
+
+  @override
+  String toString() => 'SelfEditException: $targetLogin';
+}
+
+/// س409 (ج-2 — كتالوق §9 قاعدته الصلدة الثانية بقراره س6): لا يضيع
+/// آخر مدير — صاحب النجمة (كامل الوحدات) لا يُقيَّد بمنع أبداً فحارس
+/// الاستعادة (ث-12) لا يُنقض — فطلب تسجيل «منع» عليه مرفوض. الرمز
+/// DQ-1132.
+class StarDenyException implements Exception {
+  /// دخول مستخدم النجمة الهدف (بيان).
+  final String targetLogin;
+
+  const StarDenyException(this.targetLogin);
+
+  @override
+  String toString() => 'StarDenyException: $targetLogin';
 }
 
 // ═════════════════════════════════════════════════════════════════
@@ -378,6 +432,283 @@ const Map<String, String> subGateLabels = <String, String>{
   kItemMovesKey: 'حركة المادة (تفصيل حركات الصنف)',
   kPartyStatementKey: 'كشف حساب الطرف',
 };
+
+// ═════════════════════════════════════════════════════════════════
+// س409 (ج-2 — كتالوق §10 بقرار المالك س1 المعدِّل): تدرج الإجراء —
+// انفصال الأفعال داخل الوحدة مفاتيح مستقلة «وحدة.فعل» بنمط البوابات
+// الفرعية القائم (صيغة التخزين الملحقة بقائمة مفاتيح الدور بفاصلة
+// والنجمة تشملها والمعرَّف يسقط صامتاً عرف المفاتيح) — والامتداد
+// الشامل لبقية الوحدات بجولة واحدة حرفاً (لا الأربع الساخنة وحدها:
+// الفواتير والسندات والأوامر والعروض والأصناف والأطراف ووحدات القياس
+// والمستودعات والصناديق والدفتر والمتابعات والأدوار).
+//
+// الدلالة الحاكمة (توافق القائم لا يُكسر — «من كان يعتمد يبقى يعتمد»):
+// - الوحدة المدرجة بلا مفاتيح أفعالها = أفعالها كلها (كل الأدوار
+//   القائمة كما هي بصيغها المخزونة).
+// - الوحدة مع بعض مفاتيح أفعالها = تلك المدرجة حصراً (العرض يبقى
+//   مع الوحدة دائماً — جدول §10: «يبقى مع الوحدة لا يتغير»).
+// - النجمة = كل شيء.
+// - مفتاح فعل بلا وحدته خامل (لا يتيمة — عرف البوابات: حارسان
+//   معاً).
+// ووحدة المستخدمين مفاتيح أفعالها قائمة أصلًا ببوابتيها (س211:
+// users.create وusers.deactivate) فلا تكرار لها هنا — والوحدات
+// الصَّفرية أفعالاً قراءةً (التقارير والمزامنة والإعدادات) أو بابها
+// النجمة حصراً (النسخ الاحتياطي ث-12) لا تدرج فيها — وبقية مسارات
+// الكتابة غير المحروسة ببابها (مستندات المخزن والعملات...) باب ج-3
+// المعلوم.
+// ═════════════════════════════════════════════════════════════════
+
+/// فعل «الإنشاء» على الأطراف (§10 جدول 4).
+const String kPartiesCreateKey = 'parties.create';
+
+/// فعل «التعديل» على الأطراف.
+const String kPartiesEditKey = 'parties.edit';
+
+/// فعل «الإنشاء» على الأصناف (§10 جدول 3).
+const String kItemsCreateKey = 'items.create';
+
+/// فعل «التعديل» على الأصناف.
+const String kItemsEditKey = 'items.edit';
+
+/// فعل «الإنشاء» على وحدات القياس والتعبئة.
+const String kUnitsCreateKey = 'units.create';
+
+/// فعل «التعديل» على وحدات القياس والتعبئة.
+const String kUnitsEditKey = 'units.edit';
+
+/// فعل «الإنشاء» على المستودعات.
+const String kWarehousesCreateKey = 'warehouses.create';
+
+/// فعل «التعديل» على المستودعات.
+const String kWarehousesEditKey = 'warehouses.edit';
+
+/// فعل «إنشاء فاتورة» (§10 جدول 1: عرض يبقى مع الوحدة).
+const String kInvoicesCreateKey = 'invoices.create';
+
+/// فعل «تعديل مسودتي» بالفواتير.
+const String kInvoicesEditKey = 'invoices.edit';
+
+/// فعل «حذف مسودة» بالفواتير.
+const String kInvoicesDeleteKey = 'invoices.delete';
+
+/// فعل «ترحيل مسودتي» بالفواتير (ترحيل الآخرين بوابة س164 قائمة).
+const String kInvoicesPostKey = 'invoices.post';
+
+/// فعل «إنشاء سند» (§10 جدول 2 — وبوابتا التعليق والاعتماد س104/ن-28
+/// قائمتان لا تتغيران).
+const String kVouchersCreateKey = 'vouchers.create';
+
+/// فعل «تعديل السند» (وقوالبه).
+const String kVouchersEditKey = 'vouchers.edit';
+
+/// فعل «حذف السند» (مسودة أو قالب).
+const String kVouchersDeleteKey = 'vouchers.delete';
+
+/// فعل «ترحيل السند» (وسلسلته وترحيل التحويلات).
+const String kVouchersPostKey = 'vouchers.post';
+
+/// فعل «إنشاء طلب» بالطلبات.
+const String kOrdersCreateKey = 'orders.create';
+
+/// فعل «تعديل طلب».
+const String kOrdersEditKey = 'orders.edit';
+
+/// فعل «حذف مسودة طلب».
+const String kOrdersDeleteKey = 'orders.delete';
+
+/// فعل «تأكيد/إلغاء/إقفال طلب» (ترحيله).
+const String kOrdersPostKey = 'orders.post';
+
+/// فعل «إنشاء عرض» بالعروض.
+const String kQuotationsCreateKey = 'quotations.create';
+
+/// فعل «تعديل عرض».
+const String kQuotationsEditKey = 'quotations.edit';
+
+/// فعل «حذف مسودة عرض».
+const String kQuotationsDeleteKey = 'quotations.delete';
+
+/// فعل «إرسال/قبول/رفض عرض» (ترحيله).
+const String kQuotationsPostKey = 'quotations.post';
+
+/// فعل «إنشاء صندوق».
+const String kBoxesCreateKey = 'boxes.create';
+
+/// فعل «تعطيل صندوق».
+const String kBoxesDisableKey = 'boxes.disable';
+
+/// فعل «إنشاء قيد» (القيد اليدوي ومسودة قيد عكسي).
+const String kLedgerCreateKey = 'ledger.create';
+
+/// فعل «حذف مسودة قيد».
+const String kLedgerDeleteKey = 'ledger.delete';
+
+/// فعل «ترحيل قيد».
+const String kLedgerPostKey = 'ledger.post';
+
+/// فعل «تعليم المتابعات مقروءة» (مسار كتابتها الوحيد).
+const String kFollowupsEditKey = 'followups.edit';
+
+/// فعل «إنشاء دور».
+const String kRolesCreateKey = 'roles.create';
+
+/// فعل «تعديل أذونات دور».
+const String kRolesEditKey = 'roles.edit';
+
+/// فعل «تعيين دور مستخدم».
+const String kRolesAssignKey = 'roles.assign';
+
+/// مفاتيح أفعال كل وحدة بترتيبها الحاكم — الوحدة مفتاح قائم بمفاتيح
+/// فارغة إن لم يكن لها أفعال كتابة (الخريطة الحاكمة للعرض والصياغة).
+final Map<String, List<String>> actionKeysByModule =
+    <String, List<String>>{
+  'parties': [kPartiesCreateKey, kPartiesEditKey],
+  'items': [kItemsCreateKey, kItemsEditKey],
+  'units': [kUnitsCreateKey, kUnitsEditKey],
+  'warehouses': [kWarehousesCreateKey, kWarehousesEditKey],
+  'invoices': [
+    kInvoicesCreateKey,
+    kInvoicesEditKey,
+    kInvoicesDeleteKey,
+    kInvoicesPostKey,
+  ],
+  'vouchers': [
+    kVouchersCreateKey,
+    kVouchersEditKey,
+    kVouchersDeleteKey,
+    kVouchersPostKey,
+  ],
+  'orders': [
+    kOrdersCreateKey,
+    kOrdersEditKey,
+    kOrdersDeleteKey,
+    kOrdersPostKey,
+  ],
+  'quotations': [
+    kQuotationsCreateKey,
+    kQuotationsEditKey,
+    kQuotationsDeleteKey,
+    kQuotationsPostKey,
+  ],
+  'boxes': [kBoxesCreateKey, kBoxesDisableKey],
+  'ledger': [kLedgerCreateKey, kLedgerDeleteKey, kLedgerPostKey],
+  'followups': [kFollowupsEditKey],
+  'roles': [kRolesCreateKey, kRolesEditKey, kRolesAssignKey],
+};
+
+/// أفعال الوحدة بمفتاحها — قائمة فارغة إن لم يكن لها أفعال.
+List<String> actionKeysFor(String moduleKey) =>
+    actionKeysByModule[moduleKey] ?? const <String>[];
+
+/// الجملة الشاملة لمفاتيح الأفعال بترتيب الوحدات الحاكم.
+final List<String> allActionKeys = <String>[
+  for (final moduleKey in moduleKeys)
+    ...actionKeysFor(moduleKey),
+];
+
+/// وحدة مفتاح الفعل بمعرّفه — null إن لم يكن فعلاً معرَّفاً.
+String? actionModuleOf(String actionKey) {
+  for (final entry in actionKeysByModule.entries) {
+    if (entry.value.contains(actionKey)) return entry.key;
+  }
+  return null;
+}
+
+/// هل المفتاح فعل معرَّف (وحدة.فعل)؟ — يفصل الأفعال عن البوابات.
+bool isActionKey(String key) => actionModuleOf(key) != null;
+
+/// س409 (ج-2 — كتالوق §9): الصلاحية الفعّالة فوق الدور — ابن شرعي
+/// للصيغة المخزونة (يقرأها كل مستعمليها كما هي) والحساب فوقها:
+/// صلاحيات الدور + المنح − المنع (الجمع ثم الطرح — قرار المالك س6
+/// الثالثة)، تُحسب لحظة الجلسة فلا تخزَّن صيغة جديدة ولا تمس الأدوار
+/// القائمة أبداً. الخصائص الموروثة (keys/subKeys/isAll/stored) تظل
+/// على الدور الأصلي — والفعل الفعّال (allows/allowsSub/allowsAction)
+/// بحسابه الفوقي.
+class EffectivePermissions extends RolePermissions {
+  /// أذونات الدور الأصلية — أساس الحساب (بيان).
+  final RolePermissions role;
+
+  /// علم «قراءة فقط» على صف الدور الأصلي (س408) — يرافق الحساب
+  /// لأن الحرس يقرأهما معاً.
+  final bool readOnly;
+
+  /// مفاتيح المنح — تظهر فوق الدور (بيان من جدول الاستثناءات).
+  final Set<String> granted;
+
+  /// مفاتيح المنع — تختفي فوق الدور والمنح معاً (المنع أقوى).
+  final Set<String> denied;
+
+  EffectivePermissions(
+    RolePermissions role, {
+    this.readOnly = false,
+    Set<String>? granted,
+    Set<String>? denied,
+  })  : role = role,
+        granted = granted ?? const <String>{},
+        denied = denied ?? const <String>{},
+        super(role.stored);
+
+  /// الوحدة الفعّالة: الدور (أو المنح) ثم المنع فوقهما — والنجمة
+  /// فوق الحساب كله (لا تُقيَّد — والمنع عليها مرفوض تخزيناً بقاعدته).
+  @override
+  bool allows(String moduleKey) => role.isAll ||
+      ((role.allows(moduleKey) || granted.contains(moduleKey)) &&
+          !denied.contains(moduleKey));
+
+  /// البوابة الفعّالة بنفس المعادلة (حارسان معاً يبقى عرف البوابات:
+  /// بوابة بلا وحدة خااملة — لكن الحساب هنا للبوابة ذاتها).
+  @override
+  bool allowsSub(String gateKey) => role.isAll ||
+      ((role.allowsSub(gateKey) || granted.contains(gateKey)) &&
+          !denied.contains(gateKey));
+
+  /// الفعل الفعّال داخل الوحدة (تدرج الإجراء — س1 الشامل): لا فعل
+  /// بلا وحدة فعّالة، ثم دلالة التدرج (بلا مفاتيح مدرجة = الكل) —
+  /// والمنح يضيف والمنع ينزع (فوق الدور أو فوق كامل الممنوح).
+  bool allowsAction(String moduleKey, String actionKey) {
+    if (!allows(moduleKey)) return false;
+    final resolved = _actionsOf(moduleKey);
+    return resolved == null || resolved.contains(actionKey);
+  }
+
+  /// أفعال الوحدة الفعّالة — null بمعنى «غير محدَّدة = كلها»، وقائمة
+  /// بمعنى «هذه حصراً»، وخاوية بمعنى «لا وحدة فلا أفعال».
+  Set<String>? _actionsOf(String moduleKey) {
+    final known = actionKeysFor(moduleKey);
+    if (known.isEmpty) return null;
+    // النجمة فوق التقييد كله — لا ينزع منها شيء (قاعدة س6 الثانية).
+    if (role.isAll) return null;
+    final grantedUnit = granted.contains(moduleKey);
+    Set<String>? base;
+    if (role.allows(moduleKey)) {
+      // الدور: بلا مفاتيح مدرجة = كامل الأفعال (العرف القائم).
+      final listed = <String>{
+        for (final k in known)
+          if (role.allowsSub(k)) k,
+      };
+      base = listed.isEmpty ? null : listed;
+    } else if (grantedUnit) {
+      base = null; // منح الوحدة = أفعالها كلها (مثال §9 الأول).
+    } else {
+      return const <String>{}; // لا وحدة فلا أفعال — واليتيم خامل.
+    }
+    final grantedActions = <String>{
+      for (final k in known)
+        if (granted.contains(k)) k,
+    };
+    final deniedActions = <String>{
+      for (final k in known)
+        if (denied.contains(k)) k,
+    };
+    if (base == null) {
+      // الكامل: المنح فوقه لا يضيف — والمنع ينزع منه.
+      if (deniedActions.isEmpty) return null;
+      return <String>{...known}..removeAll(deniedActions);
+    }
+    return <String>{...base, ...grantedActions}
+      ..removeAll(deniedActions);
+  }
+}
 
 
 /// هل يرحّل هذا الدور مسودات الفواتير المحفوظة بيد غيره؟ حارسان

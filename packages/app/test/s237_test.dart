@@ -71,7 +71,7 @@ void main() {
       // عروض الأسعار — ثم v44 بس304 (الضريبة بجداولها ولقطاتها) ثم
       // v45 بس305 (الشرائح السعرية بجدوليها وعمود الفاتورة) ثم v46
       // بس312 (تقريب الشرائح بعموديه).
-      expect(DiqqahDatabase.schemaVersionValue, 53);
+      expect(DiqqahDatabase.schemaVersionValue, 54); // س409 (ج-2): v54 بعرف س387
     // س408 (ج-1 — بسند س408 بعرف س387): v53 — عمود القراءة فقط
     // وجدول سجل الرقابة بحارسيه (كانت v52 بسند س405).
       final db = DiqqahDatabase.inMemorySyncClose();

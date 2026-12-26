@@ -8,6 +8,7 @@ import 'dq_log.dart';
 import 'l10n/app_strings.dart';
 import 'permission_audit_screen.dart';
 import 'session.dart';
+import 'user_exceptions_screen.dart';
 import 'user_rows.dart' show UserListRow, fetchUserListRows, roleNameOf;
 
 /// س369 — الموجة المجمّعة نقطة اللغة 3: لسان شاشة الصلاحيات الثنائي
@@ -53,6 +54,46 @@ String subGateLabelOf(String key) => switch (key) {
       // خرائط المجال مجمّدة خط أساس فلا يفترق النطاقان).
       kDataExportKey => S.subGateLabelDataExport,
       kPeriodsGateKey => S.subGateLabelPeriods,
+      _ => key,
+    };
+
+/// س409 (ج-2 — تدرج الإجراء بقرار س1 الشامل): تسمية مفتاح الفعل —
+/// لسان الشل حصراً (س369: خرائط المجال مجمّدة خط أساس) — عرضها بسهم
+/// أفعال الوحدة بحوار الأذونات وبشاشة الاستثناءات.
+String actionLabelOf(String key) => switch (key) {
+      kPartiesCreateKey => S.actionPartiesCreate,
+      kPartiesEditKey => S.actionPartiesEdit,
+      kItemsCreateKey => S.actionItemsCreate,
+      kItemsEditKey => S.actionItemsEdit,
+      kUnitsCreateKey => S.actionUnitsCreate,
+      kUnitsEditKey => S.actionUnitsEdit,
+      kWarehousesCreateKey => S.actionWarehousesCreate,
+      kWarehousesEditKey => S.actionWarehousesEdit,
+      kInvoicesCreateKey => S.actionInvoicesCreate,
+      kInvoicesEditKey => S.actionInvoicesEdit,
+      kInvoicesDeleteKey => S.actionInvoicesDelete,
+      kInvoicesPostKey => S.actionInvoicesPost,
+      kVouchersCreateKey => S.actionVouchersCreate,
+      kVouchersEditKey => S.actionVouchersEdit,
+      kVouchersDeleteKey => S.actionVouchersDelete,
+      kVouchersPostKey => S.actionVouchersPost,
+      kOrdersCreateKey => S.actionOrdersCreate,
+      kOrdersEditKey => S.actionOrdersEdit,
+      kOrdersDeleteKey => S.actionOrdersDelete,
+      kOrdersPostKey => S.actionOrdersPost,
+      kQuotationsCreateKey => S.actionQuotationsCreate,
+      kQuotationsEditKey => S.actionQuotationsEdit,
+      kQuotationsDeleteKey => S.actionQuotationsDelete,
+      kQuotationsPostKey => S.actionQuotationsPost,
+      kBoxesCreateKey => S.actionBoxesCreate,
+      kBoxesDisableKey => S.actionBoxesDisable,
+      kLedgerCreateKey => S.actionLedgerCreate,
+      kLedgerDeleteKey => S.actionLedgerDelete,
+      kLedgerPostKey => S.actionLedgerPost,
+      kFollowupsEditKey => S.actionFollowupsEdit,
+      kRolesCreateKey => S.actionRolesCreate,
+      kRolesEditKey => S.actionRolesEdit,
+      kRolesAssignKey => S.actionRolesAssign,
       _ => key,
     };
 
@@ -129,6 +170,10 @@ class _RolesScreenState extends State<RolesScreen> {
   List<UserListRow>? _users;
   List<String>? _errors;
 
+  /// س409 (ج-2): معرّف مستخدم الجلسة — صفّه بلا مدخل الاستثناءات
+  /// أصلاً (قاعدة س6 الأولى: لا أحد يعدّل صلاحياته بيده — ولو المدير).
+  int? _selfId;
+
   /// س397 (الدمج بس395): صلاحيات صاحب الجلسة تحكم القسمين وأزرارهما
   /// — وفراغها «قيد التحميل» فالأزرار معطلة حتى يجيب الدور (الفشل
   /// المغلق — نمط س211/ن-03: لا فعل يُظهر قبل صلاحية).
@@ -161,6 +206,7 @@ class _RolesScreenState extends State<RolesScreen> {
         _roles = roles;
         _users = users;
         _perms = perms;
+        _selfId = session?.id;
         _errors = null;
       });
     } catch (e) {
@@ -193,12 +239,16 @@ class _RolesScreenState extends State<RolesScreen> {
   /// المربعات على مفاتيح الوحدات بترتيبها، وبواباتها الفرعية (س164)
   /// بقسمها الظاهر، والنجمة «كل الوحدات» تُعرض بهذه الصيغة عند الحفظ
   /// إذا كُلّها مختارة — والنجمة تشمل البوابات فلا مربعٌ يُبدّل لها.
+  /// س409 (ج-2): وسهم بجانب مربع كل وحدة ذات أفعال يفتح أفعالها
+  /// (تدرج الإجراء س1) — والصياغة بformat تلحق مفاتيحها بوحدتها.
   Future<void> _permissionsDialog({Role? role}) async {
     final nameController = TextEditingController(text: role?.name ?? '');
     final perms =
         role == null ? null : RolePermissions(role.permissions);
     final selected = <String>{...?perms?.keys};
     final selectedSubs = <String>{...?perms?.subKeys};
+    // س409 (ج-2): الوحدات المفتوحة الأفعال بالحوار (سهم §10).
+    final expanded = <String>{};
     // س408 (ج-1 — س3: علم «قراءة فقط» من الحوار ذاته — يُضبط للنمطي
     // والجديد والقائم سواء فتصنع «مراجع مخزون» بيدك بضغطة زر).
     var readOnly = role?.isReadOnly ?? false;
@@ -233,16 +283,61 @@ class _RolesScreenState extends State<RolesScreen> {
                   onChanged: (v) => setDialogState(() => readOnly = v),
                 ),
                 const Divider(height: 16),
-                for (final key in moduleKeys)
+                // س409 (ج-2 — تدرج الإجراء س1): مفاتيح الوحدات وبجانب
+                // مربع كل ذات أفعال سهم يفتح أفعالها (بلا شاشة جديدة —
+                // نص الكتالوق §10) — بلا تدرج كل الأفعال (العرف القائم).
+                for (final key in moduleKeys) ...[
                   CheckboxListTile(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                     value: selected.contains(key),
-                    title: Text(moduleLabelOf(key)),
+                    title: Row(
+                      children: [
+                        Expanded(child: Text(moduleLabelOf(key))),
+                        if (actionKeysFor(key).isNotEmpty)
+                          IconButton(
+                            key: ValueKey('role_actions_arrow_$key'),
+                            visualDensity: VisualDensity.compact,
+                            tooltip: S.rolesActionsArrowHint,
+                            icon: Icon(expanded.contains(key)
+                                ? Icons.keyboard_arrow_up
+                                : Icons.keyboard_arrow_down),
+                            onPressed: () => setDialogState(() =>
+                                expanded.contains(key)
+                                    ? expanded.remove(key)
+                                    : expanded.add(key)),
+                          ),
+                      ],
+                    ),
                     onChanged: (v) => setDialogState(() => v == true
                         ? selected.add(key)
                         : selected.remove(key)),
                   ),
+                  if (expanded.contains(key)) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(right: 16),
+                      child: Text(S.rolesActionsFullNote,
+                          style: Theme.of(dialogContext)
+                              .textTheme
+                              .bodySmall),
+                    ),
+                    for (final actionKey in actionKeysFor(key))
+                      CheckboxListTile(
+                        dense: true,
+                        contentPadding:
+                            const EdgeInsets.only(right: 24),
+                        key: ValueKey('role_action_$actionKey'),
+                        value: _actionCheckedOf(key, actionKey, selectedSubs),
+                        title: Text(actionLabelOf(actionKey)),
+                        onChanged: (perms?.isAll == true ||
+                                !selected.contains(key))
+                            ? null
+                            : (v) => setDialogState(
+                                () => _toggleActionOf(key, actionKey,
+                                    v == true, selectedSubs)),
+                      ),
+                  ],
+                ],
                 // س164: البوابات الفرعية — بوابات دقيقة فوق الوحدات
                 // تُمنح بيد المالك (D-049) بنص إفصاحها، والنجمة تشملها
                 // فمربعاتها معطلة عندها (لا فعل على النجمة).
@@ -329,6 +424,53 @@ class _RolesScreenState extends State<RolesScreen> {
       setState(() => _errors = <String>[S.usersCreateRejected(e, dqTag(e))]);
     }
   }
+
+  /// س409 (ج-2): هل فعل الوحدة مختار بالحوار؟ — النجمة كل شيء،
+  /// وبلا مفاتيح أفعال مدرجة = كلها (العرف القائم فتُعرض مختارة)،
+  /// ومع مدرج بعضها = المدرج حصراً.
+  bool _actionCheckedOf(
+      String moduleKey, String actionKey, Set<String> selectedSubs) {
+    final known = actionKeysFor(moduleKey);
+    final listed = known.where(selectedSubs.contains).toList();
+    if (listed.isEmpty) return true;
+    return selectedSubs.contains(actionKey);
+  }
+
+  /// س409 (ج-2): قلب مفتاح الفعل — من الكامل الضمني يتحقق التدرج
+  /// بإثبات البقية ونزع المطلوب، وباكتمال المدرج كلها يعود الكامل
+  /// الضمني (توحيد الصيغة — بلا تدرج = كل الأفعال).
+  void _toggleActionOf(String moduleKey, String actionKey,
+      bool check, Set<String> selectedSubs) {
+    final known = actionKeysFor(moduleKey);
+    final listed = known.where(selectedSubs.contains).toList();
+    if (check) {
+      if (!selectedSubs.contains(actionKey)) {
+        selectedSubs.add(actionKey);
+        if (known.every(selectedSubs.contains)) {
+          known.forEach(selectedSubs.remove);
+        }
+      }
+    } else {
+      if (selectedSubs.contains(actionKey)) {
+        selectedSubs.remove(actionKey);
+      } else if (listed.isEmpty) {
+        selectedSubs.addAll(known);
+        selectedSubs.remove(actionKey);
+      }
+    }
+  }
+
+  /// س409 (ج-2 — كتالوق §9): فتح شاشة استثناءات المستخدم — بيد
+  /// حامل وحدة الأدوار («بلاطة صلاحيات فلان») — ولا تفتح لصف الجلسة
+  /// ذاته أصلاً (المحرك يرفضها DQ-1131 واجهةً لا تعرضها بيدًا أصلاً).
+  Future<void> _openUserExceptions(UserListRow user) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => UserExceptionsScreen(db: widget.db, user: user)));
+    await _reload();
+  }
+
+  /// س409 (ج-2): هل الصف لغير الجلسة؟ — شرط ظهور مدخل الاستثناءات.
+  bool _canExcept(UserListRow user) => user.id != _selfId;
 
   /// تعيين دور لمستخدم — قائمة الأدوار القائمة حصراً (لا إنشاء من هنا).
   Future<void> _assignRoleDialog(
@@ -790,6 +932,14 @@ class _RolesScreenState extends State<RolesScreen> {
                           icon: Icons.password_outlined,
                           onSelected: () => _resetPasswordDialog(user),
                         ),
+                        // س409 (ج-2): استثناءات المستخدم فوق دوره —
+                        // بلاطة «صلاحيات فلان» (§9) لغير صف الجلسة فقط.
+                        if (_canExcept(user))
+                          RecordContextAction(
+                            label: S.userExceptionsTitle,
+                            icon: Icons.tune_outlined,
+                            onSelected: () => _openUserExceptions(user),
+                          ),
                       ],
                       child: ListTile(
                         key: ValueKey('user_row_${user.id}'),
@@ -819,6 +969,18 @@ class _RolesScreenState extends State<RolesScreen> {
                               key: ValueKey('user_reset_password_${user.id}'),
                               onPressed: () => _resetPasswordDialog(user),
                             ),
+                            // س409 (ج-2): زر الاستثناءات بصف غير الجلسة
+                            // (مفتاحه البنيوي user_exceptions_ الشأن
+                            // بالاختبار — والصف الذاتي بلا زر أصلاً).
+                            if (_canExcept(user))
+                              IconButton(
+                                tooltip: S.userExceptionsTitle,
+                                icon: const Icon(Icons.tune_outlined),
+                                key: ValueKey(
+                                    'user_exceptions_${user.id}'),
+                                onPressed: () =>
+                                    _openUserExceptions(user),
+                              ),
                             IconButton(
                               tooltip: user.isActive
                                   ? S.usersDisableAction

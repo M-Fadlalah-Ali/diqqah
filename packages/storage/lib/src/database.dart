@@ -784,7 +784,10 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   // فقط على صف الدور (is_read_only صفراً لكل قائم فلا مساس) وجدول
   // سجل الرقابة permission_audit_log بحارسيه الإلحاقيين (عرف «يغلق
   // فوراً» — لا تعديل ولا حذف أبداً).
-  static const int schemaVersionValue = 53;
+  // س409 (ج-2 — كتالوق المرحلة الثانية): v54 — جدول استثناءات
+  // المستخدم user_permission_exceptions فوق الدور (مستخدم/بند/حالة
+  // بفهرس فريد — هجرة نظيفة لا تمس الأدوار القائمة ولا بياناتها).
+  static const int schemaVersionValue = 54;
 
   @override
   int get schemaVersion => schemaVersionValue;
@@ -807,6 +810,9 @@ class DiqqahDatabase extends _$DiqqahDatabase {
           // س408 (ج-1): جدول سجل الرقابة وحارساه — من زارعته الواحدة
           // (ومساره المعلن بترحيلة v53 للقديم).
           await createPermissionAuditTable(this);
+          // س409 (ج-2): جدول استثناءات المستخدم فوق الدور — من زارعته
+          // الواحدة (ومساره المعلن بترحيلة v54 للقديم).
+          await createUserPermissionExceptionsTable(this);
           await createVoucherTriggers(this);
           await createTransferTables(this);
           await createCountTables(this);
@@ -2163,6 +2169,15 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     await createPermissionAuditTable(this);
   }
 
+  /// ترحيلة v54 — س409 (ج-2 — كتالوق المرحلة الثانية): جدول
+  /// استثناءات المستخدم فوق الدور — باب مستخلق كله دفعة واحدة بعرف
+  /// v52/v53 (CREATE IF NOT EXISTS آمنة التكرار أي مسار وصول فالترحيلة
+  /// مسار القديم حده فقط) — هجرة نظيفة: لا عمود يعدل ولا صف يمس
+  /// ولا دور قائم يتغير (القاعدة الفوقية حساب لحظي لا تخزين).
+  Future<void> _migrateV54(Migrator m) async {
+    await createUserPermissionExceptionsTable(this);
+  }
+
   /// جدول الترحيلات — خريطة الفهرس ← الترحيلة المسماة (س228/تحويل
   /// 2026-12-07): الفهرس غائب فلا خطوة — عقد سلسلة if القائمة
   /// نفسها حرفاً، وبلا فهرس مكرر قطعاً (بنية الخريطة ترفضه بنائها).
@@ -2219,6 +2234,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         51: _migrateV51,
         52: _migrateV52,
         53: _migrateV53,
+        54: _migrateV54, // س409 (ج-2): جدول استثناءات المستخدم فوق الدور
       };
 
   /// F-015: `device_id` يتولد مرة واحدة ويعود ثابتاً في كل الاستدعاءات
@@ -2971,12 +2987,41 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   /// نشط (ذلك ارتداد عرضٍ للجهاز الواحد — والحرس يتبع الجلسة
   /// الصريحة فلا يخترع صلاحية من لم يسجّل). س386/SS-1: صار يقرأ
   /// مستخدم الجلسة بsessionUser ذاتها فلا مساران لواقع واحد.
-  Future<RolePermissions?> sessionPermissions() async {
+  ///
+  /// س409 (ج-2 — كتالوق §9): صارت الصلاحية الفعّالة — الدور +
+  /// المنح − المنع (قرار المالك س6 الثالثة: الجمع ثم الطرح) — تُحسب
+  /// لحظة قراءتها من جدول الاستثناءات فلا تخزَّن صيغة جديدة ولا تمس
+  /// الأدوار القائمة أبداً؛ النوع ابنٌ شرعي للصيغة (EffectivePermissions)
+  /// فيقرأه كل مستعمليه كما كان (allows/allowsSub/isAll) — وبلا
+  /// استثناءات يعود الدور بحرفه (سلوكه القائم بعينه).
+  Future<RolePermissions?> sessionPermissions() async =>
+      await sessionEffectivePermissions();
+
+  /// س409 (ج-2): الصلاحية الفعّالة لمستخدم الجلسة — null بلا جلسة
+  /// أو بلا دور (عرف الجلسة الخالية س332) — وعلم القراءة فقط على
+  /// الدور يرافقها (الحرس يقرأهما معاً).
+  Future<EffectivePermissions?> sessionEffectivePermissions() async {
     final user = await sessionUser();
     if (user == null) return null;
     final role = await roleOf(user);
     if (role == null) return null;
-    return RolePermissions(role.permissions);
+    final rows = await customSelect(
+        'SELECT item_key, state FROM user_permission_exceptions '
+        'WHERE user_id = ? ORDER BY id',
+        variables: [Variable.withInt(user.id)]).get();
+    final granted = <String>{};
+    final denied = <String>{};
+    for (final row in rows) {
+      final key = row.data['item_key'] as String;
+      final state = row.data['state'] as String;
+      if (state == 'grant') {
+        granted.add(key);
+      } else if (state == 'deny') {
+        denied.add(key);
+      }
+    }
+    return EffectivePermissions(RolePermissions(role.permissions),
+        readOnly: role.isReadOnly, granted: granted, denied: denied);
   }
 
   /// س408 (ج-1 — كتالوق §6/§7): هل دور الجلسة الحية للقراءة فقط؟
@@ -3042,6 +3087,145 @@ class DiqqahDatabase extends _$DiqqahDatabase {
           'المستخدم ليس كاملاً');
     }
     await requireSessionNotReadOnly(actionLabel);
+  }
+
+  /// س409 (ج-2 — كتالوق §10 بقرار المالك س1 الشامل): حرس الفعل داخل
+  /// الوحدة — تدرج الإجراء: حامل الوحدة يملك من أفعالها ما مُدرج
+  /// بصيغة دوره (أو كُلَّها إن لم يدرج منها شيئاً — «من كان يعتمد
+  /// يبقى يعتمد») فيُرفض فعله الناقص بمسودة مهيكلة (DQ-1130 بلسان
+  /// الشل ومرجع الأخطاء — س369)؛ والقراءة فقط تُرفض هنا كإخوتها؛
+  /// ومنعُ الاستثناء يمرّس فوقه بالحساب الفعّال (الدور + المنح −
+  /// المنع) فيمنع الفعلَ أو الوحدةَ بذاتها؛ ومن لم يملك وحدة دوره
+  /// أصلاً يبقى على عرفه القائم (باب توسعة حراس ج-3 المعلوم بمسارات
+  /// الكتابة غير المحروسة — لا يُستبق هنا). الجلسة الخالية تمر
+  /// بعرفها (س332 — الجهاز الواحد).
+  Future<void> requireSessionAction(
+      String moduleKey, String actionKey) async {
+    final eff = await sessionEffectivePermissions();
+    if (eff == null) return;
+    if (eff.readOnly) {
+      throw ReadOnlySessionException(actionKey);
+    }
+    if (eff.role.allows(moduleKey) &&
+        !eff.allowsAction(moduleKey, actionKey)) {
+      throw MissingActionException(moduleKey, actionKey);
+    }
+  }
+
+  /// س409 (ج-2 — كتالوق §9 «الاستثناءات فوق الدور»): قراءة استثناءات
+  /// مستخدم — قائمة (البند، الحالة) بترتيب كتابتها: 'grant' منح و
+  /// 'deny' منع — والبند الغائب «مثل دوره» الافتراضي فلا صف له.
+  Future<List<(String, String)>> userPermissionExceptions(int userId) async {
+    final rows = await customSelect(
+        'SELECT item_key, state FROM user_permission_exceptions '
+        'WHERE user_id = ? ORDER BY id',
+        variables: [Variable.withInt(userId)]).get();
+    return [
+      for (final row in rows)
+        (row.data['item_key'] as String, row.data['state'] as String),
+    ];
+  }
+
+  /// س409 (ج-2 — كتالوق §9): ضبط استثناءات مستخدم دفعة واحدة بيد
+  /// حامل وحدة الأدوار («يد المدير على كل مستخدم» — وبجلسة خاملة
+  /// للجهاز الواحد عرف س332). [states]: مفتاح البند (وحدة/بوابة/فعل)
+  /// إلى 'grant' أو 'deny' — ما عاد «مثل دوره» من الخريطة يُحذف صفه.
+  ///
+  /// القواعد الصلدة (قرار المالك س6 — الثلاثة المُقرّة):
+  /// 1. لا أحد يعدّل صلاحيات نفسه ولو كان المدير (DQ-1131).
+  /// 2. صاحب النجمة (كامل الوحدات) لا يُقيَّد بمنع أبداً — حارس
+  ///    الاستعادة (ث-12) لا يُنقض (DQ-1132) — والمنح عليه مقبول.
+  /// 3. التعارض محسوم بالبنية: حالة واحدة للبند (الفهرس الفريد)
+  ///    والحساب الفعّال «الجمع ثم الطرح» — المنع أقوى.
+  /// والمفاتيح المجهولة تُسقط صامتاً (عرف المفاتيح القائم) — وكل
+  /// تغيير حدثٌ رقابي صادق (من/متى/ماذا/لمن بقبل/بعد) وحدثٌ بنظام
+  /// الأحداث (لا فعل بلا أثر — عرف س385/س408).
+  Future<void> setUserPermissionExceptions(
+      int userId, Map<String, String> states) async {
+    // حرس الوحدة: إدارة الصلاحيات بيد حامل وحدة الأدوار.
+    await requireSessionModule('roles', 'roles.exceptions');
+    final target = await (select(appUsers)..where((t) => t.id.equals(userId)))
+        .getSingleOrNull();
+    if (target == null) {
+      throw StateError(_userTargetMissingText);
+    }
+    // القاعدة الصلدة الأولى: لا أحد يعدّل استثناءاته — ولو كان المدير.
+    if (userId == await currentUserId()) {
+      throw SelfEditException(target.login);
+    }
+    // تنقية المدخلات: مفاتيح معرَّفة حصراً وحالتاها الصالحتان.
+    final universe = <String>{
+      ...moduleKeys,
+      ...subGateKeys,
+      ...allActionKeys,
+    };
+    final clean = <String, String>{
+      for (final entry in states.entries)
+        if (universe.contains(entry.key) &&
+            (entry.value == 'grant' || entry.value == 'deny'))
+          entry.key: entry.value,
+    };
+    // القاعدة الصلدة الثانية: صاحب النجمة لا يُقيَّد بمنع أبداً.
+    final targetRole = await roleOf(target);
+    if (targetRole != null &&
+        RolePermissions(targetRole.permissions).isAll &&
+        clean.values.contains('deny')) {
+      throw StarDenyException(target.login);
+    }
+    final before = await userPermissionExceptions(userId);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    // الكتابة: حذف من عاد «مثل دوره»، وإدراج الجديد، وضبط الباقي.
+    await customStatement(
+        'DELETE FROM user_permission_exceptions WHERE user_id = ?',
+        [userId]);
+    for (final entry in clean.entries) {
+      await customStatement(
+          'INSERT INTO user_permission_exceptions '
+              '(user_id, item_key, state, uuid, created_at, updated_at) '
+              'VALUES (?, ?, ?, ?, ?, ?)',
+          [userId, entry.key, entry.value, const Uuid().v4(), now, now]);
+    }
+    // الحدثان: الرقابي (من/متى/ماذا/لمن بقبل/بعد) والنظامي.
+    final grants = [
+      for (final e in clean.entries)
+        if (e.value == 'grant') e.key,
+    ]..sort();
+    final denies = [
+      for (final e in clean.entries)
+        if (e.value == 'deny') e.key,
+    ]..sort();
+    final beforeText = _exceptionsSnapshot(before);
+    final afterText = 'grant=[${grants.join(' ')}]; '
+        'deny=[${denies.join(' ')}]';
+    await _auditPermissionChange(
+      action: 'user_exceptions_set',
+      target: '${target.login}#${target.id}',
+      details: 'from=$beforeText; to=$afterText',
+    );
+    await recordSystemEvent(
+      'user_exceptions_set',
+      userId: await currentUserId(),
+      payload: <String, Object?>{
+        'target_id': userId,
+        'target_login': target.login,
+        'granted': grants,
+        'denied': denies,
+      },
+    );
+  }
+
+  /// س409 (ج-2): نص اللقطة الرقابية للاستثناءات — بيانٌ مهيكل (لا
+  /// ألسن — س369).
+  String _exceptionsSnapshot(List<(String, String)> rows) {
+    final grants = [
+      for (final (k, v) in rows)
+        if (v == 'grant') k,
+    ]..sort();
+    final denies = [
+      for (final (k, v) in rows)
+        if (v == 'deny') k,
+    ]..sort();
+    return 'grant=[${grants.join(' ')}]; deny=[${denies.join(' ')}]';
   }
 
   /// س203: قراءة قيمة نصية من app_meta بمفتاحها — والغائب null.
@@ -3683,6 +3867,12 @@ class DiqqahDatabase extends _$DiqqahDatabase {
       (select(roles)..where((t) => t.id.equals(user.roleId)))
           .getSingleOrNull();
 
+  /// س409 (ج-2): الدور بمعرّفه — قراءة الشاشات (الاستثناءات تُظهر قيد
+  /// «كامل الوحدات لا يُقيَّد» لصاحب النجمة بقاعدة س6 الثانية).
+  Future<Role?> roleById(int roleId) =>
+      (select(roles)..where((t) => t.id.equals(roleId)))
+          .getSingleOrNull();
+
   /// تحقق كلمة مرور مستخدم قائم (F-080/D-100 معروض: تبديل المستخدم
   /// بكلمة المرور — لا جلسة بلا تحقق). يعيد صف المستخدم عند النجاح.
   ///
@@ -3847,6 +4037,8 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   }) async {
     // ن-28 (م7/س332): حرس محركي — وحدة الأدوار بدور الجلسة.
     await requireSessionModule('roles', 'roles.create');
+    // س409 (ج-2 — تدرج الإجراء س1): فعل الإنشاء داخل وحدة الأدوار.
+    await requireSessionAction('roles', kRolesCreateKey);
     // س385 (UR-2 — الدفعة الآلية للصلاحيات 2/4): «لا يُمَس كامل
     // الصلاحيات بيد ناقصة» — إنشاء دور بالنجمة بيد كامل الوحدات
     // حصراً (حارس المجال تستدعيه الواجهة ويستقيم به المحرك معاً —
@@ -3894,6 +4086,8 @@ class DiqqahDatabase extends _$DiqqahDatabase {
       {bool? readOnly}) async {
     // ن-28 (م7/س332): حرس محركي — وحدة الصلاحيات بدور الجلسة.
     await requireSessionModule('roles', 'تعديل الصلاحيات');
+    // س409 (ج-2 — تدرج الإجراء س1): فعل التعديل داخل وحدة الأدوار.
+    await requireSessionAction('roles', kRolesEditKey);
     // س385 (UR-2): لا يُمَس كامل الصلاحيات بيد ناقصة — منح النجمة أو
     // المساس بدور قائم عليها (منحاً أو تجريداً) بيد كامل الوحدات
     // حصراً، ودور الجلسة نفسه كذلك (دورك ليس ذراعك — أخت حمايات س211
@@ -3945,6 +4139,8 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   Future<void> updateUserRole(int userId, int roleId) async {
     // ن-28 (م7/س332): حرس محركي — وحدة الصلاحيات بدور الجلسة.
     await requireSessionModule('roles', 'تعيين دور مستخدم');
+    // س409 (ج-2 — تدرج الإجراء س1): فعل التعيين داخل وحدة الأدوار.
+    await requireSessionAction('roles', kRolesAssignKey);
     // س385 (UR-2): تغيير المستخدم دوره هو، أو إسناد دور قائم على
     // النجمة — بيد كامل الوحدات حصراً (دورك ليس ذراعك، والنجمة ليست
     // مما يوزع بيد ناقصة).
@@ -4014,6 +4210,8 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     // س368 (الموجة المجمّعة دفعة الأمان 4): حرس محركي — إنشاء الطرف
     // بيد وحدة الأطراف بدور الجلسة (والجلسة الخالية تمر — عرف س332).
     await requireSessionModule('parties', 'إنشاء طرف جديد');
+    // س409 (ج-2 — تدرج الإجراء س1): فعل الإنشاء داخل الوحدة.
+    await requireSessionAction('parties', kPartiesCreateKey);
     assert(defaultCurrencyId > 0, 'D-066: عملة الطرف لا تصل فارغة أبداً');
     final now = DateTime.now().millisecondsSinceEpoch;
     return into(parties).insert(
@@ -4058,6 +4256,8 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   }) async {
     // س368: حرس محركي — تعديل بيانات الطرف بيد وحدة الأطراف.
     await requireSessionModule('parties', 'تعديل بيانات الطرف');
+    // س409 (ج-2 — تدرج الإجراء س1): فعل التعديل داخل الوحدة.
+    await requireSessionAction('parties', kPartiesEditKey);
     assert(defaultCurrencyId > 0, 'D-066: عملة الطرف لا تصل فارغة أبداً');
     await (update(parties)..where((t) => t.id.equals(party.id))).write(
       PartiesCompanion(
@@ -4080,6 +4280,9 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   /// منطقي هنا: المستندات القائمة تبقى سليمة والطرف يبقى في كشفه
   /// وتقاريره، وإعادة التفعيل ممكنة متى شئت.
   Future<void> setPartyActive(int id, {required bool active}) async {
+    // س409 (ج-2 — تدرج الإجراء س1): تفعيل الطرف وتعطيله فعل التعديل
+    // داخل الوحدة — والقراءة فقط ترفضه (امتداد حرس س408 لمساره).
+    await requireSessionAction('parties', kPartiesEditKey);
     await (update(parties)..where((t) => t.id.equals(id))).write(
       PartiesCompanion(
         isActive: Value(active),
@@ -4112,6 +4315,9 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   Future<int> insertUnit({required String name}) async {
     final clean = name.trim();
     assert(clean.isNotEmpty, 'اسم الوحدة إلزامي (F-031)');
+    // س409 (ج-2 — تدرج الإجراء س1): فعل الإنشاء داخل وحدة القياس —
+    // والقراءة فقط ترفضه (امتداد حرس س408 لمساره).
+    await requireSessionAction('units', kUnitsCreateKey);
     final now = DateTime.now().millisecondsSinceEpoch;
     return into(units).insert(
       UnitsCompanion.insert(
@@ -4152,6 +4358,8 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   }) async {
     // س368: حرس محركي — إنشاء الصنف بيد وحدة الأصناف بدور الجلسة.
     await requireSessionModule('items', 'إنشاء صنف جديد');
+    // س409 (ج-2 — تدرج الإجراء س1): فعل الإنشاء داخل الوحدة.
+    await requireSessionAction('items', kItemsCreateKey);
     assert(baseUnitId > 0, 'F-031: الوحدة الأساسية إلزامية');
     assert(priceCurrencyId > 0, 'D-066: عملة السعر لا تصل فارغة أبداً');
     assert(purchasePriceMinor >= 0 && salePriceMinor >= 0,
@@ -4207,6 +4415,8 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   }) async {
     // س368: حرس محركي — تعديل بيانات الصنف بيد وحدة الأصناف.
     await requireSessionModule('items', 'تعديل بيانات الصنف');
+    // س409 (ج-2 — تدرج الإجراء س1): فعل التعديل داخل الوحدة.
+    await requireSessionAction('items', kItemsEditKey);
     assert(baseUnitId > 0, 'F-031: الوحدة الأساسية إلزامية');
     assert(priceCurrencyId > 0, 'D-066: عملة السعر لا تصل فارغة أبداً');
     assert(purchasePriceMinor >= 0 && salePriceMinor >= 0,
@@ -4244,6 +4454,9 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   /// منطقي هنا: الصنف يبقى بكشفه وتقاريره والفواتير القائمة سليمة
   /// بإحالتها إلى معرفه، وإعادة التفعيل ممكنة متى شئت.
   Future<void> setItemActive(int id, {required bool active}) async {
+    // س409 (ج-2 — تدرج الإجراء س1): تفعيل الصنف وتعطيله فعل التعديل
+    // داخل الوحدة — والقراءة فقط ترفضه (امتداد حرس س408 لمساره).
+    await requireSessionAction('items', kItemsEditKey);
     await (update(items)..where((t) => t.id.equals(id))).write(
       ItemsCompanion(
         isActive: Value(active),
@@ -4273,6 +4486,9 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     assert(
         levels.every((l) => l.name.trim().isNotEmpty && l.factor >= 2),
         'F-032: المستوى باسمه وعامله ≥2');
+    // س409 (ج-2 — تدرج الإجراء س1): فعل الإنشاء داخل وحدة القياس —
+    // والقراءة فقط ترفضه (امتداد حرس س408 لمساره).
+    await requireSessionAction('units', kUnitsCreateKey);
     final now = DateTime.now().millisecondsSinceEpoch;
     return transaction(() async {
       final id = await into(unitGroups).insert(
@@ -4357,6 +4573,9 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   }) async {
     assert(name.trim().isNotEmpty, 'اسم المستوى إلزامي');
     assert(factor >= 2, 'العامل ≥2 (الأساسية 1 بذاتها)');
+    // س409 (ج-2 — تدرج الإجراء س1): فعل الإنشاء داخل وحدة القياس —
+    // والقراءة فقط ترفضه (امتداد حرس س408 لمساره).
+    await requireSessionAction('units', kUnitsCreateKey);
     return _insertUnitGroupLevelRow(
         groupId: groupId,
         name: name,
@@ -4392,6 +4611,9 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     int? factor,
   }) async {
     assert(name != null || factor != null, 'لا تعديل بلا تغيير');
+    // س409 (ج-2 — تدرج الإجراء س1): فعل التعديل داخل وحدة القياس —
+    // والقراءة فقط ترفضه (امتداد حرس س408 لمساره).
+    await requireSessionAction('units', kUnitsEditKey);
     if (factor != null) {
       final row = await (select(unitGroupLevels)
             ..where((t) => t.id.equals(levelId)))
@@ -5278,6 +5500,8 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     // (مسار المستندات الداخلي بالشطر الخاص داخل معاملاتها لا يمر
     // من هنا فلا يتأثر).
     await requireSessionModule('ledger', 'القيد اليدوي');
+    // س409 (ج-2 — تدرج الإجراء س1): فعل الإنشاء داخل وحدة الدفتر.
+    await requireSessionAction('ledger', kLedgerCreateKey);
     final draft = MoveDraft(
       journalId: journalId,
       dateText: dateText,
@@ -5305,9 +5529,13 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   /// المعاملة ذاتها فلا رقم يُصدر بلا قيد مكتوب (07 §1.9/§2.4)، والحاجز
   /// الثاني مُشغِّلات القاعدة تتحقق عند كتابة الحالة، وأي رفض يتراجع كل
   /// شيء. والحدث «posted» بلقطة القيد المرحّل في المعاملة نفسها.
-  Future<int> postMove(int moveId) =>
-      transaction(() => _postMoveWithinTx(moveId,
-          sequenceKind: ledgerMoveSequenceKind));
+  Future<int> postMove(int moveId) async {
+    // س409 (ج-2 — تدرج الإجراء س1): فعل الترحيل داخل وحدة الدفتر —
+    // والقراءة فقط ترفضه (امتداد حرس س408 لمساره).
+    await requireSessionAction('ledger', kLedgerPostKey);
+    return transaction(() => _postMoveWithinTx(moveId,
+        sequenceKind: ledgerMoveSequenceKind));
+  }
 
   /// تقدّم عدّاد تسلسل مركزي داخل معاملة قائمة — يعيد الرقم التالي
   /// ويكتبه في المعاملة ذاتها فلا رقم يُصدر بلا قيد مكتوب ولا عدّاد
@@ -5336,6 +5564,8 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     required String reversalDateText,
     String? narration,
   }) async {
+    // س409 (ج-2 — تدرج الإجراء س1): مسودة العكس إنشاء قيد (باب الدفتر).
+    await requireSessionAction('ledger', kLedgerCreateKey);
     final original = await (select(moves)
           ..where((t) => t.id.equals(postedMoveId)))
         .getSingleOrNull();
@@ -5386,6 +5616,9 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   /// الأحداث (السجل يوثق حتى إلغاء المسودات) والمرحّل مستحيل الحذف
   /// حرساً هنا ومشغلاً في القاعدة (05 §7-4).
   Future<void> deleteMoveDraft(int moveId) async {
+    // س409 (ج-2 — تدرج الإجراء س1): فعل الحذف داخل وحدة الدفتر —
+    // والقراءة فقط ترفضه (امتداد حرس س408 لمساره).
+    await requireSessionAction('ledger', kLedgerDeleteKey);
     return transaction(() async {
       final moveRow = await (select(moves)
             ..where((t) => t.id.equals(moveId)))
@@ -8753,6 +8986,9 @@ Future<int> followUpsReviewedThrough() async {
 /// تأكيد مراجعة المتابعات — علامة app_meta بآخر معرف حدث + حدث موثق
 /// (بنود §25.9 الثانية والثالثة: راجع ثم أكّد).
 Future<void> markFollowUpsReviewed({int? userId}) async {
+  // س409 (ج-2 — تدرج الإجراء س1): فعل التعديل داخل وحدة المتابعات —
+  // والقراءة فقط ترفضه (امتداد حرس س408 لمساره).
+  await requireSessionAction('followups', kFollowupsEditKey);
   final through = await maxEventId();
   await _writeAppMetaValue(followUpsReviewedThroughMetaKey, '$through');
   await recordSystemEvent('follow_ups_reviewed', userId: userId, payload: {
@@ -9080,6 +9316,8 @@ Future<void> saveCloudArchiveStateText(String text) =>
   Future<int> createCashBox({ required String name, required int currencyId, String kind = 'cash', String? bankName, String? accountNumber, }) async {
     // س408 (ج-1): القراءة فقط ترفض إنشاء الصناديق (labels من خريطة المجال).
     await requireSessionNotReadOnly(moduleLabels['boxes']!);
+    // س409 (ج-2 — تدرج الإجراء س1): فعل الإنشاء داخل وحدة الصناديق.
+    await requireSessionAction('boxes', kBoxesCreateKey);
     return vCreateCashBox(this, name: name, currencyId: currencyId, kind: kind, bankName: bankName, accountNumber: accountNumber);
   }
 
@@ -9097,26 +9335,49 @@ Future<void> saveCloudArchiveStateText(String text) =>
   Future<int> createOrderDraft(OrderDraft draft) async {
     // س408 (ج-1): القراءة فقط ترفض إنشاء الطلبات (labels من خريطة المجال).
     await requireSessionNotReadOnly(moduleLabels['orders']!);
+    // س409 (ج-2 — تدرج الإجراء س1): فعل الإنشاء داخل الوحدة.
+    await requireSessionAction('orders', kOrdersCreateKey);
     return tCreateOrderDraft(this, draft);
   }
 
-  Future<void> updateOrderDraft(int orderId, OrderDraft draft) async => tUpdateOrderDraft(this, orderId, draft);
+  Future<void> updateOrderDraft(int orderId, OrderDraft draft) async {
+    // س409 (ج-2 — تدرج الإجراء س1): فعل التعديل داخل الوحدة.
+    await requireSessionAction('orders', kOrdersEditKey);
+    return tUpdateOrderDraft(this, orderId, draft);
+  }
 
-  Future<void> deleteOrderDraft(int orderId) async => tDeleteOrderDraft(this, orderId);
+  Future<void> deleteOrderDraft(int orderId) async {
+    // س409 (ج-2 — تدرج الإجراء س1): فعل الحذف داخل الوحدة.
+    await requireSessionAction('orders', kOrdersDeleteKey);
+    return tDeleteOrderDraft(this, orderId);
+  }
 
-  Future<String> confirmOrder(int orderId) async => tConfirmOrder(this, orderId);
+  Future<String> confirmOrder(int orderId) async {
+    // س409 (ج-2 — تدرج الإجراء س1): التأكيد ترحيل الطلب.
+    await requireSessionAction('orders', kOrdersPostKey);
+    return tConfirmOrder(this, orderId);
+  }
 
   Future<void> cancelOrder(int orderId) async {
     // س408 (ج-1): القراءة فقط ترفض إلغاء الطلبات (labels من خريطة المجال).
     await requireSessionNotReadOnly(moduleLabels['orders']!);
+    // س409 (ج-2 — تدرج الإجراء س1): الإلغاء ترحيل الطلب (بابه).
+    await requireSessionAction('orders', kOrdersPostKey);
     return tCancelOrder(this, orderId);
   }
 
-  Future<void> closeOrder(int orderId) async => tCloseOrder(this, orderId);
+  Future<void> closeOrder(int orderId) async {
+    // س409 (ج-2 — تدرج الإجراء س1): الإغلاق ترحيل الطلب (بابه).
+    await requireSessionAction('orders', kOrdersPostKey);
+    return tCloseOrder(this, orderId);
+  }
 
   // ن-75 (س358): الإغلاق الجزئي — عفى المتبقي صراحةً لأمر نُفِّذ بعضه.
-  Future<void> closeOrderPartially(int orderId) async =>
-      tCloseOrderPartially(this, orderId);
+  Future<void> closeOrderPartially(int orderId) async {
+    // س409 (ج-2 — تدرج الإجراء س1): الإغلاق ترحيل الطلب (بابه).
+    await requireSessionAction('orders', kOrdersPostKey);
+    return tCloseOrderPartially(this, orderId);
+  }
 
   Future<List<OrderListRow>> listOrders({ OrderDirection? direction, OrderState? state, String? dateFrom, String? dateTo, int limit = 200, }) async => tListOrders(this, direction: direction, state: state, dateFrom: dateFrom, dateTo: dateTo, limit: limit);
 
@@ -9129,18 +9390,40 @@ Future<void> saveCloudArchiveStateText(String text) =>
   Future<int> createQuotationDraft(QuotationDraft draft) async {
     // س408 (ج-1): القراءة فقط ترفض إنشاء العروض (labels من خريطة المجال).
     await requireSessionNotReadOnly(moduleLabels['quotations']!);
+    // س409 (ج-2 — تدرج الإجراء س1): فعل الإنشاء داخل الوحدة.
+    await requireSessionAction('quotations', kQuotationsCreateKey);
     return tCreateQuotationDraft(this, draft);
   }
 
-  Future<void> updateQuotationDraft( int quotationId, QuotationDraft draft) async => tUpdateQuotationDraft(this, quotationId, draft);
+  Future<void> updateQuotationDraft( int quotationId, QuotationDraft draft) async {
+    // س409 (ج-2 — تدرج الإجراء س1): فعل التعديل داخل الوحدة.
+    await requireSessionAction('quotations', kQuotationsEditKey);
+    return tUpdateQuotationDraft(this, quotationId, draft);
+  }
 
-  Future<void> deleteQuotationDraft(int quotationId) async => tDeleteQuotationDraft(this, quotationId);
+  Future<void> deleteQuotationDraft(int quotationId) async {
+    // س409 (ج-2 — تدرج الإجراء س1): فعل الحذف داخل الوحدة.
+    await requireSessionAction('quotations', kQuotationsDeleteKey);
+    return tDeleteQuotationDraft(this, quotationId);
+  }
 
-  Future<String> sendQuotation(int quotationId) async => tSendQuotation(this, quotationId);
+  Future<String> sendQuotation(int quotationId) async {
+    // س409 (ج-2 — تدرج الإجراء س1): الإرسال ترحيل العرض (بابه).
+    await requireSessionAction('quotations', kQuotationsPostKey);
+    return tSendQuotation(this, quotationId);
+  }
 
-  Future<void> acceptQuotation(int quotationId) async => tAcceptQuotation(this, quotationId);
+  Future<void> acceptQuotation(int quotationId) async {
+    // س409 (ج-2 — تدرج الإجراء س1): القبول ترحيل العرض (بابه).
+    await requireSessionAction('quotations', kQuotationsPostKey);
+    return tAcceptQuotation(this, quotationId);
+  }
 
-  Future<void> rejectQuotation(int quotationId) async => tRejectQuotation(this, quotationId);
+  Future<void> rejectQuotation(int quotationId) async {
+    // س409 (ج-2 — تدرج الإجراء س1): الرفض ترحيل العرض (بابه).
+    await requireSessionAction('quotations', kQuotationsPostKey);
+    return tRejectQuotation(this, quotationId);
+  }
 
   Future<Map<int, int>> quotationConvertedQtyByItem(int quotationId) async => tQuotationConvertedQtyByItem(this, quotationId);
 
@@ -9161,16 +9444,25 @@ Future<void> saveCloudArchiveStateText(String text) =>
   Future<int> createInvoiceDraft(InvoiceDraft draft) async {
     // س408 (ج-1): القراءة فقط ترفض إنشاء الفواتير (labels من خريطة المجال).
     await requireSessionNotReadOnly(moduleLabels['invoices']!);
+    // س409 (ج-2 — تدرج الإجراء س1): فعل الإنشاء داخل الوحدة.
+    await requireSessionAction('invoices', kInvoicesCreateKey);
     return tCreateInvoiceDraft(this, draft);
   }
 
   Future<int> postInvoice(int invoiceId) async {
     // س408 (ج-1): القراءة فقط ترفض ترحيل الفواتير (labels من خريطة المجال).
     await requireSessionNotReadOnly(moduleLabels['invoices']!);
+    // س409 (ج-2 — تدرج الإجراء س1): فعل الترحيل داخل الوحدة.
+    await requireSessionAction('invoices', kInvoicesPostKey);
     return tPostInvoice(this, invoiceId);
   }
 
-  Future<void> deleteInvoiceDraft(int invoiceId) async => tDeleteInvoiceDraft(this, invoiceId);
+  Future<void> deleteInvoiceDraft(int invoiceId) async {
+    // س409 (ج-2 — تدرج الإجراء س1): فعل الحذف داخل الوحدة — والقراءة
+    // فقط ترفضه كإنشائه وترحيله (امتداد حرس س408 لمساره).
+    await requireSessionAction('invoices', kInvoicesDeleteKey);
+    return tDeleteInvoiceDraft(this, invoiceId);
+  }
 
   Future<List<InvoiceLineDocument>> invoiceLines(int invoiceId) => tInvoiceLines(this, invoiceId);
 
@@ -9180,11 +9472,23 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   Future<Map<int, int>> heldSaleReservationsByItem({ required int warehouseId, int? excludeInvoiceId, }) async => tHeldSaleReservationsByItem(this, warehouseId: warehouseId, excludeInvoiceId: excludeInvoiceId);
 
-  Future<void> setInvoiceLineDelivered( int lineId, { required bool delivered, }) async => tSetInvoiceLineDelivered(this, lineId, delivered: delivered);
+  Future<void> setInvoiceLineDelivered( int lineId, { required bool delivered, }) async {
+    // س409 (ج-2 — تدرج الإجراء س1): تعديل أسطر المسودة فعل التعديل.
+    await requireSessionAction('invoices', kInvoicesEditKey);
+    return tSetInvoiceLineDelivered(this, lineId, delivered: delivered);
+  }
 
-  Future<void> setInvoiceLineSupplier( int lineId, { required int? supplierPartyId, }) async => tSetInvoiceLineSupplier(this, lineId, supplierPartyId: supplierPartyId);
+  Future<void> setInvoiceLineSupplier( int lineId, { required int? supplierPartyId, }) async {
+    // س409 (ج-2 — تدرج الإجراء س1): تعديل أسطر المسودة فعل التعديل.
+    await requireSessionAction('invoices', kInvoicesEditKey);
+    return tSetInvoiceLineSupplier(this, lineId, supplierPartyId: supplierPartyId);
+  }
 
-  Future<void> setInvoiceLineDeliveryNote( int lineId, { required String? note, }) async => tSetInvoiceLineDeliveryNote(this, lineId, note: note);
+  Future<void> setInvoiceLineDeliveryNote( int lineId, { required String? note, }) async {
+    // س409 (ج-2 — تدرج الإجراء س1): تعديل أسطر المسودة فعل التعديل.
+    await requireSessionAction('invoices', kInvoicesEditKey);
+    return tSetInvoiceLineDeliveryNote(this, lineId, note: note);
+  }
 
   Future<int?> latestSupplierPartyIdForItem(int itemId) async => tLatestSupplierPartyIdForItem(this, itemId);
 
@@ -9196,11 +9500,25 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   Future<String?> earliestDocumentDate() async => tEarliestDocumentDate(this);
 
-  Future<int> warehouseCreate({required String name}) async => tWarehouseCreate(this, name: name);
+  Future<int> warehouseCreate({required String name}) async {
+    // س409 (ج-2 — تدرج الإجراء س1): فعل الإنشاء داخل وحدة المستودعات —
+    // والقراءة فقط ترفضه (امتداد حرس س408 لمساره).
+    await requireSessionAction('warehouses', kWarehousesCreateKey);
+    return tWarehouseCreate(this, name: name);
+  }
 
-  Future<void> warehouseRename({ required int id, required String name, }) async => tWarehouseRename(this, id: id, name: name);
+  Future<void> warehouseRename({ required int id, required String name, }) async {
+    // س409 (ج-2 — تدرج الإجراء س1): فعل التعديل داخل وحدة المستودعات.
+    await requireSessionAction('warehouses', kWarehousesEditKey);
+    return tWarehouseRename(this, id: id, name: name);
+  }
 
-  Future<void> warehouseSetActive({ required int id, required bool active, }) async => tWarehouseSetActive(this, id: id, active: active);
+  Future<void> warehouseSetActive({ required int id, required bool active, }) async {
+    // س409 (ج-2 — تدرج الإجراء س1): تفعيل المستودع وتعطيله فعل
+    // التعديل داخل وحدته.
+    await requireSessionAction('warehouses', kWarehousesEditKey);
+    return tWarehouseSetActive(this, id: id, active: active);
+  }
 
   Future<int> stockTransferPost(StockTransferDraft draft) async => tStockTransferPost(this, draft);
 
@@ -9273,11 +9591,18 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   Future<int> _createCashBoxWithinTx({ required String name, required int currencyId, String kind = 'cash', String? bankName, String? accountNumber, }) async => v_createCashBoxWithinTx(this, name: name, currencyId: currencyId, kind: kind, bankName: bankName, accountNumber: accountNumber);
 
-  Future<void> disableCashBox(int boxId) async => vDisableCashBox(this, boxId);
+  Future<void> disableCashBox(int boxId) async {
+    // س409 (ج-2 — تدرج الإجراء س1): فعل التعطيل داخل وحدة الصناديق —
+    // والقراءة فقط ترفضه كإنشائها (امتداد حرس س408 لمساره).
+    await requireSessionAction('boxes', kBoxesDisableKey);
+    return vDisableCashBox(this, boxId);
+  }
 
   Future<int> createVoucherDraft(VoucherDraft draft) async {
     // س408 (ج-1): القراءة فقط ترفض إنشاء السندات (labels من خريطة المجال).
     await requireSessionNotReadOnly(moduleLabels['vouchers']!);
+    // س409 (ج-2 — تدرج الإجراء س1): فعل الإنشاء داخل الوحدة.
+    await requireSessionAction('vouchers', kVouchersCreateKey);
     return vCreateVoucherDraft(this, draft);
   }
 
@@ -9287,6 +9612,8 @@ Future<void> saveCloudArchiveStateText(String text) =>
   Future<int> createVoucherTemplate(VoucherTemplateDraft draft) async {
     // س408 (ج-1): القراءة فقط ترفض إنشاء القوالب (labels من خريطة المجال).
     await requireSessionNotReadOnly(moduleLabels['vouchers']!);
+    // س409 (ج-2 — تدرج الإجراء س1): إنشاء القالب فعل الإنشاء (بابه).
+    await requireSessionAction('vouchers', kVouchersCreateKey);
     return vCreateVoucherTemplate(this, draft);
   }
 
@@ -9294,12 +9621,16 @@ Future<void> saveCloudArchiveStateText(String text) =>
           int id, VoucherTemplateDraft draft) async {
     // س408 (ج-1): القراءة فقط ترفض تحديث القوالب (labels من خريطة المجال).
     await requireSessionNotReadOnly(moduleLabels['vouchers']!);
+    // س409 (ج-2 — تدرج الإجراء س1): تحديث القالب فعل التعديل (بابه).
+    await requireSessionAction('vouchers', kVouchersEditKey);
     return vUpdateVoucherTemplate(this, id, draft);
   }
 
   Future<void> deleteVoucherTemplate(int id) async {
     // س408 (ج-1): القراءة فقط ترفض حذف القوالب (labels من خريطة المجال).
     await requireSessionNotReadOnly(moduleLabels['vouchers']!);
+    // س409 (ج-2 — تدرج الإجراء س1): حذف القالب فعل الحذف (بابه).
+    await requireSessionAction('vouchers', kVouchersDeleteKey);
     return vDeleteVoucherTemplate(this, id);
   }
 
@@ -9310,6 +9641,8 @@ Future<void> saveCloudArchiveStateText(String text) =>
   Future<int> postVoucher(int voucherId) async {
     // س408 (ج-1): القراءة فقط ترفض ترحيل السندات (labels من خريطة المجال).
     await requireSessionNotReadOnly(moduleLabels['vouchers']!);
+    // س409 (ج-2 — تدرج الإجراء س1): فعل الترحيل داخل الوحدة.
+    await requireSessionAction('vouchers', kVouchersPostKey);
     return vPostVoucher(this, voucherId);
   }
 
@@ -9318,6 +9651,8 @@ Future<void> saveCloudArchiveStateText(String text) =>
   Future<VoucherChainPosted> postVoucherChain(List<VoucherDraft> drafts) async {
     // س408 (ج-1): القراءة فقط ترفض ترحيل سلاسل السندات (labels من خريطة المجال).
     await requireSessionNotReadOnly(moduleLabels['vouchers']!);
+    // س409 (ج-2 — تدرج الإجراء س1): ترحيل السلسلة فعل الترحيل (بابه).
+    await requireSessionAction('vouchers', kVouchersPostKey);
     return vPostVoucherChain(this, drafts);
   }
 
@@ -9326,8 +9661,13 @@ Future<void> saveCloudArchiveStateText(String text) =>
   /// المتتالية — ووسم تعقب واحد لأسطرها كلها (حقل chain_uuid بترحيلة
   /// v51).
   Future<TransferChainPosted> postTransferChain(
-          List<CashTransferDraft> drafts) async =>
-      vPostTransferChain(this, drafts);
+          List<CashTransferDraft> drafts) async {
+    // س409 (ج-2 — تدرج الإجراء س1): ترحيل سلسلة التحويلات فعل الترحيل
+    // بسنداته (بابه) — والقراءة فقط ترفضه كترحيل السندات (امتداد حرس
+    // س408 لمساره).
+    await requireSessionAction('vouchers', kVouchersPostKey);
+    return vPostTransferChain(this, drafts);
+  }
 
   /// س404 (ب-3): كشف السلسلة للطباعة — صفوف سلسلة سند ما بترتيب
   /// أسطرها (بوسمها المشترك) — والسند المفرد بلا وسم فلا كشف له.
@@ -9339,11 +9679,18 @@ Future<void> saveCloudArchiveStateText(String text) =>
   Future<List<BoxTransferListRow>> transferChainListReport(int transferId) async =>
       r_transferChainListReport(this, transferId);
 
-  Future<void> deleteVoucherDraft(int voucherId) async => vDeleteVoucherDraft(this, voucherId);
+  Future<void> deleteVoucherDraft(int voucherId) async {
+    // س409 (ج-2 — تدرج الإجراء س1): فعل الحذف داخل الوحدة — والقراءة
+    // فقط ترفضه كإنشائه وترحيله (امتداد حرس س408 لمساره).
+    await requireSessionAction('vouchers', kVouchersDeleteKey);
+    return vDeleteVoucherDraft(this, voucherId);
+  }
 
   Future<int> createHeldVoucher( VoucherDraft draft, { required int userId, required String userName, required String roleName, }) async {
     // س408 (ج-1): القراءة فقط ترفض إنشاء المعلق (labels من خريطة المجال).
     await requireSessionNotReadOnly(moduleLabels['vouchers']!);
+    // س409 (ج-2 — تدرج الإجراء س1): إنشاء المعلق فعل الإنشاء (بابه).
+    await requireSessionAction('vouchers', kVouchersCreateKey);
     return vCreateHeldVoucher(this, draft, userId: userId, userName: userName, roleName: roleName);
   }
 
@@ -9377,12 +9724,16 @@ Future<void> saveCloudArchiveStateText(String text) =>
   Future<int> createCashTransferDraft(CashTransferDraft draft) async {
     // س408 (ج-1): القراءة فقط ترفض إنشاء التحويلات (labels من خريطة المجال).
     await requireSessionNotReadOnly(moduleLabels['vouchers']!);
+    // س409 (ج-2 — تدرج الإجراء س1): إنشاء التحويل فعل الإنشاء (بابه).
+    await requireSessionAction('vouchers', kVouchersCreateKey);
     return vCreateCashTransferDraft(this, draft);
   }
 
   Future<int> postCashTransfer(int transferId) async {
     // س408 (ج-1): القراءة فقط ترفض ترحيل التحويلات (labels من خريطة المجال).
     await requireSessionNotReadOnly(moduleLabels['vouchers']!);
+    // س409 (ج-2 — تدرج الإجراء س1): ترحيل التحويل فعل الترحيل (بابه).
+    await requireSessionAction('vouchers', kVouchersPostKey);
     return vPostCashTransfer(this, transferId);
   }
 
