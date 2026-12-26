@@ -2861,3 +2861,147 @@ Future<String> v_moveSnapshot(DiqqahDatabase db, int moveId) async {
   });
 }
 
+
+// ═══ س405 (ب-4 — قوالب السندات): سند نصف جاهز محفوظ باسمه يتكرر عبر
+// الزمن (س392) — إنشاء وتحديث وحذف ناعم وقراءة بفلتر الباب. المحرك
+// يتحقق بمدقق المجال المهيكلة قبل أي كتابة (البنية هنا والوجود قراءة
+// الشل عند الاستخدام) — والقوالب بيانات جهاز توثق أحداثها للمزامنة
+// بعرف المستندات (قالب أُنشئ بجهاز يظهر بجهاز المالك الآخر). ═══
+
+/// إنشاء قالب — التحقق البنيوي أولاً فالرفض الصريح بأخطائه كلها،
+/// ثم كتابة الصف بحداثة اللحظة وحدث توثيقي واحد.
+Future<int> vCreateVoucherTemplate(
+    DiqqahDatabase db, VoucherTemplateDraft draft) async {
+  final errors = validateVoucherTemplateStructure(draft);
+  if (errors.isNotEmpty) {
+    throw VoucherTemplateException(errors);
+  }
+  final now = DateTime.now().millisecondsSinceEpoch;
+  final narration = draft.narration?.trim();
+  await db.customStatement(
+    'INSERT INTO voucher_templates (door, name, cash_box_id, party_id, '
+    'direct_account_id, dest_box_id, narration, amount_doc_minor, uuid, '
+    'created_at, updated_at, is_deleted) '
+    'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)',
+    [
+      draft.door.storageValue,
+      draft.name.trim(),
+      draft.cashBoxId,
+      draft.partyId,
+      draft.directAccountId,
+      draft.destBoxId,
+      narration == null || narration.isEmpty ? null : narration,
+      draft.amountDocMinor,
+      const Uuid().v4(),
+      now,
+      now,
+    ],
+  );
+  final id = (await db
+          .customSelect('SELECT last_insert_rowid() AS id')
+          .getSingle())
+      .data['id'] as int;
+  await v_recordDocEventTx(db,
+      entityType: 'voucher_template',
+      table: 'voucher_templates',
+      entityId: id,
+      action: 'created');
+  return id;
+}
+
+/// تحديث قالب — التحقق البنيوي ثم فحص الوجود فالكتابة بحداثة اللحظة،
+/// والصف الغائب (حُذف بجهاز آخر والشاشة القديمة لا تعلم) رفض صريح
+/// لا صمت — بعرف customStatement الموحد بالمحرك (قيم خام والعدّ
+/// بالفحص لا بعدّ الصفوف).
+Future<void> vUpdateVoucherTemplate(
+    DiqqahDatabase db, int id, VoucherTemplateDraft draft) async {
+  final errors = validateVoucherTemplateStructure(draft);
+  if (errors.isNotEmpty) {
+    throw VoucherTemplateException(errors);
+  }
+  final existing = await db.customSelect(
+    'SELECT id FROM voucher_templates WHERE id = ? AND is_deleted = 0',
+    variables: [Variable.withInt(id)],
+  ).get();
+  if (existing.isEmpty) {
+    throw VoucherTemplateNotFoundException(id);
+  }
+  final now = DateTime.now().millisecondsSinceEpoch;
+  final narration = draft.narration?.trim();
+  await db.customStatement(
+    'UPDATE voucher_templates SET door = ?, name = ?, cash_box_id = ?, '
+    'party_id = ?, direct_account_id = ?, dest_box_id = ?, narration = ?, '
+    'amount_doc_minor = ?, updated_at = ? WHERE id = ? AND is_deleted = 0',
+    [
+      draft.door.storageValue,
+      draft.name.trim(),
+      draft.cashBoxId,
+      draft.partyId,
+      draft.directAccountId,
+      draft.destBoxId,
+      narration == null || narration.isEmpty ? null : narration,
+      draft.amountDocMinor,
+      now,
+      id,
+    ],
+  );
+  await v_recordDocEventTx(db,
+      entityType: 'voucher_template',
+      table: 'voucher_templates',
+      entityId: id,
+      action: 'updated');
+}
+
+/// حذف قالب — ناعم بعرف المستودع (لا حذف فيزيائياً والقائم يبقى)،
+/// والغائب رفض صريح لا صمت (فحص الوجود ثم العبارة بعرف المحرك).
+Future<void> vDeleteVoucherTemplate(DiqqahDatabase db, int id) async {
+  final existing = await db.customSelect(
+    'SELECT id FROM voucher_templates WHERE id = ? AND is_deleted = 0',
+    variables: [Variable.withInt(id)],
+  ).get();
+  if (existing.isEmpty) {
+    throw VoucherTemplateNotFoundException(id);
+  }
+  final now = DateTime.now().millisecondsSinceEpoch;
+  await db.customStatement(
+    'UPDATE voucher_templates SET is_deleted = 1, updated_at = ? '
+    'WHERE id = ? AND is_deleted = 0',
+    [now, id],
+  );
+  await v_recordDocEventTx(db,
+      entityType: 'voucher_template',
+      table: 'voucher_templates',
+      entityId: id,
+      action: 'deleted');
+}
+
+/// قراءة القوالب الحية بفلتر الباب — بابه الأربعة أو الكل، بترتيب
+/// الاسم فورقة الاستخدام مرتبة تبقى كذلك (نمط القراءة الخالصة).
+Future<List<VoucherTemplateRow>> vListVoucherTemplates(DiqqahDatabase db,
+    {VoucherTemplateDoor? door}) async {
+  final rows = door == null
+      ? await db
+          .customSelect('SELECT * FROM voucher_templates '
+              'WHERE is_deleted = 0 ORDER BY name')
+          .get()
+      : await db
+          .customSelect(
+              'SELECT * FROM voucher_templates WHERE is_deleted = 0 '
+              'AND door = ? ORDER BY name',
+              variables: [Variable.withString(door.storageValue)])
+          .get();
+  return [
+    for (final r in rows)
+      VoucherTemplateRow(
+        id: r.data['id'] as int,
+        door: VoucherTemplateDoor.fromStorage(r.data['door'] as String),
+        name: r.data['name'] as String,
+        cashBoxId: r.data['cash_box_id'] as int?,
+        partyId: r.data['party_id'] as int?,
+        directAccountId: r.data['direct_account_id'] as int?,
+        destBoxId: r.data['dest_box_id'] as int?,
+        narration: r.data['narration'] as String?,
+        amountDocMinor: r.data['amount_doc_minor'] as int?,
+      )
+  ];
+}

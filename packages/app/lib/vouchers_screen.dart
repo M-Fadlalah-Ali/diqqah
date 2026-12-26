@@ -28,6 +28,7 @@ import 'date_picker.dart';
 import 'share_flow.dart';
 import 'l10n/app_strings.dart';
 import 'voucher_chain_screen.dart';
+import 'voucher_templates_screen.dart';
 
 /// تصفية صفوف التوزيع الحية (س202 — علّة الدفع الجزئي الموثقة): كانت
 /// المسودة تُرسل كل صفوف المطابقة المعروضة بما فيها غير الممسوسة
@@ -542,6 +543,50 @@ class _VouchersScreenState extends State<VouchersScreen> {
     _voucherTabKey.currentState?.reload();
   }
 
+  /// س405 (ب-4 — قوالب السندات): زر «من قالب» الثانوي — الثالث من
+  /// الثلاثية المعتمدة (سند جديد/إدخال متعدد/من قالب — وقرار موضعه
+  /// «الزر أسفل السجل»): ورقة قوالب بابه فاختيار قالب يفتح النموذج
+  /// المفرد معبأً (نصف الجاهز — الصندوق والجهة والملاحظة والمبلغ إن
+  /// خُزن بخياره الصريح) بتعبئة النوع والنمط كبابه (بعرف ب-1).
+  Future<void> _openFromTemplate() async {
+    final door = switch (widget.scope) {
+      VouchersScope.archive => VoucherTemplateDoor.receipts,
+      VouchersScope.receipts => VoucherTemplateDoor.receipts,
+      VouchersScope.payments => VoucherTemplateDoor.payments,
+      VouchersScope.expenses => VoucherTemplateDoor.expenses,
+    };
+    final row = await showVoucherTemplatePicker(context, widget.db, door);
+    if (row == null || !mounted) return;
+    final (VoucherKind kind, bool partyVoucher) = switch (widget.scope) {
+      VouchersScope.archive => (VoucherKind.receipt, true),
+      VouchersScope.receipts => (VoucherKind.receipt, true),
+      VouchersScope.payments => (VoucherKind.payment, true),
+      VouchersScope.expenses => (VoucherKind.payment, false),
+    };
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => VoucherEditScreen(
+        db: widget.db,
+        initialKind: kind,
+        initialPartyVoucher: partyVoucher,
+        initialPartyId: row.partyId,
+        initialBoxId: row.cashBoxId,
+        initialDirectAccountId: row.directAccountId,
+        initialNarration: row.narration,
+        initialAmountMinor: row.amountDocMinor,
+      ),
+    ));
+    // بعد العودة تُحدَّث القائمة (سند القالب المرحَّل يظهر ببابه).
+    _voucherTabKey.currentState?.reload();
+  }
+
+  /// س405 (ب-4): باب القوالب بالجامع — عرف س202 (كل شيء يوجد بابه
+  /// وفي الجامع): القوالب مجتمعة بشاشة السندات الجامعة بفلتر النوع.
+  Future<void> _openTemplatesManage() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => VoucherTemplatesScreen(db: widget.db),
+    ));
+  }
+
   @override
   Widget build(BuildContext context) {
     // س327 (مسار التجربة الموحد): فوق حد م06 يسكن سجل السندات شلَّ
@@ -606,6 +651,16 @@ class _VouchersScreenState extends State<VouchersScreen> {
             icon: const Icon(Icons.ios_share),
             onPressed: _hasRows ? _shareActiveTab : null,
           ),
+          // س405 (ب-4): القوالب مجتمعة بالجامع بفلتر النوع — عرف س202
+          // (كل شيء يوجد بابه وفي الجامع) — وبابها المفرد زر «من قالب»
+          // بأبواب الثلاثية دون الأرشيف.
+          if (widget.scope == VouchersScope.archive)
+            IconButton(
+              key: const ValueKey('vouchers_templates_manage'),
+              tooltip: S.templatesManageTitle,
+              icon: const Icon(Icons.file_copy_outlined),
+              onPressed: _openTemplatesManage,
+            ),
         ],
       ),
       // زر واحد — ونصه بنطاق الشاشة من الخريطة المعتمدة (درس CI أعلاه).
@@ -630,17 +685,35 @@ class _VouchersScreenState extends State<VouchersScreen> {
     );
   }
 
-  /// س403 (ب-2): شريط الإدخال المتعدد أسفل السجل — للأبواب الثلاثة
-  /// حصراً، والأرشيف بلا شريط (زر الإنشاء المفرد يكفيه بخريطة س393).
+  /// س405 (ب-4): شريط الثانويين أسفل السجل — «إدخال متعدد» و«من
+  /// قالب» جنباً إلى جنب (الثلاثية المعتمدة: زر الإنشاء الرئيس مع
+  /// ثانوييْها [قرر: الزر أسفل السجل]) — للأبواب الثلاثة حصراً،
+  /// والأرشيف بلا شريط (زر الإنشاء المفرد يكفيه بخريطة س393 —
+  /// والقوالب بابه س202 بأيقونتها بعنوان الجامع).
   Widget? get _multiEntryBar {
     if (widget.scope == VouchersScope.archive) return null;
     return SafeArea(
       minimum: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: OutlinedButton.icon(
-        key: const ValueKey('vouchers_multi_entry'),
-        onPressed: _openMultiEntry,
-        icon: const Icon(Icons.dynamic_feed_outlined),
-        label: Text(S.vouchersMultiEntry),
+      child: Row(
+        children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              key: const ValueKey('vouchers_multi_entry'),
+              onPressed: _openMultiEntry,
+              icon: const Icon(Icons.dynamic_feed_outlined),
+              label: Text(S.vouchersMultiEntry),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: OutlinedButton.icon(
+              key: const ValueKey('vouchers_from_template'),
+              onPressed: _openFromTemplate,
+              icon: const Icon(Icons.file_copy_outlined),
+              label: Text(S.vouchersFromTemplate),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1832,12 +1905,31 @@ class VoucherEditScreen extends StatefulWidget {
   /// س400 (ب-1): تعبئة نمط الطرف (جهة أو حساب مباشر) من باب الشاشة.
   final bool? initialPartyVoucher;
 
+  /// س405 (ب-4 — قوالب السندات): تعبئة الصندوق من القالب (نصف الجاهز
+  /// — سند نصف معبأ يفتح من قالب بابه) — والغائب أول الصناديط
+  /// النشطة القائم.
+  final int? initialBoxId;
+
+  /// س405 (ب-4): تعبئة الحساب المباشر من قالب الصرف (إن وجد بالقائمة).
+  final int? initialDirectAccountId;
+
+  /// س405 (ب-4): تعبئة الملاحظة من القالب.
+  final String? initialNarration;
+
+  /// س405 (ب-4): تعبئة المبلغ من القالب — لا يُعبأ إلا إن خُزن بخياره
+  /// الصريح [قرر] (NULL = بلا تخزين).
+  final int? initialAmountMinor;
+
   const VoucherEditScreen({
     super.key,
     required this.db,
     this.initialPartyId,
     this.initialKind,
     this.initialPartyVoucher,
+    this.initialBoxId,
+    this.initialDirectAccountId,
+    this.initialNarration,
+    this.initialAmountMinor,
   });
 
   @override
@@ -1956,6 +2048,27 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
             _partyId = p.id;
           }
         }
+      }
+      // س405 (ب-4 — قوالب السندات): تعبئة نصف الجاهز بعد تعبئة الباب
+      // والطرف — الصندوق والحساب المباشر والملاحظة والمبلغ إن خُزن
+      // بخياره الصريح [قرر] — والغائب أو الساقط من قوائمه النشطة
+      // يسقط صامتاً بعرف س203 (لا قيمة فانتقائية بالقائمة ولا انكسار).
+      final presetBox = widget.initialBoxId;
+      if (presetBox != null && _boxes.any((b) => b.boxId == presetBox)) {
+        _boxId = presetBox;
+      }
+      final presetDirect = widget.initialDirectAccountId;
+      if (presetDirect != null &&
+          _accounts.any((a) => a.id == presetDirect)) {
+        _directAccountId = presetDirect;
+      }
+      final presetNarration = widget.initialNarration;
+      if (presetNarration != null && presetNarration.trim().isNotEmpty) {
+        _narration.text = presetNarration.trim();
+      }
+      final presetAmount = widget.initialAmountMinor;
+      if (presetAmount != null) {
+        _amount.text = groupDigits(presetAmount);
       }
       _loaded = true;
     });
@@ -2592,7 +2705,28 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
 class TransferEditScreen extends StatefulWidget {
   final DiqqahDatabase db;
 
-  const TransferEditScreen({super.key, required this.db});
+  /// س405 (ب-4 — قوالب السندات): تعبئة صندوق المصدر من قالب التحويل —
+  /// والغائب أول الصناديق النشطة القائم.
+  final int? initialFromBoxId;
+
+  /// س405 (ب-4): تعبئة صندوق الاستقبال من القالب.
+  final int? initialToBoxId;
+
+  /// س405 (ب-4): تعبئة الملاحظة من القالب.
+  final String? initialNarration;
+
+  /// س405 (ب-4): تعبئة المبلغ من القالب — لا يُعبأ إلا إن خُزن بخياره
+  /// الصريح [قرر] (NULL = بلا تخزين).
+  final int? initialAmountMinor;
+
+  const TransferEditScreen({
+    super.key,
+    required this.db,
+    this.initialFromBoxId,
+    this.initialToBoxId,
+    this.initialNarration,
+    this.initialAmountMinor,
+  });
 
   @override
   State<TransferEditScreen> createState() => _TransferEditScreenState();
@@ -2636,6 +2770,26 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
       _currencies = currencies;
       _fromBoxId = _boxes.isEmpty ? null : _boxes.first.boxId;
       _toBoxId = _boxes.length < 2 ? null : _boxes[1].boxId;
+      // س405 (ب-4 — قوالب السندات): نصف الجاهز من قالب التحويل —
+      // المصدر والاستقبال والملاحظة والمبلغ إن خُزن بخياره الصريح
+      // [قرر] — والغائب أو الساقط من قوائمه النشطة يسقط صامتاً بعرف
+      // س203 (لا قيمة فانتقائية بالقائمة ولا انكسار).
+      final presetFrom = widget.initialFromBoxId;
+      if (presetFrom != null && _boxes.any((b) => b.boxId == presetFrom)) {
+        _fromBoxId = presetFrom;
+      }
+      final presetTo = widget.initialToBoxId;
+      if (presetTo != null && _boxes.any((b) => b.boxId == presetTo)) {
+        _toBoxId = presetTo;
+      }
+      final presetNarration = widget.initialNarration;
+      if (presetNarration != null && presetNarration.trim().isNotEmpty) {
+        _narration.text = presetNarration.trim();
+      }
+      final presetAmount = widget.initialAmountMinor;
+      if (presetAmount != null) {
+        _amount.text = groupDigits(presetAmount);
+      }
       _loaded = true;
     });
     // د7/س316 (D-280): لقطة النقاوة عقب التحميل — الصندوقان المبدلان

@@ -415,6 +415,32 @@ Future<void> createAssemblyTables(DatabaseConnectionUser db) async {
   }
 }
 
+/// س405 (ب-4 — قوالب السندات): جدول القوالب الصغير — سند نصف جاهز
+/// محفوظ باسمه يتكرر عبر الزمن (س392): بابه الأربعة برمز إنجليزي صغير،
+/// والصندوق لكل باب (مصدر التحويل)، والجهة للقبض والدفع، والحساب
+/// المباشر للصرف، وصندوق الاستقبال للتحويل — والمبلغ خاوٍ NULL
+/// افتراضاً (خيار الحفظ الصريح [قرر] — فالخلو لا الصفر علامة عدم
+/// التخزين) — والحذف ناعم بعرف المستودع — وonCreate يزرعه من هنا
+/// وترحيلة v52 تزرعه للقديم بالمنظومة ذاتها (CREATE IF NOT EXISTS
+/// آمنة التكرار أي مسار وصول).
+Future<void> createVoucherTemplateTable(DatabaseConnectionUser db) async {
+  await db.customStatement(
+      'CREATE TABLE IF NOT EXISTS "voucher_templates" ('
+      '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
+      '"door" TEXT NOT NULL, '
+      '"name" TEXT NOT NULL, '
+      '"cash_box_id" INTEGER NULL REFERENCES cash_boxes(id), '
+      '"party_id" INTEGER NULL REFERENCES parties(id), '
+      '"direct_account_id" INTEGER NULL REFERENCES accounts(id), '
+      '"dest_box_id" INTEGER NULL REFERENCES cash_boxes(id), '
+      '"narration" TEXT NULL, '
+      '"amount_doc_minor" INTEGER NULL, '
+      '"uuid" TEXT NOT NULL, '
+      '"created_at" INTEGER NOT NULL DEFAULT 0, '
+      '"updated_at" INTEGER NOT NULL DEFAULT 0, '
+      '"is_deleted" INTEGER NOT NULL DEFAULT 0)');
+}
+
 /// جداول دفعة السندات (05 §4.2 + س-16/س-17): السند وصفوف مطابقته
 /// (تشغيلية جزء لا يتجزأ من السند — م-21/D-042) ومستندا التحويل
 /// والتسوية برقمهما المستقل (D-083 معروض). الأعمدة التنفيذية:

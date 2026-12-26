@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 // س400 (ب-1): الشاشة المستقلة تستعير مسار السندات القائم — أدوات
@@ -16,6 +17,8 @@ import 'vouchers_screen.dart'
 // س404 (ب-3): شاشة سلسلة التحويلات — إتاحة السلسلة بالتحويلات
 // [قرر: نعم].
 import 'transfer_chain_screen.dart';
+// س405 (ب-4 — قوالب السندات): ورقة اختيار قالب باب التحويلات.
+import 'voucher_templates_screen.dart';
 import 'date_picker.dart';
 import 'doc_labels.dart';
 import 'hijri_display.dart';
@@ -88,6 +91,27 @@ class _BoxTransfersScreenState extends State<BoxTransfersScreen> {
   Future<void> _openMultiEntry() async {
     await Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => TransferChainScreen(db: widget.db),
+    ));
+    _tabKey.currentState?.reload();
+  }
+
+  /// س405 (ب-4 — قوالب السندات): زر «من قالب» الثانوي — الثالث من
+  /// الثلاثية المعتمدة لبيت التحويلات (تحويل جديد/إدخال متعدد/من
+  /// قالب — س393): ورقة قوالب التحويلات فاختيار قالب يفتح نموذج
+  /// التحويل معبأً (المصدر والاستقبال والملاحظة والمبلغ إن خُزن
+  /// بخياره الصريح [قرر]).
+  Future<void> _openFromTemplate() async {
+    final row = await showVoucherTemplatePicker(
+        context, widget.db, VoucherTemplateDoor.transfers);
+    if (row == null || !mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => TransferEditScreen(
+        db: widget.db,
+        initialFromBoxId: row.cashBoxId,
+        initialToBoxId: row.destBoxId,
+        initialNarration: row.narration,
+        initialAmountMinor: row.amountDocMinor,
+      ),
     ));
     _tabKey.currentState?.reload();
   }
@@ -168,11 +192,26 @@ class _BoxTransfersScreenState extends State<BoxTransfersScreen> {
       // (س393) — بعرف سلسلة السندات س403 نفسه.
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-        child: OutlinedButton.icon(
-          key: const ValueKey('transfers_multi_entry'),
-          onPressed: _openMultiEntry,
-          icon: const Icon(Icons.dynamic_feed_outlined),
-          label: Text(S.transfersMultiEntry),
+        child: Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const ValueKey('transfers_multi_entry'),
+                onPressed: _openMultiEntry,
+                icon: const Icon(Icons.dynamic_feed_outlined),
+                label: Text(S.transfersMultiEntry),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const ValueKey('transfers_from_template'),
+                onPressed: _openFromTemplate,
+                icon: const Icon(Icons.file_copy_outlined),
+                label: Text(S.transfersFromTemplate),
+              ),
+            ),
+          ],
         ),
       ),
       floatingActionButtonLocation: desktopShell

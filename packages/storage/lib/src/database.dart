@@ -777,7 +777,10 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   // لا أسماء: إلحاق الأدوار القائمة بواباتها بعقد سلوكها القديم نفسه.
   // س404 (ب-3 — وسم التعقب): v51 — حقل السلسلة chain_uuid بسجلي السند
   // والتحويل (NULL للمفرد والقديم — وسم تعقب حصراً لا عقد محاسبي).
-  static const int schemaVersionValue = 51;
+  // س405 (ب-4 — قوالب السندات): v52 — جدول القوالب الصغير
+  // voucher_templates (سند نصف جاهز محفوظ باسمه يتكرر عبر الزمن —
+  // والمبلغ خاوٍ افتراضاً بخيار حفظ صريح [قرر]).
+  static const int schemaVersionValue = 52;
 
   @override
   int get schemaVersion => schemaVersionValue;
@@ -794,6 +797,9 @@ class DiqqahDatabase extends _$DiqqahDatabase {
           await createInvoiceTables(this);
           await createInvoiceTriggers(this);
           await createVoucherTables(this);
+          // س405 (ب-4): جدول القوالب الصغير — من زارعته الواحدة مع
+          // جداول السندات (ومساره المعلن بترحيلة v52 للقديم).
+          await createVoucherTemplateTable(this);
           await createVoucherTriggers(this);
           await createTransferTables(this);
           await createCountTables(this);
@@ -2120,6 +2126,16 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     }
   }
 
+  /// ترحيلة v52 — س405 (ب-4 — قوالب السندات): جدول القوالب الصغير
+  /// `voucher_templates` (س392: سند نصف جاهز محفوظ باسمه — النوع
+  /// والصندوق والطرف الثاني والملاحظة، والمبلغ بلا تخزين افتراضاً مع
+  /// خيار صريح [قرر]): إنشاء بـCREATE TABLE IF NOT EXISTS آمنة التكرار
+  /// أي مسار وصول (درس v51 — والجدول باب مستقل يخلق كله دفعة واحدة
+  /// لا أعمدة تلحق، وonCreate زرعه سلفاً فالترحيلة مسار القديم حده).
+  Future<void> _migrateV52(Migrator m) async {
+    await createVoucherTemplateTable(this);
+  }
+
   /// جدول الترحيلات — خريطة الفهرس ← الترحيلة المسماة (س228/تحويل
   /// 2026-12-07): الفهرس غائب فلا خطوة — عقد سلسلة if القائمة
   /// نفسها حرفاً، وبلا فهرس مكرر قطعاً (بنية الخريطة ترفضه بنائها).
@@ -2174,6 +2190,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         49: _migrateV49,
         50: _migrateV50,
         51: _migrateV51,
+        52: _migrateV52,
       };
 
   /// F-015: `device_id` يتولد مرة واحدة ويعود ثابتاً في كل الاستدعاءات
@@ -9018,6 +9035,23 @@ Future<void> saveCloudArchiveStateText(String text) =>
   Future<void> disableCashBox(int boxId) async => vDisableCashBox(this, boxId);
 
   Future<int> createVoucherDraft(VoucherDraft draft) async => vCreateVoucherDraft(this, draft);
+
+  // ═══ س405 (ب-4 — قوالب السندات): سند نصف جاهز محفوظ باسمه يتكرر عبر
+  // الزمن (س392) — إنشاء وتحديث وحذف ناعم وقراءة بفلتر الباب، بمدقق
+  // المجال قبل أي كتابة وحدث توثيقي مع كل تغيير بعرف المستندات. ═══
+  Future<int> createVoucherTemplate(VoucherTemplateDraft draft) async =>
+      vCreateVoucherTemplate(this, draft);
+
+  Future<void> updateVoucherTemplate(
+          int id, VoucherTemplateDraft draft) async =>
+      vUpdateVoucherTemplate(this, id, draft);
+
+  Future<void> deleteVoucherTemplate(int id) async =>
+      vDeleteVoucherTemplate(this, id);
+
+  Future<List<VoucherTemplateRow>> voucherTemplatesOf(
+          {VoucherTemplateDoor? door}) async =>
+      vListVoucherTemplates(this, door: door);
 
   Future<int> postVoucher(int voucherId) async => vPostVoucher(this, voucherId);
 
