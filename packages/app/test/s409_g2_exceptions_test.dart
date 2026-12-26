@@ -7,7 +7,6 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_app/l10n/app_strings.dart';
 import 'package:diqqah_app/roles_screen.dart'
     show RolesScreen, actionLabelOf;
-import 'package:diqqah_app/user_exceptions_screen.dart';
 import 'package:diqqah_app/invoices_screen.dart';
 
 import 'test_guard.dart';
@@ -42,11 +41,6 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
   }
-
-  Future<int> roleIdOf(DiqqahDatabase db, String name) async => (await db
-          .customSelect("SELECT id FROM roles WHERE name = '$name'")
-          .getSingle())
-      .data['id'] as int;
 
   Future<void> openRoles(WidgetTester tester, DiqqahDatabase db) async {
     await tester.pumpWidget(MaterialApp(home: RolesScreen(db: db)));
