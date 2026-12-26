@@ -17,7 +17,8 @@ import 'dq_log.dart';
 import 'date_picker.dart';
 import 'drilldown.dart'
     show AccountStatementScreen, showItemSheet, showPartySheet;
-import 'module_gate.dart' show pushGatedModuleScreen;
+import 'module_gate.dart'
+    show pushGatedSubGateScreen;
 import 'adaptive.dart';
 import 'report_table.dart';
 import 'share_flow.dart';
@@ -267,12 +268,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
             // س387 (الدفعة الآلية للصلاحيات 4/4 — RS-2أ): بلاطة الفترات
             // والإقفال كانت تفتح شاشتها بلا فحص من أي داخل لشاشة
             // التقارير — فصارت ببوابة وحدة وجهتها التي حكمت مسار
-            // المتابعات قبله (س384/FU-A): بوابة التقارير، وبابها
-            // الفرعي المستقل (PE-1) معلق بقرارات المالك على كتالوج
-            // الصلاحيات فلا يُسبق حسمه.
-            onTap: () => pushGatedModuleScreen(context,
+            // المتابعات قبله (س384/FU-A).
+            // س408 (ج-1 — PE-1 بقرار المالك «باب مستقل»): صار فتحُها
+            // ببابه المستقل حارسَين معاً — وحدة التقارير وبوابة
+            // «الفترات والإقفال» (kPeriodsGateKey) فالمحاسب يرى
+            // التقارير بلا إقفال فترة.
+            onTap: () => pushGatedSubGateScreen(context,
                 db: widget.db,
                 moduleKey: 'reports',
+                subGateKey: kPeriodsGateKey,
                 builder: (_) => PeriodsScreen(db: widget.db)),
           ),
         ],

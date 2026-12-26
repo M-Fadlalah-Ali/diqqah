@@ -296,8 +296,9 @@ void main() {
         reason: 'لا تُفتح شاشة الفترات بلا وحدة التقارير');
   });
 
-  testWidgets('س387 RS-2ب: المحاسب يفتح الفترات والإقفال من بلاطتها '
-      'كالمعتاد — لا كسر لصاحب الوحدة', (tester) async {
+  testWidgets('س387 RS-2ب (محدَّث بس408): الفترات والإقفال ببابها '
+      'المستقل PE-1 — المحاسب يرى التقارير بلا إقفال فترة حتى تُمنح '
+      'البوابة', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
     tallViewport(tester);
@@ -311,8 +312,23 @@ void main() {
     await tester.pump();
     await settle(tester);
 
+    // س408 (ج-1 — بسند س408 بعرف س387): حامل وحدة التقارير بلا بوابة
+    // الفترات يُمنع برسالة تسمّيها (قرار المالك «باب مستقل» — الإقفال
+    // فعل محاسبي خطير لا يتبع عرض التقارير عرضاً).
+    expect(find.byType(PeriodsScreen), findsNothing,
+        reason: 'المحاسب بلا PE-1 لا يفتح الفترات');
+
+    // وبمنح البوابة يفتح — الحارسان معاً (الوحدة والبوابة).
+    await db.customStatement(
+        "UPDATE roles SET permissions = "
+        "'parties,items,invoices,vouchers,boxes,reports,ledger,settings,"
+        "invoices.post_others,reports.financials,vouchers.approve_receipts,"
+        "items.moves,parties.statement,reports.periods' "
+        "WHERE name = 'محاسب'");
+    await tester.tap(find.text(S.periodsClosingTitle));
+    await settle(tester);
     expect(find.byType(PeriodsScreen), findsOneWidget,
-        reason: 'حامل وحدة التقارير يفتح الفترات كما كان');
+        reason: 'حامل الوحدة والبوابة معاً يفتح — عقد البوابات §2');
   });
 
   // ═══ TS-3: اختبارات المنصة (الحارس) ═══

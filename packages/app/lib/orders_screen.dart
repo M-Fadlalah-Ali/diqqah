@@ -7,6 +7,7 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'dq_log.dart';
+import 'session.dart';
 import 'app_theme.dart';
 import 'adaptive.dart';
 // D-255 (الموجة 5 س299): شل سطح المكتب المزدوج — Master-Detail.
@@ -274,6 +275,13 @@ class OrdersScreen extends StatefulWidget {
 }
 
 class _OrdersScreenState extends State<OrdersScreen> {
+  /// س408 (ج-1 — كتالوق §6): أزرار الكتابة تختفي من واجهة دور
+  /// القراءة فقط (الآلية المزدوجة — والمحرك يرفض الكتابة وحده):
+  /// زر إنشاء هذا السطح يغيب لصاحب الدور القارئ.
+  late final Future<bool> _writesBlocked =
+      loadSession(widget.db).then((s) => s?.isReadOnly ?? false);
+
+
   /// فلترا القائمة — القيمة التخزينية وnull الكل (عرف فلتر الأرشيف).
   OrderDirection? _direction;
   OrderState? _state;
@@ -759,11 +767,16 @@ class _OrdersScreenState extends State<OrdersScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: FutureBuilder<bool>(
+        future: _writesBlocked,
+        builder: (fabContext, writes) =>
+            (writes.data ?? false)
+                ? const SizedBox.shrink()
+                : FloatingActionButton.extended(
         onPressed: _newOrder,
         icon: const Icon(Icons.add),
         label:       Text(S.ordersNewAction),
-      ),
+      ),      ),
       // D-255 (الموجة 5 س299): على العريض زر الإنشاء يقيم جهة البداية
       // فوق عمود القائمة (اليمين بالعربية) لا فوق لوحة التفاصيل — وعلى
       // الضيّق موضعه القائم حرفاً (endFloat الافتراضي بلا مساس).
@@ -2360,6 +2373,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       csvName: S.ordersCsvName(label),
       excelName: S.ordersXlsxName(label),
       logContext: 'order.share',
+    clientDocument: true,
       buildPdf: (scope) => buildOrderPdf(
         db: widget.db,
         head: h,

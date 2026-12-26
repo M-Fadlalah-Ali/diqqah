@@ -71,7 +71,9 @@ void main() {
       // عروض الأسعار — ثم v44 بس304 (الضريبة بجداولها ولقطاتها) ثم
       // v45 بس305 (الشرائح السعرية بجدوليها وعمود الفاتورة) ثم v46
       // بس312 (تقريب الشرائح بعموديه).
-      expect(DiqqahDatabase.schemaVersionValue, 52); // س405 (ب-4): v52 — جدول القوالب voucher_templates (سند نصف جاهز محفوّظ باسمه)
+      expect(DiqqahDatabase.schemaVersionValue, 53);
+    // س408 (ج-1 — بسند س408 بعرف س387): v53 — عمود القراءة فقط
+    // وجدول سجل الرقابة بحارسيه (كانت v52 بسند س405).
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
       final cols = (await db.customSelect(

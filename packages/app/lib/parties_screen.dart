@@ -14,6 +14,7 @@ import 'form_guard.dart';
 import 'input_formatters.dart';
 import 'list_display.dart';
 import 'context_menu.dart';
+import 'session.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'l10n/app_strings.dart';
 
@@ -38,6 +39,12 @@ class PartiesScreen extends StatefulWidget {
 }
 
 class _PartiesScreenState extends State<PartiesScreen> {
+  /// س408 (ج-1 — كتالوق §6): أزرار الكتابة تختفي من واجهة دور
+  /// القراءة فقط (الآلية المزدوجة — والمحرك يرفض الكتابة وحده):
+  /// زر إنشاء هذا السطح يغيب لصاحب الدور القارئ.
+  late final Future<bool> _writesBlocked =
+      loadSession(widget.db).then((s) => s?.isReadOnly ?? false);
+
   String _query = '';
 
   // ── س329 (مسار التجربة الموحد — الدفعة الثالثة): لوحة الشل ──
@@ -290,11 +297,16 @@ class _PartiesScreenState extends State<PartiesScreen> {
       );
     return Scaffold(
       appBar: AppBar(title: Text(S.homePartiesNav)),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openNewParty,
+      floatingActionButton: FutureBuilder<bool>(
+        future: _writesBlocked,
+        builder: (fabContext, writes) =>
+            (writes.data ?? false)
+                ? const SizedBox.shrink()
+                : FloatingActionButton.extended(
+                    onPressed: _openNewParty,
         icon: const Icon(Icons.person_add_alt_1),
         label: Text(S.partiesAddParty),
-      ),
+      ),      ),
       // س326 (عقد الفواتير والطلبات): على العريض زر الإنشاء يقيم جهة
       // البداية فوق عمود القائمة (اليمين بالعربية) لا فوق لوحة البطاقة
       // — وعلى الضيّق موضعه القائم حرفاً (endFloat الافتراضي بلا مساس).

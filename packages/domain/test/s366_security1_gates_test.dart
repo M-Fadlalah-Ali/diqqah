@@ -11,13 +11,19 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 void main() {
   test('س366-أ: البوابتان الجديدتان في نهاية subGateKeys حصراً (عرف '
       'D-098) وبتسميتهما وإفصاحهما', () {
+    // س408 (ج-1 — بسند س408 بعرف س387): بوابتا تصدير البيانات والفترات
+    // والإقفال صارتا الذيل بالعرف ذاته (لا تسمية محركية لهما — س369).
     expect(subGateKeys.sublist(subGateKeys.length - 2),
-        <String>[kItemMovesKey, kPartyStatementKey],
+        <String>[kDataExportKey, kPeriodsGateKey],
         reason: 'الجديدتان آخر القائمة بترتيبهما — لا إزياح لقائم');
     // س369: خريطة التسميات مجمّدة بالمجال لسانَ مسودات الحراس،
     // والإفصاح انتقل بمفاتيحه إلى الشل (اختبار الواجهة s369).
     expect(subGateLabels[kItemMovesKey], isNotEmpty);
     expect(subGateLabels[kPartyStatementKey], isNotEmpty);
+    expect(subGateLabels.containsKey(kDataExportKey), isFalse,
+        reason: 'س408: البوابة الجديدة بلا لسان محركي — الشل يحمله');
+    expect(subGateLabels.containsKey(kPeriodsGateKey), isFalse,
+        reason: 'س408: PE-1 بلا لسان محركي — الشل يحمله');
   });
 
   test('س366-ب: حارسا حركة المادة — وحدة الأصناف والبوابة معاً ولا '
@@ -90,10 +96,12 @@ void main() {
         RolePermissions.format(<String>['parties'],
             subs: <String>{kPartyStatementKey}),
         'parties,$kPartyStatementKey');
-    // وترتيب البوابات في subGateKeys: الجديدتان بعد القديمات كلها.
+    // وترتيب البوابات في subGateKeys: س408 (ج-1 — بسند س408): بوابتا
+    // س366 بمكانهما القائم (سادسة وسابعة) والجديدتان (التصدير
+    // والفترات والإقفال) الذيل بعرف D-098.
     expect(subGateKeys.indexOf(kItemMovesKey),
-        subGateKeys.length - 2);
+        subGateKeys.length - 4);
     expect(subGateKeys.indexOf(kPartyStatementKey),
-        subGateKeys.length - 1);
+        subGateKeys.length - 3);
   });
 }

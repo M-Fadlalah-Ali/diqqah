@@ -90,6 +90,10 @@ String dqTitleOf(String code) => switch (code) {
       'DQ-1124' => S.dq1124Title,
       'DQ-1125' => S.dq1125Title,
       'DQ-1126' => S.dq1126Title,
+      // س408 (ج-1): حارسا سجل الرقابة واستثناء القراءة فقط.
+      'DQ-1127' => S.dq1127Title,
+      'DQ-1128' => S.dq1128Title,
+      'DQ-1129' => S.dq1129Title,
       'DQ-1109' => S.dq1109Title,
       'DQ-1110' => S.dq1110Title,
       'DQ-1111' => S.dq1111Title,
@@ -206,6 +210,10 @@ String dqGuidanceOf(String code) => switch (code) {
       'DQ-1124' => S.dq1124Guidance,
       'DQ-1125' => S.dq1125Guidance,
       'DQ-1126' => S.dq1126Guidance,
+      // س408 (ج-1): إرشادات الثلاثة الجديدة.
+      'DQ-1127' => S.dq1127Guidance,
+      'DQ-1128' => S.dq1128Guidance,
+      'DQ-1129' => S.dq1129Guidance,
       'DQ-1109' => S.dq1109Guidance,
       'DQ-1110' => S.dq1110Guidance,
       'DQ-1111' => S.dq1111Guidance,

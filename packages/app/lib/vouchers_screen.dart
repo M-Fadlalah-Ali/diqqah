@@ -84,6 +84,7 @@ Future<void> shareVoucherDoc(
     csvName: '$title.csv',
     excelName: '$title.xlsx',
     logContext: 'voucher.share',
+    clientDocument: true,
     buildPdf: (scope) => buildDocumentPdf(
       db: db,
       title: title,

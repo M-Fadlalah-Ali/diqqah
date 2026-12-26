@@ -20,6 +20,7 @@ import 'empty_state.dart';
 import 'list_display.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'dq_log.dart';
+import 'session.dart';
 import 'context_menu.dart';
 import 'form_guard.dart';
 import 'l10n/app_strings.dart';
@@ -48,6 +49,13 @@ class ItemsScreen extends StatefulWidget {
 }
 
 class _ItemsScreenState extends State<ItemsScreen> {
+  /// س408 (ج-1 — كتالوق §6): أزرار الكتابة تختفي من واجهة دور
+  /// القراءة فقط (الآلية المزدوجة — والمحرك يرفض الكتابة وحده):
+  /// زر إنشاء هذا السطح يغيب لصاحب الدور القارئ.
+  late final Future<bool> _writesBlocked =
+      loadSession(widget.db).then((s) => s?.isReadOnly ?? false);
+
+
   String _query = '';
 
   // ── س329 (مسار التجربة الموحد — الدفعة الثالثة): لوحة الشل ──
@@ -331,11 +339,16 @@ class _ItemsScreenState extends State<ItemsScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: FutureBuilder<bool>(
+        future: _writesBlocked,
+        builder: (fabContext, writes) =>
+            (writes.data ?? false)
+                ? const SizedBox.shrink()
+                : FloatingActionButton.extended(
         onPressed: _openNewItem,
         icon: const Icon(Icons.inventory_2_outlined),
         label: Text(S.itemsAddItem),
-      ),
+      ),      ),
       // س326 (عقد الفواتير والطلبات): على العريض زر الإنشاء يقيم جهة
       // البداية فوق عمود القائمة (اليمين بالعربية) لا فوق لوحة البطاقة
       // — وعلى الضيّق موضعه القائم حرفاً (endFloat الافتراضي بلا مساس).

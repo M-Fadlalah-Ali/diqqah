@@ -207,15 +207,25 @@ void main() {
       cashBoxId: boxId,
       amountDocMinor: 20000,
     ));
-    expect(
-      () => db.postVoucher(receiptId),
-      throwsA(isA<StateError>().having(
-          (e) => '$e', 'message', contains('معلقاً'))),
-    );
+    // س408 (ج-1 — بسند س408 بعرف س387): تأكيدات هذه الجولة أُعيدت من
+    // نمط «expect بغلاف دالة» إلى الانتظار الحتمي — فالغلاف كان يتراكض
+    // مع ما بعده بالاختبار (الترحيل المباشر آخراً) عند أول await في
+    // مسار الحرس (القراءة فقط) فتقرأ حالة السند بعد ترحيله —
+    // والانتظار الفوري يفحص الحالة الصحيحة حرفياً كما كان.
+    Object? postDenied;
+    try {
+      await db.postVoucher(receiptId);
+    } catch (e) {
+      postDenied = e;
+    }
+    expect('$postDenied', contains('معلقاً'),
+        reason: 'حامل البوابة لا يرحّل قبضه مباشرة');
+
     // وغير الحامل لا يحفظ تحصيلاً معلقاً (بائع).
     await seedUserWithRole('بائع', 'parties,invoices,vouchers');
-    expect(
-      () => db.createHeldVoucher(
+    Object? holdDenied;
+    try {
+      await db.createHeldVoucher(
         VoucherDraft(
           kind: VoucherKind.receipt,
           dateText: '$year-03-16',
@@ -226,10 +236,12 @@ void main() {
         userId: 2,
         userName: 'بائع',
         roleName: 'بائع',
-      ),
-      throwsA(isA<StateError>().having(
-          (e) => '$e', 'message', contains('بوابة التعليق'))),
-    );
+      );
+    } catch (e) {
+      holdDenied = e;
+    }
+    expect('$holdDenied', contains('بوابة التعليق'),
+        reason: 'غير الحامل لا يحفظ معلقاً');
 
     // بلا جلسة: الترحيل المباشر يمر (الجهاز الواحد — والاختبارات
     // القائمة كلها بلا جلسة فلا تُكسر).
@@ -328,7 +340,10 @@ void main() {
 
   test('س332-و: الترحيلة v49 تلحق الأدوار القائمة بواباتها بعقد سلوكها '
       'القديم — والنجمة والبائع بلا مساس', () async {
-    expect(DiqqahDatabase.schemaVersionValue, 52); // س405 (ب-4): v52 — جدول القوالب voucher_templates (سند نصف جاهز محفوّظ باسمه)
+    expect(DiqqahDatabase.schemaVersionValue, 53);
+    // س408 (ج-1 — بسند س408 بعرف س387): v53 — عمود القراءة فقط
+    // وجدول سجل الرقابة permission_audit_log بحارسيه.
+    // (كانت v52 بسند س405: جدول القوالب voucher_templates.)
     // أدوار بالصيغة القديمة (قاعدة قائمة قبل v49): المندوب بلا بوابة
     // تعليقه والمحاسب والدور المخصص «صندوقي» بلا بوابة اعتمادهم.
     await db.customStatement(
@@ -356,7 +371,7 @@ void main() {
     }
     final upgraded = DiqqahDatabase(filePath: path);
     addTearDown(upgraded.close);
-    expect(upgraded.schemaVersion, 52); // س405 (ب-4): v52
+    expect(upgraded.schemaVersion, 53); // س408 (ج-1): v53 — بسند س408 بعرف س387
     Future<String> permsOf(String name) async => (await upgraded
             .customSelect('SELECT permissions FROM roles WHERE name = ?',
                 variables: [Variable.withString(name)])

@@ -214,11 +214,12 @@ class _FollowUpsScreenState extends State<FollowUpsScreen> {
           db: widget.db, dbPath: widget.dbPath, onRestored: widget.onRestored));
 
   /// الفترات والإقفال السنوي: استضافتها شاشة التقارير (بلاطتها بقسم
-  /// «الإدارة» بها) فبوابتها بوابة التقارير — وبابها الفرعي المستقل
-  /// (PE-1) معلق بقرارات المالك على كتالوج الصلاحيات فلا يُسبق حسمه.
-  void _openPeriods() => pushGatedModuleScreen(context,
+  /// «الإدارة» بها) — ووحدة التقارير وبوابة «الفترات والإقفال» معاً
+  /// (PE-1) — س408 (ج-1) حُسم بابُه المستقل: فتحُها حارسَين معاً
+  void _openPeriods() => pushGatedSubGateScreen(context,
       db: widget.db,
       moduleKey: 'reports',
+      subGateKey: kPeriodsGateKey,
       builder: (_) => PeriodsScreen(db: widget.db));
 
   void _openLedger() => pushGatedModuleScreen(context,

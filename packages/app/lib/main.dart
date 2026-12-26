@@ -7,7 +7,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'package:diqqah_storage/diqqah_storage.dart';
 
-import 'package:diqqah_domain/diqqah_domain.dart' show PasswordHasher;
+import 'package:diqqah_domain/diqqah_domain.dart'
+    show PasswordHasher, kReviewerPermissionsSeed;
 
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -29,6 +30,7 @@ import 'first_run_screen.dart';
 import 'home_screen.dart';
 import 'item_images.dart';
 import 'l10n/app_strings.dart';
+import 'l10n/strings_ar.dart' show SAr;
 import 'native_pbkdf2.dart';
 import 'print_copies.dart';
 import 'print_image_prefs.dart';
@@ -327,6 +329,27 @@ class _AppGateState extends State<AppGate> {
         // د-197: تسخين الاتصال هنا حصراً كي يقع تحميل المفتاح والترحيل
         // والتشفير تحت حرس هذه المرحلة بلا استثناء صامت لاحق.
         await db.customStatement('SELECT 1');
+        // س408 (ج-1 — كتالوق س3/§6): بذر دور «مراجع» النمطي السابع
+        // (قراءة خمس عشرة وحدة وبوابة التقارير المالية) بعلم القراءة
+        // فقط — بذر بيانٍ آمن التكرار بعرف ensureDefaultRoles فأي قاعدة
+        // قائمة تضمنه أول فتح، والأدوار القائمة لا تُمسّ أبداً. والاسم
+        // من الفهرس العربي للشل حصراً (بيان الدور بلسانه العربي الثابت
+        // لا بلسان العرض — عرف أسماء الأدوار بياناتِ دوائر لا مفاتيح
+        // عرض)، وفشله أقصى جهد مسجلاً لا يحبس الافتتاح (الدور يضمنه
+        // الفتح التالي بالفحص ذاته).
+        try {
+          await db.ensureRoleSeed(
+              name: SAr.rolesReviewerRoleName,
+              permissions: kReviewerPermissionsSeed,
+              readOnly: true);
+        } catch (e) {
+          try {
+            await db.logError(
+                code: 'DQ-0999',
+                message: e.toString(),
+                context: 'reviewer.seed');
+          } catch (_) {}
+        }
         // س230: خزنة الجذر الفاشلة تُسجل بصوت عالٍ — والافتتاح يكمل
         // بالجذر الإرثي المضمّن (انخفاض موثق لا صمت).
         if (logRootFailure != null) {

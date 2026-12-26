@@ -90,9 +90,18 @@ void main() {
         expect(moduleLabelOf(key), moduleLabels[key],
             reason: 'الوحدة $key افترق لساناها');
       }
-      for (final gate in subGateKeys) {
+      // س408 (ج-1 — بسند س408 بعرف س387): البوابات الجديدة بعد س369
+      // (تصدير البيانات والفترات والإقفال) بلا تسمية محركية — لسانها
+      // بلسان الشل حصراً فتُفحص بذيل الحلقة لا بتفاعلها مع خريطة المجال
+      // (الحارس س369: لا نمو لعربية المحرك بعد تجميد الخط).
+      for (final gate in subGateKeys.where(
+          (g) => subGateLabels.containsKey(g))) {
         expect(subGateLabelOf(gate), subGateLabels[gate],
             reason: 'البوابة $gate افترق لساناها');
+      }
+      for (final gate in subGateKeys) {
+        expect(subGateLabelOf(gate), isNot(equals(gate)),
+            reason: 'البوابة $gate بلا لسان شل — كل بوابة معروضة بلسانها');
       }
     });
 

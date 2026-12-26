@@ -43,6 +43,7 @@ import '../sync/sync_bundle.dart';
 import '../sync/sync_file_bridge.dart';
 import '../documents/voucher/voucher.dart';
 import '../accounting/year_close.dart';
+import '../security/permissions.dart' show ReadOnlySessionException;
 
 /// مدخل واحد بالسجل — س369 (نقطة اللغة 3): المحرك سلطةُ ترقيمٍ
 /// لا سلطةُ لسان — الرمز وحده هنا والعنوان والإرشاد بلسانهما
@@ -166,6 +167,12 @@ const List<DiqqahErrorCode> diqqahErrorCodes = <DiqqahErrorCode>[
   // موجود كشفها المسح المسبق للترحيلة (تُسجل لا تُرفض — لا حذف في
   // الدفعة إطلاقاً والقائم يبقى؛ الكتابات الجديدة محكومة بالمفاتيح).
   DiqqahErrorCode('DQ-1126'),
+  // س408 (ج-1 — كتالوق الصلاحيات المرحلة الأولى): حارسا سجل الرقابة
+  // (إلحاقي «يغلق فوراً» — التعديل والحذف مرفوضان) واستثناء رفض
+  // الكتابة لجلسة دورها للقراءة فقط (مسودات مهيكلة — لسانها بالشل).
+  DiqqahErrorCode('DQ-1127'),
+  DiqqahErrorCode('DQ-1128'),
+  DiqqahErrorCode('DQ-1129'),
 
   // ── حزم المزامنة .dsync (د1 — س169: عقد المزامنة النقي و§10) ──
   DiqqahErrorCode('DQ-1109'),
@@ -265,5 +272,9 @@ String? dqCodeForDomainError(Object error) {
   if (error is SyncAdapterException) {
     return error.serverRefused ? 'DQ-1114' : 'DQ-1113';
   }
+  // س408 (ج-1 — كتالوق المرحلة الأولى): استثناء القراءة فقط —
+  // المحرك يرفض كتابة جلسة دورها للقراءة فقط (مسودات مهيكلة لا
+  // ألسن — التفسير بلسان الشل ومرجع الأخطاء).
+  if (error is ReadOnlySessionException) return 'DQ-1129';
   return null;
 }

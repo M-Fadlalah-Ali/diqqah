@@ -311,11 +311,17 @@ void main() {
     // D-098 — وسابقاتها بوابات المستخدمين والقوائم المالية باقية بعقدها.
     // س366 (الموجة المجمّعة دفعة الأمان 1): بوابتا حركة المادة وكشف
     // حساب الطرف صارتا آخر القائمة بالعرف ذاته — والقديمة باقية بمكانها.
+    // س408 (ج-1 — بسند س408 بعرف س387): بوابتا تصدير البيانات والفترات
+    // والإقفال صارتا الذيل بالعرف ذاته (28 مفتاحاً صارت 30).
     expect(subGateKeys.sublist(subGateKeys.length - 2),
-        <String>[kItemMovesKey, kPartyStatementKey],
+        <String>[kDataExportKey, kPeriodsGateKey],
         reason: 'الجديد آخر القائمة بعرف D-098 — لا إزياح لقائم');
-    expect(subGateKeys.last, kPartyStatementKey,
+    expect(subGateKeys.last, kPeriodsGateKey,
         reason: 'الجديد نهاية القائمة عرف D-098');
+    // س408 (ج-1 — س369): البوابتان الجديدتان بلا تسمية محركية — اللسان
+    // بلسان الشل حصراً (فحصه بس369_language_batch_test بالواجهة).
+    expect(subGateLabels.containsKey(kDataExportKey), isFalse);
+    expect(subGateLabels.containsKey(kPeriodsGateKey), isFalse);
     expect(subGateLabels[kCreateUsersKey], 'إنشاء مستخدم جديد');
     expect(subGateLabels[kDeactivateUsersKey], 'تعطيل مستخدم وفعّله');
     // س367: البوابة اتسعت فاتسعت تسميتها — الترقيم والتسمية جزء من

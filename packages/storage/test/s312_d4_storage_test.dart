@@ -48,7 +48,10 @@ void main() {
           .toSet();
       expect(cols, containsAll(['round_step_minor', 'round_mode']),
           reason: 'د4: عمودا التقريب نافذان بعد v46');
-      expect(DiqqahDatabase.schemaVersionValue, 52); // س405 (ب-4): v52 — جدول القوالب voucher_templates (سند نصف جاهز محفوّظ باسمه)
+      expect(DiqqahDatabase.schemaVersionValue, 53);
+    // س408 (ج-1 — بسند س408 بعرف س387): v53 — عمود القراءة فقط
+    // وجدول سجل الرقابة permission_audit_log بحارسيه.
+    // (كانت v52 بسند س405: جدول القوالب voucher_templates.)
     });
 
     test('شريحة قائمة قبل v46 تبقى بلا تقريب كما كانت حرفاً', () async {

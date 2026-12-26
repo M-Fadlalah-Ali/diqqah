@@ -278,24 +278,34 @@ void main() {
     addTearDown(db.close);
     final draftId = await db.createOrderDraft(saleOrderDraft(customerId, oilId));
 
-    // فاتورة على مسودة — مرفوضة
-    expect(
-        () => db.createInvoiceDraft(InvoiceDraft(
-            kind: InvoiceKind.sale,
-            dateText: '2026-03-15',
-            partyId: customerId,
-            warehouseId: warehouseId,
-            orderId: draftId,
-            lines: [
-              InvoiceLineDraft(
-                  itemId: oilId,
-                  unitId: unitId,
-                  qty: 1,
-                  qtyBase: 1,
-                  unitPriceMinor: 40000),
-            ])),
-        throwsA(isA<InvoiceValidationException>().having((e) => e.errors.first,
-            'not-confirmed', isA<InvoiceOrderNotConfirmed>())));
+    // فاتورة على مسودة — مرفوضة. س408 (ج-1 — بسند س408 بعرف س387):
+    // أُعيد صياغة التأكيد من نمط «expect بغلاف دالة» إلى الانتظار
+    // الحتمي inline — فالغلاف كان يتراكض مع ما بعده بالاختبار نفسه
+    // (confirmOrder) عند أول await في مسار الإنشاء (حرس القراءة فقط
+    // الجديد) فتُقرأ حالة الأمر بعد تأكيده ويظهر خطأ المخزون بدل خطأ
+    // الأمر — والانتظار الفوري يفحص الحالة الصحيحة حرفياً كما كان.
+    final caught = <InvoiceValidationException>[];
+    try {
+      await db.createInvoiceDraft(InvoiceDraft(
+          kind: InvoiceKind.sale,
+          dateText: '2026-03-15',
+          partyId: customerId,
+          warehouseId: warehouseId,
+          orderId: draftId,
+          lines: [
+            InvoiceLineDraft(
+                itemId: oilId,
+                unitId: unitId,
+                qty: 1,
+                qtyBase: 1,
+                unitPriceMinor: 40000),
+          ]));
+      fail('يجب رفض الفاتورة على أمر غير مؤكد');
+    } on InvoiceValidationException catch (e) {
+      caught.add(e);
+    }
+    expect(caught.single.errors.first, isA<InvoiceOrderNotConfirmed>(),
+        reason: 'الأمر غير المؤكد يرفض فاتورته');
 
     await db.confirmOrder(draftId);
     // والمردود لا يأخذ مرجع أمر أصلاً — فمرجعٌ على مردود يمر بالحرس

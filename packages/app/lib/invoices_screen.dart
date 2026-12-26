@@ -508,6 +508,13 @@ class InvoicesScreen extends StatefulWidget {
 }
 
 class _InvoicesScreenState extends State<InvoicesScreen> {
+  /// س408 (ج-1 — كتالوق §6): أزرار الكتابة تختفي من واجهة دور
+  /// القراءة فقط (الآلية المزدوجة — والمحرك يرفض الكتابة وحده):
+  /// زر إنشاء هذا السطح يغيب لصاحب الدور القارئ.
+  late final Future<bool> _writesBlocked =
+      loadSession(widget.db).then((s) => s?.isReadOnly ?? false);
+
+
   final TextEditingController _from = TextEditingController();
   final TextEditingController _to = TextEditingController();
 
@@ -1474,11 +1481,16 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: FutureBuilder<bool>(
+        future: _writesBlocked,
+        builder: (fabContext, writes) =>
+            (writes.data ?? false)
+                ? const SizedBox.shrink()
+                : FloatingActionButton.extended(
         onPressed: _openNew,
         icon: const Icon(Icons.receipt_long_outlined),
         label:  Text(S.newInvoice),
-      ),
+      ),      ),
       // D-255 (الموجة 5 س299): على العريض زر الإنشاء يقيم جهة البداية
       // فوق عمود القائمة (اليمين بالعربية) لا فوق لوحة التفاصيل — وعلى
       // الضيّق موضعه القائم حرفاً (endFloat الافتراضي بلا مساس).
@@ -4897,6 +4909,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
       csvName: '${invoiceDisplayLabelOf(invoice)}.csv',
       excelName: '${invoiceDisplayLabelOf(invoice)}.xlsx',
       logContext: 'invoice.share',
+    clientDocument: true,
       buildPdf: (scope) =>
           buildInvoicePrintoutBytes(widget.db, widget.invoiceId),
       buildCsv: (scope, csvSeparator) =>

@@ -6,6 +6,7 @@ import 'adaptive.dart';
 import 'context_menu.dart';
 import 'dq_log.dart';
 import 'l10n/app_strings.dart';
+import 'permission_audit_screen.dart';
 import 'session.dart';
 import 'user_rows.dart' show UserListRow, fetchUserListRows, roleNameOf;
 
@@ -48,6 +49,10 @@ String subGateLabelOf(String key) => switch (key) {
       kApproveHeldReceiptsKey => S.subGateLabelApproveHeldReceipts,
       kItemMovesKey => S.subGateLabelItemMoves,
       kPartyStatementKey => S.subGateLabelPartyStatement,
+      // س408 (ج-1 — س369: البوابتان الجديدتان لسانهما بلسان الشل حصراً —
+      // خرائط المجال مجمّدة خط أساس فلا يفترق النطاقان).
+      kDataExportKey => S.subGateLabelDataExport,
+      kPeriodsGateKey => S.subGateLabelPeriods,
       _ => key,
     };
 
@@ -61,6 +66,9 @@ String subGateHintOf(String key) => switch (key) {
       kApproveHeldReceiptsKey => S.subGateHintApproveHeldReceipts,
       kItemMovesKey => S.subGateHintItemMoves,
       kPartyStatementKey => S.subGateHintPartyStatement,
+      // س408 (ج-1): إفصاحا البوابتين الجديدتين بلسان الشل وحده.
+      kDataExportKey => S.subGateHintDataExport,
+      kPeriodsGateKey => S.subGateHintPeriods,
       _ => '',
     };
 
@@ -191,6 +199,9 @@ class _RolesScreenState extends State<RolesScreen> {
         role == null ? null : RolePermissions(role.permissions);
     final selected = <String>{...?perms?.keys};
     final selectedSubs = <String>{...?perms?.subKeys};
+    // س408 (ج-1 — س3: علم «قراءة فقط» من الحوار ذاته — يُضبط للنمطي
+    // والجديد والقائم سواء فتصنع «مراجع مخزون» بيدك بضغطة زر).
+    var readOnly = role?.isReadOnly ?? false;
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -210,6 +221,18 @@ class _RolesScreenState extends State<RolesScreen> {
                     ),
                   ),
                 if (role == null) const SizedBox(height: 8),
+                // س408 (ج-1): مفتاح الدور للقراءة فقط — العلم قبل مفاتيح
+                // الوحدات (أثره عليها كلها) وبنص إفصاحه.
+                SwitchListTile(
+                  key: const ValueKey('role_read_only_switch'),
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  value: readOnly,
+                  title: Text(S.rolesReadOnlyLabel),
+                  subtitle: Text(S.rolesReadOnlyHint),
+                  onChanged: (v) => setDialogState(() => readOnly = v),
+                ),
+                const Divider(height: 16),
                 for (final key in moduleKeys)
                   CheckboxListTile(
                     dense: true,
@@ -287,13 +310,17 @@ class _RolesScreenState extends State<RolesScreen> {
     try {
       // س164: البوابات الفرعية تُصاغ مع الوحدات (format بsubs) فلا
       // مربعٌ يُحفظ بلا صيغة ولا صيغةٌ تُفقد بوابتها.
+      // س408 (ج-1): والعلم يسافر معها بنداء واحد (س3).
       if (role == null) {
         await widget.db.createRole(
           name: nameController.text.trim(),
           permissions: permissions,
+          readOnly: readOnly,
         );
       } else {
-        await widget.db.updateRolePermissions(role.id, permissions);
+        await widget.db.updateRolePermissions(
+            role.id, permissions,
+            readOnly: readOnly);
       }
       await _reload();
     } catch (e) {
@@ -519,6 +546,90 @@ class _RolesScreenState extends State<RolesScreen> {
     }
   }
 
+  /// س408 (ج-1 — كتالوق §5/§11-8): إعادة تعيين كلمة المرور بيد
+  /// المدير — كلمة مؤقتة جديدة يصوغها الهاش بالواجهة (نمط first_run
+  /// كالولادة)، وراية «إلزام التغيير عند أول دخول» ترفعها التخزين
+  /// فلا تبقى كلمة المدير كلمة العمل. الباب وحدة المستخدمين (المدير
+  /// الافتراضي حاملها) والحقلان متطابقان إلزاماً قبل أي كتابة.
+  Future<void> _resetPasswordDialog(UserListRow user) async {
+    final password = TextEditingController();
+    final confirm = TextEditingController();
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(S.usersResetPasswordTitle),
+        content: SizedBox(
+          width: 420,
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              Text(S.usersResetPasswordNote),
+              const SizedBox(height: 8),
+              TextField(
+                controller: password,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: S.usersResetPasswordField,
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: confirm,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: S.usersResetPasswordConfirmField,
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(S.stockCountCancelShort),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(S.usersResetPasswordAction),
+          ),
+        ],
+      ),
+    );
+    if (saved != true) return;
+    if (password.text.isEmpty || password.text != confirm.text) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(S.usersResetPasswordMismatch)),
+      );
+      return;
+    }
+    try {
+      // س219: التجزئة بعزل الخلفية — نمط الولادة ذاته حرفاً.
+      final salt = PasswordHasher.newSalt();
+      final hash = await PasswordHasher.hashInBackground(
+          password.text, salt,
+          iterations: widget.hasherIterations);
+      await widget.db.resetUserPassword(
+        userId: user.id,
+        newPasswordHash:
+            PasswordHasher.formatStored(salt, hash, widget.hasherIterations),
+      );
+      await _reload();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(S.usersResetPasswordDone(user.name))),
+      );
+    } catch (e) {
+      await dqLog(widget.db, e, context: 'users.reset_password');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(S.usersDisableRejected(e, dqTag(e)))),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final roles = _roles;
@@ -530,6 +641,19 @@ class _RolesScreenState extends State<RolesScreen> {
         // بابها واسمها القائم بمجموعتها).
         title:       Text(S.rolesUsersMergedTitle),
         actions: [
+          // س408 (ج-1): سجل الرقابة — زر قسم الأدوار بلسان فعله
+          // (السجل قراءة صرفة لكل تغييرات الصلاحيات).
+          if (_showRolesSection)
+            IconButton(
+              tooltip: S.rolesAuditLogTitle,
+              icon: const Icon(Icons.gavel_outlined),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      PermissionAuditScreen(db: widget.db),
+                ),
+              ),
+            ),
           if (_showRolesSection)
             IconButton(
               tooltip: S.rolesNewTitle,
@@ -659,6 +783,13 @@ class _RolesScreenState extends State<RolesScreen> {
                             icon: Icons.manage_accounts_outlined,
                             onSelected: () => _assignRoleDialog(user, roles),
                           ),
+                        // س408 (ج-1): إعادة تعيين كلمة المرور — فعل
+                        // إداري من قائمة السياق كأخواته.
+                        RecordContextAction(
+                          label: S.usersResetPasswordTitle,
+                          icon: Icons.password_outlined,
+                          onSelected: () => _resetPasswordDialog(user),
+                        ),
                       ],
                       child: ListTile(
                         key: ValueKey('user_row_${user.id}'),
@@ -681,6 +812,12 @@ class _RolesScreenState extends State<RolesScreen> {
                               onPressed: roles == null || roles.isEmpty
                                   ? null
                                   : () => _assignRoleDialog(user, roles),
+                            ),
+                            IconButton(
+                              tooltip: S.usersResetPasswordTitle,
+                              icon: const Icon(Icons.password_outlined),
+                              key: ValueKey('user_reset_password_${user.id}'),
+                              onPressed: () => _resetPasswordDialog(user),
                             ),
                             IconButton(
                               tooltip: user.isActive

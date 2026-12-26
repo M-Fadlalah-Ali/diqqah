@@ -37,7 +37,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:diqqah_domain/diqqah_domain.dart' show xlsxMimeType;
+import 'package:diqqah_domain/diqqah_domain.dart'
+    show kDataExportKey, xlsxMimeType;
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -97,8 +98,24 @@ Future<void> showDiqqahShareFlow(
   required String excelName,
   String logContext = 'share_flow',
   List<DiqqahShareScope> scopes = const [],
+
+  /// س408 (ج-1 — كتالوق س5 الشطر الثنائي): هل هذا السطح مستنداً
+  /// واحداً لعميل يخصه؟ المستند الواحد (فاتورة/سند/أمر/عرض)
+  /// يبقى بكل صيغه بيد حامل وحدته («طباعة/مشاركة المستند للعميل
+  /// لحامل وحدته» — البائع يطبع فاتورة العميل عند التسليم)، وأما
+  /// الأسطح الجماعية (تقارير وكشوف وقوائم كبيرة) فتصدير بياناتها
+  /// CSV/أكسل خلف بوابة «تصدير البيانات» — المدير حصراً افتراضاً
+  /// (النجمة تشملها) ثم منحها يدوياً لمن تثق به — وPDF الطباعة
+  /// ليس تصديراً فتبقى بلا باب. الجلسة الخالية تمر بعرفها القائم
+  /// (س332 — الجهاز الواحد بلا أبواب).
+  bool clientDocument = false,
 }) async {
-  final format = await _pickShareFormat(context);
+  // س408 (ج-1): بوابة التصدير — صلاحية الجلسة الحية لحظة الفتح لا
+  // لقطة قديمة (نمط HM-2) — والمعفي منها المستند الواحد حصراً.
+  final exportAllowed = clientDocument ||
+      await _sessionCanExportData(db);
+  final format = await _pickShareFormat(context,
+      dataExportAllowed: exportAllowed);
   if (format == null || !context.mounted) return;
   final DiqqahShareScope scope;
   if (scopes.isNotEmpty) {
@@ -155,9 +172,27 @@ Future<void> showDiqqahShareFlow(
   }
 }
 
+/// س408 (ج-1): هل تجلس الجلسة الحية بوابة «تصدير البيانات»؟ — بلا
+/// جلسة تمر (عرف الجهاز الواحد)، وبدورها تُفحص لحظة الفتح بنمط
+/// حرس فتح الوحدات س384 (HM-2) لا بلسان النجمة وحدها (بوابة مفتاح
+/// صريح يُمنح من شاشة الصلاحيات).
+Future<bool> _sessionCanExportData(DiqqahDatabase db) async {
+  try {
+    final perms = await db.sessionPermissions();
+    return perms == null || perms.allowsSub(kDataExportKey);
+  } catch (_) {
+    return true;
+  }
+}
+
 /// الخطوة الأولى — صيغة الملف (D-257: أيقونة أولاً ولسان ثانياً —
 /// وD-313: الثلاثة دائماً بكل سطح — PDF القائم لا يُحذف).
-Future<DiqqahShareFormat?> _pickShareFormat(BuildContext context) =>
+/// س408 (ج-1): CSV وأكسل خلف بوابة «تصدير البيانات» بالأسطح
+/// الجماعية — بلاطتاهما معطلتان بسطر إفصاح يسمّي البوابة (قلم
+/// معطل لا مخفي — F2) وPDF الطباعة سليمة بلا باب.
+Future<DiqqahShareFormat?> _pickShareFormat(
+    BuildContext context,
+    {bool dataExportAllowed = true}) =>
     showModalBottomSheet<DiqqahShareFormat>(
       context: context,
       builder: (sheetContext) => SafeArea(
@@ -184,17 +219,31 @@ Future<DiqqahShareFormat?> _pickShareFormat(BuildContext context) =>
               leading: const Icon(Icons.table_view_outlined),
               title: const Text('CSV'),
               subtitle: Text(S.shareFormatCsvSubtitle),
-              onTap: () =>
-                  Navigator.of(sheetContext).pop(DiqqahShareFormat.csv),
+              // س408 (ج-1): البوابة تعطّل CSV بالأسطح الجماعية.
+              onTap: dataExportAllowed
+                  ? () =>
+                      Navigator.of(sheetContext).pop(DiqqahShareFormat.csv)
+                  : null,
             ),
             ListTile(
               key: const ValueKey('share_format_excel'),
               leading: const Icon(Icons.grid_on_outlined),
               title: const Text('Excel'),
               subtitle: Text(S.shareFormatExcelSubtitle),
-              onTap: () =>
-                  Navigator.of(sheetContext).pop(DiqqahShareFormat.excel),
+              // س408 (ج-1): والبوابة ذاتها تعطّل أكسل.
+              onTap: dataExportAllowed
+                  ? () =>
+                      Navigator.of(sheetContext).pop(DiqqahShareFormat.excel)
+                  : null,
             ),
+            if (!dataExportAllowed)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(
+                  S.shareExportGateReason,
+                  style: Theme.of(sheetContext).textTheme.bodySmall,
+                ),
+              ),
             const SizedBox(height: 8),
           ],
         ),

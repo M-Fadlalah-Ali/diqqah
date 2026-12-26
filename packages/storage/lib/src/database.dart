@@ -780,7 +780,11 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   // س405 (ب-4 — قوالب السندات): v52 — جدول القوالب الصغير
   // voucher_templates (سند نصف جاهز محفوظ باسمه يتكرر عبر الزمن —
   // والمبلغ خاوٍ افتراضاً بخيار حفظ صريح [قرر]).
-  static const int schemaVersionValue = 52;
+  // س408 (ج-1 — كتالوق المرحلة الأولى): v53 — عمود علم القراءة
+  // فقط على صف الدور (is_read_only صفراً لكل قائم فلا مساس) وجدول
+  // سجل الرقابة permission_audit_log بحارسيه الإلحاقيين (عرف «يغلق
+  // فوراً» — لا تعديل ولا حذف أبداً).
+  static const int schemaVersionValue = 53;
 
   @override
   int get schemaVersion => schemaVersionValue;
@@ -800,6 +804,9 @@ class DiqqahDatabase extends _$DiqqahDatabase {
           // س405 (ب-4): جدول القوالب الصغير — من زارعته الواحدة مع
           // جداول السندات (ومساره المعلن بترحيلة v52 للقديم).
           await createVoucherTemplateTable(this);
+          // س408 (ج-1): جدول سجل الرقابة وحارساه — من زارعته الواحدة
+          // (ومساره المعلن بترحيلة v53 للقديم).
+          await createPermissionAuditTable(this);
           await createVoucherTriggers(this);
           await createTransferTables(this);
           await createCountTables(this);
@@ -2136,6 +2143,26 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     await createVoucherTemplateTable(this);
   }
 
+  /// ترحيلة v53 — س408 (ج-1 — كتالوق المرحلة الأولى): عمود علم
+  /// القراءة فقط على صف الدور (ALTER TABLE خالصة بADD COLUMN — لا
+  /// إعادة بناء بعرف الأعمدة الجديدة) وجدول سجل الرقابة بحارسَيه
+  /// الإلحاقيين — كلاهما آمن التكرار (pragma فحص العمود للدور
+  /// درس v3 — والجدول باب مستخلق كله دفعة واحدة بعرف v52 حرفاً
+  /// فالترحيلة مسار القديم حده فقط).
+  Future<void> _migrateV53(Migrator m) async {
+    final roleCols = (await customSelect(
+            "SELECT name FROM pragma_table_info('roles')")
+        .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!roleCols.contains('is_read_only')) {
+      await customStatement(
+          'ALTER TABLE roles ADD COLUMN is_read_only '
+          'INTEGER NOT NULL DEFAULT 0');
+    }
+    await createPermissionAuditTable(this);
+  }
+
   /// جدول الترحيلات — خريطة الفهرس ← الترحيلة المسماة (س228/تحويل
   /// 2026-12-07): الفهرس غائب فلا خطوة — عقد سلسلة if القائمة
   /// نفسها حرفاً، وبلا فهرس مكرر قطعاً (بنية الخريطة ترفضه بنائها).
@@ -2191,6 +2218,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         50: _migrateV50,
         51: _migrateV51,
         52: _migrateV52,
+        53: _migrateV53,
       };
 
   /// F-015: `device_id` يتولد مرة واحدة ويعود ثابتاً في كل الاستدعاءات
@@ -2365,6 +2393,12 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     return id;
   }
 
+  /// س408 (ج-1): النص المشترك للمستخدم المطلوب غيابه — ثابت واحد
+  /// لاستعمالين (تعطيل/تفعيل س211 وإعادة تعيين الكلمة س408) فلا
+  /// تتكرر الحرفية بتعداد حارس عربية المحرك (س369: لا نمو).
+  static const String _userTargetMissingText =
+      'المستخدم المطلوب غير موجود';
+
   /// س211 (D-216): التعطيل والتفعيل بطي is_active حصراً — لا حذف
   /// فيزيائي (عرف س-33) وأرشفةُ المستخدم تعقب أثريه القيدي. الحمايات
   /// الثلاثة المعتمدة: الجلسة الحالية لا تُعطَّل بيدها (التبديل هو
@@ -2378,7 +2412,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
           ..where((t) => t.id.equals(userId)))
         .getSingleOrNull();
     if (target == null) {
-      throw StateError('المستخدم المطلوب غير موجود');
+      throw StateError(_userTargetMissingText);
     }
     if (!active) {
       if (userId == await currentUserId()) {
@@ -2449,6 +2483,46 @@ class DiqqahDatabase extends _$DiqqahDatabase {
       ),
     );
     await recordSystemEvent('user_password_changed', userId: user.id);
+  }
+
+  /// س408 (ج-1 — كتالوق §5/§11-8: «إعادة تعيين كلمة المرور بيد
+  /// المدير» — سلوك فقط بلا ترحيلة): المدير يضبط كلمة مؤقتة لمستخدم
+  /// نسي كلمته (الحساب المعطّل بنسيانها كان عطلاً بلا سبيل — والشيفرة
+  /// القائمة كانت تضبط الكلمة عند الإنشاء حصراً) — فتُكتب الجديدة
+  /// بصيغتها المصوغة بالواجهة (PasswordHasher بنمط first_run) وترفع
+  /// راية «إلزام التغيير عند أول دخول» (س211) فلا تبقى كلمة المدير
+  /// كلمة العمل — والحدث بنظام الأحداث (لا سجل الرقابة — س4: المرحلة
+  /// الأولى له «تغييرات الصلاحيات حصراً» فإعادة التعيين ليس منها).
+  /// الباب وحدة المستخدمين بدور الجلسة (المدير الافتراضي حاملها —
+  /// «زر بيد المدير بشاشة المستخدمين»).
+  Future<void> resetUserPassword({
+    required int userId,
+    required String newPasswordHash,
+  }) async {
+    // ن-28 (م7/س332): حرس محركي — وحدة المستخدمين بدور الجلسة
+    // (تسمية الفعل من خريطة المجال — لا لسان جديد محركياً عرف س369).
+    await requireSessionModule('users', moduleLabels['users']!);
+    final target = await (select(appUsers)
+          ..where((t) => t.id.equals(userId)))
+        .getSingleOrNull();
+    if (target == null) {
+      throw StateError(_userTargetMissingText);
+    }
+    await (update(appUsers)..where((t) => t.id.equals(userId))).write(
+      AppUsersCompanion(
+        passwordHash: Value(newPasswordHash),
+        mustChangePassword: const Value(true),
+        failedLoginAttempts: const Value(0),
+        lockedUntil: const Value(0),
+        updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
+      ),
+    );
+    final actor = await currentUser();
+    await recordSystemEvent(
+      'user_password_reset',
+      userId: actor?.id,
+      payload: <String, Object?>{'target_user_id': userId},
+    );
   }
 
   // ═══════════════════════════════════════════════════════════════
@@ -2905,33 +2979,69 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     return RolePermissions(role.permissions);
   }
 
+  /// س408 (ج-1 — كتالوق §6/§7): هل دور الجلسة الحية للقراءة فقط؟
+  /// بلا جلسة أو بلا دور يعود صفراً (عرف الجلسة الخالية س332 —
+  /// الجهاز الواحد بلا أبواب) — وقراءته استعلامان صغيران حسب الجلسة.
+  Future<bool> sessionReadOnly() async {
+    final user = await sessionUser();
+    if (user == null) return false;
+    final role = await roleOf(user);
+    return role?.isReadOnly ?? false;
+  }
+
+  /// س408 (ج-1): رفض كتابة جلسة القراءة فقط — نداء محركي صريح
+  /// بمسارات مستندات الموجة (إنشاء/ترحيل/إقفال الفاتورة والسند
+  /// والأمر والعرض والتحويل والتسوية والقوالب والصناديق) — الآلية
+  /// المزدوجة للكتالوق §6: الواجهة تخفي أزرار الكتابة والمحرك يرفض
+  /// الطلب ولو جاء بطريق التفافي (نفس عرف حارس المجال القائم ث-12).
+  Future<void> requireSessionNotReadOnly(String actionLabel) async {
+    if (await sessionReadOnly()) {
+      throw ReadOnlySessionException(actionLabel);
+    }
+  }
+
   /// حرس محركي: اشتراط وحدة بدور الجلسة — رسالة تسمّي الفعل ووحدته.
+  /// س408 (ج-1): وصاحب الدور للقراءة فقط يُرفض كتابته هنا أيضاً
+  /// (المسهر الأصغر قبل رسالة الوحدة — فترتيب الرفض: الوحدة أولاً
+  /// لأنها الأدق، فالقراءة فقط فوق حاملها).
   Future<void> requireSessionModule(
       String moduleKey, String actionLabel) async {
     final perms = await sessionPermissions();
-    if (perms == null || perms.allows(moduleKey)) return;
-    throw StateError(
-        '$actionLabel بيد وحدة «${moduleLabels[moduleKey] ?? moduleKey}» '
-        '— وليست بصلاحية جلسة المستخدم');
+    if (perms == null) return;
+    if (!perms.allows(moduleKey)) {
+      throw StateError(
+          '$actionLabel بيد وحدة «${moduleLabels[moduleKey] ?? moduleKey}» '
+          '— وليست بصلاحية جلسة المستخدم');
+    }
+    await requireSessionNotReadOnly(actionLabel);
   }
 
   /// حرس محركي: اشتراط بوابة فرعية بدور الجلسة.
+  /// س408 (ج-1): والقراءة فقط تُرفض كتابتها هنا كذلك.
   Future<void> requireSessionSubGate(
       String subGateKey, String actionLabel) async {
     final perms = await sessionPermissions();
-    if (perms == null || perms.allowsSub(subGateKey)) return;
-    throw StateError(
-        '$actionLabel ببوابة «${subGateLabels[subGateKey] ?? subGateKey}» '
-        '— وليست بصلاحية جلسة المستخدم');
+    if (perms == null) return;
+    if (!perms.allowsSub(subGateKey)) {
+      throw StateError(
+          '$actionLabel ببوابة «${subGateLabels[subGateKey] ?? subGateKey}» '
+          '— وليست بصلاحية جلسة المستخدم');
+    }
+    await requireSessionNotReadOnly(actionLabel);
   }
 
   /// حرس محركي: اشتراط النجمة (كامل الوحدات) بدور الجلسة — بوابة
   /// النسخ والاستعادة (ث-12: الواجهة تستدعيه والمحرك يستقيم به معاً).
+  /// س408 (ج-1): والقراءة فقط كذلك — فدور قارئ كامل الوحدات ممكن
+  /// بيد المالك (نجمة مع علم) فحارس الاستعادة يوقفه.
   Future<void> requireSessionAllModules(String actionLabel) async {
     final perms = await sessionPermissions();
-    if (perms == null || perms.isAll) return;
-    throw StateError('$actionLabel بيد كامل الوحدات حصراً — ودور جلسة '
-        'المستخدم ليس كاملاً');
+    if (perms == null) return;
+    if (!perms.isAll) {
+      throw StateError('$actionLabel بيد كامل الوحدات حصراً — ودور جلسة '
+          'المستخدم ليس كاملاً');
+    }
+    await requireSessionNotReadOnly(actionLabel);
   }
 
   /// س203: قراءة قيمة نصية من app_meta بمفتاحها — والغائب null.
@@ -3660,11 +3770,81 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     return user;
   }
 
+  /// س408 (ج-1 — كتالوق §5 بقرار س4 «يغلق فوراً»): كتابة حدث رقابي
+  /// واحد بسجل الصلاحيات — من (جلسة الفاعل لحظة الفعل — نص دخوله
+  /// صادقاً لا معرّفه الذي قد يغيّب) ومتى وماذا (الفعل برمزه وحمولته)
+  /// ولمن (الهدف). الإلحاق بعد نجاح الفعل ذاته — فشل الإلحاق يظهر
+  /// خطأً معللاً فلا فعل صامت بلا أثر أبداً (عكس logError الأقصى
+  /// الجهد — هذا سجل رقابة لا تشخيص).
+  Future<void> _auditPermissionChange({
+    required String action,
+    required String target,
+    String details = '',
+  }) async {
+    final user = await currentUser();
+    await customStatement(
+        'INSERT INTO permission_audit_log '
+        '(at, actor_user_id, actor_login, action, target, details) '
+        'VALUES (?, ?, ?, ?, ?, ?)',
+        [
+          DateTime.now().millisecondsSinceEpoch,
+          user?.id,
+          user?.login,
+          action,
+          target,
+          details,
+        ],
+    );
+  }
+
+  /// س408 (ج-1): قراءة سجل الرقابة — الأحدث أولاً — لشاشته من الشاشة
+  /// الموحدة (خلف وحدة الأدوار — عرضٌ صرفٌ لا مسار كتابة).
+  Future<List<Map<String, Object?>>> permissionAuditLog({int limit = 200}) async {
+    final rows = await customSelect(
+        'SELECT id, at, actor_login, action, target, details '
+        'FROM permission_audit_log ORDER BY id DESC LIMIT ?',
+        variables: [Variable.withInt(limit)],
+    ).get();
+    return [for (final r in rows) r.data];
+  }
+
+  /// س408 (ج-1 — كتالوق §6/§7 بقرار س3): زرع دور مسمى بعلمه —
+  /// بذر بيانٍ لا مخطط بعرف ensureDefaultRoles (فاحص الفراغ بالاسم
+  /// آمن التكرار أي مسار وصول — والأدوار القائمة بأذوناتها لا تُمسّ)،
+  /// والنداء بلسان الشل عند الإقلاع (بذرة «مراجع» — الاسم بلسانه لا
+  /// مصنوعاً محركياً عرف س369 فلا تسميه الشيفرة أبداً).
+  Future<void> ensureRoleSeed({
+    required String name,
+    required String permissions,
+    bool readOnly = false,
+  }) async {
+    final existing = await (select(roles)
+          ..where((t) => t.name.equals(name)))
+        .getSingleOrNull();
+    if (existing != null) return;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await into(roles).insert(
+      RolesCompanion.insert(
+        name: name,
+        permissions: Value(permissions),
+        isReadOnly: Value(readOnly),
+        uuid: const Uuid().v4(),
+        createdAt: Value(now),
+        updatedAt: Value(now),
+      ),
+    );
+  }
+
   /// إنشاء دور مخصص بأذوناته (F-080: «إنشاء أدوار مخصصة») — الاسم
   /// الفريد قيد قاعدة البيانات ذاته (UNIQUE) والتكرار يُرفض استثناءً
   /// تلتقطه الواجهة وتعرضه برسالته.
-  Future<int> createRole(
-      {required String name, required String permissions}) async {
+  /// س408 (ج-1 — س3: علم القراءة فقط من حوار الأذونات نفسه فتصنع
+  /// «مراجع مخزون» بيديك بضغطة — والحدث الرقابي يوثق إنشاءه بعلمه).
+  Future<int> createRole({
+    required String name,
+    required String permissions,
+    bool readOnly = false,
+  }) async {
     // ن-28 (م7/س332): حرس محركي — وحدة الأدوار بدور الجلسة.
     await requireSessionModule('roles', 'roles.create');
     // س385 (UR-2 — الدفعة الآلية للصلاحيات 2/4): «لا يُمَس كامل
@@ -3679,6 +3859,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
       RolesCompanion.insert(
         name: name,
         permissions: Value(permissions),
+        isReadOnly: Value(readOnly),
         uuid: const Uuid().v4(),
         createdAt: Value(now),
         updatedAt: Value(now),
@@ -3692,15 +3873,25 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         'role_id': id,
         'name': name,
         'permissions': permissions,
+        'read_only': readOnly,
       },
+    );
+    // س408 (ج-1): سجل الرقابة — «يغلق فوراً» (من/متى/ماذا/لمن).
+    await _auditPermissionChange(
+      action: 'role_created',
+      target: name,
+      details: 'permissions=$permissions; read_only=$readOnly',
     );
     return id;
   }
 
   /// تحديث أذونات دور قائم — الاسم لا يُمسّ (هوية الدور، والسندات
-  /// المرجعية به تظل صحيحة).
+  /// المرجعية به تظل صحيحة). س408 (ج-1): والعلم يُحدّث معها بنداء
+  /// واحد من الحوار ذاته (قرار س3) والحدث الرقابي يوثق قبل/بعد
+  /// الأذون والعلم معاً.
   Future<void> updateRolePermissions(
-      int roleId, String permissions) async {
+      int roleId, String permissions,
+      {bool? readOnly}) async {
     // ن-28 (م7/س332): حرس محركي — وحدة الصلاحيات بدور الجلسة.
     await requireSessionModule('roles', 'تعديل الصلاحيات');
     // س385 (UR-2): لا يُمَس كامل الصلاحيات بيد ناقصة — منح النجمة أو
@@ -3721,9 +3912,11 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     } else if (touchesOwn) {
       await requireSessionAllModules('roles.own_role_edit');
     }
+    final newReadOnly = readOnly ?? target?.isReadOnly ?? false;
     await (update(roles)..where((t) => t.id.equals(roleId))).write(
       RolesCompanion(
         permissions: Value(permissions),
+        isReadOnly: Value(newReadOnly),
         updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
       ),
     );
@@ -3735,7 +3928,16 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         'role_id': roleId,
         'from': target?.permissions ?? '',
         'to': permissions,
+        'read_only_from': target?.isReadOnly ?? false,
+        'read_only_to': newReadOnly,
       },
+    );
+    // س408 (ج-1): سجل الرقابة — قبل/بعد الأذون والعلم معاً.
+    await _auditPermissionChange(
+      action: 'role_permissions_updated',
+      target: target?.name ?? 'role#$roleId',
+      details: 'from=${target?.permissions ?? ''}; to=$permissions; '
+          'read_only=${target?.isReadOnly ?? false}>$newReadOnly',
     );
   }
 
@@ -3748,6 +3950,14 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     // مما يوزع بيد ناقصة).
     final target =
         await (select(roles)..where((t) => t.id.equals(roleId)))
+            .getSingleOrNull();
+    final previousUser = await (select(appUsers)
+          ..where((t) => t.id.equals(userId)))
+        .getSingleOrNull();
+    final previousRole = previousUser == null
+        ? null
+        : await (select(roles)
+                  ..where((t) => t.id.equals(previousUser.roleId)))
             .getSingleOrNull();
     final sessionUser = await currentUser();
     final self = sessionUser != null && sessionUser.id == userId;
@@ -3772,6 +3982,13 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         'target_user_id': userId,
         'role_id': roleId,
       },
+    );
+    // س408 (ج-1): سجل الرقابة — التعيين حدث رقابي صادق (لمن: المستخدم
+    // بدخوله — ماذا: الدورين باسميهما قبل/بعد).
+    await _auditPermissionChange(
+      action: 'user_role_assigned',
+      target: previousUser?.login ?? 'user#$userId',
+      details: 'from=${previousRole?.name ?? ''}; to=${target?.name ?? ''}',
     );
   }
 
@@ -8860,7 +9077,11 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   Future<CashBoxRow?> cashBoxById(int id) => vCashBoxById(this, id);
 
-  Future<int> createCashBox({ required String name, required int currencyId, String kind = 'cash', String? bankName, String? accountNumber, }) async => vCreateCashBox(this, name: name, currencyId: currencyId, kind: kind, bankName: bankName, accountNumber: accountNumber);
+  Future<int> createCashBox({ required String name, required int currencyId, String kind = 'cash', String? bankName, String? accountNumber, }) async {
+    // س408 (ج-1): القراءة فقط ترفض إنشاء الصناديق (labels من خريطة المجال).
+    await requireSessionNotReadOnly(moduleLabels['boxes']!);
+    return vCreateCashBox(this, name: name, currencyId: currencyId, kind: kind, bankName: bankName, accountNumber: accountNumber);
+  }
 
   // ═══ جسور ج4 (دفعة 2026-12-08 — وثيقة 17 §3-ب): تفويض
   // بنفس الأسماء والتواقيع الحرفية لدوال محرك التجارة
@@ -8873,7 +9094,11 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   Future<Map<int, int>> orderFulfilledQtyByItem(int orderId, {int? excludeInvoiceId}) async => tOrderFulfilledQtyByItem(this, orderId, excludeInvoiceId: excludeInvoiceId);
 
-  Future<int> createOrderDraft(OrderDraft draft) async => tCreateOrderDraft(this, draft);
+  Future<int> createOrderDraft(OrderDraft draft) async {
+    // س408 (ج-1): القراءة فقط ترفض إنشاء الطلبات (labels من خريطة المجال).
+    await requireSessionNotReadOnly(moduleLabels['orders']!);
+    return tCreateOrderDraft(this, draft);
+  }
 
   Future<void> updateOrderDraft(int orderId, OrderDraft draft) async => tUpdateOrderDraft(this, orderId, draft);
 
@@ -8881,7 +9106,11 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   Future<String> confirmOrder(int orderId) async => tConfirmOrder(this, orderId);
 
-  Future<void> cancelOrder(int orderId) async => tCancelOrder(this, orderId);
+  Future<void> cancelOrder(int orderId) async {
+    // س408 (ج-1): القراءة فقط ترفض إلغاء الطلبات (labels من خريطة المجال).
+    await requireSessionNotReadOnly(moduleLabels['orders']!);
+    return tCancelOrder(this, orderId);
+  }
 
   Future<void> closeOrder(int orderId) async => tCloseOrder(this, orderId);
 
@@ -8897,7 +9126,11 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   Future<OrderConversionPreview> prepareOrderConversion( int orderId) async => tPrepareOrderConversion(this, orderId);
 
-  Future<int> createQuotationDraft(QuotationDraft draft) async => tCreateQuotationDraft(this, draft);
+  Future<int> createQuotationDraft(QuotationDraft draft) async {
+    // س408 (ج-1): القراءة فقط ترفض إنشاء العروض (labels من خريطة المجال).
+    await requireSessionNotReadOnly(moduleLabels['quotations']!);
+    return tCreateQuotationDraft(this, draft);
+  }
 
   Future<void> updateQuotationDraft( int quotationId, QuotationDraft draft) async => tUpdateQuotationDraft(this, quotationId, draft);
 
@@ -8925,9 +9158,17 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   Future<String?> quotationNumberOf(int quotationId) async => tQuotationNumberOf(this, quotationId);
 
-  Future<int> createInvoiceDraft(InvoiceDraft draft) async => tCreateInvoiceDraft(this, draft);
+  Future<int> createInvoiceDraft(InvoiceDraft draft) async {
+    // س408 (ج-1): القراءة فقط ترفض إنشاء الفواتير (labels من خريطة المجال).
+    await requireSessionNotReadOnly(moduleLabels['invoices']!);
+    return tCreateInvoiceDraft(this, draft);
+  }
 
-  Future<int> postInvoice(int invoiceId) async => tPostInvoice(this, invoiceId);
+  Future<int> postInvoice(int invoiceId) async {
+    // س408 (ج-1): القراءة فقط ترفض ترحيل الفواتير (labels من خريطة المجال).
+    await requireSessionNotReadOnly(moduleLabels['invoices']!);
+    return tPostInvoice(this, invoiceId);
+  }
 
   Future<void> deleteInvoiceDraft(int invoiceId) async => tDeleteInvoiceDraft(this, invoiceId);
 
@@ -9034,31 +9275,51 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   Future<void> disableCashBox(int boxId) async => vDisableCashBox(this, boxId);
 
-  Future<int> createVoucherDraft(VoucherDraft draft) async => vCreateVoucherDraft(this, draft);
+  Future<int> createVoucherDraft(VoucherDraft draft) async {
+    // س408 (ج-1): القراءة فقط ترفض إنشاء السندات (labels من خريطة المجال).
+    await requireSessionNotReadOnly(moduleLabels['vouchers']!);
+    return vCreateVoucherDraft(this, draft);
+  }
 
   // ═══ س405 (ب-4 — قوالب السندات): سند نصف جاهز محفوظ باسمه يتكرر عبر
   // الزمن (س392) — إنشاء وتحديث وحذف ناعم وقراءة بفلتر الباب، بمدقق
   // المجال قبل أي كتابة وحدث توثيقي مع كل تغيير بعرف المستندات. ═══
-  Future<int> createVoucherTemplate(VoucherTemplateDraft draft) async =>
-      vCreateVoucherTemplate(this, draft);
+  Future<int> createVoucherTemplate(VoucherTemplateDraft draft) async {
+    // س408 (ج-1): القراءة فقط ترفض إنشاء القوالب (labels من خريطة المجال).
+    await requireSessionNotReadOnly(moduleLabels['vouchers']!);
+    return vCreateVoucherTemplate(this, draft);
+  }
 
   Future<void> updateVoucherTemplate(
-          int id, VoucherTemplateDraft draft) async =>
-      vUpdateVoucherTemplate(this, id, draft);
+          int id, VoucherTemplateDraft draft) async {
+    // س408 (ج-1): القراءة فقط ترفض تحديث القوالب (labels من خريطة المجال).
+    await requireSessionNotReadOnly(moduleLabels['vouchers']!);
+    return vUpdateVoucherTemplate(this, id, draft);
+  }
 
-  Future<void> deleteVoucherTemplate(int id) async =>
-      vDeleteVoucherTemplate(this, id);
+  Future<void> deleteVoucherTemplate(int id) async {
+    // س408 (ج-1): القراءة فقط ترفض حذف القوالب (labels من خريطة المجال).
+    await requireSessionNotReadOnly(moduleLabels['vouchers']!);
+    return vDeleteVoucherTemplate(this, id);
+  }
 
   Future<List<VoucherTemplateRow>> voucherTemplatesOf(
           {VoucherTemplateDoor? door}) async =>
       vListVoucherTemplates(this, door: door);
 
-  Future<int> postVoucher(int voucherId) async => vPostVoucher(this, voucherId);
+  Future<int> postVoucher(int voucherId) async {
+    // س408 (ج-1): القراءة فقط ترفض ترحيل السندات (labels من خريطة المجال).
+    await requireSessionNotReadOnly(moduleLabels['vouchers']!);
+    return vPostVoucher(this, voucherId);
+  }
 
   /// س403 (ب-2): ترحيل سلسلة السندات — كل سطر سند تام برقم مستقل
   /// بمعاملة ذرّ واحدة (كله أو لا شيء) — يرجع الحصيلة بأرقامها المتتالية.
-  Future<VoucherChainPosted> postVoucherChain(List<VoucherDraft> drafts) async =>
-      vPostVoucherChain(this, drafts);
+  Future<VoucherChainPosted> postVoucherChain(List<VoucherDraft> drafts) async {
+    // س408 (ج-1): القراءة فقط ترفض ترحيل سلاسل السندات (labels من خريطة المجال).
+    await requireSessionNotReadOnly(moduleLabels['vouchers']!);
+    return vPostVoucherChain(this, drafts);
+  }
 
   /// س404 (ب-3): ترحيل سلسلة التحويلات — الصندوق المصدر أعلى النموذج
   /// وأسطره صناديق الاستقبال بمعاملة ذرّ واحدة — يرجع الحصيلة بأرقامها
@@ -9080,7 +9341,11 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   Future<void> deleteVoucherDraft(int voucherId) async => vDeleteVoucherDraft(this, voucherId);
 
-  Future<int> createHeldVoucher( VoucherDraft draft, { required int userId, required String userName, required String roleName, }) async => vCreateHeldVoucher(this, draft, userId: userId, userName: userName, roleName: roleName);
+  Future<int> createHeldVoucher( VoucherDraft draft, { required int userId, required String userName, required String roleName, }) async {
+    // س408 (ج-1): القراءة فقط ترفض إنشاء المعلق (labels من خريطة المجال).
+    await requireSessionNotReadOnly(moduleLabels['vouchers']!);
+    return vCreateHeldVoucher(this, draft, userId: userId, userName: userName, roleName: roleName);
+  }
 
   /// س104/س386 (VC-1): اعتماد التحصيل المعلق — صار بهوية المعتمِب
   /// كأخيه الرفض (حدث posted بلقطة السند وبهويته معاً وحركة الصندوق
@@ -9109,13 +9374,29 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   Future<List<OpenInvoiceCandidate>> openInvoicesForParty({ required VoucherKind kind, required int partyId, required int currencyId, }) async => vOpenInvoicesForParty(this, kind: kind, partyId: partyId, currencyId: currencyId);
 
-  Future<int> createCashTransferDraft(CashTransferDraft draft) async => vCreateCashTransferDraft(this, draft);
+  Future<int> createCashTransferDraft(CashTransferDraft draft) async {
+    // س408 (ج-1): القراءة فقط ترفض إنشاء التحويلات (labels من خريطة المجال).
+    await requireSessionNotReadOnly(moduleLabels['vouchers']!);
+    return vCreateCashTransferDraft(this, draft);
+  }
 
-  Future<int> postCashTransfer(int transferId) async => vPostCashTransfer(this, transferId);
+  Future<int> postCashTransfer(int transferId) async {
+    // س408 (ج-1): القراءة فقط ترفض ترحيل التحويلات (labels من خريطة المجال).
+    await requireSessionNotReadOnly(moduleLabels['vouchers']!);
+    return vPostCashTransfer(this, transferId);
+  }
 
-  Future<int> createCashAdjustmentDraft(CashAdjustmentDraft draft) async => vCreateCashAdjustmentDraft(this, draft);
+  Future<int> createCashAdjustmentDraft(CashAdjustmentDraft draft) async {
+    // س408 (ج-1): القراءة فقط ترفض إنشاء التسويات (labels من خريطة المجال).
+    await requireSessionNotReadOnly(moduleLabels['boxes']!);
+    return vCreateCashAdjustmentDraft(this, draft);
+  }
 
-  Future<int> postCashAdjustment(int adjustmentId) async => vPostCashAdjustment(this, adjustmentId);
+  Future<int> postCashAdjustment(int adjustmentId) async {
+    // س408 (ج-1): القراءة فقط ترفض ترحيل التسويات (labels من خريطة المجال).
+    await requireSessionNotReadOnly(moduleLabels['boxes']!);
+    return vPostCashAdjustment(this, adjustmentId);
+  }
 
   Future<VoucherDocument?> voucherById(int id) async => vVoucherById(this, id);
 
@@ -9123,9 +9404,17 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   Future<int> invoiceCoveredDocMinor(int invoiceId) async => vInvoiceCoveredDocMinor(this, invoiceId);
 
-  Future<int> createBankReconciliationDraft( BankReconciliationDraft draft) async => vCreateBankReconciliationDraft(this, draft);
+  Future<int> createBankReconciliationDraft( BankReconciliationDraft draft) async {
+    // س408 (ج-1): القراءة فقط ترفض إنشاء مطابقات البنوك (labels من خريطة المجال).
+    await requireSessionNotReadOnly(moduleLabels['boxes']!);
+    return vCreateBankReconciliationDraft(this, draft);
+  }
 
-  Future<int> postBankReconciliation(int bankReconId) async => vPostBankReconciliation(this, bankReconId);
+  Future<int> postBankReconciliation(int bankReconId) async {
+    // س408 (ج-1): القراءة فقط ترفض ترحيل مطابقات البنوك (labels من خريطة المجال).
+    await requireSessionNotReadOnly(moduleLabels['boxes']!);
+    return vPostBankReconciliation(this, bankReconId);
+  }
 
   Future<int> bankBoxBookBalanceDocMinor(int boxId,
           {int? fxRate, String? asOfText}) async =>

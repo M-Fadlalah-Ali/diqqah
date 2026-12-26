@@ -53,6 +53,11 @@ class SessionInfo {
   /// المشتريات وهامشها، والمدير والمحاسب يريانها كما كانا.
   bool get canSeeFinancialReports =>
       roleCanSeeFinancialReports(permissions);
+
+  /// س408 (ج-1 — كتالوق §6/س3): هل دور الجلسة للقراءة فقط؟ —
+  /// للواجهة تخفي أزرار الإنشاء لأصحابه (المحرك يرفض الكتابة من
+  /// تلقاء نفسه — الآلية المزدوجة).
+  bool get isReadOnly => role.isReadOnly;
 }
 
 /// قراءة الجلسة من القاعدة — null عند غياب المستخدم أو فشل القراءة
