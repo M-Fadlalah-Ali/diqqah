@@ -13,6 +13,9 @@ import 'vouchers_screen.dart'
         tabList,
         TransferEditScreen,
         TransferDetailScreen;
+// س404 (ب-3): شاشة سلسلة التحويلات — إتاحة السلسلة بالتحويلات
+// [قرر: نعم].
+import 'transfer_chain_screen.dart';
 import 'date_picker.dart';
 import 'doc_labels.dart';
 import 'hijri_display.dart';
@@ -74,6 +77,18 @@ class _BoxTransfersScreenState extends State<BoxTransfersScreen> {
       builder: (_) => TransferEditScreen(db: widget.db),
     ));
     // بعد العودة من النموذج تُجدَّد القائمة.
+    _tabKey.currentState?.reload();
+  }
+
+  /// س404 (ب-3): زر «إدخال متعدد» أسفل السجل — إتاحة السلسلة
+  /// بالتحويلات [قرر: نعم] (س393: «الكلفة زر لا غير والتماثل أسهل
+  /// تعلماً») — الصندوق المصدر أعلى النموذج وأسطره صناديق الاستقبال
+  /// وفحص الرصيد على المجموع (بعد العودة تُجدَّد القائمة — تحويلات
+  /// السلسلة المرحّلة تظهر بسجلها).
+  Future<void> _openMultiEntry() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => TransferChainScreen(db: widget.db),
+    ));
     _tabKey.currentState?.reload();
   }
 
@@ -148,6 +163,17 @@ class _BoxTransfersScreenState extends State<BoxTransfersScreen> {
         onPressed: _openCreate,
         icon: const Icon(Icons.add_circle_outline),
         label: Text(S.vouchersNewTransfer),
+      ),
+      // س404 (ب-3): شريط الإدخال المتعدد أسفل السجل — كلفته زر لا غير
+      // (س393) — بعرف سلسلة السندات س403 نفسه.
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: OutlinedButton.icon(
+          key: const ValueKey('transfers_multi_entry'),
+          onPressed: _openMultiEntry,
+          icon: const Icon(Icons.dynamic_feed_outlined),
+          label: Text(S.transfersMultiEntry),
+        ),
       ),
       floatingActionButtonLocation: desktopShell
           ? FloatingActionButtonLocation.startFloat

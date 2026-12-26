@@ -1187,6 +1187,8 @@ Future<List<VoucherListRow>> r_vouchersListReport(DiqqahDatabase db, {
     'v.amount_base_minor AS amount_base_minor, v.narration AS narration, '
     'c.code AS currency_code, p.name AS party_name, '
     'a.code AS direct_account_code, b.name AS box_name, '
+    // س404 (ب-3): وسم سلسلة السندات (ترحيلة v51) — وسم تعقب حصراً.
+    'v.chain_uuid AS chain_uuid, '
     // س386 (VC-1): مُقدّم التقديم الأخير من أحداثه — استعلام مرتبط
     // بكل سند (أحدث تقديم أولاً) فيرى المُعتمِد قُدّمه وجهياً.
     '(SELECT e.user_id FROM events e WHERE e.entity_type = \'voucher\' '
@@ -1224,7 +1226,52 @@ Future<List<VoucherListRow>> r_vouchersListReport(DiqqahDatabase db, {
         partyName: r.data['party_name'] as String?,
         directAccountCode: r.data['direct_account_code'] as String?,
         boxName: r.data['box_name'] as String,
+        chainUuid: r.data['chain_uuid'] as String?,
         submitterUserId: r.data['submitter_user_id'] as int?,
+      ),
+  ];
+}
+
+/// س404 (ب-3): كشف السلسلة للطباعة — صفوف سلسلة سند ما بترتيب
+/// أسطرها (بوسمها المشترك حقل chain_uuid — ترحيلة v51) ولا شيء للسند
+/// المفرد بلا وسم (كشفه قسيمته هو — سابقه) — وسقوط آمن إن غاب
+/// السند ذاته (صف فارغ — لا استثناء).
+Future<List<VoucherListRow>> r_voucherChainListReport(
+    DiqqahDatabase db, int voucherId) async {
+  final rows = await db.customSelect(
+    'SELECT v.id AS id, v.kind AS kind, v.number AS number, '
+    'v.voucher_date AS voucher_date, v.state AS state, '
+    'v.amount_doc_minor AS amount_doc_minor, '
+    'v.amount_base_minor AS amount_base_minor, v.narration AS narration, '
+    'v.chain_uuid AS chain_uuid, '
+    'c.code AS currency_code, p.name AS party_name, '
+    'a.code AS direct_account_code, b.name AS box_name '
+    'FROM vouchers v '
+    'JOIN currencies c ON c.id = v.currency_id '
+    'LEFT JOIN parties p ON p.id = v.party_id '
+    'LEFT JOIN accounts a ON a.id = v.direct_account_id '
+    'JOIN cash_boxes b ON b.id = v.cash_box_id '
+    'WHERE v.is_deleted = 0 '
+    'AND v.chain_uuid = (SELECT chain_uuid FROM vouchers WHERE id = ?1) '
+    'AND v.chain_uuid IS NOT NULL '
+    'ORDER BY v.id ASC',
+    variables: [Variable.withInt(voucherId)],
+  ).get();
+  return [
+    for (final r in rows)
+      VoucherListRow(
+        id: r.data['id'] as int,
+        kind: r.data['kind'] as String,
+        number: r.data['number'] as String,
+        voucherDate: r.data['voucher_date'] as String,
+        state: r.data['state'] as String,
+        amountDocMinor: r.data['amount_doc_minor'] as int,
+        narration: r.data['narration'] as String?,
+        currencyCode: r.data['currency_code'] as String,
+        partyName: r.data['party_name'] as String?,
+        directAccountCode: r.data['direct_account_code'] as String?,
+        boxName: r.data['box_name'] as String,
+        chainUuid: r.data['chain_uuid'] as String?,
       ),
   ];
 }
@@ -1247,6 +1294,8 @@ Future<List<BoxTransferListRow>> r_boxTransfersListReport(DiqqahDatabase db, {
     'SELECT t.id AS id, t.number AS number, '
     't.transfer_date AS transfer_date, t.state AS state, '
     't.amount_doc_minor AS amount_doc_minor, t.narration AS narration, '
+    // س404 (ب-3): وسم سلسلة التحويلات (ترحيلة v51).
+    't.chain_uuid AS chain_uuid, '
     'c.code AS currency_code, '
     'f.name AS from_box_name, u.name AS to_box_name '
     'FROM box_transfers t '
@@ -1274,6 +1323,46 @@ Future<List<BoxTransferListRow>> r_boxTransfersListReport(DiqqahDatabase db, {
         currencyCode: r.data['currency_code'] as String,
         fromBoxName: r.data['from_box_name'] as String,
         toBoxName: r.data['to_box_name'] as String,
+        chainUuid: r.data['chain_uuid'] as String?,
+      ),
+  ];
+}
+
+/// س404 (ب-3): كشف سلسلة التحويلات — صفوفها بترتيب أسطرها (بوسمها
+/// المشترك حقل chain_uuid — ترحيلة v51) ولا شيء للتحويل المفرد بلا
+/// وسم — وسقوط آمن إن غاب التحويل ذاته (صف فارغ — لا استثناء).
+Future<List<BoxTransferListRow>> r_transferChainListReport(
+    DiqqahDatabase db, int transferId) async {
+  final rows = await db.customSelect(
+    'SELECT t.id AS id, t.number AS number, '
+    't.transfer_date AS transfer_date, t.state AS state, '
+    't.amount_doc_minor AS amount_doc_minor, t.narration AS narration, '
+    't.chain_uuid AS chain_uuid, '
+    'c.code AS currency_code, '
+    'f.name AS from_box_name, u.name AS to_box_name '
+    'FROM box_transfers t '
+    'JOIN currencies c ON c.id = t.currency_id '
+    'JOIN cash_boxes f ON f.id = t.from_box_id '
+    'JOIN cash_boxes u ON u.id = t.to_box_id '
+    'WHERE t.is_deleted = 0 '
+    'AND t.chain_uuid = (SELECT chain_uuid FROM box_transfers WHERE id = ?1) '
+    'AND t.chain_uuid IS NOT NULL '
+    'ORDER BY t.id ASC',
+    variables: [Variable.withInt(transferId)],
+  ).get();
+  return [
+    for (final r in rows)
+      BoxTransferListRow(
+        id: r.data['id'] as int,
+        number: r.data['number'] as String,
+        transferDate: r.data['transfer_date'] as String,
+        state: r.data['state'] as String,
+        amountDocMinor: r.data['amount_doc_minor'] as int,
+        narration: r.data['narration'] as String?,
+        currencyCode: r.data['currency_code'] as String,
+        fromBoxName: r.data['from_box_name'] as String,
+        toBoxName: r.data['to_box_name'] as String,
+        chainUuid: r.data['chain_uuid'] as String?,
       ),
   ];
 }

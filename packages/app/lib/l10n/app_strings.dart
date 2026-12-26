@@ -2447,4 +2447,17 @@ abstract final class S {
   static String usersDisableConfirmBody(Object? p1) => _code == 'en' ? SEn.usersDisableConfirmBody(p1) : SAr.usersDisableConfirmBody(p1);
   static String get usersListLoadFailed => _code == 'en' ? SEn.usersListLoadFailed : SAr.usersListLoadFailed;
   static String get vouchersSelfHeldNote => _code == 'en' ? SEn.vouchersSelfHeldNote : SAr.vouchersSelfHeldNote;
+  // س404 (ب-3): سلسلة التحويلات وكشف السلسلة — وكلاء المفاتيح الجديدة.
+  static String get transfersMultiEntry => _code == 'en' ? SEn.transfersMultiEntry : SAr.transfersMultiEntry;
+  static String get transfersChainTitle => _code == 'en' ? SEn.transfersChainTitle : SAr.transfersChainTitle;
+  static String transfersChainLinePickBox(Object? p1) => _code == 'en' ? SEn.transfersChainLinePickBox(p1) : SAr.transfersChainLinePickBox(p1);
+  static String transfersChainErrShared(Object? p1) => _code == 'en' ? SEn.transfersChainErrShared(p1) : SAr.transfersChainErrShared(p1);
+  static String transfersChainErrInsufficient(Object? p1, Object? p2) => _code == 'en' ? SEn.transfersChainErrInsufficient(p1, p2) : SAr.transfersChainErrInsufficient(p1, p2);
+  static String transfersChainSuccess(Object? p1, Object? p2, Object? p3) => _code == 'en' ? SEn.transfersChainSuccess(p1, p2, p3) : SAr.transfersChainSuccess(p1, p2, p3);
+  static String get chainStatementAction => _code == 'en' ? SEn.chainStatementAction : SAr.chainStatementAction;
+  static String get chainLogTitle => _code == 'en' ? SEn.chainLogTitle : SAr.chainLogTitle;
+  static String get chainLogCount => _code == 'en' ? SEn.chainLogCount : SAr.chainLogCount;
+  static String get chainLogTotal => _code == 'en' ? SEn.chainLogTotal : SAr.chainLogTotal;
+  static String get transfersChainLogTitle => _code == 'en' ? SEn.transfersChainLogTitle : SAr.transfersChainLogTitle;
+  static String get transfersChainLogCount => _code == 'en' ? SEn.transfersChainLogCount : SAr.transfersChainLogCount;
 }

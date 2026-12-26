@@ -71,7 +71,7 @@ void main() {
       // عروض الأسعار — ثم v44 بس304 (الضريبة بجداولها ولقطاتها) ثم
       // v45 بس305 (الشرائح السعرية بجدوليها وعمود الفاتورة) ثم v46
       // بس312 (تقريب الشرائح بعموديه).
-      expect(DiqqahDatabase.schemaVersionValue, 50);
+      expect(DiqqahDatabase.schemaVersionValue, 51); // س404 (ب-3): v51 — وسم السلسلة chain_uuid بسجلي السند والتحويل
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
       final cols = (await db.customSelect(

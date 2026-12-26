@@ -41,7 +41,7 @@ void main() {
 
   test('س366-و: الترحيلة v50 تلحق بوابتَي العرض بمن كان يرى — والنجمة '
       'والأعرى بلا مساس', () async {
-    expect(DiqqahDatabase.schemaVersionValue, 50);
+    expect(DiqqahDatabase.schemaVersionValue, 51); // س404 (ب-3): v51 — حقل السلسلة chain_uuid بسجلي السند والتحويل
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
     // قاعدة قائمة قبل v50: الأدوار بالصيغة القديمة بلا البوابتين —
@@ -58,7 +58,7 @@ void main() {
         "('مخزن مخصص', 'items', 'r-custom', 0, 0, 0)");
 
     final upgraded = await reopenAt49(db);
-    expect(upgraded.schemaVersion, 50);
+    expect(upgraded.schemaVersion, 51); // س404 (ب-3): v51
     // أمين المستودع: الأصناف → حركة المادة؛ لا أطراف → لا كشف.
     expect(await permsOf(upgraded, 'أمين مستودع'),
         'items,reports,items.moves');

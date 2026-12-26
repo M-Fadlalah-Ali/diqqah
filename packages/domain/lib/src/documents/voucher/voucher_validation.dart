@@ -592,3 +592,43 @@ List<VoucherChainError> validateVoucherChainStructure(
   }
   return errors;
 }
+
+/// س404 (ب-3): مشتركات سلسلة التحويلات — رأس النموذج وحده: التاريخ
+/// الواحد وصندوق المصدر الواحد وعملته ولقطته (س393: «الصندوق المصدر
+/// أعلى النموذج وأسطره صناديق الاستقبال») — والواجهة تجمعها بحقولها
+/// العليا فيحرسها المحرك من الوصول المخالف (المحرك هو الحارس).
+const List<String> kTransferChainSharedFields = [
+  'dateText',
+  'fromBoxId',
+  'currencyId',
+  'fxRate',
+];
+
+/// س404 (ب-3): مدقق بنية سلسلة التحويلات: الفراغ سلسلة مرفوضة، وكل
+/// سطر يوافق أولها في مشتركاتها الأربعة — أما فحوص التحويل لكل سطر
+/// بذاته فتسير بمحركها القائم عند الترحيل (لا تُكرر هنا — نمط الفصل
+/// القائم بعرف ب-2).
+List<TransferChainError> validateTransferChainStructure(
+    List<CashTransferDraft> lines) {
+  if (lines.isEmpty) {
+    return const [TransferChainEmpty()];
+  }
+  final head = lines.first;
+  final errors = <TransferChainError>[];
+  for (var i = 1; i < lines.length; i++) {
+    final line = lines[i];
+    if (line.dateText != head.dateText) {
+      errors.add(TransferChainSharedMismatch(i, 'dateText'));
+    }
+    if (line.fromBoxId != head.fromBoxId) {
+      errors.add(TransferChainSharedMismatch(i, 'fromBoxId'));
+    }
+    if (line.currencyId != head.currencyId) {
+      errors.add(TransferChainSharedMismatch(i, 'currencyId'));
+    }
+    if (line.fxRate != head.fxRate) {
+      errors.add(TransferChainSharedMismatch(i, 'fxRate'));
+    }
+  }
+  return errors;
+}

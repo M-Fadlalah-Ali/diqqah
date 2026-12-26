@@ -237,14 +237,15 @@ Future<int> vCreateVoucherDraft(DiqqahDatabase db, VoucherDraft draft) async {
 /// فحص (فُحصت المسودة لتوّها بمستدعيها) — الإدراج والمطابقات وحدث
 /// الإنشاء — يرجع معرف المسودة الجديدة.
 Future<int> _vInsertVoucherDraftRowsTx(
-    DiqqahDatabase db, VoucherDraft draft) async {
+    DiqqahDatabase db, VoucherDraft draft,
+    {String? chainUuid}) async {
   final now = DateTime.now().millisecondsSinceEpoch;
   await db.customStatement(
     "INSERT INTO vouchers (kind, number, party_id, direct_account_id, "
     "cash_box_id, voucher_date, currency_id, fx_rate, amount_doc_minor, "
-    "amount_base_minor, state, move_id, narration, uuid, created_at, "
-    "updated_at, is_deleted) "
-    "VALUES (?, '', ?, ?, ?, ?, ?, ?, ?, ?, 'draft', NULL, ?, ?, ?, ?, 0)",
+    "amount_base_minor, state, move_id, narration, chain_uuid, uuid, "
+    "created_at, updated_at, is_deleted) "
+    "VALUES (?, '', ?, ?, ?, ?, ?, ?, ?, ?, 'draft', NULL, ?, ?, ?, ?, ?, 0)",
     [
       draft.kind.storageValue,
       draft.partyId,
@@ -256,6 +257,7 @@ Future<int> _vInsertVoucherDraftRowsTx(
       draft.amountDocMinor,
       convertToBaseMinor(draft.amountDocMinor, draft.fxRate),
       draft.narration,
+      chainUuid,
       const Uuid().v4(),
       now,
       now,
@@ -625,6 +627,9 @@ Future<VoucherChainPosted> vPostVoucherChain(
         ]);
       }
     }
+    // س404 (ب-3): وسم التعقب — واحد لأسطر السلسلة كلها (حقل chain_uuid
+    // بسجل السند بترحيلة v51) — وسم تعقب حصراً لا عقد محاسبي.
+    final chainUuid = const Uuid().v4();
     final ids = <int>[];
     final numbers = <String>[];
     for (var i = 0; i < drafts.length; i++) {
@@ -636,7 +641,8 @@ Future<VoucherChainPosted> vPostVoucherChain(
           VoucherChainLineErrors(line: i, errors: errors),
         ]);
       }
-      final id = await _vInsertVoucherDraftRowsTx(db, line);
+      final id = await _vInsertVoucherDraftRowsTx(db, line,
+          chainUuid: chainUuid);
       numbers.add(await _vPostVoucherCoreTx(db, id));
       ids.add(id);
     }
@@ -1492,38 +1498,51 @@ Future<int> vCreateCashTransferDraft(DiqqahDatabase db, CashTransferDraft draft)
     if (errors.isNotEmpty) {
       throw CashTransferValidationException(errors);
     }
-    final now = DateTime.now().millisecondsSinceEpoch;
-    await db.customStatement(
-      "INSERT INTO box_transfers (number, from_box_id, to_box_id, "
-      "transfer_date, currency_id, fx_rate, amount_doc_minor, "
-      "amount_base_minor, state, move_id, narration, uuid, created_at, "
-      "updated_at, is_deleted) "
-      "VALUES ('', ?, ?, ?, ?, ?, ?, ?, 'draft', NULL, ?, ?, ?, ?, 0)",
-      [
-        draft.fromBoxId,
-        draft.toBoxId,
-        draft.dateText,
-        draft.currencyId,
-        draft.fxRate,
-        draft.amountDocMinor,
-        convertToBaseMinor(draft.amountDocMinor, draft.fxRate),
-        draft.narration,
-        const Uuid().v4(),
-        now,
-        now,
-      ],
-    );
-    final transferId = (await db.customSelect('SELECT last_insert_rowid() AS id')
-            .getSingle())
-        .data['id'] as int;
-    await v_recordDocEventTx(db, 
+    return _vInsertTransferDraftRowsTx(db, draft);
+  });
+}
+
+/// س404 (ب-3): كتابة صفوف مسودة التحويل وحدها داخل معاملة جارية — بلا
+/// فحص (فُحصت المسودة لتوّها بمستدعيها) — الإدراج وحدث الإنشاء بوسم
+/// سلسلته إن كان من سلسلة (حقل chain_uuid بترحيلة v51) — يرجع معرف
+/// المسودة الجديدة — استخرج من جسد vCreateCashTransferDraft القائم
+/// حرفاً بلا مساس لسلوكه فمسار التحويل المفرد وسلسلته يشتركان في
+/// الجسم الواحد (درس الجولة #385 بعرف ب-2 نفسه).
+Future<int> _vInsertTransferDraftRowsTx(
+    DiqqahDatabase db, CashTransferDraft draft,
+    {String? chainUuid}) async {
+  final now = DateTime.now().millisecondsSinceEpoch;
+  await db.customStatement(
+    "INSERT INTO box_transfers (number, from_box_id, to_box_id, "
+    "transfer_date, currency_id, fx_rate, amount_doc_minor, "
+    "amount_base_minor, state, move_id, narration, chain_uuid, uuid, "
+    "created_at, updated_at, is_deleted) "
+    "VALUES ('', ?, ?, ?, ?, ?, ?, ?, 'draft', NULL, ?, ?, ?, ?, ?, 0)",
+    [
+      draft.fromBoxId,
+      draft.toBoxId,
+      draft.dateText,
+      draft.currencyId,
+      draft.fxRate,
+      draft.amountDocMinor,
+      convertToBaseMinor(draft.amountDocMinor, draft.fxRate),
+      draft.narration,
+      chainUuid,
+      const Uuid().v4(),
+      now,
+      now,
+    ],
+  );
+  final transferId = (await db.customSelect('SELECT last_insert_rowid() AS id')
+          .getSingle())
+      .data['id'] as int;
+  await v_recordDocEventTx(db, 
       entityType: 'box_transfer',
       table: 'box_transfers',
       entityId: transferId,
       action: 'created',
-    );
-    return transferId;
-  });
+  );
+  return transferId;
 }
 
   /// س-69: ترحيل التحويل — قيد متوازن بسطرين «صندوق المستلم مدين / صندوق
@@ -1553,6 +1572,18 @@ Future<int> vPostCashTransfer(DiqqahDatabase db, int transferId) async {
     if (errors.isNotEmpty) {
       throw CashTransferValidationException(errors);
     }
+    await _vPostTransferCoreTx(db, transferId, draft);
+    return transferId;
+  });
+}
+
+/// س404 (ب-3): جسم ترحيل التحويل وحده داخل معاملة جارية — بعد فحوصه
+/// (فُحصت المسودة لتوّها بمستدعيها) بمسودتها نفسها فلا إعادة قراءة —
+/// يرجع رقم التحويل المرحّل. استخرج من جسد vPostCashTransfer القائم
+/// حرفاً بلا مساس لسلوكه — فمسار التحويل المفرد وسلسلته يشتركان في
+/// الجسم الواحد (درس الجولة #385 بعرف ب-2 نفسه).
+Future<String> _vPostTransferCoreTx(
+    DiqqahDatabase db, int transferId, CashTransferDraft draft) async {
     final now = DateTime.now().millisecondsSinceEpoch;
     final year = yearOfIsoDate(draft.dateText);
     final number = formatDocumentNumber(year,
@@ -1624,7 +1655,61 @@ Future<int> vPostCashTransfer(DiqqahDatabase db, int transferId) async {
       entityId: transferId,
       action: 'posted',
     );
-    return transferId;
+    return number;
+}
+
+/// س404 (ب-3 — بأمر المالك «انتقل إلى تنفيذ ب-3»): ترحيل سلسلة
+/// التحويلات — الصندوق المصدر أعلى النموذج وأسطره صناديق الاستقبال
+/// (س393 — «إتاحة السلسلة بالتحويلات [قرر: نعم]»): معاملة واحدة تحرس
+/// الخطوات كلها ففشل سطر يهدم السلسلة بلا كتابة ولا رقم يهدر
+/// (التراجع يعيد العدّاد — 07 §1.9 بعرف ب-2 نفسه):
+///
+/// 1. مدقق البنية: مشتركات الأسطر الأربعة (التاريخ الواحد وصندوق
+///    المصدر الواحد وعملته ولقطته) قبل أي كتابة.
+/// 2. فحص رصيد المصدر على المجموع مرة واحدة (س393: «وفحص الرصيد
+///    على المجموع») — كل سطر وحده قد يصح والمجموع هو الذي يحرس.
+/// 3. لكل سطر بذاته فحوص التحويل القائمة كاملة بموضعه (حارس الفترة
+///    وعملة الصندوقين وسلامة الصندوقين ورصيد المصدر بالقاعدة الحية
+///    فأسطر السلسلة المتأخرة ترى أثر ما قبلها).
+/// 4. وسم س404 (وسم التعقب): واحد لأسطر السلسلة كلها — وكل سطر
+///    تحويل تام برقمه المستقل من تسلسله ووسمه المشترك.
+Future<TransferChainPosted> vPostTransferChain(
+    DiqqahDatabase db, List<CashTransferDraft> drafts) async {
+  return db.transaction(() async {
+    final chainErrors = validateTransferChainStructure(drafts);
+    if (chainErrors.isNotEmpty) {
+      throw TransferChainException(chainErrors: chainErrors);
+    }
+    final head = drafts.first;
+    var totalBase = 0;
+    for (final d in drafts) {
+      totalBase += convertToBaseMinor(d.amountDocMinor, d.fxRate);
+    }
+    final balance = await v_cashBoxBalanceTx(db, head.fromBoxId);
+    if (totalBase > balance) {
+      throw TransferChainException(chainErrors: [
+        TransferChainBoxInsufficient(
+            balanceBaseMinor: balance, totalBaseMinor: totalBase),
+      ]);
+    }
+    final chainUuid = const Uuid().v4();
+    final ids = <int>[];
+    final numbers = <String>[];
+    for (var i = 0; i < drafts.length; i++) {
+      final line = drafts[i];
+      final errors = await v_collectTransferErrors(db, line,
+          forPosting: true);
+      if (errors.isNotEmpty) {
+        throw TransferChainException(lineErrors: [
+          TransferChainLineErrors(line: i, errors: errors),
+        ]);
+      }
+      final id = await _vInsertTransferDraftRowsTx(db, line,
+          chainUuid: chainUuid);
+      numbers.add(await _vPostTransferCoreTx(db, id, line));
+      ids.add(id);
+    }
+    return TransferChainPosted(transferIds: ids, numbers: numbers);
   });
 }
 

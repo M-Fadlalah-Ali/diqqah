@@ -409,6 +409,11 @@ class VoucherListRow {
   final String? directAccountCode;
   final String boxName;
 
+  /// س404 (ب-3): وسم سلسلة السندات — واحد لأسطر السلسلة كلها (حقل
+  /// chain_uuid بترحيلة v51 — وسم تعقب حصراً) — وnull للمفرد والقديم
+  /// كله (بلا كشف سلسلة له).
+  final String? chainUuid;
+
   /// س386 (VC-1): مُقدّم السند المعلق من حدث تقديمه الأخير — null
   /// بلا تقديم (حالة فاسدة لا تحدث بالمسار المعتمد — قراءة صادقة
   /// لا تخترع هوية). تقارن به الواجهة مقدّم التحصيل بمعتمِِده فلا
@@ -427,6 +432,7 @@ class VoucherListRow {
     required this.partyName,
     required this.directAccountCode,
     required this.boxName,
+    this.chainUuid,
     this.submitterUserId,
   });
 
@@ -450,6 +456,10 @@ class BoxTransferListRow {
   final String fromBoxName;
   final String toBoxName;
 
+  /// س404 (ب-3): وسم سلسلة التحويلات — واحد لأسطر السلسلة كلها (حقل
+  /// chain_uuid بترحيلة v51 — وسم تعقب حصراً) — وnull للمفرد والقديم.
+  final String? chainUuid;
+
   const BoxTransferListRow({
     required this.id,
     required this.number,
@@ -460,6 +470,7 @@ class BoxTransferListRow {
     required this.currencyCode,
     required this.fromBoxName,
     required this.toBoxName,
+    this.chainUuid,
   });
 
   // س369: التسمية والحالة بلسانهما الثنائي عند الشل — doc_labels.dart.

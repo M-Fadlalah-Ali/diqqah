@@ -328,7 +328,7 @@ void main() {
 
   test('س332-و: الترحيلة v49 تلحق الأدوار القائمة بواباتها بعقد سلوكها '
       'القديم — والنجمة والبائع بلا مساس', () async {
-    expect(DiqqahDatabase.schemaVersionValue, 50);
+    expect(DiqqahDatabase.schemaVersionValue, 51); // س404 (ب-3): v51 — حقل السلسلة chain_uuid بسجلي السند والتحويل
     // أدوار بالصيغة القديمة (قاعدة قائمة قبل v49): المندوب بلا بوابة
     // تعليقه والمحاسب والدور المخصص «صندوقي» بلا بوابة اعتمادهم.
     await db.customStatement(
@@ -356,7 +356,7 @@ void main() {
     }
     final upgraded = DiqqahDatabase(filePath: path);
     addTearDown(upgraded.close);
-    expect(upgraded.schemaVersion, 50);
+    expect(upgraded.schemaVersion, 51); // س404 (ب-3): v51
     Future<String> permsOf(String name) async => (await upgraded
             .customSelect('SELECT permissions FROM roles WHERE name = ?',
                 variables: [Variable.withString(name)])

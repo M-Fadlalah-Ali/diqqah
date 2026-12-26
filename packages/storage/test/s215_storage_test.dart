@@ -72,7 +72,7 @@ void main() {
     final db = DiqqahDatabase.inMemory();
     addTearDown(db.close);
     expect(db.schemaVersion, DiqqahDatabase.schemaVersionValue);
-    expect(DiqqahDatabase.schemaVersionValue, 50);
+    expect(DiqqahDatabase.schemaVersionValue, 51); // س404 (ب-3): v51 — حقل السلسلة chain_uuid بسجلي السند والتحويل
     final names = await indexNamesOf(db);
     for (final ix in kHotDataIndexes) {
       expect(names, contains(ix),

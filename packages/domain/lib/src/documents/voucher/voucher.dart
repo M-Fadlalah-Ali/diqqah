@@ -202,3 +202,31 @@ class VoucherChainPosted {
   /// رقم آخر سند بالسلسلة.
   String get lastNumber => numbers.last;
 }
+
+/// حصيلة ترحيل سلسلة التحويلات (س404 ب-3 — بأمر المالك «انتقل إلى
+/// تنفيذ ب-3»): التحويلات المرحّلة بمعرفاتها وأرقامها المستقلة
+/// المتتالية — كل سطر تحويل تام برقم مستقل من تسلسله (box_transfer)،
+/// بعرف سلسلة السندات س403 نفسه — فالعدد ونطاق الأرقام لسان رسالة
+/// النجاح (ضمان (هـ) بعرف ب-2) — ووسم تعقب واحد لأسطرها كلها
+/// (حقل chain_uuid بسجل التحويل — ترحيلة v51).
+class TransferChainPosted {
+  /// معرفات التحويلات المرحّلة بترتيب أسطرها.
+  final List<int> transferIds;
+
+  /// أرقام التحويلات المرحّلة بترتيب أسطرها (متتالية لتسلسلها الواحد).
+  final List<String> numbers;
+
+  const TransferChainPosted({
+    required this.transferIds,
+    required this.numbers,
+  });
+
+  /// عدد أسطر السلسلة المرحّلة.
+  int get count => numbers.length;
+
+  /// رقم أول تحويل بالسلسلة (وفي الأحادية هو آخرها كذلك).
+  String get firstNumber => numbers.first;
+
+  /// رقم آخر تحويل بالسلسلة.
+  String get lastNumber => numbers.last;
+}

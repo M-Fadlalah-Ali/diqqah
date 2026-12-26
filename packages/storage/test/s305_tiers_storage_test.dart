@@ -39,7 +39,7 @@ void main() {
           .toSet();
       expect(invCols, contains('price_tier_id'),
           reason: 'D-308: سجلُّ المستند أيَّ شريحة سعّرته');
-      expect(DiqqahDatabase.schemaVersionValue, 50);
+      expect(DiqqahDatabase.schemaVersionValue, 51); // س404 (ب-3): v51 — حقل السلسلة chain_uuid بسجلي السند والتحويل
       final tierCols = (await db.customSelect(
               "SELECT name FROM pragma_table_info('price_tiers')")
           .get())

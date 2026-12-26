@@ -775,7 +775,9 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   /// مرتبة لا تتغير).
   // ن-28 (م7 قبل المزامنة — س332): v49 — بوابتا القبض المعلق بمعرّفات
   // لا أسماء: إلحاق الأدوار القائمة بواباتها بعقد سلوكها القديم نفسه.
-  static const int schemaVersionValue = 50;
+  // س404 (ب-3 — وسم التعقب): v51 — حقل السلسلة chain_uuid بسجلي السند
+  // والتحويل (NULL للمفرد والقديم — وسم تعقب حصراً لا عقد محاسبي).
+  static const int schemaVersionValue = 51;
 
   @override
   int get schemaVersion => schemaVersionValue;
@@ -2097,6 +2099,27 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     }
   }
 
+  /// ترحيلة v51 — س404 (ب-3): حقل السلسلة `chain_uuid` بسجلي السند
+  /// والتحويل — وسم تعقب حصراً (س392 (5): بعد الحفظ السلسلة وسم تعقب
+  /// فقط — كل سند مستقل يُعدَّل ويُلغى وحده ولا تحرير جماعي، وكشف
+  /// السلسلة للطباعة): إلحاق عمود خالص بـADD COLUMN بحرس pragma
+  /// (درس v3/v44 — آمنة التكرار أي مسار وصول)، وNULL للمسار المفرد
+  /// وللقديم كله فالقائم صادقاً باقٍ بلا مساس — والتسويات لم تُمس
+  /// (فردية — لا طرف ثاني لها أصلاً فلا سلسلة لها).
+  Future<void> _migrateV51(Migrator m) async {
+    for (final table in const ['vouchers', 'box_transfers']) {
+      final cols = (await customSelect(
+              "SELECT name FROM pragma_table_info('$table')")
+            .get())
+          .map((r) => r.data['name'] as String)
+          .toSet();
+      if (!cols.contains('chain_uuid')) {
+        await customStatement(
+            'ALTER TABLE $table ADD COLUMN chain_uuid TEXT NULL');
+      }
+    }
+  }
+
   /// جدول الترحيلات — خريطة الفهرس ← الترحيلة المسماة (س228/تحويل
   /// 2026-12-07): الفهرس غائب فلا خطوة — عقد سلسلة if القائمة
   /// نفسها حرفاً، وبلا فهرس مكرر قطعاً (بنية الخريطة ترفضه بنائها).
@@ -2150,6 +2173,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         48: _migrateV48,
         49: _migrateV49,
         50: _migrateV50,
+        51: _migrateV51,
       };
 
   /// F-015: `device_id` يتولد مرة واحدة ويعود ثابتاً في كل الاستدعاءات
@@ -9001,6 +9025,24 @@ Future<void> saveCloudArchiveStateText(String text) =>
   /// بمعاملة ذرّ واحدة (كله أو لا شيء) — يرجع الحصيلة بأرقامها المتتالية.
   Future<VoucherChainPosted> postVoucherChain(List<VoucherDraft> drafts) async =>
       vPostVoucherChain(this, drafts);
+
+  /// س404 (ب-3): ترحيل سلسلة التحويلات — الصندوق المصدر أعلى النموذج
+  /// وأسطره صناديق الاستقبال بمعاملة ذرّ واحدة — يرجع الحصيلة بأرقامها
+  /// المتتالية — ووسم تعقب واحد لأسطرها كلها (حقل chain_uuid بترحيلة
+  /// v51).
+  Future<TransferChainPosted> postTransferChain(
+          List<CashTransferDraft> drafts) async =>
+      vPostTransferChain(this, drafts);
+
+  /// س404 (ب-3): كشف السلسلة للطباعة — صفوف سلسلة سند ما بترتيب
+  /// أسطرها (بوسمها المشترك) — والسند المفرد بلا وسم فلا كشف له.
+  Future<List<VoucherListRow>> voucherChainListReport(int voucherId) async =>
+      r_voucherChainListReport(this, voucherId);
+
+  /// س404 (ب-3): كشف سلسلة التحويلات — صفوفها بترتيب أسطرها (بوسمها
+  /// المشترك) — والتحويل المفرد بلا وسم فلا كشف له.
+  Future<List<BoxTransferListRow>> transferChainListReport(int transferId) async =>
+      r_transferChainListReport(this, transferId);
 
   Future<void> deleteVoucherDraft(int voucherId) async => vDeleteVoucherDraft(this, voucherId);
 

@@ -2045,6 +2045,19 @@ abstract final class SAr {
   static const String chainErrEmpty = 'السلسلة بلا أسطر';
   static String chainErrShared(Object? p1) => 'السطر ${p1} يخالف مشترك السلسلة (النوع أو التاريخ أو الصندوق أو العملة أو اللقطة)';
   static String chainErrInsufficient(Object? p1, Object? p2) => 'رصيد الصندوق ${p1} لا يكفي مجموع السلسلة ${p2} — لا ترحيل بما لا يكفيه';
+  // س404 (ب-3): سلسلة التحويلات وكشف السلسلة — المفاتيح الجديدة.
+  static const String transfersMultiEntry = 'إدخال متعدد';
+  static const String transfersChainTitle = 'سلسلة التحويلات';
+  static String transfersChainLinePickBox(Object? p1) => 'السطر ${p1}: اختر صندوق الاستقبال';
+  static String transfersChainErrShared(Object? p1) => 'السطر ${p1} يخالف مشترك السلسلة (التاريخ أو صندوق المصدر أو العملة أو اللقطة)';
+  static String transfersChainErrInsufficient(Object? p1, Object? p2) => 'رصيد صندوق المصدر ${p1} لا يكفي مجموع السلسلة ${p2} — لا ترحيل بما لا يكفيه';
+  static String transfersChainSuccess(Object? p1, Object? p2, Object? p3) => 'تم ترحيل السلسلة (${p1} تحويلاً): الأرقام من ${p2} إلى ${p3}';
+  static const String chainStatementAction = 'كشف السلسلة للطباعة';
+  static const String chainLogTitle = 'كشف سلسلة السندات';
+  static const String chainLogCount = 'عدد سندات السلسلة';
+  static const String chainLogTotal = 'مجموع السلسلة';
+  static const String transfersChainLogTitle = 'كشف سلسلة التحويلات';
+  static const String transfersChainLogCount = 'عدد تحويلات السلسلة';
   static const String vouchersSaveForApproval = 'حفظ وإرسال للاعتماد';
   static const String vouchersShareAdjustment = 'مشاركة التسوية';
   static const String vouchersShareTransfer = 'مشاركة التحويل';

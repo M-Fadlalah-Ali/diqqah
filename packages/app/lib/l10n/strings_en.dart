@@ -2032,6 +2032,19 @@ abstract final class SEn {
   static const String chainErrEmpty = 'The chain has no lines';
   static String chainErrShared(Object? p1) => 'Line ${p1} breaks the chain shared values (kind, date, box, currency, or rate snapshot)';
   static String chainErrInsufficient(Object? p1, Object? p2) => 'Cash box balance ${p1} does not cover the chain total ${p2} — no posting beyond what it covers';
+  // س404 (ب-3): سلسلة التحويلات وكشف السلسلة — المفاتيح الجديدة.
+  static const String transfersMultiEntry = 'Multi-entry';
+  static const String transfersChainTitle = 'Transfer chain';
+  static String transfersChainLinePickBox(Object? p1) => 'Line ${p1}: pick the receiving box';
+  static String transfersChainErrShared(Object? p1) => 'Line ${p1} breaks the chain shared values (date, source box, currency, or rate snapshot)';
+  static String transfersChainErrInsufficient(Object? p1, Object? p2) => 'Source box balance ${p1} does not cover the chain total ${p2} — no posting beyond what it covers';
+  static String transfersChainSuccess(Object? p1, Object? p2, Object? p3) => 'Chain posted (${p1} transfers): numbers from ${p2} to ${p3}';
+  static const String chainStatementAction = 'Print chain statement';
+  static const String chainLogTitle = 'Voucher chain statement';
+  static const String chainLogCount = 'Chain voucher count';
+  static const String chainLogTotal = 'Chain total';
+  static const String transfersChainLogTitle = 'Transfer chain statement';
+  static const String transfersChainLogCount = 'Chain transfer count';
   static const String vouchersSaveForApproval = 'Save and send for approval';
   static const String vouchersShareAdjustment = 'Share adjustment';
   static const String vouchersShareTransfer = 'Share transfer';

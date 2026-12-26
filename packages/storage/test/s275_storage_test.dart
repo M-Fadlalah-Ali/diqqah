@@ -73,7 +73,7 @@ void main() {
   }
 
   test('المخطط v42 — والعمود نافذ', () async {
-    expect(DiqqahDatabase.schemaVersionValue, 50);
+    expect(DiqqahDatabase.schemaVersionValue, 51); // س404 (ب-3): v51 — حقل السلسلة chain_uuid بسجلي السند والتحويل
     expect(db.schemaVersion, DiqqahDatabase.schemaVersionValue);
     final cols = await db.customSelect('PRAGMA table_info(invoices)').get();
     final names = [for (final c in cols) c.data['name'] as String];

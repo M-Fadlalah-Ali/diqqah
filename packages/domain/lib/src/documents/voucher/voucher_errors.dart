@@ -321,3 +321,71 @@ class VoucherChainException implements Exception {
     this.lineErrors = const [],
   });
 }
+
+/// ─── سلسلة التحويلات (س404 ب-3) — أنواع محمولة بيانات لا ألسنا (س369) ───
+
+/// خطأ على مستوى سلسلة التحويلات كلها — لا على سطر بعينه.
+sealed class TransferChainError {
+  const TransferChainError();
+}
+
+/// سلسلة تحويلات بلا أسطر — لا ترحيل لفراغ.
+class TransferChainEmpty extends TransferChainError {
+  const TransferChainEmpty();
+}
+
+/// سطر يخالف مشترك سلسلة التحويلات (التاريخ الواحد أو صندوق المصدر
+/// الواحد أو عملته أو لقطته) — س393: «الصندوق المصدر أعلى النموذج
+/// وأسطره صناديق الاستقبال» فالمشتركات الأربعة رأس النموذج وحده.
+class TransferChainSharedMismatch extends TransferChainError {
+  /// موضع السطر المخالف (صفري الأصل — الواجهة تعرضه بواحد).
+  final int line;
+
+  /// اسم الحقل المشترك المخالف: dateText/fromBoxId/currencyId/fxRate.
+  final String field;
+
+  const TransferChainSharedMismatch(this.line, this.field);
+}
+
+/// مجموع سلسلة التحويلات يتجاوز رصيد صندوق مصدرها — فحص المجموع مرة
+/// واحدة (س393: «وفحص الرصيد على المجموع»): كل سطر وحده قد يصح
+/// والمجموع هو الذي يحرس.
+class TransferChainBoxInsufficient extends TransferChainError {
+  /// رصيد صندوق المصدر الآن بالوحدات الصغرى من العملة الأساسية.
+  final int balanceBaseMinor;
+
+  /// مجموع السلسلة كلها بالأساسية.
+  final int totalBaseMinor;
+
+  const TransferChainBoxInsufficient({
+    required this.balanceBaseMinor,
+    required this.totalBaseMinor,
+  });
+}
+
+/// أخطاء سطر بعينه من أسطر سلسلة التحويلات — فحوص التحويل القائمة
+/// نفسها للسطر نفسه، بموضعه لتسمّيه الواجهة (الإشارة إلى السطر
+/// المعطوب — قرار (ج) بعرف ب-2).
+class TransferChainLineErrors {
+  /// موضع السطر (صفري الأصل — الواجهة تعرضه بواحد).
+  final int line;
+
+  /// أخطاء فحوص التحويل القائمة للسطر المعني.
+  final List<CashTransferValidationError> errors;
+
+  const TransferChainLineErrors({required this.line, required this.errors});
+}
+
+/// رفض ترحيل سلسلة التحويلات — يحمل أخطاء مستوييها: مستوى السلسلة
+/// (مشتركاتها ورصيد مجموع مصدرها) ومستوى السطر (فحوص التحويل لكل
+/// سطر بموضعه)، فلا سكوت عن موضع الخطأ (نمط VoucherChainException
+/// نفسه بعرف ب-2).
+class TransferChainException implements Exception {
+  final List<TransferChainError> chainErrors;
+  final List<TransferChainLineErrors> lineErrors;
+
+  const TransferChainException({
+    this.chainErrors = const [],
+    this.lineErrors = const [],
+  });
+}

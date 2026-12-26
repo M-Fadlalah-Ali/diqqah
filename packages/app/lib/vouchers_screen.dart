@@ -116,6 +116,195 @@ Future<void> shareVoucherDoc(
   );
 }
 
+/// س404 (ب-3): كشف السلسلة للطباعة — سلسلة سند ما بوسمها المشترك
+/// (حقل chain_uuid بترحيلة v51) بمسار المشاركة الموحد (D-258/D-313):
+/// الصيغ الثلاث (PDF وCSV وأكسل بجدول بياناته — F-166) وبلا خطوة نطاق
+/// (نطاق الكشف سلسلته ذاتها — لا خيارات كاذبة) — أرقام أسطرها بترتيبها
+/// وأطرافها ومبالغها وبيانها، وعددها ومجموعها بالخلاصة.
+Future<void> shareVoucherChain(
+  BuildContext context, {
+  required DiqqahDatabase db,
+  required VoucherListRow row,
+}) async {
+  final chain = await db.voucherChainListReport(row.id);
+  if (!context.mounted) return;
+  await showDiqqahShareFlow(
+    context,
+    db: db,
+    pdfName: '${S.chainLogTitle}.pdf',
+    csvName: '${S.chainLogTitle}.csv',
+    excelName: '${S.chainLogTitle}.xlsx',
+    logContext: 'voucher.chain_share',
+    buildPdf: (scope) => buildDocumentPdf(
+      db: db,
+      title: S.chainLogTitle,
+      headerPairs: [
+        (S.vouchersTypeLabel, voucherKindLabel(row.kind)),
+        (S.vouchersCashboxLabel, row.boxName),
+        (S.dateLabel, chain.isEmpty ? '' : chain.first.voucherDate),
+      ],
+      columns: [
+        S.numberLabel,
+        S.dateLabel,
+        S.vouchersPartyLabel,
+        S.printAmountCol,
+        S.vouchersDescriptionLabel,
+      ],
+      rows: [
+        for (final r in chain)
+          [
+            r.number,
+            displayDate(r.voucherDate),
+            voucherRowCounterpartLabel(r),
+            '${formatMinorAmount(r.amountDocMinor)} ${r.currencyCode}',
+            r.narration ?? '',
+          ],
+      ],
+      footerPairs: [
+        (S.chainLogCount, '${chain.length}'),
+        (S.chainLogTotal,
+            '${formatMinorAmount(_chainTotalDocMinor(chain))} ${row.currencyCode}'),
+      ],
+      format: resolvePageFormat(docKind: 'report'),
+    ),
+    buildCsv: (scope, csvSeparator) async => buildCsvSnapshot(
+      title: S.chainLogTitle,
+      columns: [
+        S.numberLabel,
+        S.dateLabel,
+        S.vouchersPartyLabel,
+        S.printAmountCol,
+        S.vouchersDescriptionLabel,
+      ],
+      // ن-45 (س322): الطرف والبيان نصوص حرة (2 و4) — والباقي أرقام.
+      textColumns: const [false, false, true, false, true],
+      rows: [
+        for (final r in chain)
+          [
+            r.number,
+            displayDate(r.voucherDate),
+            voucherRowCounterpartLabel(r),
+            '${formatMinorAmount(r.amountDocMinor)} ${r.currencyCode}',
+            r.narration ?? '',
+          ],
+      ],
+      footer: [
+        (S.chainLogCount, '${chain.length}'),
+        (S.chainLogTotal,
+            '${formatMinorAmount(_chainTotalDocMinor(chain))} ${row.currencyCode}'),
+      ],
+      separator: csvSeparator,
+    ),
+    buildExcel: (scope) async => buildXlsxSnapshot(
+      title: S.chainLogTitle,
+      columns: [
+        S.numberLabel,
+        S.dateLabel,
+        S.vouchersPartyLabel,
+        S.printAmountCol,
+        S.vouchersDescriptionLabel,
+      ],
+      rows: [
+        for (final r in chain)
+          [
+            r.number,
+            displayDate(r.voucherDate),
+            voucherRowCounterpartLabel(r),
+            '${formatMinorAmount(r.amountDocMinor)} ${r.currencyCode}',
+            r.narration ?? '',
+          ],
+      ],
+      footer: [
+        (S.chainLogCount, '${chain.length}'),
+        (S.chainLogTotal,
+            '${formatMinorAmount(_chainTotalDocMinor(chain))} ${row.currencyCode}'),
+      ],
+    ),
+  );
+}
+
+/// مجموع أسطر السلسلة بوحدة صغرى من عملة الصندوق الواحدة (س404 ب-3) —
+/// أسطر السلسلة عملتها واحدة (مشترك السلسلة القائم).
+int _chainTotalDocMinor(List<VoucherListRow> chain) {
+  var total = 0;
+  for (final r in chain) {
+    total += r.amountDocMinor;
+  }
+  return total;
+}
+
+/// س404 (ب-3): كشف سلسلة التحويلات — بعرف كشف سلسلة السندات نفسه:
+/// أسطرها بترتيبها وأرقامها وصندوقيها ومبالغها، وعددها ومجموعها
+/// بالخلاصة — بمسار المشاركة الموحد وصيغه الثلاث.
+Future<void> shareTransferChain(
+  BuildContext context, {
+  required DiqqahDatabase db,
+  required BoxTransferListRow row,
+}) async {
+  final chain = await db.transferChainListReport(row.id);
+  if (!context.mounted) return;
+  final columns = [
+    S.numberLabel,
+    S.dateLabel,
+    S.vouchersFromCashbox,
+    S.vouchersToCashbox,
+    S.amountLabel,
+  ];
+  final rows = [
+    for (final r in chain)
+      [
+        r.number,
+        displayDate(r.transferDate),
+        r.fromBoxName,
+        r.toBoxName,
+        '${formatMinorAmount(r.amountDocMinor)} ${r.currencyCode}',
+      ],
+  ];
+  var total = 0;
+  for (final r in chain) {
+    total += r.amountDocMinor;
+  }
+  final footerPairs = [
+    (S.transfersChainLogCount, '${chain.length}'),
+    (S.chainLogTotal, '${formatMinorAmount(total)} ${row.currencyCode}'),
+  ];
+  await showDiqqahShareFlow(
+    context,
+    db: db,
+    pdfName: '${S.transfersChainLogTitle}.pdf',
+    csvName: '${S.transfersChainLogTitle}.csv',
+    excelName: '${S.transfersChainLogTitle}.xlsx',
+    logContext: 'voucher.transfer_chain_share',
+    buildPdf: (scope) => buildDocumentPdf(
+      db: db,
+      title: S.transfersChainLogTitle,
+      headerPairs: [
+        (S.vouchersFromCashbox, row.fromBoxName),
+        (S.dateLabel, chain.isEmpty ? '' : chain.first.transferDate),
+      ],
+      columns: columns,
+      rows: rows,
+      footerPairs: footerPairs,
+      format: resolvePageFormat(docKind: 'report'),
+    ),
+    buildCsv: (scope, csvSeparator) async => buildCsvSnapshot(
+      title: S.transfersChainLogTitle,
+      columns: columns,
+      // ن-45 (س322): الصندوقان نصوص حرة (2 و3).
+      textColumns: const [false, false, true, true, false],
+      rows: rows,
+      footer: footerPairs,
+      separator: csvSeparator,
+    ),
+    buildExcel: (scope) async => buildXlsxSnapshot(
+      title: S.transfersChainLogTitle,
+      columns: columns,
+      rows: rows,
+      footer: footerPairs,
+    ),
+  );
+}
+
 /// زر مشاركة صف السند — بجوار المبلغ في نفس السطر (د6: أيقونة المشاركة
 /// الواحدة عرف D-257 — زر الطباعة القديم دخل مسار المشاركة فصار خيار
 /// صيغته الأولى).
@@ -1427,6 +1616,23 @@ class VoucherDetailScreen extends StatelessWidget {
               ),
             ),
           ),
+          // س404 (ب-3): كشف السلسلة للطباعة — سند بوسم سلسلته يفتح كشفها
+          // (سلسلة السندات وسم تعقب: كل سند مستقل يُعدَّل ويُلغى وحده
+          // ولا تحرير جماعي — والكشف للعرض والطباعة حصراً).
+          if (row.chainUuid != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: OutlinedButton.icon(
+                key: const ValueKey('voucher_chain_statement'),
+                onPressed: () => shareVoucherChain(
+                  context,
+                  db: db,
+                  row: row,
+                ),
+                icon: const Icon(Icons.print_outlined),
+                label: Text(S.chainStatementAction),
+              ),
+            ),
         ],
       ),
     );
@@ -1499,6 +1705,22 @@ class TransferDetailScreen extends StatelessWidget {
               ),
             ),
           ),
+          // س404 (ب-3): كشف سلسلة التحويلات — تحويل بوسم سلسلته يفتح
+          // كشفها للطباعة (بعرف سلسلة السندات — كشف بالعرض والطباعة).
+          if (row.chainUuid != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: OutlinedButton.icon(
+                key: const ValueKey('transfer_chain_statement'),
+                onPressed: () => shareTransferChain(
+                  context,
+                  db: db,
+                  row: row,
+                ),
+                icon: const Icon(Icons.print_outlined),
+                label: Text(S.chainStatementAction),
+              ),
+            ),
         ],
       ),
     );
