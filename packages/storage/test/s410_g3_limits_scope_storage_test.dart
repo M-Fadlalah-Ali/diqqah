@@ -227,7 +227,7 @@ void main() {
     final db = newDb();
     addTearDown(db.close);
     await db.setCurrentUserId(null);
-    final managerId = await db.createManager(
+    await db.createManager(
         name: 'المالك', login: 'owner', passwordHash: 's:h');
     final ali = await db.insertParty(
         number: '0091', name: 'عميل علي', kind: 'customer',
@@ -306,7 +306,6 @@ void main() {
         name: 'أعري', login: 'bare3', passwordHash: 's:h');
     await db.updateUserRole(bareUserId, bareId);
     await db.setCurrentUserId(bareUserId);
-    final unitId = await db.insertUnit(name: 'قطعة الحراسة');
     // العملات بباب وحدتها: إضافة عملة وتسجيل سعر.
     await expectLater(
         db.currenciesAdd(
