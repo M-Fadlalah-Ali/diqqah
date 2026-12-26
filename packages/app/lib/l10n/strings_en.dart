@@ -2755,4 +2755,18 @@ abstract final class SEn {
   static const String dq1131Guidance = "A user's exceptions are never set by their own hand — even the manager's. Ask someone else who holds the roles module.";
   static const String dq1132Title = 'Full modules is never restricted';
   static const String dq1132Guidance = 'The star owner (full modules) is never bound by a deny so the last manager is never lost — the restore guard stands. Grants change nothing and full stays full.';
+  // ── s410 (ج-3 — approval limit and data scopes) ──
+  static const String rolesApprovalLimitLabel = 'Approval limit';
+  static const String rolesApprovalLimitHint = 'Leave empty for no limit (the standing convention). Amounts above the role limit are refused and hang for a higher hand — and zero is pure maker-checker: every posting by a second hand.';
+  static const String scopeUsersTitle = 'Who sees it';
+  static const String scopeUsersIntro = 'Pick who sees this record alone — no selection means everyone sees it. Your own session is hidden from the list: no one sets their own scope.';
+  static const String scopeSaveAction = 'Save scope';
+  static const String scopeSaved = 'Scope saved';
+  static const String scopeLoadFailed = 'Could not read the scope — reopen the screen and try again.';
+  static const String dq1133Title = 'Above approval limit';
+  static const String dq1133Guidance = 'The document amount is above your role approval limit so a higher or unlimited hand must post it. The draft stays waiting for approval — or raise your role limit from the permissions screen.';
+  static const String dq1134Title = 'Warehouse outside your scope';
+  static const String dq1134Guidance = 'This warehouse is outside your allowed warehouses — review your scope with whoever holds the roles module.';
+  static const String dq1135Title = 'Party outside your scope';
+  static const String dq1135Guidance = 'This party is outside your allowed parties — review your scope with whoever holds the roles module.';
 }

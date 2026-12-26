@@ -98,6 +98,10 @@ String dqTitleOf(String code) => switch (code) {
       'DQ-1130' => S.dq1130Title,
       'DQ-1131' => S.dq1131Title,
       'DQ-1132' => S.dq1132Title,
+      // س410 (ج-3): سقف الاعتماد ونطاقا البيانات.
+      'DQ-1133' => S.dq1133Title,
+      'DQ-1134' => S.dq1134Title,
+      'DQ-1135' => S.dq1135Title,
       'DQ-1109' => S.dq1109Title,
       'DQ-1110' => S.dq1110Title,
       'DQ-1111' => S.dq1111Title,
@@ -222,6 +226,10 @@ String dqGuidanceOf(String code) => switch (code) {
       'DQ-1130' => S.dq1130Guidance,
       'DQ-1131' => S.dq1131Guidance,
       'DQ-1132' => S.dq1132Guidance,
+      // س410 (ج-3): إرشادات الثلاثة الجديدة.
+      'DQ-1133' => S.dq1133Guidance,
+      'DQ-1134' => S.dq1134Guidance,
+      'DQ-1135' => S.dq1135Guidance,
       'DQ-1109' => S.dq1109Guidance,
       'DQ-1110' => S.dq1110Guidance,
       'DQ-1111' => S.dq1111Guidance,

@@ -293,6 +293,50 @@ class StarDenyException implements Exception {
   String toString() => 'StarDenyException: $targetLogin';
 }
 
+/// س410 (ج-3 — كتالوق §11-2): حدود الاعتماد المالية — سقف مبلغ لكل
+/// دور فوقه يعلق للاعتماد (صفر = صانع-مدقق صرف: كل ترحيل دوره بيد
+/// ثانٍ — وبلا سقف فالعرف القائم). مسودة مهيكلة (س369): المبلغ
+/// والسقف بيانان واللسان التفسيري بلسان الشل ومرجع الأخطاء — والرمز
+/// DQ-1133 بخريطة المجال الحاكمة.
+class ApprovalLimitException implements Exception {
+  /// مبلغ المستند المطلوب ترحيله (بيان — بوحدات صغرى).
+  final int amountDocMinor;
+
+  /// سقف اعتماد الدور (بيان — بوحدات صغرى).
+  final int limitDocMinor;
+
+  const ApprovalLimitException(this.amountDocMinor, this.limitDocMinor);
+
+  @override
+  String toString()
+      => 'ApprovalLimitException: $amountDocMinor > $limitDocMinor';
+}
+
+/// س410 (ج-3 — كتالوق §11-7 بقراره س2: المستودعات أولاً): مستودع
+/// خارج نطاق مستخدم الجلسة — أمين «حلب» لا يرى «المعرض» ولا يكتب
+/// فيه. الرمز DQ-1134.
+class WarehouseScopeException implements Exception {
+  /// معرّف المستودع الخارج عن النطاق (بيان).
+  final int warehouseId;
+
+  const WarehouseScopeException(this.warehouseId);
+
+  @override
+  String toString() => 'WarehouseScopeException: $warehouseId';
+}
+
+/// س410 (ج-3 — أطراف المندوب): طرف خارج نطاق مستخدم الجلسة —
+/// المندوب يرى عملاءه لا أطراف زملائه. الرمز DQ-1135.
+class PartyScopeException implements Exception {
+  /// معرّف الطرف الخارج عن النطاق (بيان).
+  final int partyId;
+
+  const PartyScopeException(this.partyId);
+
+  @override
+  String toString() => 'PartyScopeException: $partyId';
+}
+
 // ═════════════════════════════════════════════════════════════════
 // س164: إلغاء التعليق وبوابة «ترحيل مسودات الآخرين» — بنقاط المالك
 // المعروضة بالجلسة وأمره «ابدأ البناء والتعديل» ولفتته «حتى البائع
@@ -641,12 +685,18 @@ class EffectivePermissions extends RolePermissions {
   EffectivePermissions(
     RolePermissions role, {
     this.readOnly = false,
+    this.approvalLimitMinor,
     Set<String>? granted,
     Set<String>? denied,
   })  : role = role,
         granted = granted ?? const <String>{},
         denied = denied ?? const <String>{},
         super(role.stored);
+
+  /// س410 (ج-3 — كتالوق §11-2): سقف اعتماد الدور — null بلا سقف
+  /// (العرف القائم) وصفر صانع-مدقق صرف (كل ترحيل بيد ثانٍ) ورقم فوقه
+  /// يعلق للاعتماد. صفة دور كالعلم (س408) — لا مفتاح استثناء.
+  final int? approvalLimitMinor;
 
   /// الوحدة الفعّالة: الدور (أو المنح) ثم المنع فوقهما — والنجمة
   /// فوق الحساب كله (لا تُقيَّد — والمنع عليها مرفوض تخزيناً بقاعدته).

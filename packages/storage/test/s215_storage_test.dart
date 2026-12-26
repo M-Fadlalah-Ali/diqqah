@@ -72,7 +72,7 @@ void main() {
     final db = DiqqahDatabase.inMemory();
     addTearDown(db.close);
     expect(db.schemaVersion, DiqqahDatabase.schemaVersionValue);
-    expect(DiqqahDatabase.schemaVersionValue, 54);
+    expect(DiqqahDatabase.schemaVersionValue, 55);
     // س408 (ج-1 — بسند س408 بعرف س387): v53 — عمود القراءة فقط
     // وجدول سجل الرقابة permission_audit_log بحارسيه.
     // (كانت v52 بسند س405: جدول القوالب voucher_templates.)

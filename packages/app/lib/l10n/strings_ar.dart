@@ -2762,4 +2762,18 @@ abstract final class SAr {
   static const String dq1131Guidance = 'استثناءات المستخدم لا تُضبط بيده هو — ولو كان المدير نفسه. اطلبها من سواك ممن يملك وحدة الأدوار.';
   static const String dq1132Title = 'كامل الوحدات لا يُقيَّد';
   static const String dq1132Guidance = 'صاحب النجمة (كامل الوحدات) لا يُقيَّد بمنع أبداً كي لا يضيع آخر مدير — حارس الاستعادة لا يُنقض. المنح عليه بلا أثر والكامل كما هو.';
+  // ── س410 (ج-3 — سقف الاعتماد ونطاقا البيانات) ──
+  static const String rolesApprovalLimitLabel = 'سقف الاعتماد';
+  static const String rolesApprovalLimitHint = 'اتركه فارغاً فلا سقف (العرف القائم). المبلغ فوق سقف دوره يُرفض ترحيله فيعلق للاعتماد بيد أعلى — والصفر صانع-مدقق صرف: كل ترحيله بيد ثانٍ.';
+  static const String scopeUsersTitle = 'نطاق من يراه';
+  static const String scopeUsersIntro = 'اختر من يرى هذا البند حصراً — لا اختيار فالجميع يرونه. جلستك أنت مخفاة من القائمة: لا أحد يضبط نطاقه بيده.';
+  static const String scopeSaveAction = 'حفظ النطاق';
+  static const String scopeSaved = 'حُفظ النطاق';
+  static const String scopeLoadFailed = 'تعذّرت قراءة النطاق — أعد فتح الشاشة ثم جرّب من جديد.';
+  static const String dq1133Title = 'فوق سقف الاعتماد';
+  static const String dq1133Guidance = 'مبلغ المستند فوق سقف اعتماد دورك فيُرحَّل بيد أعلى سقفاً أو بلا سقف. المسودة باقية ينتظر من يعتمدها — أو ارفع سقف دورك من شاشة الصلاحيات.';
+  static const String dq1134Title = 'مستودع خارج نطاقك';
+  static const String dq1134Guidance = 'هذا المستودع خارج مستودعاتك المسموحة لك — راجع نطاقك مع من يملك وحدة الأدوار.';
+  static const String dq1135Title = 'طرف خارج نطاقك';
+  static const String dq1135Guidance = 'هذا الطرف خارج أطرافك المسموحة لك — راجع نطاقك مع من يملك وحدة الأدوار.';
 }

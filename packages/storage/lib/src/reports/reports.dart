@@ -1010,9 +1010,16 @@ Future<List<PurchasesMovementRow>> r_purchasesMovementReport(DiqqahDatabase db, 
 /// المستودعات القائمة للنماذج (05 §3.3) — المستودع الواحد في م1
 /// والبنية تعددية من م0. قراءة عرض خالصة.
 Future<List<WarehouseRow>> r_warehousesOf(DiqqahDatabase db) async {
+  // س410 (ج-3 — §11-7 بقراره س2): نطاق مستودعات الجلسة يرشّح القائمة —
+  // أمين «حلب» لا يرى «المعرض» (المحصور وحده — والنجمة فوق النطاق).
+  final scope = await db.sessionWarehouseScope();
+  final scopeSql = scope == null
+      ? ''
+      : 'AND id IN (${scope.join(',')}) ';
   final rows = await db.customSelect(
     'SELECT id, name, is_active FROM warehouses '
-    'WHERE is_deleted = 0 ORDER BY id',
+    'WHERE is_deleted = 0 $scopeSql'
+    'ORDER BY id',
   ).get();
   return [
     for (final r in rows)

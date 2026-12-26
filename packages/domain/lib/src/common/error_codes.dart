@@ -48,7 +48,10 @@ import '../security/permissions.dart'
         ReadOnlySessionException,
         MissingActionException,
         SelfEditException,
-        StarDenyException;
+        StarDenyException,
+        ApprovalLimitException,
+        WarehouseScopeException,
+        PartyScopeException;
 
 /// مدخل واحد بالسجل — س369 (نقطة اللغة 3): المحرك سلطةُ ترقيمٍ
 /// لا سلطةُ لسان — الرمز وحده هنا والعنوان والإرشاد بلسانهما
@@ -184,6 +187,12 @@ const List<DiqqahErrorCode> diqqahErrorCodes = <DiqqahErrorCode>[
   DiqqahErrorCode('DQ-1130'),
   DiqqahErrorCode('DQ-1131'),
   DiqqahErrorCode('DQ-1132'),
+  // س410 (ج-3 — كتالوق المرحلة الثالثة): فوق سقف الاعتماد (يُعلق
+  // للاعتماد — DQ-1133) ومستودع خارج النطاق (DQ-1134) وطرف خارج
+  // النطاق (DQ-1135).
+  DiqqahErrorCode('DQ-1133'),
+  DiqqahErrorCode('DQ-1134'),
+  DiqqahErrorCode('DQ-1135'),
 
   // ── حزم المزامنة .dsync (د1 — س169: عقد المزامنة النقي و§10) ──
   DiqqahErrorCode('DQ-1109'),
@@ -293,5 +302,9 @@ String? dqCodeForDomainError(Object error) {
   if (error is MissingActionException) return 'DQ-1130';
   if (error is SelfEditException) return 'DQ-1131';
   if (error is StarDenyException) return 'DQ-1132';
+  // س410 (ج-3): سقف الاعتماد ونطاقا البيانات.
+  if (error is ApprovalLimitException) return 'DQ-1133';
+  if (error is WarehouseScopeException) return 'DQ-1134';
+  if (error is PartyScopeException) return 'DQ-1135';
   return null;
 }

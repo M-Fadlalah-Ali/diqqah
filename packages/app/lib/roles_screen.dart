@@ -5,6 +5,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'adaptive.dart';
 import 'context_menu.dart';
 import 'dq_log.dart';
+import 'input_formatters.dart' show groupDigits, parseGroupedInt;
 import 'l10n/app_strings.dart';
 import 'permission_audit_screen.dart';
 import 'session.dart';
@@ -249,6 +250,12 @@ class _RolesScreenState extends State<RolesScreen> {
     final selectedSubs = <String>{...?perms?.subKeys};
     // س409 (ج-2): الوحدات المفتوحة الأفعال بالحوار (سهم §10).
     final expanded = <String>{};
+    // س410 (ج-3): سقف الاعتماد — الفارغ بلا سقف والقيمة رقم صغرى صادق
+    // (نمط قراءة حد الائتمان — parseGroupedInt).
+    final limitController = TextEditingController(
+        text: role?.approvalLimitMinor == null
+            ? ''
+            : groupDigits(role!.approvalLimitMinor!));
     // س408 (ج-1 — س3: علم «قراءة فقط» من الحوار ذاته — يُضبط للنمطي
     // والجديد والقائم سواء فتصنع «مراجع مخزون» بيدك بضغطة زر).
     var readOnly = role?.isReadOnly ?? false;
@@ -281,6 +288,18 @@ class _RolesScreenState extends State<RolesScreen> {
                   title: Text(S.rolesReadOnlyLabel),
                   subtitle: Text(S.rolesReadOnlyHint),
                   onChanged: (v) => setDialogState(() => readOnly = v),
+                ),
+                // س410 (ج-3 — كتالوق §11-2): سقف اعتماد الدور — فارغ بلا
+                // سقف والصفر صانع-مدقق صرف (نمط حد الائتمان بالأطراف).
+                TextField(
+                  key: const ValueKey('role_approval_limit_field'),
+                  controller: limitController,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: S.rolesApprovalLimitLabel,
+                    helperText: S.rolesApprovalLimitHint,
+                    border: const OutlineInputBorder(),
+                  ),
                 ),
                 const Divider(height: 16),
                 // س409 (ج-2 — تدرج الإجراء س1): مفاتيح الوحدات وبجانب
@@ -406,16 +425,23 @@ class _RolesScreenState extends State<RolesScreen> {
       // س164: البوابات الفرعية تُصاغ مع الوحدات (format بsubs) فلا
       // مربعٌ يُحفظ بلا صيغة ولا صيغةٌ تُفقد بوابتها.
       // س408 (ج-1): والعلم يسافر معها بنداء واحد (س3).
+      int? parsedLimit() {
+        final text = limitController.text.trim();
+        if (text.isEmpty) return null;
+        return parseGroupedInt(text, fallback: -1);
+      }
       if (role == null) {
         await widget.db.createRole(
           name: nameController.text.trim(),
           permissions: permissions,
           readOnly: readOnly,
+          approvalLimitMinor: parsedLimit(),
         );
       } else {
         await widget.db.updateRolePermissions(
             role.id, permissions,
-            readOnly: readOnly);
+            readOnly: readOnly,
+            approvalLimitMinor: parsedLimit());
       }
       await _reload();
     } catch (e) {

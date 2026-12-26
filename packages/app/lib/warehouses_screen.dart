@@ -15,6 +15,7 @@ import 'stock_counts_screen.dart';
 import 'stock_docs_screen.dart';
 import 'transfers_screen.dart';
 import 'dq_log.dart';
+import 'user_rows.dart' show fetchUserListRows;
 import 'l10n/app_strings.dart';
 
 // س331 (قرار المالك بس330 «يمكن إفراد كشف الصندوق والمستودع بدفعة
@@ -143,6 +144,73 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
       await dqLog(widget.db, e, context: 'warehouse.add');
       // رسالة المحرك برسالتها: «مستخدم سلفاً...»
       setState(() => _error = '$e${dqTag(e)}');
+    }
+  }
+
+  /// س410 (ج-3 — كتالوق §11-7 بقراره س2): نطاق من يرى المستودع —
+  /// حوار بمناسيب المستخدمين (المحدَّدون حصراً يرونه — والفراغ: الجميع)
+  /// وذات الفاعل مخفٍ من القائمة (لا أحد يضبط نطاقه بيده — قاعدة س6
+  /// الأولى) — والضبط بيد حامل وحدة الأدوار (المحرك يحرسها).
+  Future<void> _scopeDialog(WarehouseRow warehouse) async {
+    final db = widget.db;
+    try {
+      final users = await fetchUserListRows(db);
+      final selfId = (await db.sessionUser())?.id;
+      final scoped = (await db.userWarehouseScope(warehouse.id)).toSet();
+      if (!mounted) return;
+      final selected = <int>{...scoped};
+      final saved = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, setDialogState) => AlertDialog(
+            title: Text(S.scopeUsersTitle),
+            content: SizedBox(
+              width: 360,
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  Text(S.scopeUsersIntro,
+                      style: Theme.of(dialogContext).textTheme.bodySmall),
+                  const SizedBox(height: 8),
+                  for (final user in users)
+                    if (user.id != selfId)
+                      CheckboxListTile(
+                        dense: true,
+                        key: ValueKey('scope_user_${user.id}'),
+                        value: selected.contains(user.id),
+                        title: Text(user.name),
+                        onChanged: (v) => setDialogState(() =>
+                            v == true
+                                ? selected.add(user.id)
+                                : selected.remove(user.id)),
+                      ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(S.stockCountCancelShort),
+              ),
+              FilledButton(
+                key: const ValueKey('scope_save'),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(S.scopeSaveAction),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (saved != true) return;
+      await db.setUserWarehouseScope(warehouse.id, selected);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(S.scopeSaved)));
+    } catch (e) {
+      await dqLog(db, e, context: 'warehouses.scope');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(S.scopeLoadFailed)));
     }
   }
 
@@ -372,6 +440,13 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
                             label: S.warehousesRenameAction,
                             icon: Icons.edit_outlined,
                             onSelected: () => _rename(warehouse),
+                          ),
+                          // س410 (ج-3 — §11-7 بقراره س2): نطاق من يرى
+                          // المستودع — حوار المستخدمين (جلستك مخفاة).
+                          RecordContextAction(
+                            label: S.scopeUsersTitle,
+                            icon: Icons.visibility_outlined,
+                            onSelected: () => _scopeDialog(warehouse),
                           ),
                           copyIdAction(context, warehouse.id),
                         ],

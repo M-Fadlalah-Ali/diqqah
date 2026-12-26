@@ -70,3 +70,38 @@ Future<void> createUserPermissionExceptionsTable(
     await db.customStatement(sql);
   }
 }
+
+/// س410 (ج-3 — كتالوق §11-2 و§11-7 بقراره س2): ترحيلة v55 — عمود سقف
+/// اعتماد الدور (approval_limit_minor — NULL بلا سقف للقائمين فلا
+/// مساس) وجدولا نطاق البيانات: user_warehouse_scope (أمين «حلب» لا يرى
+/// «المعرض») وuser_party_scope (المندوب يرى عملاءه) — كل صف ربط
+/// مستخدم بمستودع/طرف بفهرس فريد فلا تكرار، وبلا صفوف فالرؤية للكل
+/// (توافق قائم). آمنة التكرار بIF NOT EXISTS بعرف v15..v54 — وonCreate
+/// يزرعها فالترحيلة مسار القديم حده.
+Future<void> createUserDataScopeTables(DatabaseConnectionUser db) async {
+  const statements = <String>[
+    'CREATE TABLE IF NOT EXISTS "user_warehouse_scope" ('
+        '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
+        '"user_id" INTEGER NOT NULL REFERENCES app_users(id), '
+        '"warehouse_id" INTEGER NOT NULL REFERENCES warehouses(id), '
+        '"uuid" TEXT NOT NULL, '
+        '"created_at" INTEGER NOT NULL DEFAULT 0, '
+        '"updated_at" INTEGER NOT NULL DEFAULT 0)',
+    'CREATE UNIQUE INDEX IF NOT EXISTS '
+        'ix_user_warehouse_scope_unique '
+        'ON user_warehouse_scope (user_id, warehouse_id)',
+    'CREATE TABLE IF NOT EXISTS "user_party_scope" ('
+        '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
+        '"user_id" INTEGER NOT NULL REFERENCES app_users(id), '
+        '"party_id" INTEGER NOT NULL REFERENCES parties(id), '
+        '"uuid" TEXT NOT NULL, '
+        '"created_at" INTEGER NOT NULL DEFAULT 0, '
+        '"updated_at" INTEGER NOT NULL DEFAULT 0)',
+    'CREATE UNIQUE INDEX IF NOT EXISTS '
+        'ix_user_party_scope_unique '
+        'ON user_party_scope (user_id, party_id)',
+  ];
+  for (final sql in statements) {
+    await db.customStatement(sql);
+  }
+}

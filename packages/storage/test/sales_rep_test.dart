@@ -829,18 +829,21 @@ void main() {
         unitId: unitId,
         qtyBase: 8);
     // بيع 9 > 10−8=2 جاهز → فكك بلا وصفة → رفض صادق
-    expect(
-        () => db.createInvoiceDraft(InvoiceDraft(
-              kind: InvoiceKind.sale,
-              dateText: date,
-              partyId: customerId,
-              warehouseId: warehouseId,
-              lines: [
-                InvoiceLineDraft(
-                    itemId: bundleId, unitId: unitId, qtyBase: 9,
-                    unitPriceMinor: 50000),
-              ],
-            )),
+    // س410 (ج-3): أُعيد بالانتظار الحتمي inline — عين درس س408 الموثق:
+    // حرسا النطاق الجديدان أضاعا أوجر انتظار بمقدمة الإنشاء فكشفا عِرقة
+    // «expect بغلاف متراكب» الكامنة (نفس الفحص حرفياً بلا تراكب).
+    await expectLater(
+        db.createInvoiceDraft(InvoiceDraft(
+          kind: InvoiceKind.sale,
+          dateText: date,
+          partyId: customerId,
+          warehouseId: warehouseId,
+          lines: [
+            InvoiceLineDraft(
+                itemId: bundleId, unitId: unitId, qtyBase: 9,
+                unitPriceMinor: 50000),
+          ],
+        )),
         throwsA(isA<InvoiceValidationException>()));
     // والإعداد المطفأ: الجاهز 10 يكفي 9 مباشرة (سلوك الدفعة 28 القائم)
     await db.setHeldInvoicesReserveQty(false);

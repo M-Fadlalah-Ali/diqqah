@@ -2578,4 +2578,17 @@ abstract final class S {
   static String get dq1131Guidance => _code == 'en' ? SEn.dq1131Guidance : SAr.dq1131Guidance;
   static String get dq1132Title => _code == 'en' ? SEn.dq1132Title : SAr.dq1132Title;
   static String get dq1132Guidance => _code == 'en' ? SEn.dq1132Guidance : SAr.dq1132Guidance;
+  static String get rolesApprovalLimitLabel => _code == 'en' ? SEn.rolesApprovalLimitLabel : SAr.rolesApprovalLimitLabel;
+  static String get rolesApprovalLimitHint => _code == 'en' ? SEn.rolesApprovalLimitHint : SAr.rolesApprovalLimitHint;
+  static String get scopeUsersTitle => _code == 'en' ? SEn.scopeUsersTitle : SAr.scopeUsersTitle;
+  static String get scopeUsersIntro => _code == 'en' ? SEn.scopeUsersIntro : SAr.scopeUsersIntro;
+  static String get scopeSaveAction => _code == 'en' ? SEn.scopeSaveAction : SAr.scopeSaveAction;
+  static String get scopeSaved => _code == 'en' ? SEn.scopeSaved : SAr.scopeSaved;
+  static String get scopeLoadFailed => _code == 'en' ? SEn.scopeLoadFailed : SAr.scopeLoadFailed;
+  static String get dq1133Title => _code == 'en' ? SEn.dq1133Title : SAr.dq1133Title;
+  static String get dq1133Guidance => _code == 'en' ? SEn.dq1133Guidance : SAr.dq1133Guidance;
+  static String get dq1134Title => _code == 'en' ? SEn.dq1134Title : SAr.dq1134Title;
+  static String get dq1134Guidance => _code == 'en' ? SEn.dq1134Guidance : SAr.dq1134Guidance;
+  static String get dq1135Title => _code == 'en' ? SEn.dq1135Title : SAr.dq1135Title;
+  static String get dq1135Guidance => _code == 'en' ? SEn.dq1135Guidance : SAr.dq1135Guidance;
 }

@@ -35,6 +35,14 @@ class Roles extends Table {
   BoolColumn get isReadOnly =>
       boolean().named('is_read_only').withDefault(const Constant(false))();
 
+  /// س410 (ج-3 — كتالوق §11-2): سقف اعتماد الدور المالي — null بلا
+  /// سقف (العرف القائم لكل الأدوار القائمة) وصفر صانع-مدقق صرف (كل
+  /// ترحيل دوره بيد ثانٍ) ورقم فوقه يُرفض ترحيله (DQ-1133) فيعلق
+  /// للاعتماد — مسودة تنتظر يداً أعلى. الترحيلة v55 تضيفه بلا إعادة
+  /// بناء (عمود خالص NULL للقائمين).
+  IntColumn get approvalLimitMinor =>
+      integer().nullable().named('approval_limit_minor')();
+
   TextColumn get uuid => text()();
 
   IntColumn get createdAt =>

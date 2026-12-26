@@ -41,7 +41,7 @@ void main() {
 
   test('س366-و: الترحيلة v50 تلحق بوابتَي العرض بمن كان يرى — والنجمة '
       'والأعرى بلا مساس', () async {
-    expect(DiqqahDatabase.schemaVersionValue, 54);
+    expect(DiqqahDatabase.schemaVersionValue, 55);
     // س408 (ج-1 — بسند س408 بعرف س387): v53 — عمود القراءة فقط
     // وجدول سجل الرقابة permission_audit_log بحارسيه.
     // (كانت v52 بسند س405: جدول القوالب voucher_templates.)
@@ -61,7 +61,7 @@ void main() {
         "('مخزن مخصص', 'items', 'r-custom', 0, 0, 0)");
 
     final upgraded = await reopenAt49(db);
-    expect(upgraded.schemaVersion, 54); // س409 (ج-2): v54 — بسند س409 بعرف س387
+    expect(upgraded.schemaVersion, 55); // س410 (ج-3): v55 — بسند س410 بعرف س387
     // أمين المستودع: الأصناف → حركة المادة؛ لا أطراف → لا كشف.
     expect(await permsOf(upgraded, 'أمين مستودع'),
         'items,reports,items.moves');

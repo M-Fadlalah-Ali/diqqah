@@ -787,7 +787,10 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   // س409 (ج-2 — كتالوق المرحلة الثانية): v54 — جدول استثناءات
   // المستخدم user_permission_exceptions فوق الدور (مستخدم/بند/حالة
   // بفهرس فريد — هجرة نظيفة لا تمس الأدوار القائمة ولا بياناتها).
-  static const int schemaVersionValue = 54;
+  // س410 (ج-3 — كتالوق المرحلة الثالثة): v55 — عمود سقف اعتماد الدور
+  // (approval_limit_minor) وجدولا نطاق البيانات (المستودعات بقراره
+  // س2 ثم أطراف المندوب) بفهرسيهما الفريدين.
+  static const int schemaVersionValue = 55;
 
   @override
   int get schemaVersion => schemaVersionValue;
@@ -813,6 +816,9 @@ class DiqqahDatabase extends _$DiqqahDatabase {
           // س409 (ج-2): جدول استثناءات المستخدم فوق الدور — من زارعته
           // الواحدة (ومساره المعلن بترحيلة v54 للقديم).
           await createUserPermissionExceptionsTable(this);
+          // س410 (ج-3): سقف الاعتماد وجدولا النطاق — من زارعتها الواحدة
+          // (ومسارها المعلن بترحيلة v55 للقديم).
+          await createUserDataScopeTables(this);
           await createVoucherTriggers(this);
           await createTransferTables(this);
           await createCountTables(this);
@@ -2178,6 +2184,24 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     await createUserPermissionExceptionsTable(this);
   }
 
+  /// ترحيلة v55 — س410 (ج-3 — كتالوق المرحلة الثالثة): عمود سقف اعتماد
+  /// الدور (ALTER خالصة بADD COLUMN — لا إعادة بناء) وجدولا نطاق
+  /// البيانات بفهرسيهما — كله آمن التكرار (pragma فحص العمود للدور درس
+  // v3 — والجدولان باب مستخلص كله دفعة واحدة بعرف v52/v54) فالترحيلة
+  /// مسار القديم حده فقط.
+  Future<void> _migrateV55(Migrator m) async {
+    final roleCols = (await customSelect(
+            "SELECT name FROM pragma_table_info('roles')")
+        .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!roleCols.contains('approval_limit_minor')) {
+      await customStatement(
+          'ALTER TABLE roles ADD COLUMN approval_limit_minor INTEGER');
+    }
+    await createUserDataScopeTables(this);
+  }
+
   /// جدول الترحيلات — خريطة الفهرس ← الترحيلة المسماة (س228/تحويل
   /// 2026-12-07): الفهرس غائب فلا خطوة — عقد سلسلة if القائمة
   /// نفسها حرفاً، وبلا فهرس مكرر قطعاً (بنية الخريطة ترفضه بنائها).
@@ -2235,6 +2259,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         52: _migrateV52,
         53: _migrateV53,
         54: _migrateV54, // س409 (ج-2): جدول استثناءات المستخدم فوق الدور
+        55: _migrateV55, // س410 (ج-3): سقف الاعتماد وجدولا نطاق البيانات
       };
 
   /// F-015: `device_id` يتولد مرة واحدة ويعود ثابتاً في كل الاستدعاءات
@@ -3021,7 +3046,68 @@ class DiqqahDatabase extends _$DiqqahDatabase {
       }
     }
     return EffectivePermissions(RolePermissions(role.permissions),
-        readOnly: role.isReadOnly, granted: granted, denied: denied);
+        readOnly: role.isReadOnly,
+        approvalLimitMinor: role.approvalLimitMinor,
+        granted: granted, denied: denied);
+  }
+
+  /// س410 (ج-3 — كتالوق §11-2): حرس سقف الاعتماد — المبلغ فوق سقف دور
+  /// الجلسة يُرفض ترحيله (DQ-1133) فيعلق للاعتماد: مسودته باقية بيد
+  /// ثانٍ أعلى (صاحب سقف أوسع أو النجمة) — والصفر صانع-مدقق صرف
+  /// (كل ترحيله بيد ثانٍ) وبلا سقف فالعرف القائم. الجلسة الخالية تمر
+  /// بعرفها (س332 — الجهاز الواحد).
+  Future<void> requireSessionApprovalAmount(int amountDocMinor) async {
+    final eff = await sessionEffectivePermissions();
+    if (eff == null) return;
+    final limit = eff.approvalLimitMinor;
+    if (limit != null && amountDocMinor > limit) {
+      throw ApprovalLimitException(amountDocMinor, limit);
+    }
+  }
+
+  /// س410 (ج-3 — كتالوق §11-7 بقراره س2): نطاق مستودعات مستخدم الجلسة
+  /// — null بمعنى «غير محصور» (لا صفوف أو النجمة فوق النطاق كله —
+  /// لا تُقيّد بمنع عرف س6 الثانية)، ومجموعة معرّفات فمعناه حصره بها.
+  Future<Set<int>?> sessionWarehouseScope() async {
+    final eff = await sessionEffectivePermissions();
+    if (eff == null || eff.isAll) return null;
+    final rows = await customSelect(
+        'SELECT warehouse_id FROM user_warehouse_scope '
+        'WHERE user_id = ?',
+        variables: [Variable.withInt(
+            (await sessionUser())!.id)]).get();
+    if (rows.isEmpty) return null;
+    return {for (final r in rows) r.data['warehouse_id'] as int};
+  }
+
+  /// س410 (ج-3): نطاق أطراف مستخدم الجلسة — أطراف المندوب (بعين عرف
+  /// المستودعات).
+  Future<Set<int>?> sessionPartyScope() async {
+    final eff = await sessionEffectivePermissions();
+    if (eff == null || eff.isAll) return null;
+    final rows = await customSelect(
+        'SELECT party_id FROM user_party_scope WHERE user_id = ?',
+        variables: [Variable.withInt(
+            (await sessionUser())!.id)]).get();
+    if (rows.isEmpty) return null;
+    return {for (final r in rows) r.data['party_id'] as int};
+  }
+
+  /// س410 (ج-3): حرس مستودع داخل النطاق — الغاوب والغير محصور يمران
+  /// والخارج عن نطاق الجلسة يُرفض (DQ-1134).
+  Future<void> requireWarehouseInScope(int? warehouseId) async {
+    if (warehouseId == null) return;
+    final scope = await sessionWarehouseScope();
+    if (scope == null || scope.contains(warehouseId)) return;
+    throw WarehouseScopeException(warehouseId);
+  }
+
+  /// س410 (ج-3): حرس طرف داخل النطاق (DQ-1135).
+  Future<void> requirePartyInScope(int? partyId) async {
+    if (partyId == null) return;
+    final scope = await sessionPartyScope();
+    if (scope == null || scope.contains(partyId)) return;
+    throw PartyScopeException(partyId);
   }
 
   /// س408 (ج-1 — كتالوق §6/§7): هل دور الجلسة الحية للقراءة فقط؟
@@ -3210,6 +3296,97 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         'target_login': target.login,
         'granted': grants,
         'denied': denies,
+      },
+    );
+  }
+
+  /// س410 (ج-3 — كتالوق §11-7 بقراره س2): قراءة مستخدمي نطاق مستودع —
+  /// من يرى هذا المستودع حصراً (الغياب: الجميع — توافق قائم).
+  Future<List<int>> userWarehouseScope(int warehouseId) async {
+    final rows = await customSelect(
+        'SELECT user_id FROM user_warehouse_scope '
+        'WHERE warehouse_id = ? ORDER BY user_id',
+        variables: [Variable.withInt(warehouseId)]).get();
+    return [for (final r in rows) r.data['user_id'] as int];
+  }
+
+  /// س410 (ج-3): ضبط نطاق رؤية مستودع — [userIds] من يراه حصراً (فارغة
+  /// فالجميع). بيد حامل وحدة الأدوار (حرسها ذاته)، وذات الفاعل خارج
+  /// القائمة أصلاً (قاعدة س6 الأولى: لا أحد يعدّل صلاحيات نفسه —
+  /// DQ-1131)، والنجمة فوق النطاق فصفوفها عليه لا تعمل (محركها
+  /// يتخطى النجمة — قاعدة س6 الثانية). حدث رقابي وحدث نظام معاً.
+  Future<void> setUserWarehouseScope(
+      int warehouseId, Set<int> userIds) async {
+    await requireSessionModule('roles', 'roles.warehouse_scope');
+    if (userIds.contains(await currentUserId())) {
+      throw SelfEditException((await currentUser())?.login ?? 'self');
+    }
+    final before = await userWarehouseScope(warehouseId);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await customStatement(
+        'DELETE FROM user_warehouse_scope WHERE warehouse_id = ?',
+        [warehouseId]);
+    for (final userId in userIds) {
+      await customStatement(
+          'INSERT INTO user_warehouse_scope '
+              '(user_id, warehouse_id, uuid, created_at, updated_at) '
+              'VALUES (?, ?, ?, ?, ?)',
+          [userId, warehouseId, const Uuid().v4(), now, now]);
+    }
+    final sorted = userIds.toList()..sort();
+    await _auditPermissionChange(
+      action: 'user_warehouse_scope_set',
+      target: 'warehouse#$warehouseId',
+      details: 'from=${before.join(',')}; to=${sorted.join(',')}',
+    );
+    await recordSystemEvent(
+      'user_warehouse_scope_set',
+      userId: await currentUserId(),
+      payload: <String, Object?>{
+        'warehouse_id': warehouseId,
+        'user_ids': sorted,
+      },
+    );
+  }
+
+  /// س410 (ج-3): قراءة مستخدمي نطاق طرف (أطراف المندوب).
+  Future<List<int>> userPartyScope(int partyId) async {
+    final rows = await customSelect(
+        'SELECT user_id FROM user_party_scope '
+        'WHERE party_id = ? ORDER BY user_id',
+        variables: [Variable.withInt(partyId)]).get();
+    return [for (final r in rows) r.data['user_id'] as int];
+  }
+
+  /// س410 (ج-3): ضبط نطاق رؤية طرف — بعين عرف المستودعات أعلاه.
+  Future<void> setUserPartyScope(int partyId, Set<int> userIds) async {
+    await requireSessionModule('roles', 'roles.party_scope');
+    if (userIds.contains(await currentUserId())) {
+      throw SelfEditException((await currentUser())?.login ?? 'self');
+    }
+    final before = await userPartyScope(partyId);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await customStatement(
+        'DELETE FROM user_party_scope WHERE party_id = ?', [partyId]);
+    for (final userId in userIds) {
+      await customStatement(
+          'INSERT INTO user_party_scope '
+              '(user_id, party_id, uuid, created_at, updated_at) '
+              'VALUES (?, ?, ?, ?, ?)',
+          [userId, partyId, const Uuid().v4(), now, now]);
+    }
+    final sorted = userIds.toList()..sort();
+    await _auditPermissionChange(
+      action: 'user_party_scope_set',
+      target: 'party#$partyId',
+      details: 'from=${before.join(',')}; to=${sorted.join(',')}',
+    );
+    await recordSystemEvent(
+      'user_party_scope_set',
+      userId: await currentUserId(),
+      payload: <String, Object?>{
+        'party_id': partyId,
+        'user_ids': sorted,
       },
     );
   }
@@ -4034,6 +4211,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     required String name,
     required String permissions,
     bool readOnly = false,
+    int? approvalLimitMinor,
   }) async {
     // ن-28 (م7/س332): حرس محركي — وحدة الأدوار بدور الجلسة.
     await requireSessionModule('roles', 'roles.create');
@@ -4052,6 +4230,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         name: name,
         permissions: Value(permissions),
         isReadOnly: Value(readOnly),
+        approvalLimitMinor: Value(approvalLimitMinor),
         uuid: const Uuid().v4(),
         createdAt: Value(now),
         updatedAt: Value(now),
@@ -4066,13 +4245,15 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         'name': name,
         'permissions': permissions,
         'read_only': readOnly,
+        'approval_limit_minor': approvalLimitMinor,
       },
     );
     // س408 (ج-1): سجل الرقابة — «يغلق فوراً» (من/متى/ماذا/لمن).
     await _auditPermissionChange(
       action: 'role_created',
       target: name,
-      details: 'permissions=$permissions; read_only=$readOnly',
+      details: 'permissions=$permissions; read_only=$readOnly; '
+          'approval_limit_minor=$approvalLimitMinor',
     );
     return id;
   }
@@ -4083,7 +4264,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   /// الأذون والعلم معاً.
   Future<void> updateRolePermissions(
       int roleId, String permissions,
-      {bool? readOnly}) async {
+      {bool? readOnly, Object? approvalLimitMinor = _keepCurrent}) async {
     // ن-28 (م7/س332): حرس محركي — وحدة الصلاحيات بدور الجلسة.
     await requireSessionModule('roles', 'تعديل الصلاحيات');
     // س409 (ج-2 — تدرج الإجراء س1): فعل التعديل داخل وحدة الأدوار.
@@ -4107,10 +4288,16 @@ class DiqqahDatabase extends _$DiqqahDatabase {
       await requireSessionAllModules('roles.own_role_edit');
     }
     final newReadOnly = readOnly ?? target?.isReadOnly ?? false;
+    // س410 (ج-3): السقف يحدَّث معها — الغائب يبقي القائم وnull يسقطه
+    // (بلا سقف) — عرف _keepCurrent ذاته.
+    final newLimit = approvalLimitMinor == _keepCurrent
+        ? target?.approvalLimitMinor
+        : approvalLimitMinor as int?;
     await (update(roles)..where((t) => t.id.equals(roleId))).write(
       RolesCompanion(
         permissions: Value(permissions),
         isReadOnly: Value(newReadOnly),
+        approvalLimitMinor: Value(newLimit),
         updatedAt: Value(DateTime.now().millisecondsSinceEpoch),
       ),
     );
@@ -4214,7 +4401,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     await requireSessionAction('parties', kPartiesCreateKey);
     assert(defaultCurrencyId > 0, 'D-066: عملة الطرف لا تصل فارغة أبداً');
     final now = DateTime.now().millisecondsSinceEpoch;
-    return into(parties).insert(
+    final id = await into(parties).insert(
       PartiesCompanion.insert(
         number: number,
         name: sanitizeFreeName(name),
@@ -4234,6 +4421,19 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         updatedAt: Value(now),
       ),
     );
+    // س410 (ج-3 — §11-7 أطراف المندوب): المحصور بأطرافه ما ينشئه يصير
+    // طرفه (المندوب يفتح عميلاً فيلحق بنطاقه تلقائياً — بلا يد ثانية)
+    // — والغير محصور والنجمة فلا صفوف أصلاً.
+    final scope = await sessionPartyScope();
+    if (scope != null) {
+      final owner = (await sessionUser())!.id;
+      await customStatement(
+          'INSERT OR IGNORE INTO user_party_scope '
+              '(user_id, party_id, uuid, created_at, updated_at) '
+              'VALUES (?, ?, ?, ?, ?)',
+          [owner, id, const Uuid().v4(), now, now]);
+    }
+    return id;
   }
 
   /// تحديث بيانات طرف — الرقم قابل للتعديل الآن بلفظ المالك (س50/1:
@@ -6129,6 +6329,9 @@ Future<int> currenciesAdd({
   required String name,
   required int minorUnits,
 }) async {
+  // س410 (ج-3 — §11-9): كتابة العملة بباب وحدتها — والقراءة فقط
+  // ترفض كتابتها (امتداد حرس س408 لمسارها).
+  await requireSessionModule('currencies', moduleLabels['currencies']!);
   final existingCodes = <String>{
     for (final r in (await customSelect('SELECT code FROM currencies').get()))
       normalizeCurrencyCode(r.data['code'] as String),
@@ -6192,6 +6395,8 @@ static const List<(String, String)> _currencyReferenceTables = [
 /// لأن اللقطات التاريخية تحيل إليها. والتعطيل علامة is_deleted لا
 /// حذف أبداً (نمط 03 §6-3).
 Future<void> currenciesDeactivate(int currencyId) async {
+  // س410 (ج-3 — §11-9): تعطيل العملة بباب وحدتها.
+  await requireSessionModule('currencies', moduleLabels['currencies']!);
   final cur = await customSelect(
     'SELECT id, is_base FROM currencies WHERE id = ? AND is_deleted = 0',
     variables: [Variable.withInt(currencyId)],
@@ -6241,6 +6446,8 @@ Future<List<CurrencyRow>> currenciesDisabled() async {
 /// الصف لم يغادر الجدول قط وكودها محسوب بالموجود والمعطل معاً
 /// (currenciesAdd) فلا تنازع ممكن.
 Future<void> currenciesReactivate(int currencyId) async {
+  // س410 (ج-3 — §11-9): تفعيل العملة بباب وحدتها.
+  await requireSessionModule('currencies', moduleLabels['currencies']!);
   final cur = await customSelect(
     'SELECT id FROM currencies WHERE id = ? AND is_deleted = 1',
     variables: [Variable.withInt(currencyId)],
@@ -6268,6 +6475,9 @@ Future<int> exchangeRateRecord({
   required String date,
   required int rateToBase,
 }) async {
+  // س410 (ج-3 — §11-9): تسجيل سعر الصرف بباب وحدة العملات — والقراءة
+  // فقط ترفضه (امتداد حرس س408 لمساره).
+  await requireSessionModule('currencies', moduleLabels['currencies']!);
   final cur = await customSelect(
     'SELECT is_base FROM currencies WHERE id = ? AND is_deleted = 0',
     variables: [Variable.withInt(currencyId)],
@@ -9446,6 +9656,10 @@ Future<void> saveCloudArchiveStateText(String text) =>
     await requireSessionNotReadOnly(moduleLabels['invoices']!);
     // س409 (ج-2 — تدرج الإجراء س1): فعل الإنشاء داخل الوحدة.
     await requireSessionAction('invoices', kInvoicesCreateKey);
+    // س410 (ج-3 — §11-7): مستودع الفاتورة وطرفها داخل نطاق الجلسة
+    // (المحصور وحده — والنجمة فوق النطاق).
+    await requireWarehouseInScope(draft.warehouseId);
+    await requirePartyInScope(draft.partyId);
     return tCreateInvoiceDraft(this, draft);
   }
 
@@ -9454,6 +9668,12 @@ Future<void> saveCloudArchiveStateText(String text) =>
     await requireSessionNotReadOnly(moduleLabels['invoices']!);
     // س409 (ج-2 — تدرج الإجراء س1): فعل الترحيل داخل الوحدة.
     await requireSessionAction('invoices', kInvoicesPostKey);
+    // س410 (ج-3 — §11-2): المجموع فوق سقف اعتماد دور الجلسة يُرفض
+    // (DQ-1133) فتعلق المسودة للاعتماد بيد أعلى.
+    final totalRow = await customSelect(
+        'SELECT total_doc_minor FROM invoices WHERE id = ?',
+        variables: [Variable.withInt(invoiceId)]).getSingle();
+    await requireSessionApprovalAmount(totalRow.data['total_doc_minor'] as int);
     return tPostInvoice(this, invoiceId);
   }
 
@@ -9520,7 +9740,14 @@ Future<void> saveCloudArchiveStateText(String text) =>
     return tWarehouseSetActive(this, id: id, active: active);
   }
 
-  Future<int> stockTransferPost(StockTransferDraft draft) async => tStockTransferPost(this, draft);
+  Future<int> stockTransferPost(StockTransferDraft draft) async {
+    // س410 (ج-3 — §11-9): تحويل المخزن بباب وحدتها — و طرفاه معاً داخل
+    // نطاق الجلسة (المصدر والمستقبِل).
+    await requireSessionModule('warehouses', moduleLabels['warehouses']!);
+    await requireWarehouseInScope(draft.fromWarehouseId);
+    await requireWarehouseInScope(draft.toWarehouseId);
+    return tStockTransferPost(this, draft);
+  }
 
   // ن-75 (س358): عكس تحويل مرحّل — مستند معاكس كامل الأركان بحراس
   // المحرك ذاته، وعكسٌ واحد لكل تحويل (حرس الحدث).
@@ -9539,17 +9766,38 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   Future<void> stockCountCancel(int sessionId) async => tStockCountCancel(this, sessionId);
 
-  Future<void> stockCountPost(int sessionId) async => tStockCountPost(this, sessionId);
+  Future<void> stockCountPost(int sessionId) async {
+    // س410 (ج-3 — §11-9): جرد المخزن بباب وحدتها — ومستودعه في النطاق.
+    await requireSessionModule('warehouses', moduleLabels['warehouses']!);
+    final countRow = await customSelect(
+        'SELECT warehouse_id FROM stock_counts WHERE id = ?',
+        variables: [Variable.withInt(sessionId)]).getSingleOrNull();
+    await requireWarehouseInScope(
+        countRow?.data['warehouse_id'] as int?);
+    return tStockCountPost(this, sessionId);
+  }
 
   Future<List<StockCountListRow>> stockCountsOf() async => tStockCountsOf(this);
 
   Future<List<StockCountLineRow>> stockCountLinesOf(int sessionId) async => tStockCountLinesOf(this, sessionId);
 
-  Future<int> stockReceiptPost(StockReceiptDraft draft) async => tStockReceiptPost(this, draft);
+  Future<int> stockReceiptPost(StockReceiptDraft draft) async {
+    // س410 (ج-3 — §11-9): مستندات المخزن بباب وحدتها (المستودعات —
+    // أبوابها من شاشة المستودعات) — والقراءة فقط ترفض كتابتها.
+    await requireSessionModule('warehouses', moduleLabels['warehouses']!);
+    // س410 (ج-3 — §11-7): إدخاله بمستودع داخل نطاق الجلسة.
+    await requireWarehouseInScope(draft.warehouseId);
+    return tStockReceiptPost(this, draft);
+  }
 
   Future<int> _stockReceiptPostWithinTx(StockReceiptDraft draft) async => t_stockReceiptPostWithinTx(this, draft);
 
-  Future<int> stockIssuePost(StockIssueDraft draft) async => tStockIssuePost(this, draft);
+  Future<int> stockIssuePost(StockIssueDraft draft) async {
+    // س410 (ج-3 — §11-9): مستندات المخزن بباب وحدتها — والنطاق كإدخاله.
+    await requireSessionModule('warehouses', moduleLabels['warehouses']!);
+    await requireWarehouseInScope(draft.warehouseId);
+    return tStockIssuePost(this, draft);
+  }
 
   Future<List<StockDocListRow>> stockReceiptsOf() => tStockReceiptsOf(this);
 
@@ -9561,12 +9809,24 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   Future<AssemblyPreviewResult> assemblyPreview({ required String dateText, required int warehouseId, required int bundleItemId, required int qtyBundles, int? unitLevelId, int? qtyDoc, int? factorAtEntry, }) async => tAssemblyPreview(this, dateText: dateText, warehouseId: warehouseId, bundleItemId: bundleItemId, qtyBundles: qtyBundles, unitLevelId: unitLevelId, qtyDoc: qtyDoc, factorAtEntry: factorAtEntry);
 
-  Future<int> assemblyPost(AssemblyDraft draft) async => tAssemblyPost(this, draft);
+  Future<int> assemblyPost(AssemblyDraft draft) async {
+    // س410 (ج-3 — §11-9): تجميع المخزن بباب وحدتها — ومستودعه في النطاق.
+    await requireSessionModule('warehouses', moduleLabels['warehouses']!);
+    await requireWarehouseInScope(draft.warehouseId);
+    return tAssemblyPost(this, draft);
+  }
 
   // ن-75 (س358): عكس تجميع مرحّل — فكُّ الجاهز وعودة المكونات
   // بمرآة نسبية تحفظ ثابت 113، وعكسٌ واحد لكل مستند (حرس الحدث).
-  Future<int> assemblyReverse({ required int assemblyId, required String dateText, }) async =>
-      tAssemblyReverse(this, assemblyId: assemblyId, dateText: dateText);
+  Future<int> assemblyReverse({ required int assemblyId, required String dateText, }) async {
+    // س410 (ج-3 — §11-9): عكس التجميع بباب وحدتها — ومستودعه في النطاق.
+    await requireSessionModule('warehouses', moduleLabels['warehouses']!);
+    final asmRow = await customSelect(
+        'SELECT warehouse_id FROM assemblies WHERE id = ?',
+        variables: [Variable.withInt(assemblyId)]).getSingleOrNull();
+    await requireWarehouseInScope(asmRow?.data['warehouse_id'] as int?);
+    return tAssemblyReverse(this, assemblyId: assemblyId, dateText: dateText);
+  }
 
   Future<List<AssemblyListRow>> assembliesOf() async => tAssembliesOf(this);
 
@@ -9603,6 +9863,8 @@ Future<void> saveCloudArchiveStateText(String text) =>
     await requireSessionNotReadOnly(moduleLabels['vouchers']!);
     // س409 (ج-2 — تدرج الإجراء س1): فعل الإنشاء داخل الوحدة.
     await requireSessionAction('vouchers', kVouchersCreateKey);
+    // س410 (ج-3): طرف السند داخل نطاق الجلسة (أطراف المندوب).
+    await requirePartyInScope(draft.partyId);
     return vCreateVoucherDraft(this, draft);
   }
 
@@ -9643,6 +9905,12 @@ Future<void> saveCloudArchiveStateText(String text) =>
     await requireSessionNotReadOnly(moduleLabels['vouchers']!);
     // س409 (ج-2 — تدرج الإجراء س1): فعل الترحيل داخل الوحدة.
     await requireSessionAction('vouchers', kVouchersPostKey);
+    // س410 (ج-3 — §11-2): المبلغ فوق سقف الاعتماد يُرفض كالسند.
+    final amountRow = await customSelect(
+        'SELECT amount_doc_minor FROM vouchers WHERE id = ?',
+        variables: [Variable.withInt(voucherId)]).getSingle();
+    await requireSessionApprovalAmount(
+        amountRow.data['amount_doc_minor'] as int);
     return vPostVoucher(this, voucherId);
   }
 
@@ -9653,6 +9921,10 @@ Future<void> saveCloudArchiveStateText(String text) =>
     await requireSessionNotReadOnly(moduleLabels['vouchers']!);
     // س409 (ج-2 — تدرج الإجراء س1): ترحيل السلسلة فعل الترحيل (بابه).
     await requireSessionAction('vouchers', kVouchersPostKey);
+    // س410 (ج-3): كل سطر سند تام — أعلى مبلغه هو الحاكم (كله أو لا شيء).
+    for (final draft in drafts) {
+      await requireSessionApprovalAmount(draft.amountDocMinor);
+    }
     return vPostVoucherChain(this, drafts);
   }
 
@@ -9691,6 +9963,8 @@ Future<void> saveCloudArchiveStateText(String text) =>
     await requireSessionNotReadOnly(moduleLabels['vouchers']!);
     // س409 (ج-2 — تدرج الإجراء س1): إنشاء المعلق فعل الإنشاء (بابه).
     await requireSessionAction('vouchers', kVouchersCreateKey);
+    // س410 (ج-3): طرف المعلق داخل نطاق الجلسة كالسند.
+    await requirePartyInScope(draft.partyId);
     return vCreateHeldVoucher(this, draft, userId: userId, userName: userName, roleName: roleName);
   }
 

@@ -14,6 +14,9 @@ import 'form_guard.dart';
 import 'input_formatters.dart';
 import 'list_display.dart';
 import 'context_menu.dart';
+import 'dq_log.dart' show dqLog;
+import 'user_rows.dart'
+    show fetchUserListRows;
 import 'session.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'l10n/app_strings.dart';
@@ -128,6 +131,71 @@ class _PartiesScreenState extends State<PartiesScreen> {
         builder: (_) => PartyEditScreen(db: widget.db),
       ),
     );
+  }
+
+  /// س410 (ج-3 — أطراف المندوب): نطاق من يرى الطرف — حوار بمناسيب
+  /// المستخدمين (المندوب يرى عملاءه) بعين عرف المستودعات.
+  Future<void> _scopeDialog(Party party) async {
+    final db = widget.db;
+    try {
+      final users = await fetchUserListRows(db);
+      final selfId = (await db.sessionUser())?.id;
+      final scoped = (await db.userPartyScope(party.id)).toSet();
+      if (!mounted) return;
+      final selected = <int>{...scoped};
+      final saved = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, setDialogState) => AlertDialog(
+            title: Text(S.scopeUsersTitle),
+            content: SizedBox(
+              width: 360,
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  Text(S.scopeUsersIntro,
+                      style: Theme.of(dialogContext).textTheme.bodySmall),
+                  const SizedBox(height: 8),
+                  for (final user in users)
+                    if (user.id != selfId)
+                      CheckboxListTile(
+                        dense: true,
+                        key: ValueKey('party_scope_user_${user.id}'),
+                        value: selected.contains(user.id),
+                        title: Text(user.name),
+                        onChanged: (v) => setDialogState(() =>
+                            v == true
+                                ? selected.add(user.id)
+                                : selected.remove(user.id)),
+                      ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(S.stockCountCancelShort),
+              ),
+              FilledButton(
+                key: const ValueKey('party_scope_save'),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(S.scopeSaveAction),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (saved != true) return;
+      await db.setUserPartyScope(party.id, selected);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(S.scopeSaved)));
+    } catch (e) {
+      await dqLog(db, e, context: 'parties.scope');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(S.scopeLoadFailed)));
+    }
   }
 
   Future<void> _openParty(Party party) async {
@@ -266,6 +334,13 @@ class _PartiesScreenState extends State<PartiesScreen> {
                           label: S.partiesOpenParty,
                           icon: Icons.person_outline,
                           onSelected: () => _openParty(party),
+                        ),
+                        // س410 (ج-3 — أطراف المندوب): نطاق من يرى
+                        // الطرف — حوار المستخدمين (جلستك مخفاة).
+                        RecordContextAction(
+                          label: S.scopeUsersTitle,
+                          icon: Icons.visibility_outlined,
+                          onSelected: () => _scopeDialog(party),
                         ),
                         copyIdAction(context, party.id),
                       ],
