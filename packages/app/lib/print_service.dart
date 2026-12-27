@@ -84,27 +84,18 @@ Future<Uint8List?> brandAsset(String key) async {
 
 /// تحميل زوج الخط (عادي، عريض) لمفتاح الخيار — مدمج حصراً من الأصول،
 /// وأي مفتاح غريب يعيد ساحل (نمط القراءة الافتراضية الموثق).
-/// الداخلان بمحرك GSUB (Rubik وReadex Pro — قرار المالك 2026-12-10
-/// «الخطان، أدرجهما مع المحرك gsub») يمران من GsubFont بمسار CID
-/// الهوي: تضمين أصلي بلا إعادة ترتيب (مسار TtfWriter القائم يطلب
-/// أشكال العرض الجاهزة كتلة FE70 وهذان يحملان أشكالهما في GSUB
-/// فقط — قياس 0/144) — فالتشكيل من جداول الخط ذاته والعرض من
-/// hmtx مباشرة.
+/// **س413/س414 (بأمر المالك «وحد آلية الطباعة بين الخطوط كلها»):
+/// العائلات الست كلها بمسار GSUB/CID الواحد** — كان الداخلان (Rubik
+/// وReadex Pro) وحدهما عليه والأربع الآمنة بمسار pdf الداخلي الذي
+/// انعكس بترتيب الكلمات على جهاز المالك وبانفراد آلية بين الخطوط —
+/// فالتوحيد يجعل التشكيل والترتيب والتضمين والنسخ (ToUnicode) واحداً
+/// لكل مطبوعات البرنامج بلا مسارين.
 Future<(pw.Font, pw.Font)> _fontsFor(String fontKey) async {
   final cached = _fontCache[fontKey];
   if (cached != null) return cached;
   final family = appFontFamily(fontKey);
-  if (fontNeedsGsubEngine(fontKey)) {
-    final regular = await _gsubFontFor('assets/fonts/$family-Regular.ttf');
-    final bold = await _gsubFontFor('assets/fonts/$family-Bold.ttf');
-    final pair = (regular, bold);
-    _fontCache[fontKey] = pair;
-    return pair;
-  }
-  final regular = pw.Font.ttf(
-      await rootBundle.load('assets/fonts/$family-Regular.ttf'));
-  final bold =
-      pw.Font.ttf(await rootBundle.load('assets/fonts/$family-Bold.ttf'));
+  final regular = await _gsubFontFor('assets/fonts/$family-Regular.ttf');
+  final bold = await _gsubFontFor('assets/fonts/$family-Bold.ttf');
   final pair = (regular, bold);
   _fontCache[fontKey] = pair;
   return pair;
@@ -346,13 +337,11 @@ Future<Uint8List> buildDocumentPdf({
 }) async {
   final key = fontKey ?? activeFontKey;
   final (regular, bold) = await _fontsFor(key);
-  // محرك GSUB إن كان الخيار من الداخلين — دوال التشكيل تعبره
-  // (نمط null = المسار القائم بأشكال العرض كما هو حرفاً).
-  final gsub = fontNeedsGsubEngine(key)
-      ? (_gsubPairOf(regular) ?? _gsubPairOf(bold))
-      : null;
-  final t =
-      gsub != null ? (String s) => gsub.shapeToCarriers(s) : (String s) => s;
+  // س413/س414 (التوحيد): محرك GSUB حاضر دائماً — كل العائلات بمساره
+  // (بأمر المالك «وحد آلية الطباعة بين الخطوط كلها») — فدوال التشكيل
+  // تعبره لكل نص بالمطبوعة، وToUnicode يملأ لكل الخطوط فيسلم النسخ.
+  final gsub = (_gsubPairOf(regular) ?? _gsubPairOf(bold))!;
+  final t = (String s) => gsub.shapeToCarriers(s);
   final m = _PdfMetrics.fromPage(format);
   // س203: بيانات المنشأة من المصدر — الفشل سقوط آمن بالترويسة القائمة
   // فلا طباعة تُكسر (عرف brandAsset ذاته).
@@ -378,18 +367,40 @@ Future<Uint8List> buildDocumentPdf({
   );
 
   doc.addPage(
-    pw.Page(
+    pw.MultiPage(
+      // س413 (جلسة المعالجة — بأمر المالك «لا بد من علاج الطباعة فهو
+      // أمر ضروري» و«وحد آلية الطباعة بين الخطوط كلها»): الطباعة
+      // الطويلة (PD-1) كانت على الصفحة المفردة تسقط الجدول الأطول منها
+      // كله مع كل ما بعده (مسبار س413 بكل العائلات الست: 120 سطراً →
+      // ورقة بالعنوان والعلامة فقط) — وMultiPage يمتد بالجدول (Table
+      // من SpanningWidget) عبر الصفحات فيخرج السجل كاملاً: رؤوس
+      // الأعمدة بصفه الأول وأسطره تتوالى حتى آخره وسطر العدد والخاتمة.
       pageFormat: format,
       margin: pw.EdgeInsets.all(m.margin),
-      build: (context) => pw.Directionality(
-        // س238 (D-241/3 — المرحلة د-1): اتجاه الورقة تبع اللغة الفعالة
-        // — العربية من اليمين كما كانت، والإنكليزية من اليسار (عكس
-        // الاتجاه تلقائياً يسري على المطبوعات كما على الشاشات).
-        textDirection:
-            S.isEnglish ? pw.TextDirection.ltr : pw.TextDirection.rtl,
-        child: pw.Column(
-          crossAxisAlignment: pw.CrossAxisAlignment.stretch,
-          children: [
+      maxPages: 500,
+      crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+      // س238 (D-241/3 — المرحلة د-1): اتجاه الورقة تبع اللغة الفعالة
+      // — العربية من اليمين كما كانت، والإنكليزية من اليسار (عكس
+      // الاتجاه تلقائياً يسري على المطبوعات كما على الشاشات).
+      textDirection:
+          S.isEnglish ? pw.TextDirection.ltr : pw.TextDirection.rtl,
+      // س413: خاتمة العلامة بأسفل كل صفحة (كانت أسفل الورقة الوحيدة
+      // بالمسافة المرنة — عرف المطبوعات: العلامة بأسفل كل ورقة).
+      footer: (context) => footerBrand != null
+          ? pw.Center(
+              child: pw.Image(pw.MemoryImage(footerBrand),
+                  height: m.footerStampSize * 2.6),
+            )
+          : pw.Padding(
+              padding: const pw.EdgeInsets.only(top: 4),
+              child: pw.Text(t(S.printPrintedBy),
+                  textAlign: pw.TextAlign.center,
+                  style: pw.TextStyle(
+                      font: regular,
+                      fontSize: m.footerStampSize,
+                      color: PdfColors.grey600)),
+            ),
+      build: (context) => [
             pw.Text(t(title),
                 textAlign: pw.TextAlign.center,
                 style: pw.TextStyle(font: bold, fontSize: m.titleSize)),
@@ -582,32 +593,14 @@ Future<Uint8List> buildDocumentPdf({
                   style: pw.TextStyle(
                       font: bold, fontSize: m.headerTextSize)),
             ],
-            pw.Spacer(),
-            if (footerBrand != null)
-              pw.Center(
-                // الأصل نفسه مرسوم بدرج الرمادي عند توليده — فلا
-                // فلتر ألوان على الصورة ولا اعتماد على مزايا المكتبة.
-                child: pw.Image(pw.MemoryImage(footerBrand),
-                    height: m.footerStampSize * 2.6),
-              )
-            else
-              pw.Text(t(S.printPrintedBy),
-                  textAlign: pw.TextAlign.center,
-                  style: pw.TextStyle(
-                      font: regular,
-                      fontSize: m.footerStampSize,
-                      color: PdfColors.grey600)),
-          ],
-        ),
-      ),
+      ],
     ),
   );
 
   // gsub: تعبئة خريطة ToUnicode العكسية قبل الحفظ (النسخ من المطبوعة
-  // سليم بالعربي المشكَّل) — تحصيل حاصل للمسار القائم.
-  if (gsub != null) {
-    gsub.fillUnicodeCmaps();
-  }
+  // سليم بالعربي المشكَّل) — س413/س414: بالتوحيد صارت لكل العائلات
+  // (كانت حكراً على الداخلين) فيسلم النسخ من كل مطبوعة.
+  gsub.fillUnicodeCmaps();
   return doc.save();
 }
 

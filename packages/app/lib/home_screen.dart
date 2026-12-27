@@ -9,7 +9,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 // لا كتالوج النسخ — فالكتالوج تقني والموجّه للمالك بلسان العرض D-213.
 import 'backup_center.dart' hide kAppVersion;
 import 'adaptive.dart';
-import 'app_theme.dart' show DiqqahLane, diqqahLanesOf;
+import 'app_theme.dart'
+    show DiqqahLane, diqqahLanesOf, kLightIdentityBrown, kLightPinnedIconBrown;
 import 'auto_backup_prefs.dart';
 import 'follow_ups_screen.dart';
 import 'l10n/app_strings.dart';
@@ -784,27 +785,33 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _sectionHeader(S.homeFavoritesTitle, Icons.push_pin_outlined,
-              hint: S.homeFavoritesHint),
-          const SizedBox(height: kDiqqahSpacingS),
-          if (pinned.isNotEmpty)
-            Wrap(
-              key: const ValueKey('home_favorites'),
-              spacing: kDiqqahSpacingS,
-              runSpacing: kDiqqahSpacingS,
-              children: [
-                for (final (key, title, _, __) in pinned)
-                  SizedBox(
-                    width: 104,
-                    height: 100,
-                    child: _favoriteTile(key, title),
-                  ),
-              ],
-            ),
-        ],
+      // س413: المفضلة بذات الظرف الرفيع (الإطار يجمعها كسائر
+      // المجموعات — وبلا تغيير في سلوكها: ترويستها ودبوسها
+      // وإرشادها القائم كما هو).
+      child: _sectionFrame(
+        'favorites',
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _sectionHeader(S.homeFavoritesTitle, Icons.push_pin_outlined,
+                hint: S.homeFavoritesHint),
+            const SizedBox(height: kDiqqahSpacingS),
+            if (pinned.isNotEmpty)
+              Wrap(
+                key: const ValueKey('home_favorites'),
+                spacing: kDiqqahSpacingS,
+                runSpacing: kDiqqahSpacingS,
+                children: [
+                  for (final (key, title, _, __) in pinned)
+                    SizedBox(
+                      width: 104,
+                      height: 100,
+                      child: _favoriteTile(key, title),
+                    ),
+                ],
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -1249,30 +1256,63 @@ class _HomeScreenState extends State<HomeScreen> {
         if (!byKey[k]!.$4 || _tileAllowedFor(permissions, k)) byKey[k]!,
     ];
     if (visible.isEmpty) return const <Widget>[];
-    return <Widget>[
+    return <Widget>[      
       if (index > 0) const SizedBox(height: kDiqqahSpacingM),
-      _sectionHeader(_sectionTitleOf(id), _sectionIconOf(id)),
-      const SizedBox(height: kDiqqahSpacingS),
-      Wrap(
-        spacing: cards ? kDiqqahSpacingS : 4,
-        runSpacing: cards ? kDiqqahSpacingS : 4,
-        children: [
-          for (final (key, title, stage, enabled) in visible)
-            cards
-                ? SizedBox(
-                    width: (kDiqqahAdaptiveMaxWidth -
-                            2 * kDiqqahSpacingM -
-                            (kDiqqahModuleGridColumns - 1) * kDiqqahSpacingS) /
-                        kDiqqahModuleGridColumns,
-                    height: 156,
-                    child: _moduleCard(key, title, stage, enabled))
-                : SizedBox(
-                    width: 104,
-                    height: 100,
-                    child: _moduleTile(key, title, stage, enabled)),
-        ],
+      // س413 (جلسة المعالجة — بأمر المالك «أريد إطاراً رفيعاً يميز
+      // المجموعات ويجمع البلاطات»): الظرف المحكم والتعبئة الخفيفة —
+      // حافة رفيعة (outlineVariant بسُمك 1) وتعبئة خفيفة
+      // (surfaceContainerLow) وزوايا 12 — كلها من أدوار الثيم فلا لون
+      // خام خارج الطبقة — يلف ترويسة المجموعة وبلاطاتها فيجمعها
+      // ويمايزها عن جارتها (والمفضلة بذات الظرف أدناه).
+      _sectionFrame(
+        id,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _sectionHeader(_sectionTitleOf(id), _sectionIconOf(id)),
+            const SizedBox(height: kDiqqahSpacingS),
+            Wrap(
+              spacing: cards ? kDiqqahSpacingS : 4,
+              runSpacing: cards ? kDiqqahSpacingS : 4,
+              children: [
+                for (final (key, title, stage, enabled) in visible)
+                  cards
+                      ? SizedBox(
+                          width: (kDiqqahAdaptiveMaxWidth -
+                                  2 * kDiqqahSpacingM -
+                                  (kDiqqahModuleGridColumns - 1) *
+                                      kDiqqahSpacingS) /
+                              kDiqqahModuleGridColumns,
+                          height: 156,
+                          child: _moduleCard(key, title, stage, enabled))
+                      : SizedBox(
+                          width: 104,
+                          height: 100,
+                          child: _moduleTile(key, title, stage, enabled)),
+              ],
+            ),
+          ],
+        ),
       ),
     ];
+  }
+
+  /// س413: الظرف الرفيع الموحد لمجموعات الرئيسية — حافة رفيعة وتعبئة
+  /// خفيفة وزوايا 12، بأدوار الثيم حصراً (لا لون خام خارج الطبقة)،
+  /// ومفتاحه البنيوي باسم القسم لقابلية الفحص.
+  Widget _sectionFrame(String id, Widget child) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      key: ValueKey('home_section_frame_$id'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(kDiqqahSpacingM),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        border: Border.all(color: scheme.outlineVariant, width: 1),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: child,
+    );
   }
 
   /// ترويسة قسم — عرف ترويسة النبض نفسه (س209): أيقونة صغيرة بلون
@@ -1312,15 +1352,26 @@ class _HomeScreenState extends State<HomeScreen> {
     // فتتغير البلاطة بمجموعها وتظهر النسخة بالمفضلة، وس399: لون
     // التثبيت على بلاطة المجموعة حصراً فالنسخة بالأساس العام.
     final pinned = _pinned.contains(key);
-    final (Color discColor, Color discFg) = !enabled
-        ? (scheme.surfaceContainerHighest, scheme.onSurfaceVariant)
-        : pinned && discKeyPrefix == 'module_disc_'
-            // س397/س399: اللون الثاني للتثبيت حصراً — على بلاطة
-            // المجموعة المثبتة وحدها مع دبوسها.
-            ? (scheme.secondaryContainer, scheme.onSecondaryContainer)
-            // س399 (أ-4): الأساس الموحد — عائلة الهوية لكل
-            // المفتوحة غير المثبتة ونسخة المفضلة.
-            : (scheme.primaryContainer, scheme.onPrimaryContainer);
+    final pinnedDisc = pinned && discKeyPrefix == 'module_disc_';
+    // س413 (جلسة المعالجة — بأمر المالك): لون الأيقونة النهاري — غير
+    // المثبتة ببنيّ الهوية 8B5A3C والمثبتة بالظل الفاتح D4A57E
+    // (بقراره بعد عرض القياسات والتنبيه إلى ضعف تباينه — والدبوس
+    // علامة التثبيت الثانية معه فلا اعتماد على اللون وحده) — والوضع
+    // الليلي والمحايد (المعطلة) بألوانهما القائمة لا تمس. الأقراص
+    // بحاويتها القائمة (الأساس والثاني والمحايد — س399) فالتمييز
+    // بلسان الأيقونة مع الدبوس، والليلي بأدوار الثيمة كما كان.
+    final Color discFg = !enabled
+        ? scheme.onSurfaceVariant
+        : scheme.brightness == Brightness.light
+            ? (pinnedDisc ? kLightPinnedIconBrown : kLightIdentityBrown)
+            : pinnedDisc
+                ? scheme.onSecondaryContainer
+                : scheme.onPrimaryContainer;
+    final Color discColor = !enabled
+        ? scheme.surfaceContainerHighest
+        : pinnedDisc
+            ? scheme.secondaryContainer
+            : scheme.primaryContainer;
     return Stack(
       clipBehavior: Clip.none,
       alignment: AlignmentDirectional.center,
