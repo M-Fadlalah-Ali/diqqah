@@ -110,7 +110,8 @@ abstract final class SAr {
   static String equivalentIn(Object? p1) => 'المكافئ ب${p1}';
   static String equivalentInBase(Object? p1, Object? p2) => 'المكافئ بالأساسية: ${p1} ${p2}';
   static String equivalentTrailing(Object? p1, Object? p2) => 'المكافئ ب${p1} ${p2} · ';
-  static const String exchangeRateScaleHint = 'لقطة الصرف مكبرة ×1,000,000 (مثال: 15000000 = 15)';
+  static const String exchangeRateScaleHint =
+      'لقطة سعر الصرف (مثال: 15000 تعني 1 دولار = 15000 ل.س)';
   // D-273 (س250): لسان قُمع الفلاتر بالشريط العلوي ولسان عدسة البحث.
   static const String filtersAction = 'الفلاتر';
   static const String searchAction = 'بحث';
@@ -1511,6 +1512,11 @@ abstract final class SAr {
   static const String printInvoiceTitle = 'طباعة الفاتورة';
   static const String printInvoiceType = 'نوع الفاتورة';
   static const String printItemCol = 'الصنف';
+  static String printBigStatementBody(Object? p1, Object? p2) =>
+      'هذا الكشف يضم ${p1} سطرًا (~${p2} صفحة). إعداده قد يطول على الجهاز — يُنصح بالتقسيم أجزاءً.';
+  static const String printBigStatementSingle = 'ملف واحد';
+  static const String printBigStatementSplit = 'تقسيم إلى أجزاء';
+  static const String printBigStatementTitle = 'الكشف كبير';
   static const String printKeeperCopy = 'نسخة أمين المستودع (بلا أسعار)';
   static const String printKeeperCopyNote = 'الصنف والكمية ومجموع الكميات — للتجهيز والتسليم';
   static const String printKeeperDisabledNote = 'إلغاؤه يطبع نسخة الزبون حصراً بعد الترحيل — والعودة من هنا.';
@@ -1522,8 +1528,13 @@ abstract final class SAr {
   static const String printOrientationColon = 'الاتجاه:';
   static const String printPageSize = 'القياس';
   static const String printPageSizeColon = 'القياس:';
+  static String printPartOf(Object? p1, Object? p2) => 'الجزء ${p1} من ${p2}';
+  static String printPartsDone(Object? p1) => 'أُعدّ الملف في ${p1} أجزاء وشارك';
   static const String printPortrait = 'طولي';
   static const String printPrintedBy = 'طُبع من دقة';
+  static String printProgressBody(Object? p1) => 'جارٍ إعداد الملف — ${p1} سطرًا';
+  static const String printProgressCancelled = 'أُلغي إعداد الملف';
+  static const String printProgressTitle = 'إعداد ملف الطباعة';
   static const String printPurchaseInvoices = 'فواتير الشراء';
   static const String printPurchaseReturn = 'مردود الشراء';
   static const String printQtyCol = 'الكمية';
@@ -2018,7 +2029,8 @@ abstract final class SAr {
   static const String vouchersPendingInTransit = 'المعلقة — في الطريق';
   static const String vouchersPosted = 'المرحّلة';
   static const String vouchersPrintOrPdf = 'طباعة / PDF';
-  static const String vouchersRateSnapshotHint = 'لقطة الصرف مكبرة ×1,000,000 (مثال: 15000000 = 15)';
+  static const String vouchersRateSnapshotHint =
+      'لقطة سعر الصرف (مثال: 15000 تعني 1 دولار = 15000 ل.س)';
   static const String vouchersReasonLabel = 'السبب';
   static const String vouchersRejectAndReverse = 'رفض وعكس القيد';
   static String vouchersRejectBody(Object? p1, Object? p2, Object? p3) => '${p1} بمبلغ ${p2} ${p3}.\nالرفض يُقيد عكس قيد الطريق حرفاً فتعود ذمة العميل كما كانت قبل التعليق — ولا رجوع على المرفض إلا بتحصيل جديد.';

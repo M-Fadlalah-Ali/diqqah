@@ -151,24 +151,28 @@ class _BoxStatementBodyState extends State<BoxStatementBody> {
               ),
             ),
             Expanded(
+              // س418: بناء السطر عند طلبه (ListView.builder) — كشف
+              // الصندوق الطويل بذاكرة أسطره المرئية لا قائمة كاملة
+              // (بُعد الذاكرة الشاشي من س417 بند 6).
               child: report.entries.isEmpty
                   ? Center(child: Text(S.boxStatementNoEntries))
-                  : ListView(
-                      children: [
-                        for (final e in report.entries)
-                          ListTile(
-                            dense: true,
-                            key: ValueKey('box_statement_row_${e.dateText}_'
-                                '${e.docNumber ?? e.docType}_${e.amountBaseMinor}'),
-                            title: Text(
-                                '${displayDate(e.dateText)} · ${_boxDocLabel(e)}'),
-                            subtitle: Text(
-                                '${e.isIn ? S.drillInbound : S.drillOutbound} '
-                                '${formatMinorAmount(e.amountBaseMinor)}'),
-                            trailing: Text(S.drillBalanceOf(
-                                formatMinorAmount(e.runningBalanceMinor))),
-                          ),
-                      ],
+                  : ListView.builder(
+                      itemCount: report.entries.length,
+                      itemBuilder: (context, i) {
+                        final e = report.entries[i];
+                        return ListTile(
+                          dense: true,
+                          key: ValueKey('box_statement_row_${e.dateText}_'
+                              '${e.docNumber ?? e.docType}_${e.amountBaseMinor}'),
+                          title: Text(
+                              '${displayDate(e.dateText)} · ${_boxDocLabel(e)}'),
+                          subtitle: Text(
+                              '${e.isIn ? S.drillInbound : S.drillOutbound} '
+                              '${formatMinorAmount(e.amountBaseMinor)}'),
+                          trailing: Text(S.drillBalanceOf(
+                              formatMinorAmount(e.runningBalanceMinor))),
+                        );
+                      },
                     ),
             ),
           ],
@@ -334,26 +338,29 @@ class _WarehouseStatementBodyState extends State<WarehouseStatementBody> {
               ),
             ),
             Expanded(
+              // س418: بناء السطر عند طلبه (ListView.builder) — بنمط
+              // كشف الصندوق ذاته (بُعد الذاكرة الشاشي).
               child: report.entries.isEmpty
                   ? Center(child: Text(S.warehouseStatementNoEntries))
-                  : ListView(
-                      children: [
-                        for (final e in report.entries)
-                          ListTile(
-                            dense: true,
-                            key: ValueKey('warehouse_statement_row_'
-                                '${e.dateText}_${e.docNumber ?? e.docType}_'
-                                '${e.qtyBase}'),
-                            title: Text(
-                                '${displayDate(e.dateText)} · ${_warehouseDocLabel(e)}'),
-                            subtitle: Text(
-                                '${e.itemLabel} · '
-                                '${e.isIn ? S.drillInbound : S.drillOutbound} '
-                                '${e.qtyBase}'),
-                            trailing: Text(S.drillBalanceOf(
-                                formatMinorAmount(e.runningValueMinor))),
-                          ),
-                      ],
+                  : ListView.builder(
+                      itemCount: report.entries.length,
+                      itemBuilder: (context, i) {
+                        final e = report.entries[i];
+                        return ListTile(
+                          dense: true,
+                          key: ValueKey('warehouse_statement_row_'
+                              '${e.dateText}_${e.docNumber ?? e.docType}_'
+                              '${e.qtyBase}'),
+                          title: Text(
+                              '${displayDate(e.dateText)} · ${_warehouseDocLabel(e)}'),
+                          subtitle: Text(
+                              '${e.itemLabel} · '
+                              '${e.isIn ? S.drillInbound : S.drillOutbound} '
+                              '${e.qtyBase}'),
+                          trailing: Text(S.drillBalanceOf(
+                              formatMinorAmount(e.runningValueMinor))),
+                        );
+                      },
                     ),
             ),
           ],

@@ -1,4 +1,9 @@
+import 'dart:io' show File;
+
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
@@ -6,6 +11,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'drilldown.dart' show showPartySheet;
 import 'doc_labels.dart' show stockMoveDocLabel;
 import 'hijri_display.dart';
+import 'pdf_progress.dart';
 import 'print_service.dart';
 import 'dq_log.dart';
 import 'reports_screen.dart' show formatMinorAmount;
@@ -56,6 +62,12 @@ class DrilldownActionsBar extends StatelessWidget {
 
 /// طباعة تقرير روابط بنمط التقارير (A4 عرضي) — نقطة إخراج واحدة
 /// لشاشات هذه الوحدة، والفشل رسالة لا صمت.
+///
+/// س418 (جولة العلاج الثانية): الكشف الكبير لا يُبنى صامتاً — عتبة
+/// [kStatementWarnRows] فما فوق تعرض تحذيره (تقسيم أجزاءً أو ملف واحد
+/// أو إلغاء) وكل بناءٍ خلف حوار تقدم قابل للإلغاء — والبناء نفسه
+/// بعزل خلفي داخل [buildDocumentPdf] (س418) فلا يجمد الواجهة ولا
+/// يضغطها ضغط الذاكرة (بُعد الحجم من PD-1 — س417 بند 6).
 Future<void> printDrilldownDoc(
   BuildContext context, {
   DiqqahDatabase? db,
@@ -65,22 +77,89 @@ Future<void> printDrilldownDoc(
   List<(String, String)> footer = const [],
 }) async {
   final messenger = ScaffoldMessenger.of(context);
+  // س418: عتبة التحذير — الكشف الكبير يُستأنف بإذن صاحبه أو يقسم.
+  if (rows.length > kStatementWarnRows) {
+    final choice = await confirmBigStatement(context, rows.length);
+    if (choice == BigStatementChoice.cancel || !context.mounted) return;
+    if (choice == BigStatementChoice.split) {
+      return _printStatementParts(
+        context,
+        db: db,
+        title: title,
+        columns: columns,
+        rows: rows,
+        footer: footer,
+        messenger: messenger,
+      );
+    }
+  }
   try {
-    final bytes = await buildDocumentPdf(
-      db: db,
-      title: title,
-      headerPairs: const [],
-      columns: columns,
-      rows: rows,
-      footerPairs: footer,
-      format: resolvePageFormat(docKind: 'report'),
+    final bytes = await runPdfBuildWithProgress(
+      context,
+      rowCount: rows.length,
+      build: () => buildDocumentPdf(
+        db: db,
+        title: title,
+        headerPairs: const [],
+        columns: columns,
+        rows: rows,
+        footerPairs: footer,
+        format: resolvePageFormat(docKind: 'report'),
+      ),
     );
+    // الإلغاء رسالته أُظهرت بحواره — لا إخراج ولا صمت.
+    if (bytes == null) return;
     await sharePdfBytes(bytes, '$title.pdf');
   } catch (e) {
     messenger.showSnackBar(
       SnackBar(content: Text(S.printGenFailed(e, dqTag(e)))),
     );
   }
+}
+
+/// س418: إخراج الكشف الكبير أجزاءً — كل جزء [kStatementPartRows] سطرًا
+/// بعنوانه «الجزء i من k» وخاتمة الإغلاق بالأخير حصراً (خاتمة الكشف
+/// كل الكشف — إثباتها بغير موضعها خداع)، ويُبنى كل جزء خلف حوار تقدم
+/// قابل للإلغاء، ثم تُشارك الأجزاء دفعة واحدة برسالة نتيجة.
+Future<void> _printStatementParts(
+  BuildContext context, {
+  DiqqahDatabase? db,
+  required String title,
+  required List<String> columns,
+  required List<List<String>> rows,
+  required List<(String, String)> footer,
+  required ScaffoldMessengerState messenger,
+}) async {
+  final parts = partitionStatementRows(rows, kStatementPartRows);
+  final files = <XFile>[];
+  final dir = await getTemporaryDirectory();
+  for (var i = 0; i < parts.length; i++) {
+    if (!context.mounted) return;
+    final partLabel = S.printPartOf(i + 1, parts.length);
+    final bytes = await runPdfBuildWithProgress(
+      context,
+      rowCount: parts[i].length,
+      partLabel: partLabel,
+      build: () => buildDocumentPdf(
+        db: db,
+        title: '$title — $partLabel',
+        headerPairs: const [],
+        columns: columns,
+        rows: parts[i],
+        // الخاتمة (رصيد الإغلاق) جزء الأخير حصراً — كل جزء بعنوانه.
+        footerPairs: i == parts.length - 1 ? footer : const [],
+        format: resolvePageFormat(docKind: 'report'),
+      ),
+    );
+    if (bytes == null) return; // أُلغي — رسالته أُظهرت بالحوار.
+    final file = File(p.join(
+        dir.path, safeFileName('$title-${i + 1}-of-${parts.length}.pdf')));
+    await file.writeAsBytes(bytes, flush: true);
+    files.add(XFile(file.path, mimeType: 'application/pdf'));
+  }
+  await Share.shareXFiles(files, subject: title, text: S.printDocumentFrom);
+  messenger.showSnackBar(
+      SnackBar(content: Text(S.printPartsDone(parts.length))));
 }
 
 // ─── جسم كشف حساب الطرف (س-147 — النقل من شاشته حرفاً) ───
@@ -237,21 +316,25 @@ class _PartyStatementBodyState extends State<PartyStatementBody> {
               ),
             ),
             Expanded(
+              // س418: بناء السطر عند طلبه (ListView.builder) — الكشف
+              // الطويل بذاكرة أسطره المرئية لا قائمة كاملة محمولة.
               child: report.entries.isEmpty
                   ? Center(child: Text(S.drillNoEntriesParty))
-                  : ListView(
-                      children: [
-                        for (final e in report.entries)
-                          ListTile(
-                            dense: true,
-                            title: Text(
-                                S.drillRowSummary(e.moveDate, e.moveNumber, e.accountCode)),
-                            subtitle: Text(
-                                S.periodsDebitCreditLine(formatMinorAmount(e.debitMinor), formatMinorAmount(e.creditMinor))),
-                            trailing: Text(
-                                S.drillNetOf(formatMinorAmount(e.runningNetDebitMinor))),
-                          ),
-                      ],
+                  : ListView.builder(
+                      itemCount: report.entries.length,
+                      itemBuilder: (context, i) {
+                        final e = report.entries[i];
+                        return ListTile(
+                          dense: true,
+                          title: Text(S.drillRowSummary(
+                              e.moveDate, e.moveNumber, e.accountCode)),
+                          subtitle: Text(S.periodsDebitCreditLine(
+                              formatMinorAmount(e.debitMinor),
+                              formatMinorAmount(e.creditMinor))),
+                          trailing: Text(S.drillNetOf(
+                              formatMinorAmount(e.runningNetDebitMinor))),
+                        );
+                      },
                     ),
             ),
           ],
@@ -379,40 +462,43 @@ class _ItemStockMovesBodyState extends State<ItemStockMovesBody> {
               ),
             ),
             Expanded(
+              // س418: بناء السطر عند طلبه (ListView.builder) — بنمط
+              // كشف الصندوق والطرف ذاته (بُعد الذاكرة الشاشي).
               child: rows.isEmpty
                   ? Center(child: Text(S.drillNoMovementItem))
-                  : ListView(
-                      children: [
-                        for (final r in rows)
-                          ListTile(
-                            dense: true,
-                            // س366: عمود الطرف في السطر — الاسم الأهم
-                            // (كلمة المالك)، ومحجوب لمن لا يملك رؤيته
-                            // بلا حذف السطر.
-                            title: Text('${displayDate(r.dateText)}'
-                                ' · ${stockMoveDocLabel(r.docKind, r.docNumber)}'
-                                ' · ${_partyCell(r, canSeeParty)}'),
-                            subtitle: Text(
-                                '${r.isIn ? S.drillInbound : S.drillOutbound} ${r.qtyBase}'
-                                ' · ${r.warehouseName ?? '—'}'),
-                            trailing: Text(
-                                formatMinorAmount(r.valueBaseMinor)),
-                            // س-143/D-135: كل اسم طرف يُقرأ مدخلاً إلى
-                            // بطاقته — والاسم المحجوب ليس اسماً فلا
-                            // يُنقر (س366).
-                            onTap: canSeeParty && r.partyName != null
-                                ? () => showPartySheet(
-                                    context,
-                                    widget.db,
-                                    r.partyId!,
-                                    r.partyName!,
-                                    // س375: العودة من الورقة تجدد
-                                    // القراءة — اسم الطرف بسطورها
-                                    // قد تغيّر بيد الورقة.
-                                    onEdited: _reload)
-                                : null,
-                          ),
-                      ],
+                  : ListView.builder(
+                      itemCount: rows.length,
+                      itemBuilder: (context, i) {
+                        final r = rows[i];
+                        return ListTile(
+                          dense: true,
+                          // س366: عمود الطرف في السطر — الاسم الأهم
+                          // (كلمة المالك)، ومحجوب لمن لا يملك رؤيته
+                          // بلا حذف السطر.
+                          title: Text('${displayDate(r.dateText)}'
+                              ' · ${stockMoveDocLabel(r.docKind, r.docNumber)}'
+                              ' · ${_partyCell(r, canSeeParty)}'),
+                          subtitle: Text(
+                              '${r.isIn ? S.drillInbound : S.drillOutbound} ${r.qtyBase}'
+                              ' · ${r.warehouseName ?? '—'}'),
+                          trailing: Text(
+                              formatMinorAmount(r.valueBaseMinor)),
+                          // س-143/D-135: كل اسم طرف يُقرأ مدخلاً إلى
+                          // بطاقته — والاسم المحجوب ليس اسماً فلا
+                          // يُنقر (س366).
+                          onTap: canSeeParty && r.partyName != null
+                              ? () => showPartySheet(
+                                  context,
+                                  widget.db,
+                                  r.partyId!,
+                                  r.partyName!,
+                                  // س375: العودة من الورقة تجدد
+                                  // القراءة — اسم الطرف بسطورها
+                                  // قد تغيّر بيد الورقة.
+                                  onEdited: _reload)
+                              : null,
+                        );
+                      },
                     ),
             ),
           ],

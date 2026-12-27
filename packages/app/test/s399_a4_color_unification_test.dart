@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:diqqah_storage/diqqah_storage.dart';
 
+import 'package:diqqah_app/app_theme.dart'
+    show kLightIdentityBrown, kLightPinnedIconBrown;
 import 'package:diqqah_app/home_screen.dart';
 import 'package:diqqah_app/items_screen.dart';
 import 'package:diqqah_app/main.dart';
@@ -18,7 +20,7 @@ import 'test_guard.dart';
 ///
 /// 1. **الأساس الموحد**: كل أقراص الوحدات المفتوحة غير المثبتة —
 ///    بعائلة الهوية البنية (primaryContainer) واحدة — فتلائمت مع قرص
-///    الحالة الفارغة القائم على العائلة ذاتها («الفراغ ليس دلالة» —
+///    الحالة الفارغة القائمة على العائلة ذاتها («الفراغ ليس دلالة» —
 ///    س225/خ6) وسقطت فئتا المال والمحايدة القديمتان من الكود معاً.
 /// 2. **الثاني للتثبيت حصراً**: اللون الثاني (secondaryContainer)
 ///    للبلاطة المثبتة بمجموعتها وحدها مع الدبوس — فلا وحدة مفتوحة
@@ -29,6 +31,15 @@ import 'test_guard.dart';
 ///    (خ2 القائم لا يمسه التوحيد) — فالعائلات الثلاث صارت ثلاثة
 ///    أدوار: الأساس والثاني والمحايد، لا ثلاث فئات.
 /// 4. الأخضر والأحمر حصراً دلالة (س203) فلا يدخلان الهوية أبداً.
+///
+/// **س418 (تحديث مجمد بسند — عرف س387)**: مواصفة القرص المصححة بكلمة
+/// المالك بعد تجربته b127 غيّرت **الحاوية النهارية** لبلاطات الوحدات
+/// (المتغيّر هو الدائرة المحيطة بالأيقونة): غير المثبتة بقرص بنيّ
+/// الهوية 8B5A3C صريحاً والمثبتة بقرص كريمي D4A57E — فتوقعات
+/// الحاويات النهارية للبلاطات (دون نسخ المفضلة والدون الليلي)
+/// حُدّثت هنا إلى الثابتين الصريحين، ودور التمييز (المفتوحة والمثبتة
+/// والمعطلة) قائم كما هو — فجوهر التوحيد بس399 (قرص واحد لكل
+/// غير المثبتة) صار أشدّ وحدة: قيمة واحدة صريحة لا حاوية ثيمة.
 ///
 /// **ملاحظة موثقة (لا سكوت عن خطأ)**: بذرة التطبيق البنية تجعل
 /// primaryContainer وsecondaryContainer متطابقتين تماماً بالوضع
@@ -95,26 +106,32 @@ void main() {
           tester.widget<MaterialApp>(find.byType(MaterialApp)).theme!.colorScheme;
 
       // المبيعات (كانت عائلة المال البنية): بقيت بالأساس — شاهد الاستمرار.
-      expect(discColorOf(tester, 'module_disc_sales'), s.primaryContainer,
-          reason: 'س399: الأساس الموحد عائلة الهوية');
+      // س418 (مواصفة القرص المصححة بعد تجربة b127): بلاطات الوحدات
+      // نهاراً بقرص بنيّ الهوية 8B5A3C صريحاً لا بحاوية الثيمة — فكل
+      // غير المثبتة بقرص واحد.
+      expect(discColorOf(tester, 'module_disc_sales'), kLightIdentityBrown,
+          reason: 'س418: كل غير المثبتة نهاراً بقرص بنيّ الهوية 8B5A3C —'
+              ' كان الأساس الموحد بحاوية الثيمة بس399 قبل تصحيح المواصفة');
 
-      // الأطراف (كانت عائلة العلاقات الثانوية): صارت بالأساس الموحد.
+      // الأطراف (كانت عائلة العلاقات الثانوية): بذات القرص البني.
       await scrollTo(tester, 'module_disc_parties');
-      expect(discColorOf(tester, 'module_disc_parties'), s.primaryContainer,
-          reason: 'س399: سقطت فئة العلاقات — الثاني للتثبيت حصراً');
+      expect(discColorOf(tester, 'module_disc_parties'), kLightIdentityBrown,
+          reason: 'س418: القرص البني لكل الوحدات نهاراً — سقطت فئة '
+              'العلاقات بس399 وسقطت الحاوية بس418');
       expect(discColorOf(tester, 'module_disc_parties'),
           isNot(s.secondaryContainer),
           reason: 'لا ثانوية لهوية وحدة بعد اليوم');
 
-      // الأصناف (كانت عائلة المحايدة): صارت بالأساس الموحد.
+      // الأصناف (كانت عائلة المحايدة): بذات القرص البني.
       await scrollTo(tester, 'module_disc_items');
-      expect(discColorOf(tester, 'module_disc_items'), s.primaryContainer,
-          reason: 'س399: سقطت فئة المحايدة — الأساس واحد للكل');
+      expect(discColorOf(tester, 'module_disc_items'), kLightIdentityBrown,
+          reason: 'س418: القرص البني لكل غير المثبتة نهاراً — المحايدة '
+              'سقطت بس399 والحاوية بس418');
 
-      // والبلاطة الموحدة (كانت محايدة كذلك): بالأساس الموحد أيضاً.
+      // والبلاطة الموحدة (كانت محايدة كذلك): بذات القرص البني أيضاً.
       await scrollTo(tester, 'module_disc_roles');
-      expect(discColorOf(tester, 'module_disc_roles'), s.primaryContainer,
-          reason: 'الأساس يشمل الإدارة والنظام');
+      expect(discColorOf(tester, 'module_disc_roles'), kLightIdentityBrown,
+          reason: 'س418: القرص البني يشمل الإدارة والنظام نهاراً');
     });
 
     testWidgets('الثاني للتثبيت حصراً — والنسخة بالأساس العام بلا دبوس',
@@ -135,10 +152,12 @@ void main() {
       final s =
           tester.widget<MaterialApp>(find.byType(MaterialApp)).theme!.colorScheme;
 
-      // المثبتة (الأصناف) بمجموعتها: القرص بالثاني والدبوس معه (س397 القائم).
+      // المثبتة (الأصناف) بمجموعتها: القرص الكريمي D4A57E بس418 (كان
+      // اللون الثاني بس397/س399) والدبوس معه (س397 القائم).
       await scrollTo(tester, 'module_disc_items');
-      expect(discColorOf(tester, 'module_disc_items'), s.secondaryContainer,
-          reason: 'س397/س399: الثاني علامة المثبتة بمجموعها');
+      expect(discColorOf(tester, 'module_disc_items'), kLightPinnedIconBrown,
+          reason: 'س418: قرص المثبتة الكريمي D4A57E — مواصفة القرص '
+              'المصححة بعد تجربة b127');
       expect(find.byKey(const ValueKey('pinned_badge_items')), findsOneWidget,
           reason: 'الدبوس على بلاطة المجموعة المثبتة');
 
@@ -153,15 +172,15 @@ void main() {
           findsNothing,
           reason: 'س397 القائم: لا دبوس على نسخة المفضلة');
 
-      // وأخوها غير المثبت (المستودعات): بالأساس الموحد لا بالمحايد.
+      // وأخوها غير المثبت (المستودعات): بالقرص البني س418.
       await scrollTo(tester, 'module_disc_warehouses');
-      expect(discColorOf(tester, 'module_disc_warehouses'), s.primaryContainer,
-          reason: 'س399: غير المثبتة كلها بالأساس الموحد');
+      expect(discColorOf(tester, 'module_disc_warehouses'), kLightIdentityBrown,
+          reason: 'س418: غير المثبتة كلها بقرص بنيّ الهوية نهاراً');
 
-      // وغير المثبتة من العلاقات كذلك — فالثاني لا يعود هوية لوحدة.
+      // وغير المثبتة من العلاقات كذلك — فالقرص واحد للكل نهاراً.
       await scrollTo(tester, 'module_disc_parties');
-      expect(discColorOf(tester, 'module_disc_parties'), s.primaryContainer,
-          reason: 'س399: العلاقات بالأساس بعد أن كانت ثانوية');
+      expect(discColorOf(tester, 'module_disc_parties'), kLightIdentityBrown,
+          reason: 'س418: العلاقات بالقرص البني بعد أن كانت ثانوية بس399');
     });
 
     testWidgets('المخفي لدوره لا يُبنى — والمفتوحة للأمين بالأساس الموحد',
@@ -189,19 +208,17 @@ void main() {
           home: HomeScreen(db: db, dbPath: ':memory:', onRestored: () {})));
       await tester.pumpAndSettle();
       await settle(tester);
-      final s =
-          tester.widget<MaterialApp>(find.byType(MaterialApp)).theme!.colorScheme;
 
       // المحجوبة عن الدور لا تُبنى أصلاً (س395: بلا بلاطة ظاهرة لدوره).
       expect(find.byKey(const ValueKey('module_disc_sales')), findsNothing,
           reason: 'المبيعات خلف صلاحيتها فلا بلاطة لها لهذا الدور');
 
-      // والمفتوحة للأمين (الأصناف): بالأساس الموحد — فالتوحيد يشمل
-      // الأدوار المحدودة كالملك تماماً (والمحايد للمعطلة وحدها يبقى
-      // حرفاً بالكود — الحارس البنيوي بس225 يشهد فرعه).
+      // والمفتوحة للأمين (الأصناف): بالقرص البني س418 — فالقرص النهاري
+      // يشمل الأدوار المحدودة كالملك تماماً (والمحايد للمعطلة وحدها
+      // يبقى حرفاً بالكود — الحارس البنيوي بس225 يشهد فرعه).
       await scrollTo(tester, 'module_disc_items');
-      expect(discColorOf(tester, 'module_disc_items'), s.primaryContainer,
-          reason: 'س399: الأساس الموحد لكل المفتوحة أياً كان دورها');
+      expect(discColorOf(tester, 'module_disc_items'), kLightIdentityBrown,
+          reason: 'س418: القرص البني لكل المفتوحة أياً كان دورها نهاراً');
     });
 
     testWidgets('الشاهد بالثيمة الحقيقية: الأدوار نفسها والسلوك قائم',
@@ -228,16 +245,18 @@ void main() {
       expect(discColorOf(tester, 'favorite_disc_parties'), s.primaryContainer,
           reason: 'النسخة بالأساس العام');
 
-      // المثبتة (الأطراف) بمجموعتها: بالثاني — والدبوس معه.
+      // المثبتة (الأطراف) بمجموعتها: بالكريمي س418 — والدبوس معه.
       await scrollTo(tester, 'module_disc_parties');
-      expect(discColorOf(tester, 'module_disc_parties'), s.secondaryContainer,
-          reason: 'الثاني للتثبيت حصراً — بالثيمة الحقيقية كذلك');
+      expect(discColorOf(tester, 'module_disc_parties'), kLightPinnedIconBrown,
+          reason: 'س418: قرص المثبتة الكريمي D4A57E — بالثيمة الحقيقية '
+              'كذلك (كان الثاني بس399 قبل تصحيح المواصفة)');
 
       // والمحايدة سابقاً (الأصناف): بالأساس الموحد — محرك الأحمر هنا،
       // وفتح بلاطتها شاهد السلوك القائم (لا يمسه التوحيد).
       await scrollTo(tester, 'module_disc_items');
-      expect(discColorOf(tester, 'module_disc_items'), s.primaryContainer,
-          reason: 'س399: الأساس الموحد بثيمة التطبيق الحقيقية');
+      expect(discColorOf(tester, 'module_disc_items'), kLightIdentityBrown,
+          reason: 'س418: غير المثبتة بثيمة التطبيق الحقيقية بقرص بنيّ '
+              'الهوية نهاراً');
       await tester.tap(find.text('الأصناف'));
       await settle(tester);
       expect(find.byType(ItemsScreen), findsOneWidget,

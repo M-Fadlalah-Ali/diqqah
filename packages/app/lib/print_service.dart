@@ -33,7 +33,8 @@
 library;
 
 import 'dart:io' show File;
-import 'dart:typed_data' show Uint8List;
+import 'dart:isolate' show Isolate;
+import 'dart:typed_data' show ByteData, Uint8List;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
@@ -54,9 +55,26 @@ import 'gsub_engine.dart';
 import 'gsub_font.dart';
 import 'dq_log.dart';
 
-/// الخطوط المحملة لكل مفتاح خيار — تحميل مرة واحدة المخزّنة كي لا
-/// تُقرأ الأصول كل طباعة.
-final Map<String, (pw.Font, pw.Font)> _fontCache = {};
+/// بيتات أزواج الخط (عادي/عريض) لكل مفتاح — تحميل مرة واحدة المخزّنة
+/// كي لا تُقرأ الأصول كل طباعة.
+///
+/// س418 (جولة العلاج الثانية): العزل الخلفي يستهلك البيتات الخام لا
+/// الخطوط الجاهزة — فمحرك GSUB يُبنى داخل العزل من البيتات نفسها
+/// (توحيد س413/س414 قائم بالمسار ذاته — GsubFont من البيتات)،
+/// وذاكرة الخطوط الجاهزة ([_gsubFontCache] ومسار [\_fontsFor] القديم)
+/// سقطت بسقوط مسارها فلا حاضر يُبنى مرتين.
+final Map<String, (ByteData, ByteData)> _fontDataCache = {};
+
+Future<(ByteData, ByteData)> _fontDataFor(String fontKey) async {
+  final cached = _fontDataCache[fontKey];
+  if (cached != null) return cached;
+  final family = appFontFamily(fontKey);
+  final regular = await rootBundle.load('assets/fonts/$family-Regular.ttf');
+  final bold = await rootBundle.load('assets/fonts/$family-Bold.ttf');
+  final pair = (regular, bold);
+  _fontDataCache[fontKey] = pair;
+  return pair;
+}
 
 /// بايتات أصول العلامة (شعار الترويسة والخاتمة) — تحميل مرة واحدة
 /// والغائب null مخزّناً فلا محاولة كل طباعة.
@@ -82,43 +100,75 @@ Future<Uint8List?> brandAsset(String key) async {
   return bytes;
 }
 
-/// تحميل زوج الخط (عادي، عريض) لمفتاح الخيار — مدمج حصراً من الأصول،
-/// وأي مفتاح غريب يعيد ساحل (نمط القراءة الافتراضية الموثق).
-/// **س413/س414 (بأمر المالك «وحد آلية الطباعة بين الخطوط كلها»):
-/// العائلات الست كلها بمسار GSUB/CID الواحد** — كان الداخلان (Rubik
-/// وReadex Pro) وحدهما عليه والأربع الآمنة بمسار pdf الداخلي الذي
-/// انعكس بترتيب الكلمات على جهاز المالك وبانفراد آلية بين الخطوط —
-/// فالتوحيد يجعل التشكيل والترتيب والتضمين والنسخ (ToUnicode) واحداً
-/// لكل مطبوعات البرنامج بلا مسارين.
-Future<(pw.Font, pw.Font)> _fontsFor(String fontKey) async {
-  final cached = _fontCache[fontKey];
-  if (cached != null) return cached;
-  final family = appFontFamily(fontKey);
-  final regular = await _gsubFontFor('assets/fonts/$family-Regular.ttf');
-  final bold = await _gsubFontFor('assets/fonts/$family-Bold.ttf');
-  final pair = (regular, bold);
-  _fontCache[fontKey] = pair;
-  return pair;
-}
-
-/// محركات GSUB المحمّلة — زوج لكل عائلة (عادي وعريض) بذاكرة واحدة.
-final Map<String, GsubFont> _gsubFontCache = {};
-
-Future<GsubFont> _gsubFontFor(String assetPath) async {
-  final cached = _gsubFontCache[assetPath];
-  if (cached != null) return cached;
-  final data = await rootBundle.load(assetPath);
-  final engine = GsubShapingEngine.parse(data);
-  final font = GsubFont(engine);
-  _gsubFontCache[assetPath] = font;
-  return font;
-}
-
 /// سحب محرك GSUB من زوج الخط إن كان منه — التشكيل برموز النسختين
 /// متطابق (مثيلات Google الثابتة تحفظ ترتيب الرموز بين الوزنين —
 /// قياس مباشر 10/10 و1061/1061) فمحرك الواحد يخدم الزوج.
 GsubFont? _gsubPairOf(pw.Font font) =>
     font is GsubFont ? font : null;
+
+/// س418 (جولة العلاج الثانية): أصول البناء المحقونة للعزل الخلفي —
+/// الخطان والعلامتان وبيانات المنشأة ولغة المطبوعة تُحل على خيط
+/// الواجهة (جذورها الخيطية: الخطان والعلامة بrootBundle وبيانات
+/// المنشأة بقاعدة البيانات واللغة بساكنها) ثم يبنى المستند كله بعزل
+/// خلفي فلا يجمد الواجهة ولا يضغطها ضغط الذاكرة — بأمر المالك
+/// «من المهم وجود زر للإلغاء ومؤشر تقدم ورسالة النتيجة» على طريق
+/// علاج بُعد الحجم من PD-1 (س417 بند 6).
+class PdfBuildAssets {
+  /// زوج بيتات الخط (عادي وعريض) — ByteData قابلة للعبور للعزل.
+  final ByteData regularData;
+  final ByteData boldData;
+
+  /// شعارا الترويسة والخاتمة (null حين لا أصل).
+  final Uint8List? headerBrand;
+  final Uint8List? footerBrand;
+
+  /// بيانات المنشأة (س203) المحلولة مسبقاً — null حين لا توجد.
+  final CompanyProfile? company;
+
+  /// س418: لغة المطبوعة تُحل هنا — ساكن اللغة بعزل جديد يقرأ العربية
+  /// افتراضاً فيكذب على مطبوعة إنجليزية لو قرئت هناك.
+  final bool isEnglish;
+
+  const PdfBuildAssets({
+    required this.regularData,
+    required this.boldData,
+    this.headerBrand,
+    this.footerBrand,
+    this.company,
+    required this.isEnglish,
+  });
+}
+
+/// س418: حل أصول البناء على خيط الواجهة — الخطان بذاكرة
+/// [_fontDataCache] القائمة حصراً (لا تنزيل جديد) والعلامتان
+/// بذاكرة [_brandCache] وبيانات المنشأة من المصدر بلا كاش (عرف س203:
+/// القراءة من المصدر عند كل طباعة فالاستعادة تعيد البيانات) —
+/// والغائب يعيد null بأمان (لا كلمة تعيّن أصلها بلا موضع).
+Future<PdfBuildAssets> loadPdfBuildAssets({
+  String? fontKey,
+  DiqqahDatabase? db,
+}) async {
+  final key = fontKey ?? activeFontKey;
+  final (regularData, boldData) = await _fontDataFor(key);
+  final headerBrand = await brandAsset('wordmark-header');
+  final footerBrand = await brandAsset('wordmark-footer');
+  CompanyProfile? company;
+  if (db != null) {
+    try {
+      company = await loadCompanyProfile(db);
+    } catch (_) {
+      company = null; // فاسد لا يكسر الطباعة أبداً — عرف س203.
+    }
+  }
+  return PdfBuildAssets(
+    regularData: regularData,
+    boldData: boldData,
+    headerBrand: headerBrand,
+    footerBrand: footerBrand,
+    company: company,
+    isEnglish: S.isEnglish,
+  );
+}
 
 /// خط الطباعة بالخيار الحي من الإعدادات — الشاشات تمرره من المُنبِّه،
 /// والافتراضي ساحل.
@@ -249,6 +299,67 @@ List<List<String>> rtlRowOrder(List<List<String>> rows) => [
       for (final row in rows) row.reversed.toList(growable: false),
     ];
 
+/// س418 (جولة العلاج الثانية — بأمر المالك «مشكلة القوسين ليست محصورة
+/// في دليل الحسابات... فهي مشكلة عامة، قم بالإصلاح»): قلب أزواج
+/// الأقواس الانعكاسية بالاتجاه العربي حصراً — بنمط [rtlColumnOrder]
+/// ذاته: تحويل مشترك بنقطة واحدة يخدم كل نص المطبوعة (العنوان
+/// والترويسة وخلايا الجدول والخلاصة والنص الحر) فلا معالجة لكل شاشة
+/// ولا لكل حقل.
+///
+/// الجذر المشخّص (س417 بند 4): الأقواس محارف انعكاسية بالعرض العربي
+/// (Bidi Mirroring — القوس يُرسم مرآته في السياق العربي) والمسار
+/// الموحد س414 لا يعكسها فتُرسم «(» حيث ينتظر القارئ «)» فتُقرأ
+/// الأقواس مقلوبة («العملاء (ذمم مدينة)» تُرسم بالعملاء) ذمم مدينة(»).
+/// والعلاج: قلب الزوج بالمصدر قبل التشكيل فيرسمه المسار الموحد صواباً.
+///
+/// الحدود الصادقة: حصراً حين يحمل النص حروفاً عربية (خلايا لاتينية
+/// وأرقام خالصة تبقى بلا مساس — أرقام السيناريوهات المعروفة تُرى كما
+/// هي D-092) وحصراً بغير اللغة الإنجليزية للمطبوعة (مطبوعتها بالاتجاه
+/// اللاتيني لا انعكاس فيه أصلاً) — والمجموعة المنعكسة أزواج الأقواس
+/// الثلاثة ( ) و[ ] و{ } حصراً.
+final RegExp _arabicLettersRe = RegExp(
+    '[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]');
+
+bool _hasArabicLetters(String s) => _arabicLettersRe.hasMatch(s);
+
+String mirrorBracketsForRtl(String s, {bool? isEnglish}) {
+  final english = isEnglish ?? S.isEnglish;
+  if (english || !_hasArabicLetters(s)) return s;
+  final buf = StringBuffer();
+  for (final cu in s.codeUnits) {
+    switch (cu) {
+      case 0x28: // (
+        buf.writeCharCode(0x29); // )
+        break;
+      case 0x29: // )
+        buf.writeCharCode(0x28); // (
+        break;
+      case 0x5B: // [
+        buf.writeCharCode(0x5D); // ]
+        break;
+      case 0x5D: // ]
+        buf.writeCharCode(0x5B); // [
+        break;
+      case 0x7B: // {
+        buf.writeCharCode(0x7D); // }
+        break;
+      case 0x7D: // }
+        buf.writeCharCode(0x7B); // {
+        break;
+      default:
+        buf.writeCharCode(cu);
+    }
+  }
+  return buf.toString();
+}
+
+/// س418: تحويل النص الواحد بكل مكوناته (قلب الأقواس ثم التشكيل) —
+/// نقطة التحويل الموحدة التي يمر عليها كل نص المطبوعة داخل البنّاء
+/// ([buildDocumentPdf] يبني بها لسانه `t`) — دالة عامة خالصة
+/// قابلة للاختبار المباشر بمحرك حقيقي.
+String shapedPdfText(GsubFont gsub, String s, {required bool isEnglish}) =>
+    gsub.shapeToCarriers(mirrorBracketsForRtl(s, isEnglish: isEnglish));
+
 /// صف ترويسة أو خلاصة — سطر «تسمية: قيمة» بمساحة تسمية نسبية.
 /// transform: تشكيل GSUB للداخلين بمحرك gsub (2026-12-10) — والقيمة
 /// المولدة النقية هي الأصل حين المسار القائم.
@@ -302,6 +413,14 @@ Future<Uint8List> buildDocumentPdf({
   DiqqahDatabase? db,
   String? fontKey,
 
+  /// س418 (جولة العلاج الثانية): أصول البناء المحلولة مسبقاً (الخطان
+  /// والعلامتان وبيانات المنشأة ولغة المطبوعة) للبناء بعزل خلفي —
+  /// [PdfBuildAssets]. الغائب (الافتراضي) يبني على خيط الواجهة بالسلوك
+  /// القائم حرفاً — والبنّاء نفسه حين يُستدعى بلا أصول يحلها هنا ثم
+  /// يعيد بناء المستند بعزل خلفي (انظر أول جسمه) فلا مساس بأي مستدعٍ
+  /// قائم.
+  PdfBuildAssets? assets,
+
   /// س-127/س-128 (دفعة 10، D-123): صور بنود الصف الأول — يُمرر غير null
   /// حصراً حين مفتاح نوع المستند مفعّل من الإعدادات (الافتراضي معطل
   /// في كل المستندات بلفظ المالك). العمود مربع قبل اسم الصنف بنمط
@@ -336,31 +455,64 @@ Future<Uint8List> buildDocumentPdf({
   String? freeFooterText,
 }) async {
   final key = fontKey ?? activeFontKey;
-  final (regular, bold) = await _fontsFor(key);
+  // س418 (جولة العلاج الثانية — بأمر المالك «من المهم وجود زر للإلغاء
+  // ومؤشر تقدم ورسالة النتيجة» علاجاً لبُعد الحجم من PD-1 س417 بند 6):
+  // العزل الخلفي التلقائي — الأصول الثقيلة الجذور الخيطية (الخطان
+  // بrootBundle والعلامتان بذاكرتهما وبيانات المنشأة بقاعدة البيانات
+  // ولغة المطبوعة بساكنها) تُحل هنا على خيط الواجهة ثم يُبنى المستند
+  // كله بعزل خلفي بذاكرة مستقلة فلا يجمد الخيط خلال إعداد الملف الكبير
+  // ولا يضغطه ضغط ذاكرته — والاستدعاء الداخلي بالأصول المحمّلة يبني
+  // مباشرة فلا تكرار — والحزمة كلها بيانات خالصة تعبر العزل بأمان
+  // (لا db ولا سياق واجهة داخل الإغلاق — عرف البروتوكول الصريح).
+  if (assets == null) {
+    final resolved = await loadPdfBuildAssets(fontKey: fontKey, db: db);
+    final resolvedKey = key;
+    return Isolate.run(() => buildDocumentPdf(
+          title: title,
+          headerPairs: headerPairs,
+          columns: columns,
+          rows: rows,
+          footerPairs: footerPairs,
+          format: format,
+          fontKey: resolvedKey,
+          rowLeadingImages: rowLeadingImages,
+          rowPlaceholderLetters: rowPlaceholderLetters,
+          summaryText: summaryText,
+          standoutLine: standoutLine,
+          columnWeights: columnWeights,
+          freeHeaderText: freeHeaderText,
+          freeFooterText: freeFooterText,
+          assets: resolved,
+        ));
+  }
+  final english = assets.isEnglish;
+  final (regular, bold) = (
+    GsubFont(GsubShapingEngine.parse(assets.regularData)),
+    GsubFont(GsubShapingEngine.parse(assets.boldData)),
+  );
   // س413/س414 (التوحيد): محرك GSUB حاضر دائماً — كل العائلات بمساره
   // (بأمر المالك «وحد آلية الطباعة بين الخطوط كلها») — فدوال التشكيل
   // تعبره لكل نص بالمطبوعة، وToUnicode يملأ لكل الخطوط فيسلم النسخ.
   final gsub = (_gsubPairOf(regular) ?? _gsubPairOf(bold))!;
-  final t = (String s) => gsub.shapeToCarriers(s);
+  // س418: اللسان الموحد بنقطة التحويل الواحدة — قلب الأقواس الانعكاسية
+  // بالعربية ثم التشكيل — فيخدم كل نص المطبوعة (بنمط rtlColumnOrder).
+  final t = (String s) => shapedPdfText(gsub, s, isEnglish: english);
   final m = _PdfMetrics.fromPage(format);
-  // س203: بيانات المنشأة من المصدر — الفشل سقوط آمن بالترويسة القائمة
-  // فلا طباعة تُكسر (عرف brandAsset ذاته).
-  CompanyProfile? company;
-  if (db != null) {
-    try {
-      company = await loadCompanyProfile(db);
-    } catch (_) {
-      company = null;
-    }
-  }
+  // س203: بيانات المنشأة — بالأصول المحمّلة هي المحلولة مسبقاً على
+  // الخيط الرئيسي (الفشل هناك سقوط آمن بالقيمة null فلا طباعة تُكسر —
+  // عرف brandAsset ذاته)، وdb لا يُعبّر العزل فلا مسار قراءة هنا.
+  final CompanyProfile? company = assets.company;
   // س162: الأوزان المنظمة تُحسب مرة واحدة — والطول غير المطابق يتجاهلها
   // فلا كسر، والغائب يعيد الأعمدة المتساوية القائمة حرفاً.
   final weightsNorm = normalizedColumnWeights(columnWeights);
   final useWeightsTable = weightsNorm != null &&
       columnWeights != null &&
       columnWeights.length == columns.length;
-  final headerBrand = await brandAsset('wordmark-header');
-  final footerBrand = await brandAsset('wordmark-footer');
+  // س418: بعد فحص الأصول المبكر أعلاه [assets] محال للنوع — فلا
+  // مقارنة زائدة ولا مسار ميت: العلامتان ببيتاتهما المحمولة والشركة
+  // بحلها المسبق (db لا يُعبُر العزل أصلاً — الإغلاق لا يمرره).
+  final headerBrand = assets.headerBrand;
+  final footerBrand = assets.footerBrand;
 
   final doc = pw.Document(
     theme: pw.ThemeData.withFont(base: regular, bold: bold),
@@ -381,9 +533,11 @@ Future<Uint8List> buildDocumentPdf({
       crossAxisAlignment: pw.CrossAxisAlignment.stretch,
       // س238 (D-241/3 — المرحلة د-1): اتجاه الورقة تبع اللغة الفعالة
       // — العربية من اليمين كما كانت، والإنكليزية من اليسار (عكس
-      // الاتجاه تلقائياً يسري على المطبوعات كما على الشاشات).
+      // الاتجاه تلقائياً يسري على المطبوعات كما على الشاشات). س418:
+      // تُحل على الخيط الرئيسي وتعبر بالأصول (ساكنها بعزل جديد
+      // يقرأ العربية افتراضاً).
       textDirection:
-          S.isEnglish ? pw.TextDirection.ltr : pw.TextDirection.rtl,
+          english ? pw.TextDirection.ltr : pw.TextDirection.rtl,
       // س413: خاتمة العلامة بأسفل كل صفحة (كانت أسفل الورقة الوحيدة
       // بالمسافة المرنة — عرف المطبوعات: العلامة بأسفل كل ورقة).
       footer: (context) => footerBrand != null

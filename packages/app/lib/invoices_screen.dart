@@ -44,6 +44,7 @@ import 'swipe_reveal.dart';
 import 'items_screen.dart' show ItemEditScreen;
 import 'parties_screen.dart' show PartyEditScreen;
 import 'l10n/app_strings.dart';
+import 'money_field.dart' show MoneyInputFormatter;
 
 /// ن-78 (م10): لسان عملة لرسائل المدقق من صفوف العملات —
 /// بالمعرف أو بالكود الظاهر (أرشيف القائمة يحمل الكود حصراً)،
@@ -2675,9 +2676,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
 
   /// لقطة الصرف: الأساسية لقطتها المحايدة (D-082) وغيرها من الحقل
   /// — والفراغ صفر يلتقطه مدقق البنية برسالته (InvoiceFxRateInvalid).
+  /// س418 (الدولرة — معالجة الثغرات): الإدخال إنساني عشري (15000 أو
+  /// 15000.5) كشاشة العملات ذاتها — المقياس ×10⁶ يبقى تخزيناً خالصاً.
   int get _fx => _currencyId == 1
       ? baseCurrencyFxRate
-      : parseGroupedInt(_fxRate.text.trim());
+      : parseMoneyMinor(_fxRate.text.trim(), fxRateMinorDigits);
 
   /// تعبئة لقطة الصرف من آخر سعر مسجل بالجدول (F-121/D-194) — الجدول
   /// يملأ الافتراض فحسب: الحقل المكتوب يدوياً لا يُمس (D-070 اللقطة
@@ -2688,7 +2691,8 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     final rate = await widget.db.latestExchangeRate(currencyId);
     if (!mounted || rate == null) return;
     if (_fxRate.text.trim().isNotEmpty) return;
-    setState(() => _fxRate.text = '${rate.rateToBase}');
+    // س418: المعَبأ بلسان الإنسان (15000) لا المكبَّر (15000000).
+    setState(() => _fxRate.text = displayRateToBase(rate.rateToBase));
   }
 
   int _parsed(TextEditingController c) => parseGroupedInt(c.text.trim());
@@ -3698,8 +3702,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                           key: _fxKey,
                           controller: _fxRate,
                           keyboardType: TextInputType.number,
+                          // س418: إدخال إنساني عشري بست خانات (15000.5)
+                          // كشاشة العملات — لا المكبَّر بفواصل.
                           inputFormatters: [
-                            ThousandsSeparatorInputFormatter()
+                            MoneyInputFormatter(
+                                minorUnits: fxRateMinorDigits)
                           ],
                           decoration:  InputDecoration(
                               labelText:

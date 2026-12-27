@@ -13,6 +13,7 @@ import 'currency_display.dart';
 import 'dq_log.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'l10n/app_strings.dart';
+import 'money_field.dart' show MoneyInputFormatter;
 
 /// س404 (ب-3) — بأمر المالك «انتقل إلى تنفيذ ب-3»: شاشة سلسلة
 /// التحويلات — إتاحة السلسلة بالتحويلات [قرر: نعم] (س393: «لا مانع —
@@ -280,7 +281,8 @@ class _TransferChainScreenState extends State<TransferChainScreen> {
     final rate = await widget.db.latestExchangeRate(currency.id);
     if (!mounted || rate == null) return;
     if (_fx.text.trim().isNotEmpty) return;
-    setState(() => _fx.text = '${rate.rateToBase}');
+    // س418: المعَبأ بلسان الإنسان (15000) لا المكبَّر (15000000).
+    setState(() => _fx.text = displayRateToBase(rate.rateToBase));
   }
 
   int get _fxValue {
@@ -288,7 +290,8 @@ class _TransferChainScreenState extends State<TransferChainScreen> {
     if (box == null) return baseCurrencyFxRate;
     return _currencyOfBox(box).isBase
         ? baseCurrencyFxRate
-        : (parseGroupedInt(_fx.text.trim()));
+        // س418: الإدخال إنساني عشري كشاشة العملات (parseMoneyMinor).
+        : (parseMoneyMinor(_fx.text.trim(), fxRateMinorDigits));
   }
 
   /// المجموع الحي — لحظة الكتابة للمطابقة النقدية: يجمع مبالغ الأسطر
@@ -590,7 +593,10 @@ class _TransferChainScreenState extends State<TransferChainScreen> {
                   TextField(
                     controller: _fx,
                     keyboardType: TextInputType.number,
-                    inputFormatters: [ThousandsSeparatorInputFormatter()],
+                    // س418: إدخال إنساني عشري كشاشة العملات ذاتها.
+                    inputFormatters: [
+                      MoneyInputFormatter(minorUnits: fxRateMinorDigits)
+                    ],
                     onChanged: (_) => _saveWorkDraft(),
                     decoration: InputDecoration(
                         labelText: S.vouchersRateSnapshotHint),

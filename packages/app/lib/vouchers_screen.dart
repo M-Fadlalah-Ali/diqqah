@@ -27,6 +27,7 @@ import 'dq_log.dart';
 import 'date_picker.dart';
 import 'share_flow.dart';
 import 'l10n/app_strings.dart';
+import 'money_field.dart' show MoneyInputFormatter;
 import 'voucher_chain_screen.dart';
 import 'voucher_templates_screen.dart';
 
@@ -623,6 +624,19 @@ class _VouchersScreenState extends State<VouchersScreen> {
               )
             : Text(_scopeTitle),
         actions: [
+          // س418 (جولة العلاج الثانية — بأمر المالك «أختار رقعة اللوحة
+          // لأيقونة القوالب، وموضعها الأيقونة الأولى على اليمين... على
+          // يمين أيقونة البحث»): أيقونة رقعة اللوحة (grid_view) أول
+          // أيقونة على اليمين — كان Icons.file_copy_outlined شكلها كأمر
+          // النسخ وموضعها رابعًا كسر عرف الثلاثة القائمة (س417 بند 2)
+          // — وبالأمر ذاته موضعها أقصى اليمين فالبحث يتلوها يسارًا.
+          if (widget.scope == VouchersScope.archive)
+            IconButton(
+              key: const ValueKey('vouchers_templates_manage'),
+              tooltip: S.templatesManageTitle,
+              icon: const Icon(Icons.grid_view_outlined),
+              onPressed: _openTemplatesManage,
+            ),
           // س318: العدسة والإغلاق وجهان لعملة واحدة — الفتح يقيم الحقل
           // والإغلاق يمسح كلمته فلا يبقى شرط تصفية خفي (عرف D-273).
           if (_searchOpen)
@@ -652,16 +666,6 @@ class _VouchersScreenState extends State<VouchersScreen> {
             icon: const Icon(Icons.ios_share),
             onPressed: _hasRows ? _shareActiveTab : null,
           ),
-          // س405 (ب-4): القوالب مجتمعة بالجامع بفلتر النوع — عرف س202
-          // (كل شيء يوجد بابه وفي الجامع) — وبابها المفرد زر «من قالب»
-          // بأبواب الثلاثية دون الأرشيف.
-          if (widget.scope == VouchersScope.archive)
-            IconButton(
-              key: const ValueKey('vouchers_templates_manage'),
-              tooltip: S.templatesManageTitle,
-              icon: const Icon(Icons.file_copy_outlined),
-              onPressed: _openTemplatesManage,
-            ),
         ],
       ),
       // زر واحد — ونصه بنطاق الشاشة من الخريطة المعتمدة (درس CI أعلاه).
@@ -2268,12 +2272,17 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
 
   /// لقطة صرف السند — عملة الصندوق الأساسية لقطتها المحايدة (D-082)
   /// وغيرها من الحقل، والفراغ صفر يلتقطه المدقق برسالته.
+  ///
+  /// س418 (الدولرة — معالجة الثغرات): الإدخال إنساني عشري (15000 أو
+  /// 15000.5) كشاشة العملات ذاتها — المقياس ×10⁶ يبقى تخزيناً خالصاً
+  /// والكتابة والقراءة بلسان الإنسان (parseMoneyMinor بست خانات
+  /// والمعبأ displayRateToBase) — فلا ثغرتي إدخال مكبَّر بصيغتين.
   int get _fxValue {
     final box = _box;
     if (box == null) return baseCurrencyFxRate;
     return _currencyOf(box).isBase
         ? baseCurrencyFxRate
-        : (parseGroupedInt(_fx.text.trim()));
+        : (parseMoneyMinor(_fx.text.trim(), fxRateMinorDigits));
   }
 
   /// تعبئة لقطة الصرف من آخر سعر مسجل بالجدول (F-121/D-194) — الجدول
@@ -2288,7 +2297,8 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
     final rate = await widget.db.latestExchangeRate(currency.id);
     if (!mounted || rate == null) return;
     if (_fx.text.trim().isNotEmpty) return;
-    setState(() => _fx.text = '${rate.rateToBase}');
+    // س418: المعَبأ بلسان الإنسان (15000) لا المكبَّر (15000000).
+    setState(() => _fx.text = displayRateToBase(rate.rateToBase));
   }
 
   VoucherDraft _buildDraft() {
@@ -2590,7 +2600,11 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                     TextField(
                       controller: _fx,
                       keyboardType: TextInputType.number,
-                      inputFormatters: [ThousandsSeparatorInputFormatter()],
+                      // س418: إدخال إنساني عشري بست خانات (15000.5)
+                      // كشاشة العملات — لا المكبَّر بفواصل.
+                      inputFormatters: [
+                        MoneyInputFormatter(minorUnits: fxRateMinorDigits)
+                      ],
                       // ونفس النبض للقطة الصرف — يديةً كانت أو معبأة آلياً —
                       // فالمعاينة تقرأها وقت البناء (درس الجولة #401).
                       onChanged: (_) => setState(() {}),
@@ -2863,7 +2877,7 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
           ? baseCurrencyFxRate
           : (_currencyOf(from).isBase
               ? baseCurrencyFxRate
-              : parseGroupedInt(_fx.text.trim())),
+              : parseMoneyMinor(_fx.text.trim(), fxRateMinorDigits)),
       amountDocMinor: parseGroupedInt(_amount.text.trim()),
       narration: _narration.text.trim().isEmpty ? null : _narration.text.trim(),
     );
@@ -3039,7 +3053,10 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
                     TextField(
                       controller: _fx,
                       keyboardType: TextInputType.number,
-                      inputFormatters: [ThousandsSeparatorInputFormatter()],
+                      // س418: إدخال إنساني عشري كشاشة العملات ذاتها.
+                      inputFormatters: [
+                        MoneyInputFormatter(minorUnits: fxRateMinorDigits)
+                      ],
                       decoration: InputDecoration(
                           labelText: S.vouchersRateSnapshotHint),
                     ),

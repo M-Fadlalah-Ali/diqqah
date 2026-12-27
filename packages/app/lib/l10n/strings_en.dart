@@ -102,7 +102,8 @@ abstract final class SEn {
   static String equivalentIn(Object? p1) => 'Equivalent in ${p1}';
   static String equivalentInBase(Object? p1, Object? p2) => 'Equivalent in base: ${p1} ${p2}';
   static String equivalentTrailing(Object? p1, Object? p2) => 'Equivalent in ${p1} ${p2} · ';
-  static const String exchangeRateScaleHint = 'Rate snapshot scaled ×1,000,000 (e.g. 15000000 = 15)';
+  static const String exchangeRateScaleHint =
+      'Exchange rate snapshot (e.g. 15000 means 1 USD = 15,000 SYP)';
   // D-273 (س250): funnel tooltip and search-lens tooltip on the top bar.
   static const String filtersAction = 'Filters';
   static const String searchAction = 'Search';
@@ -1499,6 +1500,11 @@ abstract final class SEn {
   static const String printInvoiceTitle = 'Print invoice';
   static const String printInvoiceType = 'Invoice type';
   static const String printItemCol = 'Item';
+  static String printBigStatementBody(Object? p1, Object? p2) =>
+      'This statement has ${p1} rows (~${p2} pages). Preparing it may take a while on the device — splitting into parts is recommended.';
+  static const String printBigStatementSingle = 'One file';
+  static const String printBigStatementSplit = 'Split into parts';
+  static const String printBigStatementTitle = 'Large statement';
   static const String printKeeperCopy = 'Storekeeper copy (no prices)';
   static const String printKeeperCopyNote = 'Item, quantity, and quantity total — for preparation and delivery';
   static const String printKeeperDisabledNote = 'Disabling it prints the customer copy only after posting — and returns from here.';
@@ -1510,8 +1516,13 @@ abstract final class SEn {
   static const String printOrientationColon = 'Orientation:';
   static const String printPageSize = 'Page size';
   static const String printPageSizeColon = 'Page size:';
+  static String printPartOf(Object? p1, Object? p2) => 'Part ${p1} of ${p2}';
+  static String printPartsDone(Object? p1) => 'File prepared in ${p1} parts and shared';
   static const String printPortrait = 'Portrait';
   static const String printPrintedBy = 'printed by Diqqah';
+  static String printProgressBody(Object? p1) => 'Preparing the file — ${p1} rows';
+  static const String printProgressCancelled = 'File preparation cancelled';
+  static const String printProgressTitle = 'Preparing print file';
   static const String printPurchaseInvoices = 'Purchase invoices';
   static const String printPurchaseReturn = 'Purchase return';
   static const String printQtyCol = 'Quantity';
@@ -2005,7 +2016,8 @@ abstract final class SEn {
   static const String vouchersPendingInTransit = 'Pending — in transit';
   static const String vouchersPosted = 'Posted';
   static const String vouchersPrintOrPdf = 'Print / PDF';
-  static const String vouchersRateSnapshotHint = 'Exchange snapshot scaled ×1,000,000 (example: 15000000 = 15)';
+  static const String vouchersRateSnapshotHint =
+      'Exchange rate snapshot (e.g. 15000 means 1 USD = 15,000 SYP)';
   static const String vouchersReasonLabel = 'Reason';
   static const String vouchersRejectAndReverse = 'Reject and reverse the entry';
   static String vouchersRejectBody(Object? p1, Object? p2, Object? p3) => '${p1} with amount ${p2} ${p3}.\nRejection posts the exact reverse of the in-transit entry, restoring the customer\'s balance to what it was before the hold — and a rejected one can only be followed by a new collection.';

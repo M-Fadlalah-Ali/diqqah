@@ -66,6 +66,12 @@ void main() {
     return tester.widget<Icon>(icon).color;
   }
 
+  /// س418: لون دائرة القرص (الحاوية المحيطة بالأيقونة) بمفتاحه.
+  Color? discColorOf(WidgetTester tester, String k) =>
+      (tester.widget<Container>(find.byKey(ValueKey(k)))
+              .decoration as BoxDecoration)
+          .color;
+
   /// لون حاوية الظرف الرفيع بمفتاحه البنيوي.
   Color frameFillColorOf(WidgetTester tester, String k) =>
       (tester.widget<Container>(find.byKey(ValueKey(k)))
@@ -138,12 +144,20 @@ void main() {
       await settle(tester);
 
       // المبيعات أول المجموعة المالية — فوق طيّ التمرير.
+      // س418 (مواصفة القرص المصححة): أيقونة بلاطة غير المثبتة بيضاء
+      // على قرص بني الهوية 8B5A3C (تباين 5.8:1).
       expect(discIconColorOf(tester, 'module_disc_sales'),
-          kLightIdentityBrown,
-          reason: 'س413: غير المثبتة ببنيّ الهوية النهاري 8B5A3C');
+          kLightUnpinnedDiscIconWhite,
+          reason: 'س418: أيقونة غير المثبتة بيضاء على القرص البني —'
+              ' كانت بلسان بنيّ الهوية بس414 قبل تصحيح مواصفة القرص');
+      expect(discColorOf(tester, 'module_disc_sales'), kLightIdentityBrown,
+          reason: 'س418: قرص غير المثبتة بنيّ الهوية 8B5A3C');
       await scrollTo(tester, 'module_disc_items');
-      expect(discIconColorOf(tester, 'module_disc_items'), kLightIdentityBrown,
-          reason: 'الأصناف غير المثبتة كذلك — لون موحد للكل');
+      expect(discIconColorOf(tester, 'module_disc_items'),
+          kLightUnpinnedDiscIconWhite,
+          reason: 'س418: الأصناف غير المثبتة كذلك — أيقونة بيضاء على البني');
+      expect(discColorOf(tester, 'module_disc_items'), kLightIdentityBrown,
+          reason: 'س418: القرص بنيّ الهوية لكل غير المثبتة نهاراً');
     });
 
     testWidgets('المثبتة بالظل الفاتح D4A57E — والدبوس معها ونسخة المفضلة بالبنيّ',
@@ -162,16 +176,22 @@ void main() {
       await tester.pumpAndSettle();
       await settle(tester);
 
-      // نسخة المفضلة أولاً (أعلى الشاشة): بلونها العام البنيّ.
+      // نسخة المفضلة أولاً (أعلى الشاشة): بلونها العام البنيّ — وقرصها
+      // بالحاوية القائمة (المفضلة بلا مساس — بند 3 بس417/س418).
       expect(discIconColorOf(tester, 'favorite_disc_items'),
           kLightIdentityBrown,
-          reason: 'نسخة المفضلة بلونها العام (لا لون تثبيت عليها)');
+          reason: 'نسخة المفضلة بلونها العام (لا لون تثبيت عليها) — بلا مساس');
 
       await scrollTo(tester, 'module_disc_items');
+      // س418: أيقونة المثبتة قهوة داكنة 5A3E28 على قرص كريمي D4A57E
+      // (تباين 4.4:1) — كانت الظل الفاتح بس414 قبل تصحيح المواصفة.
       expect(discIconColorOf(tester, 'module_disc_items'),
+          kLightPinnedDiscIconCoffee,
+          reason: 'س418: أيقونة المثبتة قهوة داكنة على القرص الكريمي — '
+              'والدبوس علامة التثبيت الثانية معها فلا اعتماد على اللون وحده');
+      expect(discColorOf(tester, 'module_disc_items'),
           kLightPinnedIconBrown,
-          reason: 'س413: المثبتة بمجموعتها بالظل الفاتح D4A57E — والدبوس '
-              'علامة التثبيت الثانية معها فلا اعتماد على اللون وحده');
+          reason: 'س418: قرص المثبتة كريمي D4A57E (مواصفة القرص المصححة)');
       expect(find.byKey(const ValueKey('pinned_badge_items')), findsOneWidget,
           reason: 'الدبوس حاضر مع اللون');
     });

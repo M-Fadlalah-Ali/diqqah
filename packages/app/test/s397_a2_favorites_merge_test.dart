@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:diqqah_storage/diqqah_storage.dart';
 
+import 'package:diqqah_app/app_theme.dart'
+    show kLightIdentityBrown, kLightPinnedIconBrown;
 import 'package:diqqah_app/home_screen.dart';
 import 'package:diqqah_app/invoices_screen.dart';
 import 'package:diqqah_app/main.dart';
@@ -182,9 +184,12 @@ void main() {
           .theme!
           .colorScheme;
 
-      // المثبتة بمجموعتها: القرص باللون الثاني والدبوس معه.
-      expect(discColorOf('module_disc_sales'), scheme.secondaryContainer,
-          reason: 'س397: اللون الثاني علامة التثبيت ضمن المجموعة');
+      // المثبتة بمجموعتها: القرص الكريمي D4A57E بس418 (مواصفة القرص
+      // المصححة — كان اللون الثاني بس397/س414 قبل تجربة b127) والدبوس
+      // معه — والدبوس واحد بالشجرة كلها (بلاطة المجموعة حصراً).
+      expect(discColorOf('module_disc_sales'), kLightPinnedIconBrown,
+          reason: 'س418: قرص المثبتة الكريمي D4A57E علامة التثبيت '
+              'ضمن المجموعة — والدبوس معه');
       expect(find.byKey(const ValueKey('pinned_badge_sales')), findsOneWidget,
           reason: 'الدبوس على بلاطة المجموعة المثبتة');
 
@@ -199,9 +204,10 @@ void main() {
           findsNothing,
           reason: 'لا دبوس على نسخة المفضلة');
 
-      // وغير المثبتة بالأساس الموحد (المشتريات كذلك — س399/أ-4) —
-      // فالثاني للتثبيت حصراً لا يعود هوية لوحدة.
-      expect(discColorOf('module_disc_purchases'), scheme.primaryContainer);
+      // وغير المثبتة بالقرص البني 8B5A3C س418 (كان الأساس الموحد —
+      // س399/أ-4 — قبل تصحيح مواصفة القرص بس418).
+      expect(discColorOf('module_disc_purchases'), kLightIdentityBrown,
+          reason: 'س418: قرص غير المثبتة بنيّ الهوية 8B5A3C نهاراً');
     });
 
     testWidgets('السقوط الآمن بفقد الدور وحدةً مثبتة — تعود بعودة صلاحيتها',

@@ -47,6 +47,7 @@ import 'package:share_plus/share_plus.dart';
 import 'csv_export_prefs.dart';
 import 'dq_log.dart';
 import 'l10n/app_strings.dart';
+import 'pdf_progress.dart';
 import 'print_service.dart';
 
 /// صيغة الملف المشترك — الخطوة الأولى (D-258 ثم D-313: الثلاثة دائماً).
@@ -138,8 +139,19 @@ Future<void> showDiqqahShareFlow(
     DiqqahShareFormat.excel => excelName,
   };
   try {
+    // س418 (جولة العلاج الثانية — بأمر المالك «من المهم وجود زر
+    // للإلغاء ومؤشر تقدم ورسالة النتيجة»): بناء PDF خلف حوار تقدم
+    // قابل للإلغاء — والبناء نفسه بعزل خلفي داخل buildDocumentPdf
+    // فلا خيط واجهة مجمداً خلال إعداد الملف (زر التنزيل بلا كاسر
+    // انتظار — س417 بند 1). الإلغاء ينهي المسار برسالة «أُلغي» ولا
+    // ملف يُبنى بعدها (لا عمل ضائع بلا اختيار — عرف الد-258 ذاته).
+    // CSV وأكسل بلا حوار: بنيتهما خفيفة لحظية لا تستحق كاسر انتظار.
+    final Uint8List? pdfBytes = isPdf
+        ? await runPdfBuildWithProgress(context, build: () => buildPdf(scope))
+        : null;
+    if (isPdf && pdfBytes == null) return; // أُلغي — رسالته أُظهرت.
     final bytes = isPdf
-        ? await buildPdf(scope)
+        ? pdfBytes!
         : isExcel
             ? await buildExcel(scope)
             // ن-91 (م10): الفاصل المختار من إعدادات الجهاز لحظة

@@ -10,7 +10,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'backup_center.dart' hide kAppVersion;
 import 'adaptive.dart';
 import 'app_theme.dart'
-    show DiqqahLane, diqqahLanesOf, kLightIdentityBrown, kLightPinnedIconBrown;
+    show DiqqahLane,
+        diqqahLanesOf,
+        kLightIdentityBrown,
+        kLightPinnedDiscIconCoffee,
+        kLightPinnedIconBrown,
+        kLightUnpinnedDiscIconWhite;
 import 'auto_backup_prefs.dart';
 import 'follow_ups_screen.dart';
 import 'l10n/app_strings.dart';
@@ -1353,25 +1358,38 @@ class _HomeScreenState extends State<HomeScreen> {
     // التثبيت على بلاطة المجموعة حصراً فالنسخة بالأساس العام.
     final pinned = _pinned.contains(key);
     final pinnedDisc = pinned && discKeyPrefix == 'module_disc_';
-    // س413 (جلسة المعالجة — بأمر المالك): لون الأيقونة النهاري — غير
-    // المثبتة ببنيّ الهوية 8B5A3C والمثبتة بالظل الفاتح D4A57E
-    // (بقراره بعد عرض القياسات والتنبيه إلى ضعف تباينه — والدبوس
-    // علامة التثبيت الثانية معه فلا اعتماد على اللون وحده) — والوضع
-    // الليلي والمحايد (المعطلة) بألوانهما القائمة لا تمس. الأقراص
-    // بحاويتها القائمة (الأساس والثاني والمحايد — س399) فالتمييز
-    // بلسان الأيقونة مع الدبوس، والليلي بأدوار الثيمة كما كان.
+    final isModuleDisc = discKeyPrefix == 'module_disc_';
+    // س418 (جولة العلاج الثانية — مواصفة القرص المصححة بكلمة المالك
+    // بعد تجربته b127: «قم بتنفيذ اقتراحك لأيقونت البلاطات والدائرة
+    // حولها»): المتغيّر نهاراً هو الدائرة المحيطة بالأيقونة ببلاطات
+    // الوحدات حصراً — غير المثبتة بقرص بني الهوية 8B5A3C بأيقونة
+    // بيضاء (تباين 5.8:1) والمثبتة بقرص كريمي D4A57E بأيقونة قهوة
+    // داكنة 5A3E28 (تباين 4.4:1) — والدبوس علامة التثبيت الثانية
+    // فلا اعتماد على اللون وحده (عرف س397) — ونسخ المفضلة (أساسها
+    // العام) والوضع الليلي والمحايد (المعطلة) بلا مساس (بند 3 بس417:
+    // س414 غيّر لسان الأيقونة فذلك عدم تغير ألوان البلاطات بتجربته).
     final Color discFg = !enabled
         ? scheme.onSurfaceVariant
         : scheme.brightness == Brightness.light
-            ? (pinnedDisc ? kLightPinnedIconBrown : kLightIdentityBrown)
+            ? (isModuleDisc
+                ? (pinnedDisc
+                    ? kLightPinnedDiscIconCoffee
+                    : kLightUnpinnedDiscIconWhite)
+                : (pinnedDisc
+                    ? kLightPinnedIconBrown
+                    : kLightIdentityBrown))
             : pinnedDisc
                 ? scheme.onSecondaryContainer
                 : scheme.onPrimaryContainer;
     final Color discColor = !enabled
         ? scheme.surfaceContainerHighest
-        : pinnedDisc
-            ? scheme.secondaryContainer
-            : scheme.primaryContainer;
+        : scheme.brightness == Brightness.light && isModuleDisc
+            ? (pinnedDisc
+                ? kLightPinnedIconBrown
+                : kLightIdentityBrown)
+            : pinnedDisc
+                ? scheme.secondaryContainer
+                : scheme.primaryContainer;
     return Stack(
       clipBehavior: Clip.none,
       alignment: AlignmentDirectional.center,
