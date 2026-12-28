@@ -179,10 +179,6 @@ void main() {
           (tester.widget<Container>(find.byKey(ValueKey(k)))
                   .decoration as BoxDecoration)
               .color!;
-      final scheme = tester
-          .widget<MaterialApp>(find.byType(MaterialApp))
-          .theme!
-          .colorScheme;
 
       // المثبتة بمجموعتها: القرص الكريمي D4A57E بس418 (مواصفة القرص
       // المصححة — كان اللون الثاني بس397/س414 قبل تجربة b127) والدبوس
@@ -193,10 +189,13 @@ void main() {
       expect(find.byKey(const ValueKey('pinned_badge_sales')), findsOneWidget,
           reason: 'الدبوس على بلاطة المجموعة المثبتة');
 
-      // نسخة المفضلة: اللون العام (الأساس الموحد بس399/أ-4) بلا دبوس —
-      // والدبوس واحد بالشجرة كلها (بلاطة المجموعة حصراً).
-      expect(discColorOf('favorite_disc_sales'), scheme.primaryContainer,
-          reason: 'س397: نسخة المفضلة بلونها العام');
+      // نسخة المفضلة: اللون العام بلا دبوس — والدبوس واحد بالشجرة كلها
+      // (بلاطة المجموعة حصراً). س424 (بكلمة المالك «فقط جعل البلاطات في
+      // المفضلة بنفس اللون العام»): اللون العام نهاراً هو قرص البلاطة
+      // العام بنيّ الهوية 8B5A3C — لا حاوية الثيمة الفاتحة التي كانت
+      // تخالف قرص العموم (توقع مجمد محدَّث بسند).
+      expect(discColorOf('favorite_disc_sales'), kLightIdentityBrown,
+          reason: 'س424: نسخة المفضلة بقرص البلاطة العام بنيّ الهوية');
       expect(
           find.descendant(
               of: find.byKey(const Key('home_favorites')),

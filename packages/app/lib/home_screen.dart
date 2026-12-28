@@ -1350,6 +1350,11 @@ class _HomeScreenState extends State<HomeScreen> {
   /// المتابعات بالركن الأعلى المنتهي — وقرصها بمفتاحه البنيوي
   /// (module_disc_/favorite_disc_) فصورة واحدة لكل مكان واللون قابل
   /// للفحص بالاختبار مباشرة.
+  /// س424 (بكلمة المالك «فقط جعل البلاطات في المفضلة بنفس اللون العام،
+  /// وتمييز اللوحات المثبتة فقط عن البقية باللون والدبوس»): نسخ
+  /// المفضلة نهاراً بقرص البلاطة العام (بنيّ الهوية 8B5A3C بأيقونة
+  /// بيضاء) كسائر غير المثبتة — والمثبتة وحدها بالكريمي والدبوس على
+  /// بلاطة مجموعتها — والوضع الليلي والمحايد بلا مساس.
   Widget _moduleDisc(
       String key, IconData icon, ColorScheme scheme, double size,
       {required bool enabled, String discKeyPrefix = 'module_disc_'}) {
@@ -1358,7 +1363,14 @@ class _HomeScreenState extends State<HomeScreen> {
     // التثبيت على بلاطة المجموعة حصراً فالنسخة بالأساس العام.
     final pinned = _pinned.contains(key);
     final pinnedDisc = pinned && discKeyPrefix == 'module_disc_';
-    final isModuleDisc = discKeyPrefix == 'module_disc_';
+    // س424 (بكلمة المالك «فقط جعل البلاطات في المفضلة بنفس اللون العام،
+    // وتمييز اللوحات المثبتة فقط عن البقية باللون والدبوس»): نسخ
+    // المفضلة كانوا نهاراً بحاوية الثيمة الفاتحة (primaryContainer)
+    // فخالفوا قرص البلاطة العامة البنيّ — فالقرص المصدر الواحد يعطيهم
+    // قرص البلاطة العام نفسه (بنيّ الهوية 8B5A3C بأيقونة بيضاء) كسائر
+    // غير المثبتة بمجموعتهم، والمثبتة وحدها تتميز (القرص الكريمي
+    // D4A57E بأيقونة قهوة 5A3E28) على بلاطة مجموعتها مع الدبوس —
+    // والوضع الليلي والمحايد (المعطلة) بلا مساس.
     // س418 (جولة العلاج الثانية — مواصفة القرص المصححة بكلمة المالك
     // بعد تجربته b127: «قم بتنفيذ اقتراحك لأيقونت البلاطات والدائرة
     // حولها»): المتغيّر نهاراً هو الدائرة المحيطة بالأيقونة ببلاطات
@@ -1366,24 +1378,21 @@ class _HomeScreenState extends State<HomeScreen> {
     // بيضاء (تباين 5.8:1) والمثبتة بقرص كريمي D4A57E بأيقونة قهوة
     // داكنة 5A3E28 (تباين 4.4:1) — والدبوس علامة التثبيت الثانية
     // فلا اعتماد على اللون وحده (عرف س397) — ونسخ المفضلة (أساسها
-    // العام) والوضع الليلي والمحايد (المعطلة) بلا مساس (بند 3 بس417:
+    // العام — ثم سُوِيت بالقرص العام أعلاه بس424 بكلمة المالك) والوضع
+    // الليلي والمحايد (المعطلة) بلا مساس (بند 3 بس417:
     // س414 غيّر لسان الأيقونة فذلك عدم تغير ألوان البلاطات بتجربته).
     final Color discFg = !enabled
         ? scheme.onSurfaceVariant
         : scheme.brightness == Brightness.light
-            ? (isModuleDisc
-                ? (pinnedDisc
-                    ? kLightPinnedDiscIconCoffee
-                    : kLightUnpinnedDiscIconWhite)
-                : (pinnedDisc
-                    ? kLightPinnedIconBrown
-                    : kLightIdentityBrown))
+            ? (pinnedDisc
+                ? kLightPinnedDiscIconCoffee
+                : kLightUnpinnedDiscIconWhite)
             : pinnedDisc
                 ? scheme.onSecondaryContainer
                 : scheme.onPrimaryContainer;
     final Color discColor = !enabled
         ? scheme.surfaceContainerHighest
-        : scheme.brightness == Brightness.light && isModuleDisc
+        : scheme.brightness == Brightness.light
             ? (pinnedDisc
                 ? kLightPinnedIconBrown
                 : kLightIdentityBrown)

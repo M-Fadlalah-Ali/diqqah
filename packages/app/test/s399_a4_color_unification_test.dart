@@ -41,6 +41,14 @@ import 'test_guard.dart';
 /// والمعطلة) قائم كما هو — فجوهر التوحيد بس399 (قرص واحد لكل
 /// غير المثبتة) صار أشدّ وحدة: قيمة واحدة صريحة لا حاوية ثيمة.
 ///
+/// **س424 (تحديث مجمد بسند — بكلمة المالك «فقط جعل البلاطات في
+/// المفضلة بنفس اللون العام، وتمييز اللوحات المثبتة فقط عن البقية
+/// باللون والدبوس»)**: نسخ المفضلة نهاراً سُوِيت بقرص البلاطة العام
+/// (بنيّ الهوية 8B5A3C بأيقونة بيضاء) كسائر غير المثبتة — كانت بحاوية
+/// الثيمة الفاتحة فخالفت قرص العموم — فتوقعات النسخة هنا حُدّثت إلى
+/// الثابت الصريح، والمثبتة وحدها تتميز (الكريمي والدبوس) على بلاطة
+/// مجموعتها، والوضع الليلي بلا مساس. اختبارها المستقل بس424.
+///
 /// **ملاحظة موثقة (لا سكوت عن خطأ)**: بذرة التطبيق البنية تجعل
 /// primaryContainer وsecondaryContainer متطابقتين تماماً بالوضع
 /// النهاري (توليد M3 يسقط التمييز) — فاختبارات الأدوار هنا تُضخّ
@@ -149,8 +157,6 @@ void main() {
           home: HomeScreen(db: db, dbPath: ':memory:', onRestored: () {})));
       await tester.pumpAndSettle();
       await settle(tester);
-      final s =
-          tester.widget<MaterialApp>(find.byType(MaterialApp)).theme!.colorScheme;
 
       // المثبتة (الأصناف) بمجموعتها: القرص الكريمي D4A57E بس418 (كان
       // اللون الثاني بس397/س399) والدبوس معه (س397 القائم).
@@ -161,10 +167,12 @@ void main() {
       expect(find.byKey(const ValueKey('pinned_badge_items')), findsOneWidget,
           reason: 'الدبوس على بلاطة المجموعة المثبتة');
 
-      // نسخة المفضلة: بالأساس العام لا بلون التثبيت — ولا دبوس عليها
+      // نسخة المفضلة: باللون العام لا بلون التثبيت — ولا دبوس عليها
       // (هي ذاتها مصدر الوصول هناك، والعلامة على الأصل بمجموعته).
-      expect(discColorOf(tester, 'favorite_disc_items'), s.primaryContainer,
-          reason: 'س399: النسخة بالأساس العام — لا لون تثبيت عليها');
+      // س424: اللون العام نهاراً قرص البلاطة العام بنيّ الهوية 8B5A3C
+      // (توقع مجمد محدَّث بسند — كان حاوية الثيمة الفاتحة قبله).
+      expect(discColorOf(tester, 'favorite_disc_items'), kLightIdentityBrown,
+          reason: 'س424: النسخة بقرص البلاطة العام — لا لون تثبيت عليها');
       expect(
           find.descendant(
               of: find.byKey(const Key('home_favorites')),
@@ -235,15 +243,12 @@ void main() {
       await tester.pumpAndSettle();
       await unlockGate(tester);
       await settle(tester);
-      final s = tester
-          .widget<MaterialApp>(find.byType(MaterialApp))
-          .theme!
-          .colorScheme;
 
-      // نسخة المفضلة: بالأساس العام (بثيمة التطبيق تتطابق القيمتان
-      // كما وُثق — فمحك الدور هنا المصدر لا القيمة).
-      expect(discColorOf(tester, 'favorite_disc_parties'), s.primaryContainer,
-          reason: 'النسخة بالأساس العام');
+      // نسخة المفضلة: باللون العام — س424: قرص البلاطة العام بنيّ الهوية
+      // 8B5A3C صريحاً بثيمة التطبيق الحقيقية كذلك (الثابت هو المحك لا
+      // حاوية الثيمة).
+      expect(discColorOf(tester, 'favorite_disc_parties'), kLightIdentityBrown,
+          reason: 'س424: النسخة بقرص البلاطة العام — بالثيمة الحقيقية');
 
       // المثبتة (الأطراف) بمجموعتها: بالكريمي س418 — والدبوس معه.
       await scrollTo(tester, 'module_disc_parties');
