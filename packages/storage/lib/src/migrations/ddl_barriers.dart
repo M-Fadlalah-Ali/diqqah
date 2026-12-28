@@ -616,12 +616,18 @@ Future<void> createQuotationTriggers(DatabaseConnectionUser db) async {
         "بتغيير الحالة (DQ-0902)'); END",
     // الانتقالات المحروسة (قاعدة 1): لا رجوع من الأطراف النهائية ولا
     // قفزة تتجاوز الأمام — لا إرسال لغير المسودة ولا قبول لغير المرسل
-    // ولا تحويل إلا بعد قبول.
+    // ولا تحويل إلا بعد قبول. س421 (ب — جذر مكتشف): البند الأول كان
+    // «OLD = draft AND NEW <> sent» يرفض البقاء مسودة فيكسر تعديل
+    // المسودة كله (قاعدة 2: المسودة وحدها حرة التحرير — كُشف بجولة v56
+    // الحمراء) — فأُضيف شرطُ تغيّر الحالة: المسودة تبقى مسودة (تعديل)
+    // أو تصعد إلى المُرسَل وحدها، وما عداهما رفض — عين زناد الأوامر
+    // القائم حرفاً (لا قفزة من المسودة للنهايات).
     "CREATE TRIGGER trg_quotations_transition_guard "
         "BEFORE UPDATE ON quotations FOR EACH ROW "
         "WHEN (OLD.state IN ('rejected', 'expired', 'converted') AND "
         "NEW.state <> OLD.state) OR "
-        "(OLD.state = 'draft' AND NEW.state <> 'sent') OR "
+        "(OLD.state = 'draft' AND NEW.state <> OLD.state AND "
+        "NEW.state <> 'sent') OR "
         "(OLD.state = 'sent' AND NEW.state NOT IN "
         "('accepted', 'rejected', 'expired')) OR "
         "(OLD.state = 'accepted' AND NEW.state <> 'converted') "

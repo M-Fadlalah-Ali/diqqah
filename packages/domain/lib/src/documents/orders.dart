@@ -28,7 +28,8 @@
 library;
 
 import '../common/dates.dart' show isValidIsoDate;
-import 'invoice/invoice.dart' show kMaxInvoiceLinePriceMinor;
+import 'invoice/invoice.dart'
+    show kMaxInvoiceLinePriceMinor, baseCurrencyFxRate;
 
 /// اتجاه الأمر — موازٍ لنوع الفاتورة المولدة منه (بيع من بيع وشراء
 /// من شراء — لا انعكاس اتجاه في التحويل).
@@ -134,6 +135,14 @@ class OrderSpec {
   /// بالمدقق ومعروف بالجدول بالمحرك شأن الفواتير) فلا يمر أمر
   /// بعملة غريبة إلى فاتورته صامتاً.
   final int currencyId;
+
+  /// س421 (ب — ترحيلة v56): لقطة الصرف لحظة الأمر (عين الفاتورة
+  /// F-122/D-082) — الأساسية 1,000,000 دائماً والأجنبية لقطة موجبة
+  /// يدوية، وتسافر بالجسر عرض→أمر→فاتورة فبذرة التحويل تعبّئ لقطة
+  /// الأمر من عرضه وبذرة الفاتورة من أمرها (قبل الجلب الأحدث —
+  /// والجسر أصل اللقطة والجدول ملء الافتراض فحسب عرف D-070).
+  final int fxRate;
+
   final List<OrderLineSpec> lines;
 
   const OrderSpec({
@@ -143,6 +152,7 @@ class OrderSpec {
     this.warehouseId,
     this.expectedDate,
     this.currencyId = 1,
+    this.fxRate = baseCurrencyFxRate,
     this.lines = const [],
   });
 }
@@ -248,6 +258,15 @@ class OrderCurrencyInvalid extends OrderValidationError {
   const OrderCurrencyInvalid();
 }
 
+/// س421 (ب — ترحيلة v56): لقطة صرف غير صالحة — عين الفاتورة
+/// (InvoiceFxRateInvalid/D-082): موجبة حصراً، وعملة الأساس لقطتها
+/// 1,000,000 حرفاً لا غيرها (هوية الأساس).
+class OrderFxRateInvalid extends OrderValidationError {
+  final int fxRate;
+
+  const OrderFxRateInvalid(this.fxRate);
+}
+
 /// استثناء التحقق — يحمل الأنواع للواجهة ويُرقَّم DQ-1016 عند العرض
 /// (نمط InvoiceValidationException حرفاً).
 class OrderValidationException implements Exception {
@@ -284,6 +303,13 @@ List<OrderValidationError> validateOrderSpec(OrderSpec spec) {
   // ن-74: عملة موجبة — معرفتها بالجدول فحص المحرك.
   if (spec.currencyId <= 0) {
     errors.add(const OrderCurrencyInvalid());
+  }
+  // س421 (ب — v56): لقطة الصرف عين الفاتورة — موجبة حصراً وعملة
+  // الأساس بلقطتها الموحدة (لا لقطة أجنبية بعملة الأساس فالكذب
+  // بابُه مسدود).
+  if (spec.fxRate <= 0 ||
+      (spec.currencyId == 1 && spec.fxRate != baseCurrencyFxRate)) {
+    errors.add(OrderFxRateInvalid(spec.fxRate));
   }
   for (var i = 0; i < spec.lines.length; i++) {
     final l = spec.lines[i];

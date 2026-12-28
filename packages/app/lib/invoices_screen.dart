@@ -2269,6 +2269,14 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       _warehouseId = seed.order.warehouseId;
     }
     _currencyId = seed.order.currencyId;
+    // س421 (ب — ترحيلة v56): جسر الأمر→الفاتورة — لقطة الأمر الموعودة
+    // تعبّئ حقل لقطة الصرف (بلسان الإنسان) قبل الجلب الأحدث فتخرج
+    // الفاتورة بسعر وعد الأمر لا بالأحدث (والقديم المفترض NULL فلا
+    // تعبئة فيبقى الجلب الأحدث واليد الآدمية كما كانا — والجسر أصل
+    // اللقطة والجدول ملء الافتراض فحسب عرف D-070).
+    if (seed.order.fxRate != null) {
+      _fxRate.text = displayRateToBase(seed.order.fxRate!);
+    }
     final remainingByItem = <int, int>{};
     final priceByItem = <int, int>{};
     for (final l in seed.lines) {

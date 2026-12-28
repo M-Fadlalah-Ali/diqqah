@@ -250,6 +250,11 @@ Future<void> createOrderTables(DatabaseConnectionUser db) async {
         '"order_date" TEXT NOT NULL, '
         '"expected_date" TEXT NULL, '
         '"currency_id" INTEGER NOT NULL DEFAULT 1 REFERENCES currencies(id), '
+        // س421 (ب — ترحيلة v56): لقطة الصرف — عين الفاتورة F-122/D-082
+        // لكن NULL خالص (لا NOT NULL كالفاتورة: الإدراج الجديد يكتبها
+        // دائماً — الأساسية 1,000,000 والأجنبية يدوياً — والقديم المفترض
+        // بالترقية لا لقطة له فلا تُدّعى).
+        '"fx_rate" INTEGER NULL, '
         '"state" TEXT NOT NULL DEFAULT \'draft\', '
         '"narration" TEXT NULL, '
         '"quotation_id" INTEGER NULL REFERENCES quotations(id), '
@@ -304,6 +309,9 @@ Future<void> createQuotationTables(DatabaseConnectionUser db) async {
         '"quote_date" TEXT NOT NULL, '
         '"valid_until" TEXT NOT NULL, '
         '"currency_id" INTEGER NOT NULL DEFAULT 1 REFERENCES currencies(id), '
+        // س421 (ب — ترحيلة v56): لقطة الصرف — عين الأوامر حرفاً: NULL
+        // خالص (الإدراج يكتبها دائماً والقديم المفترض لا لقطة له).
+        '"fx_rate" INTEGER NULL, '
         '"state" TEXT NOT NULL DEFAULT \'draft\', '
         '"total_doc_minor" INTEGER NOT NULL DEFAULT 0, '
         '"narration" TEXT NULL, '

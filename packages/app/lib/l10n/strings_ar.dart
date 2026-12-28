@@ -1346,6 +1346,11 @@ abstract final class SAr {
   static String ordersLinePriceInvalid(Object? p1) => 'سعر السطر ${p1} سالب — السعر موجب أو صفر «بلا سعر مرجعي»';
   static String ordersLinePriceAboveCeiling(Object? p1) => 'سعر السطر ${p1} فوق السقف — خانة زائدة لا معنى لها';
   static const String ordersCurrencyInvalid = 'العملة المختارة غير معروفة — اختر عملة من القائمة';
+  // س421 (ب — ترحيلة v56): لسان خطأ لقطة الصرف — عين الفاتورة (D-082).
+  static const String ordersFxRateInvalid =
+      'لقطة سعر الصرف غير صالحة — موجبة، وعملة الأساس لقطتها 1,000,000 دائماً';
+  static const String quotationsFxRateInvalid =
+      'لقطة سعر الصرف غير صالحة — موجبة، وعملة الأساس لقطتها 1,000,000 دائماً';
   static const String quotationsDateInvalid = 'تاريخ العرض غير حقيقي — اكتب تاريخاً صالحاً (YYYY-MM-DD)';
   static const String ordersLineValue = 'قيمة السطر';
   static const String ordersLinesCount = 'عدد الأسطر';

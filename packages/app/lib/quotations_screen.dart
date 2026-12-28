@@ -32,7 +32,7 @@ import 'empty_state.dart';
 import 'filter_sheet.dart';
 import 'form_guard.dart';
 import 'document_line_card.dart';
-import 'money_field.dart' show setAmountMinor;
+import 'money_field.dart' show MoneyInputFormatter, setAmountMinor;
 import 'l10n/app_strings.dart';
 
 /// عروض الأسعار بيعاً وشراءً — الواجهة (س246 — تنفيذ الوحدة بقرار المالك
@@ -130,6 +130,9 @@ String quotationValidationErrorText(QuotationValidationError e) {
           (e as QuotationPriceAboveCeiling).lineIndex);
     case QuotationCurrencyInvalid:
       return S.quotationsCurrencyInvalid;
+    // س421 (ب — ترحيلة v56): لسان خطأ اللقطة — عين الفاتورة (D-082).
+    case QuotationFxRateInvalid:
+      return S.quotationsFxRateInvalid;
     default:
       return S.quotationsValidatorRejected;
   }
@@ -1105,6 +1108,13 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
   final TextEditingController _date = TextEditingController();
   final TextEditingController _narration = TextEditingController();
 
+  /// س421 (ب — ترحيلة v56): حقل لقطة الصرف — يظهر بعملة أجنبية حصراً
+  /// (الأساسية لقطتها الثابتة 1,000,000 فلا حقل)، ويدخل بلسان الإنسان
+  /// (15000 أو 15000.5) عين الفاتورة حرفاً (س418) — والمعبأ من آخر سعر
+  /// بالجدول فحسب (D-070) — والوعد أصل السلسلة فبذرته تسافر بالجسر
+  /// عرض→أمر→فاتورة.
+  final TextEditingController _fxRate = TextEditingController();
+
   /// مدخل الصلاحية بالأيام (D-264 — الافتراض المقترح المعتمد 10 أيام).
   final TextEditingController _validityDays = TextEditingController(
       text: '${kQuotationDefaultValidityDays}');
@@ -1180,6 +1190,8 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
     _date.dispose();
     _narration.dispose();
     _validityDays.dispose();
+    // س421 (ب — v56): حقل اللقطة يُفتك كأقرانه.
+    _fxRate.dispose();
     for (final l in _lines) {
       l.dispose();
     }
@@ -1272,6 +1284,12 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
       _validityDays.text =
           '${validityDaysBetween(head.quoteDate, head.validUntil)}';
       _narration.text = head.narration ?? '';
+      // س421 (ب — v56): لقطة العرض المخزنة تعبّئ الحقل بلسان الإنسان
+      // — والقديم المفترض NULL يبقى الحقل فارغاً فيعبّئه من الجدول
+      // أو يكتبه بيده عند الحفظ (المدقق يسميه إن فرغ بعملة أجنبية).
+      _fxRate.text = head.fxRate == null
+          ? ''
+          : displayRateToBase(head.fxRate!);
       for (final l in _lines) {
         l.dispose();
       }
@@ -1317,6 +1335,37 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
   }
 
   int _parsedQty(_QuotationLineUi l) => parseGroupedInt(l.qty.text.trim());
+
+  /// لقطة الصرف: الأساسية لقطتها المحايدة (D-082) وغيرها من الحقل
+  /// — والفراغ صفر يلتقطه مدقق البنية برسالته
+  /// (QuotationFxRateInvalid) — س421 (ب — v56): عين الفاتورة حرفاً
+  /// (الإدخال إنساني عشري بست خانات والمقياس ×10⁶ تخزيناً خالصاً).
+  int get _fx => _currencyId == _baseCurrencyId
+      ? baseCurrencyFxRate
+      : parseMoneyMinor(_fxRate.text.trim(), fxRateMinorDigits);
+
+  /// معرف عملة الأساس من القوائم المحملة — الغائب 1 (الأساسية
+  /// بالبذرة الأصلية عرف الجدول).
+  int get _baseCurrencyId {
+    for (final c in _currencies) {
+      if (c.isBase) return c.id;
+    }
+    return 1;
+  }
+
+  /// تعبئة لقطة الصرف من آخر سعر مسجل بالجدول (F-121/D-194) — الجدول
+  /// يملأ الافتراض فحسب: الحقل المكتوب يدوياً لا يُمس (D-070) وبلا
+  /// سجل يبقى الحقل فارغاً ليدخله المالك — س421 (ب — v56): عين
+  /// الفاتورة حرفاً والمعبأ بلسان الإنسان.
+  Future<void> _prefillFxFromLedger(int currencyId) async {
+    if (currencyId == _baseCurrencyId) return;
+    if (_fxRate.text.trim().isNotEmpty) return;
+    final rate = await widget.db.latestExchangeRate(currencyId);
+    if (!mounted || rate == null) return;
+    if (_fxRate.text.trim().isNotEmpty) return;
+    // س421: المعَبأ بلسان الإنسان (15000) لا المكبَّر (15000000).
+    setState(() => _fxRate.text = displayRateToBase(rate.rateToBase));
+  }
 
   int _qtyBaseOf(_QuotationLineUi l) =>
       _parsedQty(l) *
@@ -1530,6 +1579,9 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
           validUntil.isEmpty ? _date.text.trim() : validUntil,
       // ن-74 (م9): العملة الصريحة للمدقق والمحرك — كالأمر حرفاً.
       currencyId: _currencyId,
+      // س421 (ب — v56): لقطة الصرف الصريحة للمدقق (الأساسية ثابتة
+      // والأجنبية من الحقل الإنساني).
+      fxRate: _fx,
       lines: lines,
     );
   }
@@ -1554,6 +1606,8 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
         quoteDate: spec.quoteDate,
         validUntil: spec.validUntil,
         currencyId: _currencyId,
+        // س421 (ب — v56): اللقطة الصريحة مع المسودة (عين الفاتورة).
+        fxRate: _fx,
         narration:
             _narration.text.trim().isEmpty ? null : _narration.text.trim(),
         lines: [
@@ -1746,9 +1800,33 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
                       DropdownMenuItem<int>(
                           value: c.id, child: Text('${c.code} ${c.name}')),
                   ],
-                  onChanged: (value) =>
-                      setState(() => _currencyId = value ?? 1),
+                  onChanged: (value) {
+                    setState(() => _currencyId = value ?? 1);
+                    // س421 (ب — v56): تغيير العملة يعبّئ لقطةً من آخر
+                    // سعر بالجدول إن كان الحقل فارغاً (D-070: الجدول
+                    // ملء الافتراض فحسب) — والتحويل للأساسية يخليه.
+                    if (_currencyId == _baseCurrencyId) {
+                      _fxRate.clear();
+                    } else {
+                      _prefillFxFromLedger(_currencyId);
+                    }
+                  },
                 ),
+                // س421 (ب — ترحيلة v56): حقل لقطة الصرف — بعملة أجنبية
+                // حصراً (الأساسية لقطتها الثابتة) بإدخال إنساني عشري
+                // عين الفاتورة حرفاً (س418: 15000 أو 15000.5 لا المكبَّر).
+                if (_currencyId != _baseCurrencyId) ...[
+                  TextField(
+                    controller: _fxRate,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      MoneyInputFormatter(
+                          minorUnits: fxRateMinorDigits)
+                    ],
+                    decoration: InputDecoration(
+                        labelText: S.exchangeRateScaleHint),
+                  ),
+                ],
                 TextField(
                   controller: _narration,
                   decoration: InputDecoration(

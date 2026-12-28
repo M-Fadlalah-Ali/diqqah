@@ -1334,6 +1334,11 @@ abstract final class SEn {
   static String ordersLinePriceInvalid(Object? p1) => 'Line ${p1} price is negative — price is positive or zero (no reference price)';
   static String ordersLinePriceAboveCeiling(Object? p1) => 'Line ${p1} price is above the ceiling — an extra digit, not a meaning';
   static const String ordersCurrencyInvalid = 'The chosen currency is unknown — pick a currency from the list';
+  // س421 (ب — ترحيلة v56): لسان خطأ لقطة الصرف — عين الفاتورة (D-082).
+  static const String ordersFxRateInvalid =
+      'The exchange rate snapshot is invalid — positive, and the base currency rate is always 1,000,000';
+  static const String quotationsFxRateInvalid =
+      'The exchange rate snapshot is invalid — positive, and the base currency rate is always 1,000,000';
   static const String quotationsDateInvalid = 'The quote date is not a real date — enter a valid date (YYYY-MM-DD)';
   static const String ordersLineValue = 'Line value';
   static const String ordersLinesCount = 'Lines';

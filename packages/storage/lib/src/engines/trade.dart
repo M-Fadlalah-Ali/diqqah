@@ -1152,6 +1152,9 @@ Future<int> tCreateOrderDraft(DiqqahDatabase db, OrderDraft draft) async {
     // ن-74 (م9): العملة الخيار الصريح — يفحصها المدقق موجبةً
     // والمحرك معروفةً بالجدول شأن الفواتير (س-أ1) حرفاً.
     currencyId: draft.currencyId,
+    // س421 (ب — v56): لقطة الصرف عين الفاتورة — المدقق حرس التخزين
+    // الثاني بعد مدقق الواجهة فلا يُكتب أمر بلقطة صفر أو أساسية كاذبة.
+    fxRate: draft.fxRate,
     lines: draft.lines
         .map((l) => OrderLineSpec(
               itemId: l.itemId,
@@ -1182,9 +1185,9 @@ Future<int> tCreateOrderDraft(DiqqahDatabase db, OrderDraft draft) async {
     final now = DateTime.now().millisecondsSinceEpoch;
     await db.customStatement(
       "INSERT INTO orders (direction, number, party_id, warehouse_id, "
-      "order_date, expected_date, currency_id, state, narration, "
+      "order_date, expected_date, currency_id, fx_rate, state, narration, "
       "quotation_id, uuid, created_at, updated_at, is_deleted) "
-      "VALUES (?, '', ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, 0)",
+      "VALUES (?, '', ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, 0)",
       [
         draft.direction.storageValue,
         draft.partyId,
@@ -1192,6 +1195,9 @@ Future<int> tCreateOrderDraft(DiqqahDatabase db, OrderDraft draft) async {
         draft.orderDate,
         draft.expectedDate,
         draft.currencyId,
+        // س421 (ب — v56): لقطة الصرف تكتب دائماً (الأساسية 1,000,000
+        // والأجنبية لقطة المدقق) — القديم المفترض وحده NULL.
+        draft.fxRate,
         draft.narration,
         // س246: مرجع عرض الأصل عند التحويل — المرجع المزدوج.
         draft.quotationId,
@@ -1248,6 +1254,9 @@ Future<void> tUpdateOrderDraft(DiqqahDatabase db, int orderId, OrderDraft draft)
     expectedDate: draft.expectedDate,
     // ن-74 (م9): عين فحص الإنشاء — العملة الصريحة بحرسيها.
     currencyId: draft.currencyId,
+    // س421 (ب — v56): عين فحص الإنشاء — اللقطة الصريحة بحارسها
+    // (فالتعديل يحدّث اللقطة كما يحدّث العملة).
+    fxRate: draft.fxRate,
     lines: draft.lines
         .map((l) => OrderLineSpec(
               itemId: l.itemId,
@@ -1287,8 +1296,9 @@ Future<void> tUpdateOrderDraft(DiqqahDatabase db, int orderId, OrderDraft draft)
     final now = DateTime.now().millisecondsSinceEpoch;
     await db.customStatement(
       'UPDATE orders SET direction = ?, party_id = ?, warehouse_id = ?, '
-      'order_date = ?, expected_date = ?, currency_id = ?, narration = ?, '
-      'quotation_id = COALESCE(?, quotation_id), updated_at = ? '
+      'order_date = ?, expected_date = ?, currency_id = ?, fx_rate = ?, '
+      'narration = ?, quotation_id = COALESCE(?, quotation_id), '
+      'updated_at = ? '
       'WHERE id = ?',
       [
         draft.direction.storageValue,
@@ -1297,6 +1307,8 @@ Future<void> tUpdateOrderDraft(DiqqahDatabase db, int orderId, OrderDraft draft)
         draft.orderDate,
         draft.expectedDate,
         draft.currencyId,
+        // س421 (ب — v56): التعديل يحدّث اللقطة (المسودة حرة التحرير).
+        draft.fxRate,
         draft.narration,
         // س246: مرجع عرض الأصل يُكتب من البذرة وحدها (المحرر المبذر
         // يحمله) — وبلا بذرة يبقى الرابط القائم على ما كان (COALESCE).
@@ -1640,6 +1652,8 @@ Future<List<OrderListRow>> tListOrders(DiqqahDatabase db, {
             orderDate: r.data['order_date'] as String,
             expectedDate: r.data['expected_date'] as String?,
             currencyId: (r.data['currency_id'] as num).toInt(),
+            // س421 (ب — v56): اللقطة مع الرأس — NULL للقديم المفترض.
+            fxRate: r.data['fx_rate'] as int?,
             state: r.data['state'] as String,
             narration: r.data['narration'] as String?,
             linesCount: (r.data['lines_count'] as num).toInt(),
@@ -1704,6 +1718,8 @@ Future<(OrderListRow, List<OrderLineRow>)?> tGetOrderWithLines(DiqqahDatabase db
     orderDate: h.data['order_date'] as String,
     expectedDate: h.data['expected_date'] as String?,
     currencyId: (h.data['currency_id'] as num).toInt(),
+    // س421 (ب — v56): اللقطة مع الرأس — NULL للقديم المفترض.
+    fxRate: h.data['fx_rate'] as int?,
     state: h.data['state'] as String,
     narration: h.data['narration'] as String?,
     linesCount: (h.data['lines_count'] as num).toInt(),
@@ -1820,6 +1836,9 @@ QuotationListRow t_quotationRowOf(DiqqahDatabase db, dynamic data) {
     quoteDate: d['quote_date'] as String,
     validUntil: d['valid_until'] as String,
     currencyId: (d['currency_id'] as num).toInt(),
+    // س421 (ب — v56): اللقطة مع الرأس — NULL للقديم المفترض (كل
+    // استعلامات العروض تمر من هنا فلا ازدواج).
+    fxRate: d['fx_rate'] as int?,
     state: d['state'] as String,
     narration: d['narration'] as String?,
     totalDocMinor: (d['total_doc_minor'] as num?)?.toInt() ?? 0,
@@ -1840,6 +1859,9 @@ Future<int> tCreateQuotationDraft(DiqqahDatabase db, QuotationDraft draft) async
     partyId: draft.partyId,
     // ن-74 (م9): العملة الخيار الصريح بحرسيها كالأوامر والفواتير.
     currencyId: draft.currencyId,
+    // س421 (ب — v56): لقطة الصرف عين الفاتورة — المدقق حرس التخزين
+    // الثاني بعد مدقق الواجهة (الوعد أصل السلسلة فلا وعد بلقطة كاذبة).
+    fxRate: draft.fxRate,
     lines: draft.lines
         .map((l) => QuotationLineSpec(
               itemId: l.itemId,
@@ -1872,15 +1894,18 @@ Future<int> tCreateQuotationDraft(DiqqahDatabase db, QuotationDraft draft) async
     final now = DateTime.now().millisecondsSinceEpoch;
     await db.customStatement(
       "INSERT INTO quotations (direction, number, party_id, quote_date, "
-      "valid_until, currency_id, state, total_doc_minor, narration, uuid, "
-      "created_at, updated_at, is_deleted) "
-      "VALUES (?, '', ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, 0)",
+      "valid_until, currency_id, fx_rate, state, total_doc_minor, "
+      "narration, uuid, created_at, updated_at, is_deleted) "
+      "VALUES (?, '', ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?, 0)",
       [
         draft.direction.storageValue,
         draft.partyId,
         draft.quoteDate,
         draft.validUntil,
         draft.currencyId,
+        // س421 (ب — v56): اللقطة تكتب دائماً (الأساسية 1,000,000
+        // والأجنبية لقطة المدقق) — القديم المفترض وحده NULL.
+        draft.fxRate,
         computeQuotationTotalMinor(draft.lines
             .map((l) => QuotationLineSpec(
                   itemId: l.itemId,
@@ -1939,6 +1964,9 @@ Future<void> tUpdateQuotationDraft(DiqqahDatabase db,
     partyId: draft.partyId,
     // ن-74 (م9): عين فحص الإنشاء — العملة الصريحة بحرسيها.
     currencyId: draft.currencyId,
+    // س421 (ب — v56): عين فحص الإنشاء — اللقطة الصريحة بحارسها
+    // (فالتعديل يحدّث اللقطة كما يحدّث العملة).
+    fxRate: draft.fxRate,
     lines: draft.lines
         .map((l) => QuotationLineSpec(
               itemId: l.itemId,
@@ -1980,7 +2008,7 @@ Future<void> tUpdateQuotationDraft(DiqqahDatabase db,
     final now = DateTime.now().millisecondsSinceEpoch;
     await db.customStatement(
       'UPDATE quotations SET direction = ?, party_id = ?, quote_date = ?, '
-      'valid_until = ?, currency_id = ?, total_doc_minor = ?, '
+      'valid_until = ?, currency_id = ?, fx_rate = ?, total_doc_minor = ?, '
       'narration = ?, updated_at = ? WHERE id = ?',
       [
         draft.direction.storageValue,
@@ -1988,6 +2016,8 @@ Future<void> tUpdateQuotationDraft(DiqqahDatabase db,
         draft.quoteDate,
         draft.validUntil,
         draft.currencyId,
+        // س421 (ب — v56): التعديل يحدّث اللقطة (المسودة حرة التحرير).
+        draft.fxRate,
         computeQuotationTotalMinor(draft.lines
             .map((l) => QuotationLineSpec(
                   itemId: l.itemId,

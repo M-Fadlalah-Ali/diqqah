@@ -38,7 +38,8 @@ library;
 
 import '../common/dates.dart'
     show isValidIsoDate, addCalendarDays, calendarDaysBetween;
-import 'invoice/invoice.dart' show kMaxInvoiceLinePriceMinor;
+import 'invoice/invoice.dart'
+    show kMaxInvoiceLinePriceMinor, baseCurrencyFxRate;
 import 'orders.dart';
 
 /// اتجاه العرض — عمود الطلبات ذاته (D-263): عرض بيع لزبون وعرض شراء
@@ -187,6 +188,12 @@ class QuotationSpec {
   /// وفحصها بالمدقق (موجبة) وبالمحرك (معروفة بالجدول) شأن الفواتير.
   final int currencyId;
 
+  /// س421 (ب — ترحيلة v56): لقطة الصرف لحظة العرض (عين الفاتورة
+  /// F-122/D-082) — الأساسية 1,000,000 دائماً والأجنبية لقطة موجبة
+  /// يدوية — والوعد أصل السلسلة فبذرته يسافر بالجسر عرض→أمر→فاتورة
+  /// فبذرة الأمر تعبّئ لقطة عرضه لا الأحدث من الجدول (D-070).
+  final int fxRate;
+
   final List<QuotationLineSpec> lines;
 
   const QuotationSpec({
@@ -195,6 +202,7 @@ class QuotationSpec {
     required this.validUntil,
     this.partyId,
     this.currencyId = 1,
+    this.fxRate = baseCurrencyFxRate,
     this.lines = const [],
   });
 }
@@ -260,6 +268,15 @@ class QuotationCurrencyInvalid extends QuotationValidationError {
   const QuotationCurrencyInvalid();
 }
 
+/// س421 (ب — ترحيلة v56): لقطة صرف غير صالحة — عين الفاتورة
+/// (InvoiceFxRateInvalid/D-082): موجبة حصراً، وعملة الأساس لقطتها
+/// 1,000,000 حرفاً لا غيرها (هوية الأساس).
+class QuotationFxRateInvalid extends QuotationValidationError {
+  final int fxRate;
+
+  const QuotationFxRateInvalid(this.fxRate);
+}
+
 /// انتقال حالة غير مسموح (قاعدة 1) — يحمل الطرفين للعرض.
 class QuotationTransitionInvalid extends QuotationValidationError {
   final QuotationState from;
@@ -315,6 +332,12 @@ List<QuotationValidationError> validateQuotationSpec(QuotationSpec spec) {
   // ن-74: عملة موجبة — معرفتها بالجدول فحص المحرك.
   if (spec.currencyId <= 0) {
     errors.add(const QuotationCurrencyInvalid());
+  }
+  // س421 (ب — v56): لقطة الصرف عين الفاتورة — موجبة حصراً وعملة
+  // الأساس بلقطتها الموحدة (لا لقطة أجنبية بعملة الأساس).
+  if (spec.fxRate <= 0 ||
+      (spec.currencyId == 1 && spec.fxRate != baseCurrencyFxRate)) {
+    errors.add(QuotationFxRateInvalid(spec.fxRate));
   }
   for (var i = 0; i < spec.lines.length; i++) {
     final l = spec.lines[i];

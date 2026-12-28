@@ -207,6 +207,13 @@ class OrderDraft {
 
   /// عملة الأسعار المرجعية — لا قيداً عملةً أبداً (الأمر لا يُقيد).
   final int currencyId;
+
+  /// س421 (ب — ترحيلة v56): لقطة الصرف لحظة الأمر — عين الفاتورة
+  /// (F-122/D-082): الأساسية 1,000,000 دائماً والأجنبية لقطة يدوية
+  /// موجبة، وتسافر بالجسر عرض→أمر→فاتورة فبذرة الفاتورة تعبّئ لقطة
+  /// الأمر لا الأحدث (قسم 7-11 المؤجل نفّذ).
+  final int fxRate;
+
   final String? narration;
   final List<OrderLineDraft> lines;
 
@@ -223,6 +230,7 @@ class OrderDraft {
     this.warehouseId,
     this.expectedDate,
     this.currencyId = 1,
+    this.fxRate = baseCurrencyFxRate,
     this.narration,
     this.lines = const [],
     this.quotationId,
@@ -241,6 +249,11 @@ class OrderListRow {
   final String orderDate;
   final String? expectedDate;
   final int currencyId;
+
+  /// س421 (ب — v56): لقطة الصرف — NULL للقديم قبل الترحيلة (لا لقطة
+  /// له فلا تُدّعى) والأساسية 1,000,000 والأجنبية لقطة الأمر.
+  final int? fxRate;
+
   final String state;
   final String? narration;
   final int linesCount;
@@ -260,6 +273,7 @@ class OrderListRow {
     required this.orderDate,
     this.expectedDate,
     required this.currencyId,
+    this.fxRate,
     required this.state,
     this.narration,
     required this.linesCount,
@@ -362,6 +376,13 @@ class QuotationDraft {
 
   /// عملة الأسعار المعروضة — لا قيداً عملةً أبداً (العرض لا يُقيد).
   final int currencyId;
+
+  /// س421 (ب — ترحيلة v56): لقطة الصرف لحظة العرض — عين الفاتورة
+  /// (F-122/D-082): الأساسية 1,000,000 دائماً والأجنبية لقطة يدوية
+  /// موجبة، وتسافر بالبذرة فالجسر عرض→أمر→فاتورة بالسعر الموعود لا
+  /// الأحدث (قسم 7-11 المؤجل نفّذ).
+  final int fxRate;
+
   final String? narration;
   final List<QuotationLineDraft> lines;
 
@@ -371,6 +392,7 @@ class QuotationDraft {
     required this.validUntil,
     this.partyId,
     this.currencyId = 1,
+    this.fxRate = baseCurrencyFxRate,
     this.narration,
     this.lines = const [],
   });
@@ -390,6 +412,10 @@ class QuotationListRow {
   final String validUntil;
   final int currencyId;
 
+  /// س421 (ب — v56): لقطة الصرف — NULL للقديم قبل الترحيلة (لا لقطة
+  /// له فلا تُدّعى) والأساسية 1,000,000 والأجنبية لقطة العرض.
+  final int? fxRate;
+
   /// قابلة للتحريك بالفحص الخامل عند القراءة (قاعدة 4).
   String state;
   final String? narration;
@@ -405,6 +431,7 @@ class QuotationListRow {
     required this.quoteDate,
     required this.validUntil,
     required this.currencyId,
+    this.fxRate,
     required this.state,
     this.narration,
     required this.totalDocMinor,
@@ -790,7 +817,12 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   // س410 (ج-3 — كتالوق المرحلة الثالثة): v55 — عمود سقف اعتماد الدور
   // (approval_limit_minor) وجدولا نطاق البيانات (المستودعات بقراره
   // س2 ثم أطراف المندوب) بفهرسيهما الفريدين.
-  static const int schemaVersionValue = 55;
+  // س421 (ب — ترحيلة v56): لقطة الصرف للعروض والأوامر (عمود fx_rate
+  // بالجدولين — NULL خالص: القديم لا لقطة له فلا تُدّعى له لقطة لم
+  // تُخذ، والجديد يكتبها بالإنشاء والتعديل) — عين الفاتورة F-122/D-082
+  // فيسافر بالجسر عرض→أمر→فاتورة بالسعر الموعود لا الأحدث (قسم
+  // 7-11 المؤجل نفّذ).
+  static const int schemaVersionValue = 56;
 
   @override
   int get schemaVersion => schemaVersionValue;
@@ -2202,6 +2234,39 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     await createUserDataScopeTables(this);
   }
 
+  /// ترحيلة v56 — س421 (ب — لقطة الصرف للعروض والأوامر): عمودان
+  /// خالصان بALTER TABLE بلا إعادة بناء (نمط v55 حرفاً) — NULL بلا
+  /// DEFAULT صادقة: القديم قبل الترحيلة لا لقطة له فلا تُدّعى له
+  /// (فبذرة التحويل لا تعبّئ من لا لقطة له فيبقى الجلب الأحدث واليد
+  /// الآدمية كما كانا) — والعمودان آمنا التكرار بفحص pragma بعرف
+  /// v55/v21 (الإطار دُوّر فقاعدة القديم قد تحمل العمود بسطر سابق).
+  Future<void> _migrateV56(Migrator m) async {
+    final orderCols = (await customSelect(
+            "SELECT name FROM pragma_table_info('orders')")
+        .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!orderCols.contains('fx_rate')) {
+      await customStatement(
+          'ALTER TABLE orders ADD COLUMN fx_rate INTEGER NULL');
+    }
+    final quotationCols = (await customSelect(
+            "SELECT name FROM pragma_table_info('quotations')")
+        .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!quotationCols.contains('fx_rate')) {
+      await customStatement(
+          'ALTER TABLE quotations ADD COLUMN fx_rate INTEGER NULL');
+    }
+    // س421 (ب — الجذر المكتشف): الزناد المصحح للقواعد القائمة —
+    // بند المسودة المعيب في زناد الانتقال كان يرفض البقاء مسودة
+    // (DQ-0903) فيكسر تعديل المسودة كله خلافاً لقاعدة 2 (docs/21
+    // §2) — فتتلقى القواعد القائمة الزناد المصحح بذات الترحيلة
+    // (إعادة تعريف موثقة DROP قبل CREATE بعرف س107/v40).
+    await createQuotationTriggers(this);
+  }
+
   /// جدول الترحيلات — خريطة الفهرس ← الترحيلة المسماة (س228/تحويل
   /// 2026-12-07): الفهرس غائب فلا خطوة — عقد سلسلة if القائمة
   /// نفسها حرفاً، وبلا فهرس مكرر قطعاً (بنية الخريطة ترفضه بنائها).
@@ -2260,6 +2325,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         53: _migrateV53,
         54: _migrateV54, // س409 (ج-2): جدول استثناءات المستخدم فوق الدور
         55: _migrateV55, // س410 (ج-3): سقف الاعتماد وجدولا نطاق البيانات
+        56: _migrateV56, // س421 (ب): لقطة الصرف للعروض والأوامر
       };
 
   /// F-015: `device_id` يتولد مرة واحدة ويعود ثابتاً في كل الاستدعاءات

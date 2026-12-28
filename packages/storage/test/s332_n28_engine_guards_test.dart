@@ -340,7 +340,7 @@ void main() {
 
   test('س332-و: الترحيلة v49 تلحق الأدوار القائمة بواباتها بعقد سلوكها '
       'القديم — والنجمة والبائع بلا مساس', () async {
-    expect(DiqqahDatabase.schemaVersionValue, 55);
+    expect(DiqqahDatabase.schemaVersionValue, 56);
     // س408 (ج-1 — بسند س408 بعرف س387): v53 — عمود القراءة فقط
     // وجدول سجل الرقابة permission_audit_log بحارسيه.
     // (كانت v52 بسند س405: جدول القوالب voucher_templates.)
@@ -371,7 +371,7 @@ void main() {
     }
     final upgraded = DiqqahDatabase(filePath: path);
     addTearDown(upgraded.close);
-    expect(upgraded.schemaVersion, 55); // س410 (ج-3): v55 — بسند س410 بعرف س387
+    expect(upgraded.schemaVersion, 56); // س421 (ب): v56 — بسند س421 بعرف س387
     Future<String> permsOf(String name) async => (await upgraded
             .customSelect('SELECT permissions FROM roles WHERE name = ?',
                 variables: [Variable.withString(name)])

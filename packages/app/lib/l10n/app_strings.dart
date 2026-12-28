@@ -1260,6 +1260,8 @@ abstract final class S {
   static String ordersLinePriceInvalid(Object? p1) => _code == 'en' ? SEn.ordersLinePriceInvalid(p1) : SAr.ordersLinePriceInvalid(p1);
   static String ordersLinePriceAboveCeiling(Object? p1) => _code == 'en' ? SEn.ordersLinePriceAboveCeiling(p1) : SAr.ordersLinePriceAboveCeiling(p1);
   static String get ordersCurrencyInvalid => _code == 'en' ? SEn.ordersCurrencyInvalid : SAr.ordersCurrencyInvalid;
+  static String get ordersFxRateInvalid => _code == 'en' ? SEn.ordersFxRateInvalid : SAr.ordersFxRateInvalid;
+  static String get quotationsFxRateInvalid => _code == 'en' ? SEn.quotationsFxRateInvalid : SAr.quotationsFxRateInvalid;
   static String get quotationsDateInvalid => _code == 'en' ? SEn.quotationsDateInvalid : SAr.quotationsDateInvalid;
   static String get ordersLineValue => _code == 'en' ? SEn.ordersLineValue : SAr.ordersLineValue;
   static String get ordersLinesCount => _code == 'en' ? SEn.ordersLinesCount : SAr.ordersLinesCount;
@@ -1426,15 +1428,15 @@ abstract final class S {
   static String get printInvoiceTitle => _code == 'en' ? SEn.printInvoiceTitle : SAr.printInvoiceTitle;
   static String get printInvoiceType => _code == 'en' ? SEn.printInvoiceType : SAr.printInvoiceType;
   static String get printItemCol => _code == 'en' ? SEn.printItemCol : SAr.printItemCol;
+  static String printBigStatementBody(Object? p1, Object? p2) => _code == 'en' ? SEn.printBigStatementBody(p1, p2) : SAr.printBigStatementBody(p1, p2);
+  static String get printBigStatementSingle => _code == 'en' ? SEn.printBigStatementSingle : SAr.printBigStatementSingle;
+  static String get printBigStatementSplit => _code == 'en' ? SEn.printBigStatementSplit : SAr.printBigStatementSplit;
+  static String get printBigStatementTitle => _code == 'en' ? SEn.printBigStatementTitle : SAr.printBigStatementTitle;
   static String get printKeeperCopy => _code == 'en' ? SEn.printKeeperCopy : SAr.printKeeperCopy;
   static String get printKeeperCopyNote => _code == 'en' ? SEn.printKeeperCopyNote : SAr.printKeeperCopyNote;
   static String get printKeeperDisabledNote => _code == 'en' ? SEn.printKeeperDisabledNote : SAr.printKeeperDisabledNote;
   static String get printKeeperWithCustomer => _code == 'en' ? SEn.printKeeperWithCustomer : SAr.printKeeperWithCustomer;
   static String get printLandscape => _code == 'en' ? SEn.printLandscape : SAr.printLandscape;
-  static String printBigStatementBody(Object? p1, Object? p2) => _code == 'en' ? SEn.printBigStatementBody(p1, p2) : SAr.printBigStatementBody(p1, p2);
-  static String get printBigStatementSingle => _code == 'en' ? SEn.printBigStatementSingle : SAr.printBigStatementSingle;
-  static String get printBigStatementSplit => _code == 'en' ? SEn.printBigStatementSplit : SAr.printBigStatementSplit;
-  static String get printBigStatementTitle => _code == 'en' ? SEn.printBigStatementTitle : SAr.printBigStatementTitle;
   static String get printNoLines => _code == 'en' ? SEn.printNoLines : SAr.printNoLines;
   static String get printNoteCol => _code == 'en' ? SEn.printNoteCol : SAr.printNoteCol;
   static String get printOrientation => _code == 'en' ? SEn.printOrientation : SAr.printOrientation;

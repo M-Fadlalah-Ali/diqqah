@@ -23,7 +23,7 @@ import 'party_search_field.dart';
 import 'items_screen.dart' show ItemEditScreen;
 import 'parties_screen.dart' show PartyEditScreen;
 import 'document_line_card.dart';
-import 'money_field.dart' show setAmountMinor;
+import 'money_field.dart' show MoneyInputFormatter, setAmountMinor;
 // س272: موجة توحيد البحث والاختيار (D-284..D-288).
 // س272: موجة توحيد البحث والاختيار (D-284..D-288).
 // س272: موجة توحيد البحث والاختيار (D-284..D-288).
@@ -128,6 +128,9 @@ String orderValidationErrorText(OrderValidationError e) {
           (e as OrderPriceAboveCeiling).lineIndex);
     case OrderCurrencyInvalid:
       return S.ordersCurrencyInvalid;
+    // س421 (ب — ترحيلة v56): لسان خطأ اللقطة — عين الفاتورة (D-082).
+    case OrderFxRateInvalid:
+      return S.ordersFxRateInvalid;
     default:
       return S.ordersValidatorRejected;
   }
@@ -1107,6 +1110,13 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
   final TextEditingController _expected = TextEditingController();
   final TextEditingController _narration = TextEditingController();
 
+  /// س421 (ب — ترحيلة v56): حقل لقطة الصرف — يظهر بعملة أجنبية حصراً
+  /// (الأساسية لقطتها الثابتة 1,000,000 فلا حقل)، ويدخل بلسان الإنسان
+  /// (15000 أو 15000.5) عين الفاتورة حرفاً (س418) — والمعبأ من آخر سعر
+  /// بالجدول فحسب (D-070) أو من بذرة عرضه فالجسر أصل اللقطة والجدول
+  /// ملء الافتراض.
+  final TextEditingController _fxRate = TextEditingController();
+
   int? _partyId;
   int? _warehouseId;
   int _currencyId = 1;
@@ -1174,6 +1184,8 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     _date.dispose();
     _expected.dispose();
     _narration.dispose();
+    // س421 (ب — v56): حقل اللقطة يُفتك كأقرانه.
+    _fxRate.dispose();
     for (final l in _lines) {
       l.dispose();
     }
@@ -1246,6 +1258,13 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
         setState(() {
           _partyId = seed.quotation.partyId;
           _currencyId = seed.quotation.currencyId;
+          // س421 (ب — v56): الجسر — لقطة الأمر من لقطة عرضه الموعودة
+          // (بلسان الإنسان) لا من الجدول الأحدث: الوعد بعملته سعرُه
+          // الذي وُعد به — والقديم المفترض NULL فلا تعبئة ويبقى الجلب
+          // الأحدث واليد الآدمية كما كانا.
+          if (seed.quotation.fxRate != null) {
+            _fxRate.text = displayRateToBase(seed.quotation.fxRate!);
+          }
           for (final l in _lines) {
             l.dispose();
           }
@@ -1308,6 +1327,12 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       _date.text = head.orderDate;
       _expected.text = head.expectedDate ?? '';
       _narration.text = head.narration ?? '';
+      // س421 (ب — v56): لقطة الأمر المخزنة تعبّئ الحقل بلسان الإنسان
+      // — والقديم المفترض NULL يبقى الحقل فارغاً فيعبّئه من الجدول
+      // أو يكتبه بيده عند الحفظ (المدقق يسميه إن فرغ بعملة أجنبية).
+      _fxRate.text = head.fxRate == null
+          ? ''
+          : displayRateToBase(head.fxRate!);
       for (final l in _lines) {
         l.dispose();
       }
@@ -1356,6 +1381,37 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
   }
 
   int _parsedQty(_OrderLineUi l) => parseGroupedInt(l.qty.text.trim());
+
+  /// لقطة الصرف: الأساسية لقطتها المحايدة (D-082) وغيرها من الحقل
+  /// — والفراغ صفر يلتقطه مدقق البنية برسالته (OrderFxRateInvalid).
+  /// س421 (ب — v56): عين الفاتورة حرفاً — الإدخال إنساني عشري بست
+  /// خانات (15000 أو 15000.5) والمقياس ×10⁶ تخزيناً خالصاً.
+  int get _fx => _currencyId == _baseCurrencyId
+      ? baseCurrencyFxRate
+      : parseMoneyMinor(_fxRate.text.trim(), fxRateMinorDigits);
+
+  /// معرف عملة الأساس من القوائم المحملة — الغائب 1 (الأساسية
+  /// بالبذرة الأصلية عرف الجدول).
+  int get _baseCurrencyId {
+    for (final c in _currencies) {
+      if (c.isBase) return c.id;
+    }
+    return 1;
+  }
+
+  /// تعبئة لقطة الصرف من آخر سعر مسجل بالجدول (F-121/D-194) — الجدول
+  /// يملأ الافتراض فحسب: الحقل المكتوب يدوياً لا يُمس (D-070 اللقطة
+  /// اليدوية باقية) وبلا سجل يبقى الحقل فارغاً ليدخله المالك — س421
+  /// (ب — v56): عين الفاتورة حرفاً والمعبأ بلسان الإنسان.
+  Future<void> _prefillFxFromLedger(int currencyId) async {
+    if (currencyId == _baseCurrencyId) return;
+    if (_fxRate.text.trim().isNotEmpty) return;
+    final rate = await widget.db.latestExchangeRate(currencyId);
+    if (!mounted || rate == null) return;
+    if (_fxRate.text.trim().isNotEmpty) return;
+    // س421: المعَبأ بلسان الإنسان (15000) لا المكبَّر (15000000).
+    setState(() => _fxRate.text = displayRateToBase(rate.rateToBase));
+  }
 
   /// مكافئ السطر الأساسي — بالأساسية الكمية ذاتها وبمستوى التعبئة
   /// مضاعفةُ الكمية بالمعامل (حصة التخزين والمقارنة حصراً).
@@ -1573,6 +1629,9 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       // ن-74 (م9): العملة الصريحة للمدقق والمحرك — كانت تفحص بالمحرك
       // وحده بعد إدراج خام والمدقق لا يعرفها.
       currencyId: _currencyId,
+      // س421 (ب — v56): لقطة الصرف الصريحة للمدقق (الأساسية ثابتة
+      // والأجنبية من الحقل الإنساني).
+      fxRate: _fx,
       lines: lines,
     );
   }
@@ -1602,6 +1661,8 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
         orderDate: spec.orderDate,
         expectedDate: spec.expectedDate,
         currencyId: _currencyId,
+        // س421 (ب — v56): اللقطة الصريحة مع المسودة (عين الفاتورة).
+        fxRate: _fx,
         narration:
             _narration.text.trim().isEmpty ? null : _narration.text.trim(),
         // س246 (D-265): المرجع المزدوج — الأمر يحمل رقم عرضه عند
@@ -1765,9 +1826,33 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                       DropdownMenuItem<int>(
                           value: c.id, child: Text('${c.code} ${c.name}')),
                   ],
-                  onChanged: (value) =>
-                      setState(() => _currencyId = value ?? 1),
+                  onChanged: (value) {
+                    setState(() => _currencyId = value ?? 1);
+                    // س421 (ب — v56): تغيير العملة يعبّئ لقطةً من آخر
+                    // سعر بالجدول إن كان الحقل فارغاً (D-070: الجدول
+                    // ملء الافتراض فحسب) — والتحويل للأساسية يخليه.
+                    if (_currencyId == _baseCurrencyId) {
+                      _fxRate.clear();
+                    } else {
+                      _prefillFxFromLedger(_currencyId);
+                    }
+                  },
                 ),
+                // س421 (ب — ترحيلة v56): حقل لقطة الصرف — بعملة أجنبية
+                // حصراً (الأساسية لقطتها الثابتة) بإدخال إنساني عشري
+                // عين الفاتورة حرفاً (س418: 15000 أو 15000.5 لا المكبَّر).
+                if (_currencyId != _baseCurrencyId) ...[
+                  TextField(
+                    controller: _fxRate,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [
+                      MoneyInputFormatter(
+                          minorUnits: fxRateMinorDigits)
+                    ],
+                    decoration: InputDecoration(
+                        labelText: S.exchangeRateScaleHint),
+                  ),
+                ],
                 TextField(
                   controller: _narration,
                   decoration:       InputDecoration(
