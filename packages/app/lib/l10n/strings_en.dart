@@ -126,6 +126,24 @@ abstract final class SEn {
       'Net revaluation loss ${amount} (debit FX losses 55)';
   static const String fxRevalPost = 'Post revaluation';
   static String fxRevalPostedDone(Object? n) => 'Revalued ${n} currencies';
+  // s444 (CSV rates import — approved improvement): import tongues.
+  static const String ratesImportAction = 'Import rates from a CSV file';
+  static const String ratesImportConfirmTitle = 'Confirm rates import';
+  static String ratesImportConfirmBody(
+          Object? code, Object? count, Object? first, Object? last) =>
+      'Will import ${count} rates for ${code} dated ${first} to ${last} — '
+      'no stored rate is edited (F-121).';
+  static String ratesImportDone(Object? code, Object? count) =>
+      'Imported ${count} rates for ${code} from the file.';
+  static const String ratesImportEmpty =
+      'No valid rate rows in the file — nothing imported.';
+  static String ratesImportRejects(Object? count) =>
+      'Whole file rejected (${count} rejects) — all or nothing:\n';
+  // s444 (answer 8 — accepted start of the indicative display): the
+  // trial-balance note when foreign-currency positions exist.
+  static const String trialBalanceFxIndicative =
+      'Foreign-currency balances are shown at their recorded snapshot '
+      'rates — indicative values until revaluation at close';
   static const String inDocumentCurrency = 'In document currency';
   static const String inStockShort = 'In stock';
   static String inUnit(Object? p1) => 'In ${p1}';

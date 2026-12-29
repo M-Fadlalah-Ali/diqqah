@@ -135,6 +135,25 @@ abstract final class SAr {
       'صافي خسارة التقييم ${amount} (مدين خسائر فروق العملة 55)';
   static const String fxRevalPost = 'ترحيل التقييم';
   static String fxRevalPostedDone(Object? n) => 'رُحِّل تقييم ${n} عملة/عملات';
+  // س444 (استيراد أسعار CSV — تحسين معتمد): ألسنة الاستيراد والرد
+  // الصادق بالمرفوضات.
+  static const String ratesImportAction = 'استيراد أسعار من ملف CSV';
+  static const String ratesImportConfirmTitle = 'تأكيد استيراد الأسعار';
+  static String ratesImportConfirmBody(
+          Object? code, Object? count, Object? first, Object? last) =>
+      'سيُدخل للعملة ${code} عدد ${count} سعراً بتواريخ من ${first} إلى ${last} — '
+      'بلا تعديل لأي سعر محفوظ (F-121).';
+  static String ratesImportDone(Object? code, Object? count) =>
+      'أُدخل ${count} سعراً للعملة ${code} من الملف.';
+  static const String ratesImportEmpty =
+      'لا صفوف أسعار سليمة في الملف — لا شيء دخل.';
+  static String ratesImportRejects(Object? count) =>
+      'رُفض الملف كله (${count} مرفوض) — الصف كله أو لا شيء:\n';
+  // س444 (الجواب 8 — البداية المقبولة للعرض الاسترشادي): تنويه
+  // الميزان عند وجود مراكز عملة أجنبية.
+  static const String trialBalanceFxIndicative =
+      'أرصمة بعملات أجنبية معروضة بأسعار لقطتها المسجلة — قيم استرشادية '
+      'حتى إعادة التقييم عند الإقفال';
   static const String inDocumentCurrency = 'بعملة المستند';
   static const String inStockShort = 'موجود';
   static String inUnit(Object? p1) => 'بوحدة ${p1}';

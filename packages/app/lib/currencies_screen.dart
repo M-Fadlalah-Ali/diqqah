@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'dart:convert' show utf8;
+import 'dart:io' show Platform;
+import 'package:file_picker/file_picker.dart';
+
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
@@ -10,6 +14,7 @@ import 'app_theme.dart' show diqqahLanesOf;
 import 'money_field.dart' show MoneyInputFormatter;
 import 'dq_log.dart';
 import 'date_picker.dart';
+import 'device_status.dart' show defaultImportDirectory;
 import 'l10n/app_strings.dart';
 
 /// شاشة العملات وأسعار الصرف — الدفعة 34 «تعدد العملات الفعلي»
@@ -34,7 +39,11 @@ const int _fxRateMinorDigits = 6;
 class CurrenciesScreen extends StatefulWidget {
   final DiqqahDatabase db;
 
-  const CurrenciesScreen({super.key, required this.db});
+  /// س444 — اختيار ملف أسعار CSV في الاختبارات بلا منتقي النظام
+  /// الحقيقي (نمط pickOverride الموثق بشاشة الاستيراد).
+  final Future<({String name, List<int> bytes})?> Function()? ratesCsvPickOverride;
+
+  const CurrenciesScreen({super.key, required this.db, this.ratesCsvPickOverride});
 
   @override
   State<CurrenciesScreen> createState() => _CurrenciesScreenState();
@@ -402,6 +411,102 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
     }
   }
 
+  // ═══ س444 (تحسين معتمد): استيراد أسعار عملة من ملف CSV ═══
+  // (تاريخ،سعر بلسان الإنسان) — عرف الاستيراد القائم حرفاً: الصف
+  // كله أو لا شيء، فمرفوض واحد بالتحليل أو بالدفتر (يوم مسجل سلفاً
+  // F-121) يمنع الكل ويسمّي الصف وسببه — والسليم يدخل بمعاملة واحدة.
+
+  /// اختيار ملف الأسعار — المنتقي الحقيقي أو حصانة الاختبارات
+  /// (ratesCsvPickOverride) — والإلغاء null لا شيء (عرف موثق).
+  Future<({String name, List<int> bytes})?> _pickRatesCsv() async {
+    if (widget.ratesCsvPickOverride != null) {
+      return widget.ratesCsvPickOverride!();
+    }
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['csv'],
+      initialDirectory: defaultImportDirectory(
+        userProfile: Platform.environment['USERPROFILE'],
+        home: Platform.environment['HOME'],
+      ),
+      withData: true,
+    );
+    final f = result?.files.single;
+    if (f == null || f.bytes == null) return null; // إلغاء — لا شيء
+    return (name: f.name, bytes: f.bytes!);
+  }
+
+  Future<void> _importRatesCsv() async {
+    final cid = _rateCurrencyId;
+    if (cid == null) {
+      setState(() => _error = S.currenciesPickNonBaseFirst);
+      return;
+    }
+    final code = _rateCode;
+    final messenger = ScaffoldMessenger.of(context);
+    ({String name, List<int> bytes})? picked;
+    try {
+      picked = await _pickRatesCsv();
+    } catch (e) {
+      await dqLog(widget.db, e, context: 'currency.ratesImport.pick');
+      messenger.showSnackBar(
+        SnackBar(content: Text(S.importPickerFailed(e, dqTag(e)))),
+      );
+      return;
+    }
+    if (picked == null) return; // إلغاء — لا شيء
+    if (!mounted) return;
+    final parse = parseExchangeRatesCsv(utf8.decode(picked.bytes));
+    if (parse.rejects.isNotEmpty) {
+      setState(() => _error =
+          S.ratesImportRejects(parse.rejects.length) +
+          parse.rejects.map((r) => r.reason).join('\n'));
+      return;
+    }
+    if (parse.rows.isEmpty) {
+      setState(() => _error = S.ratesImportEmpty);
+      return;
+    }
+    final dates = parse.rows.map((r) => r.date).toList()
+      ..sort();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(S.ratesImportConfirmTitle),
+        content: Text(S.ratesImportConfirmBody(code, parse.rows.length,
+            dates.first, dates.last)),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(S.storageBackOut)),
+          FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(S.ratesImportAction)),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      final n = await widget.db.importExchangeRates(
+        currencyId: cid,
+        rows: parse.rows,
+      );
+      if (!mounted) return;
+      setState(() => _notice = S.ratesImportDone(code, n));
+      _reload();
+    } on ExchangeRatesImportException catch (e) {
+      // اليوم المسجل سلفاً — مرفوض صادق بلا تعديل (F-121).
+      if (!mounted) return;
+      setState(() => _error =
+          S.ratesImportRejects(e.rejects.length) +
+          e.rejects.map((r) => r.reason).join('\n'));
+    } catch (e) {
+      await dqLog(widget.db, e, context: 'currency.ratesImport');
+      if (!mounted) return;
+      setState(() => _error = '$e${dqTag(e)}');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final currencies = _currencies;
@@ -626,6 +731,14 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
                           onPressed: _recordRate,
                           icon: const Icon(Icons.save_outlined),
                           label:       Text(S.currenciesSaveRate),
+                        ),
+                        const SizedBox(height: 8),
+                        // س444: استيراد الأسعار من ملف CSV — بجوار التسجيل
+                        // اليدوي (أزرار ظاهرة لا مدفونة — درس D-098).
+                        OutlinedButton.icon(
+                          onPressed: _importRatesCsv,
+                          icon: const Icon(Icons.file_upload_outlined),
+                          label:       Text(S.ratesImportAction),
                         ),
                         const SizedBox(height: 8),
                         if (_rates != null)

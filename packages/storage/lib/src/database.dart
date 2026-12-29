@@ -7352,6 +7352,103 @@ Future<List<FxRevalPartyInput>> _fxRevalPartyInputs(int currencyId) async {
   return inputs;
 }
 
+/// استيراد أسعار عملة من ملف CSV (س444 — تحسين معتمد): الصف كله أو
+/// لا شيء — أي مرفوض واحد يمنع الكل (معاملة واحدة ترجع بلا كتابة)
+/// وتقرير المرفوضات يسمّي الصف وسببه — والسعر المحفوظ لا يُعدل
+/// (F-121) فاليوم المسجل سلفاً مرفوض صادق. وبحراسة التسجيل اليدوي
+/// ذاتها حرفاً (exchangeRateRecord): عملة حية غير الأساس، لا تاريخ
+/// مستقبلي، وحارس الخانة CU-3 مع آخر سعر محفوظ (فلا يدخل الدفتر
+/// سعرٌ ينزاح بعشرة أضعاف عن آخره) — فلا مسار موازٍ أضعف من اليد.
+Future<int> importExchangeRates({
+  required int currencyId,
+  required List<ExchangeRateCsvRow> rows,
+}) async {
+  // باب وحدة العملات ذاته (س410 — ج-3): القراءة فقط ترفض الاستيراد.
+  await requireSessionModule('currencies', moduleLabels['currencies']!);
+  final cur = await customSelect(
+    'SELECT is_base FROM currencies WHERE id = ? AND is_deleted = 0',
+    variables: [Variable.withInt(currencyId)],
+  ).get();
+  if (cur.isEmpty) {
+    throw StateError('لا عملة حية بالمعرف $currencyId');
+  }
+  final isBase = (cur.first.data['is_base'] as int) == 1;
+  // CU-3 (م10): آخر سعر محفوظ حرساً واحداً لكل الصفوف — كما يفعل
+  // التسجيل اليدوي بلقطته (نفس عين السابق لا «أحدث صف بالملف»).
+  final prev = await latestExchangeRate(currencyId);
+  return transaction(() async {
+    final rejects = <ExchangeRateCsvReject>[];
+    for (var i = 0; i < rows.length; i++) {
+      final r = rows[i];
+      final n = i + 1;
+      final errors = validateExchangeRateRecord(
+        rateToBase: r.rateToBase,
+        date: r.date,
+        todayIso: todayIsoDate(),
+        isBase: isBase,
+        previousRateToBase: prev?.rateToBase,
+      );
+      if (errors.isNotEmpty) {
+        rejects.add(ExchangeRateCsvReject(
+            rowNumber: n,
+            reason: _describeRateRowReject(n, errors.first)));
+        continue;
+      }
+      final dup = await customSelect(
+        'SELECT id FROM exchange_rate WHERE currency_id = ? AND date = ?',
+        variables: [Variable.withInt(currencyId), Variable.withString(r.date)],
+      ).get();
+      if (dup.isNotEmpty) {
+        rejects.add(ExchangeRateCsvReject(
+            rowNumber: n,
+            reason: 'الصف $n: التاريخ ${r.date} محفوظ سلفاً — '
+                'لا تعديل لسعر محفوظ'));
+      }
+    }
+    if (rejects.isNotEmpty) {
+      throw ExchangeRatesImportException(rejects);
+    }
+    final now = DateTime.now().millisecondsSinceEpoch;
+    for (final r in rows) {
+      await customStatement(
+        'INSERT INTO exchange_rate (currency_id, date, rate_to_base, uuid, '
+        'created_at, updated_at, is_deleted) '
+        'VALUES (?, ?, ?, ?, ?, ?, 0)',
+        [currencyId, r.date, r.rateToBase, const Uuid().v4(), now, now],
+      );
+    }
+    return rows.length;
+  });
+}
+
+/// لسان مرفوض صف الأسعار عند حرس التسجيل اليدوي ذاته (س444) — بأسباب
+/// مسماة كلسان التسجيل في الواجهة (describeCurrencyError) لا بجنس
+/// الاستثناء الجاف — فالمستورد يرى ما رُفض ولماذا.
+String _describeRateRowReject(int n, CurrencyValidationError e) {
+  if (e is CurrencyRateDateFuture) {
+    return 'الصف $n: التاريخ مستقبلي — لا يسجل سعر مستقبلي';
+  }
+  if (e is CurrencyRateDateInvalid) {
+    return 'الصف $n: التاريخ غير سليم';
+  }
+  if (e is CurrencyRateImplausible) {
+    if (e.previousRateToBase != null) {
+      return 'الصف $n: السعر ${displayRateToBase(e.rateToBase)} ينزاح بعشرة '
+          'أضعاف عن آخر سعر محفوظ ${displayRateToBase(e.previousRateToBase!)} '
+          '— تحقق من الخانة (15000 بدل 1500)';
+    }
+    return 'الصف $n: السعر ${displayRateToBase(e.rateToBase)} فوق السقف '
+        'المطلق — تحقق من الخانة';
+  }
+  if (e is CurrencyRateInvalid) {
+    return 'الصف $n: السعر غير سليم';
+  }
+  if (e is CurrencyBaseProtected) {
+    return 'الصف $n: عملة الأساس بلا أسعار';
+  }
+  return 'الصف $n: سعر غير سليم';
+}
+
 /// معاينة إعادة تقييم العملات — لكل عملة أجنبية حية بآخر سعر مسجل:
 /// أسطر صناديقها وأطرافها المفتوحة وأهدافها وفروقها وصافيها — بلا
 /// كتابة شيء (عرض الزر بيد المالك — قرار الجلسة التاسعة/السؤال 3).
@@ -10420,6 +10517,18 @@ Future<void> saveCloudArchiveStateText(String text) =>
   Future<BoxStatementReport> boxStatementReport(int boxId) async => r_boxStatementReport(this, boxId);
   Future<WarehouseStatementReport> warehouseStatementReport(int warehouseId) async => r_warehouseStatementReport(this, warehouseId);
 
+}
+
+/// مرفوضات الاستيراد — تقرير مسمّى بالصف والسبب (عرف الاستيراد القائم).
+/// خارج الصنف العملاق درس س43 (جسيمات صغيرة على السطح).
+class ExchangeRatesImportException implements Exception {
+  final List<ExchangeRateCsvReject> rejects;
+
+  const ExchangeRatesImportException(this.rejects);
+
+  @override
+  String toString() =>
+      'مرفوضات استيراد الأسعار: ${rejects.map((r) => r.reason).join('؛ ')}';
 }
 
 // ═══ د6 (س175) — صفوف المتابعات اليومية الثلاثة (خارج الصنف العملاق

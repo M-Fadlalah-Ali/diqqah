@@ -13,6 +13,16 @@ class _TrialBalanceView extends StatelessWidget {
 
   const _TrialBalanceView({required this.db});
 
+  /// س444 (الجواب 8 — البداية المقبولة للعرض الاسترشادي): هل في
+  /// الدفتر مراكز عملة أجنبية (صناديق أو ذمم مفتوحة)؟ — بها يُبنَّه
+  /// أن أرصمة الميزان بعملاتها بلقطة أسعارها المسجلة — قيم استرشادية
+  /// حتى إعادة التقييم عند الإقفال (س441) — لا تخطياً صامتاً.
+  Future<bool> _hasFxPositions() async {
+    final reports = await db.fxRevaluationPreview();
+    return reports
+        .any((r) => r.boxLines.isNotEmpty || r.partyLines.isNotEmpty);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -72,6 +82,24 @@ class _TrialBalanceView extends StatelessWidget {
                               : Theme.of(context).colorScheme.error,
                           fontWeight: FontWeight.bold,
                         ),
+                      ),
+                      // س444: التنويه الاسترشادي — يظهر بوجود مراكز عملة
+                      // أجنبية لا دائماً (صدق لا ضجيجاً).
+                      FutureBuilder<bool>(
+                        future: _hasFxPositions(),
+                        builder: (context, fxSnapshot) {
+                          if (fxSnapshot.data != true) {
+                            return const SizedBox.shrink();
+                          }
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              S.trialBalanceFxIndicative,
+                              style:
+                                  Theme.of(context).textTheme.bodySmall,
+                            ),
+                          );
+                        },
                       ),
                     ],
                   ),

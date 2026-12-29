@@ -133,6 +133,13 @@ abstract final class S {
   static String fxRevalLossLine(Object? amount) => _code == 'en' ? SEn.fxRevalLossLine(amount) : SAr.fxRevalLossLine(amount);
   static String get fxRevalPost => _code == 'en' ? SEn.fxRevalPost : SAr.fxRevalPost;
   static String fxRevalPostedDone(Object? n) => _code == 'en' ? SEn.fxRevalPostedDone(n) : SAr.fxRevalPostedDone(n);
+  static String get ratesImportAction => _code == 'en' ? SEn.ratesImportAction : SAr.ratesImportAction;
+  static String get ratesImportConfirmTitle => _code == 'en' ? SEn.ratesImportConfirmTitle : SAr.ratesImportConfirmTitle;
+  static String ratesImportConfirmBody(Object? code, Object? count, Object? first, Object? last) => _code == 'en' ? SEn.ratesImportConfirmBody(code, count, first, last) : SAr.ratesImportConfirmBody(code, count, first, last);
+  static String ratesImportDone(Object? code, Object? count) => _code == 'en' ? SEn.ratesImportDone(code, count) : SAr.ratesImportDone(code, count);
+  static String get ratesImportEmpty => _code == 'en' ? SEn.ratesImportEmpty : SAr.ratesImportEmpty;
+  static String ratesImportRejects(Object? count) => _code == 'en' ? SEn.ratesImportRejects(count) : SAr.ratesImportRejects(count);
+  static String get trialBalanceFxIndicative => _code == 'en' ? SEn.trialBalanceFxIndicative : SAr.trialBalanceFxIndicative;
   static String get inDocumentCurrency => _code == 'en' ? SEn.inDocumentCurrency : SAr.inDocumentCurrency;
   static String get inStockShort => _code == 'en' ? SEn.inStockShort : SAr.inStockShort;
   static String inUnit(Object? p1) => _code == 'en' ? SEn.inUnit(p1) : SAr.inUnit(p1);
