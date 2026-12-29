@@ -458,13 +458,18 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
     if (!mounted) return;
     final parse = parseExchangeRatesCsv(utf8.decode(picked.bytes));
     if (parse.rejects.isNotEmpty) {
-      setState(() => _error =
-          S.ratesImportRejects(parse.rejects.length) +
-          parse.rejects.map((r) => r.reason).join('\n'));
+      // ردة الفعل بالـSnackBar لا ببطاقة الأعلى: الزر تحت طية القائمة
+      // الكسولة فالبطاقة العلوية قد تكون خارج البناء/المنظر — والبشرية
+      // المرئية عرف شاشة الاستيراد الصادق.
+      messenger.showSnackBar(SnackBar(
+        content: Text(S.ratesImportRejects(parse.rejects.length) +
+            parse.rejects.map((r) => r.reason).join('\n')),
+      ));
       return;
     }
     if (parse.rows.isEmpty) {
-      setState(() => _error = S.ratesImportEmpty);
+      messenger.showSnackBar(
+          SnackBar(content: Text(S.ratesImportEmpty)));
       return;
     }
     final dates = parse.rows.map((r) => r.date).toList()
@@ -492,18 +497,21 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
         rows: parse.rows,
       );
       if (!mounted) return;
-      setState(() => _notice = S.ratesImportDone(code, n));
+      messenger.showSnackBar(
+          SnackBar(content: Text(S.ratesImportDone(code, n))));
       _reload();
     } on ExchangeRatesImportException catch (e) {
       // اليوم المسجل سلفاً — مرفوض صادق بلا تعديل (F-121).
       if (!mounted) return;
-      setState(() => _error =
-          S.ratesImportRejects(e.rejects.length) +
-          e.rejects.map((r) => r.reason).join('\n'));
+      messenger.showSnackBar(SnackBar(
+        content: Text(S.ratesImportRejects(e.rejects.length) +
+            e.rejects.map((r) => r.reason).join('\n')),
+      ));
     } catch (e) {
       await dqLog(widget.db, e, context: 'currency.ratesImport');
       if (!mounted) return;
-      setState(() => _error = '$e${dqTag(e)}');
+      messenger.showSnackBar(
+          SnackBar(content: Text('$e${dqTag(e)}')));
     }
   }
 
