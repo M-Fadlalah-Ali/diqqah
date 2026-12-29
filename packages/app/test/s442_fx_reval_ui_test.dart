@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
-import 'package:uuid/uuid.dart';
 
 import 'package:diqqah_app/l10n/app_strings.dart';
 import 'package:diqqah_app/periods_screen.dart';
@@ -63,7 +62,7 @@ void main() {
       'INSERT INTO exchange_rate (currency_id, date, rate_to_base, uuid, '
       'created_at, updated_at, is_deleted) '
       "SELECT id, ?, ?, ?, 0, 0, 0 FROM currencies WHERE code = 'USD'",
-      ['$year-03-12', 16000 * fxRateScale, const Uuid().v4()],
+      ['$year-03-12', 16000 * fxRateScale, 'rate-uuid-test'],
     );
     return db;
   }

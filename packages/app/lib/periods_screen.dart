@@ -201,7 +201,6 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
     );
   }
 
-  @override
   /// س442 (بند الدولرة الثاني): معاينة إعادة تقييم العملات ثم ترحيلها
   /// بيد صريحة — قرار الجلسة التاسعة/السؤال 3 «زر مع معاينة»: لكل عملة
   /// أجنبية بآخر سعر مسجل أسطر معاينتها (السعر وتاريخه والصافي باتجاهه
@@ -224,8 +223,6 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
                       child: Center(child: CircularProgressIndicator()));
                 }
                 final reports = snapshot.data!;
-                final hasAny = reports.any((r) =>
-                    r.hasRate && r.netDebitMinor != 0);
                 final children = <Widget>[
                   for (final r in reports)
                     Padding(
@@ -296,6 +293,7 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
     );
   }
 
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title:       Text(S.periodsTitle), actions: [
