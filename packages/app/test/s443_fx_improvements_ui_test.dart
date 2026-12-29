@@ -23,45 +23,45 @@ Future<void> settle(WidgetTester tester) async {
 void main() {
   installTestTimeoutGuard();
 
-  /// أرضية: صندوق دولار وسعران مسجلان — حديث وحديث جداً — لتاريخيهما.
-  Future<DiqqahDatabase> usdFixture(String rateDay) async {
+  /// أرضية عين س418 القائم: صندوق دولار وسعر بتاريخه.
+  Future<DiqqahDatabase> usdFixture(String rateDay, int rateScaled) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     final usdId = (await db.customSelect(
       "SELECT id FROM currencies WHERE code = 'USD'",
     ).getSingle()).data['id'] as int;
     await db.createCashBox(name: 'صندوق الدولار', currencyId: usdId);
-    await db.customStatement(
-      'INSERT INTO exchange_rate (currency_id, date, rate_to_base, uuid, '
-      'created_at, updated_at, is_deleted) '
-      "SELECT id, ?, ?, ?, 0, 0, 0 FROM currencies WHERE code = 'USD'",
-      [rateDay, 15000 * fxRateScale, 'uuid-rate-1'],
-    );
+    await db.exchangeRateRecord(
+        currencyId: usdId, date: rateDay, rateToBase: rateScaled);
     return db;
+  }
+
+  /// فتح النموذج واختيار صندوق الدولار عين س418 (ضغطة الحقل كله
+  /// ودرس الجولتين #376/#399).
+  Future<void> pickUsdBox(WidgetTester tester) async {
+    final fundField = find.widgetWithText(
+        DropdownButtonFormField<int>, 'الصندوق — وعمله سند العملة');
+    await tester.scrollUntilVisible(fundField, 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(fundField.last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.textContaining('صندوق الدولار').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
   }
 
   testWidgets('س443: آخر سعر متقادم (أقدم من ثلاثة أيام) يُبنَّه تحت '
       'حقل اللقطة', (tester) async {
-    // سعر قبل خمسة أيام — متقادم.
-    final old = DateTime.now().subtract(const Duration(days: 5));
-    final day = '${old.year}-${old.month.toString().padLeft(2, '0')}-'
-        '${old.day.toString().padLeft(2, '0')}';
-    final db = await usdFixture(day);
+    // سعر داخل سنة البذر المزروعة — بعيد أشهراً عن اليوم فمتقادم.
+    final db = await usdFixture('2026-03-01', 15000 * fxRateScale);
     addTearDown(db.close);
 
-    await tester.pumpWidget(MaterialApp(
-        home: VoucherEditScreen(
-            db: db, initialKind: VoucherKind.receipt)));
-    await settle(tester);
+    await tester.pumpWidget(MaterialApp(home: VoucherEditScreen(db: db)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await pickUsdBox(tester);
 
-    // اختر صندوق الدولار (القائمة الأولى للصندوق — الرئيسي بالأساس
-    // ثم الدولار).
-    await tester.tap(find.byType(DropdownButtonFormField<int>).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('صندوق الدولار (USD)').last);
-    await tester.pumpAndSettle();
-    await settle(tester);
-
-    // التعبئة جرت من آخر سعر (15000) — والتحذير ظهر تحته.
     expect(find.text(S.fxRateStaleWarning(3)), findsOneWidget,
         reason: 'س443: التقادم يُبنَّه تحت حقل اللقطة');
   });
@@ -70,19 +70,13 @@ void main() {
     final now = DateTime.now();
     final day = '${now.year}-${now.month.toString().padLeft(2, '0')}-'
         '${now.day.toString().padLeft(2, '0')}';
-    final db = await usdFixture(day);
+    final db = await usdFixture(day, 15000 * fxRateScale);
     addTearDown(db.close);
 
-    await tester.pumpWidget(MaterialApp(
-        home: VoucherEditScreen(
-            db: db, initialKind: VoucherKind.receipt)));
-    await settle(tester);
-
-    await tester.tap(find.byType(DropdownButtonFormField<int>).first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('صندوق الدولار (USD)').last);
-    await tester.pumpAndSettle();
-    await settle(tester);
+    await tester.pumpWidget(MaterialApp(home: VoucherEditScreen(db: db)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await pickUsdBox(tester);
 
     expect(find.text(S.fxRateStaleWarning(3)), findsNothing,
         reason: 'س443: سعر اليوم حديث فلا تحذير');
