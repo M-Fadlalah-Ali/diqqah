@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """توليد النسخة المجمّعة لوثائق الحزمة v2.03 (D-013/D-019/D-023).
 
-السكربت المعتمد لتوليد docs/diqqah-docs-merged-v2.03.md من الملفات
+السكربت المعتمد لتوليد docs/archive/diqqah-docs-merged-v2.03.md من الملفات
 المنفصلة الإحدى عشرة في docs/diqqah-v2.03/ — الملفات المنفصلة تبقى
 المرجع الوحيد وهذا الملف أرشيف قراءة يعاد توليده بعد كل تحديث.
 
@@ -28,7 +28,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs" / "diqqah-v2.03"
-OUT = ROOT / "docs" / "diqqah-docs-merged-v2.03.md"
+OUT = ROOT / "docs" / "archive" / "diqqah-docs-merged-v2.03.md"  # س426: المدموج مولَّد آلياً فموضعه الأرشيف
 
 SOURCES = [
     "README-v2.03.md",
