@@ -2013,6 +2013,11 @@ abstract final class S {
   static String get vouchersShareVoucher => _code == 'en' ? SEn.vouchersShareVoucher : SAr.vouchersShareVoucher;
   static String get vouchersStatusLabel => _code == 'en' ? SEn.vouchersStatusLabel : SAr.vouchersStatusLabel;
   static String get vouchersToCashbox => _code == 'en' ? SEn.vouchersToCashbox : SAr.vouchersToCashbox;
+  static String vouchersTransferSentAmountLabel(Object? code) => _code == 'en' ? SEn.vouchersTransferSentAmountLabel(code) : SAr.vouchersTransferSentAmountLabel(code);
+  static String vouchersTransferReceivedAmountLabel(Object? code) => _code == 'en' ? SEn.vouchersTransferReceivedAmountLabel(code) : SAr.vouchersTransferReceivedAmountLabel(code);
+  static String vouchersTransferToRateHint(Object? code) => _code == 'en' ? SEn.vouchersTransferToRateHint(code) : SAr.vouchersTransferToRateHint(code);
+  static String vouchersTransferFxDiffGain(Object? amount) => _code == 'en' ? SEn.vouchersTransferFxDiffGain(amount) : SAr.vouchersTransferFxDiffGain(amount);
+  static String vouchersTransferFxDiffLoss(Object? amount) => _code == 'en' ? SEn.vouchersTransferFxDiffLoss(amount) : SAr.vouchersTransferFxDiffLoss(amount);
   static String get vouchersToCashboxReceiver => _code == 'en' ? SEn.vouchersToCashboxReceiver : SAr.vouchersToCashboxReceiver;
   static String vouchersTransferLine(Object? p1, Object? p2, Object? p3, Object? p4) => _code == 'en' ? SEn.vouchersTransferLine(p1, p2, p3, p4) : SAr.vouchersTransferLine(p1, p2, p3, p4);
   static String get vouchersTransferTitle => _code == 'en' ? SEn.vouchersTransferTitle : SAr.vouchersTransferTitle;

@@ -2126,6 +2126,18 @@ abstract final class SAr {
   static const String vouchersShareVoucher = 'مشاركة السند';
   static const String vouchersStatusLabel = 'الحالة';
   static const String vouchersToCashbox = 'إلى صندوق';
+  // س440 (التحويل بين عملتين — بأمر المالك «الموافقة الأربعة»/بند الدولرة الأول):
+  // رِجل الاستقبال بلسانها الكامل.
+  static String vouchersTransferSentAmountLabel(Object? code) =>
+      'المبلغ المُحوَّل (${code})';
+  static String vouchersTransferReceivedAmountLabel(Object? code) =>
+      'المبلغ المستلَم (${code})';
+  static String vouchersTransferToRateHint(Object? code) =>
+      'لقطة صرف الاستقبال لعملة ${code} (مثال: 15000 تعني 1 ${code} بالأساس)';
+  static String vouchersTransferFxDiffGain(Object? amount) =>
+      'فرق الصرف: ربح ${amount} يُقيد آلياً على أرباح فروق العملة (44)';
+  static String vouchersTransferFxDiffLoss(Object? amount) =>
+      'فرق الصرف: خسارة ${amount} تُقيد آلياً على خسائر فروق العملة (55)';
   static const String vouchersToCashboxReceiver = 'إلى صندوق (المستلم)';
   static String vouchersTransferLine(Object? p1, Object? p2, Object? p3, Object? p4) => '${p1} · من ${p2} · إلى ${p3} · ${p4}';
   static const String vouchersTransferTitle = 'تحويل بين صناديق';

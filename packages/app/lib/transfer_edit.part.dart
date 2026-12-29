@@ -48,6 +48,11 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
   /// (D-087 معتمد) واللقطة لحظة العملية (F-122/D-082).
   final TextEditingController _fx = TextEditingController();
 
+  /// س440 (التحويل بين عملتين): المبلغ المستلَم بعملة صندوق الاستقبال
+  /// ولقطة صرفه — يظهران حصراً حين تختلف عملتا الصندوقين.
+  final TextEditingController _toAmount = TextEditingController();
+  final TextEditingController _toFx = TextEditingController();
+
   List<CashBoxReportRow> _boxes = [];
   List<CurrencyRow> _currencies = [];
   List<String>? _errors;
@@ -112,6 +117,8 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
         _amount.text,
         _narration.text,
         _fx.text,
+        _toAmount.text,
+        _toFx.text,
       ].join('¶');
 
   void _capturePristineFormState() => _pristineSnapshot = _serializeFormState();
@@ -149,17 +156,30 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
     _amount.dispose();
     _narration.dispose();
     _fx.dispose();
+    _toAmount.dispose();
+    _toFx.dispose();
     super.dispose();
+  }
+
+  /// س440: الصندوقان بعملتين مختلفتين — رِجل الاستقبال تظهر حصراً هنا.
+  bool get _crossCurrency {
+    final from = _fromBox;
+    final to = _toBox;
+    if (from == null || to == null) return false;
+    return _currencyOf(from).id != _currencyOf(to).id;
   }
 
   CashTransferDraft _buildDraft() {
     final from = _fromBox;
+    final to = _toBox;
+    final cross = _crossCurrency;
+    final toCur = to == null ? null : _currencyOf(to);
     return CashTransferDraft(
       dateText: _date.text.trim(),
       fromBoxId: _fromBoxId ?? 0,
       toBoxId: _toBoxId ?? 0,
-      // العملة الواحدة على الطرفين من عملة صندوق «من» — والتحويل بين
-      // عملتين مؤجل (D-087 معتمد) فيمسكه المدقق برسالته.
+      // رِجل الإرسال بعملة صندوق «من» — والعملة الواحدة على الطرفين
+      // كما كانت دائماً، وبالخلط (س439) رِجل استقبال بعملة صندوق «إلى».
       currencyId: from == null ? 1 : _currencyOf(from).id,
       fxRate: from == null
           ? baseCurrencyFxRate
@@ -168,7 +188,40 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
               : parseMoneyMinor(_fx.text.trim(), fxRateMinorDigits)),
       amountDocMinor: parseGroupedInt(_amount.text.trim()),
       narration: _narration.text.trim().isEmpty ? null : _narration.text.trim(),
+      toAmountDocMinor: cross ? parseGroupedInt(_toAmount.text.trim()) : null,
+      toFxRate: !cross
+          ? null
+          : (toCur == null || toCur.isBase
+              ? baseCurrencyFxRate
+              : parseMoneyMinor(_toFx.text.trim(), fxRateMinorDigits)),
     );
+  }
+
+  /// س440: معاينة فرق الصرف قبل الحفظ — الربح دائن 44 والخسارة مدين 55
+  /// (عين سابقة السندات D-085) — وبالمكافئين المتساويين لا سطر فرق.
+  String? _fxDiffPreview() {
+    if (!_crossCurrency) return null;
+    final from = _fromBox!;
+    final to = _toBox!;
+    final fromCur = _currencyOf(from);
+    final toCur = _currencyOf(to);
+    final sentDoc = parseGroupedInt(_amount.text.trim());
+    final receivedDoc = parseGroupedInt(_toAmount.text.trim());
+    if (sentDoc <= 0 || receivedDoc <= 0) return null;
+    final sentFx = fromCur.isBase
+        ? baseCurrencyFxRate
+        : parseMoneyMinor(_fx.text.trim(), fxRateMinorDigits);
+    final receivedFx = toCur.isBase
+        ? baseCurrencyFxRate
+        : parseMoneyMinor(_toFx.text.trim(), fxRateMinorDigits);
+    if (sentFx <= 0 || receivedFx <= 0) return null;
+    final diff =
+        convertToBaseMinor(receivedDoc, receivedFx) -
+            convertToBaseMinor(sentDoc, sentFx);
+    if (diff == 0) return null;
+    return diff > 0
+        ? S.vouchersTransferFxDiffGain(formatMinorAmount(diff))
+        : S.vouchersTransferFxDiffLoss(formatMinorAmount(-diff));
   }
 
   /// ن-78 (م10): لسان عملة الأساس لرسائل مدقق التحويل — رصيد
@@ -334,8 +387,16 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
                     controller: _amount,
                     keyboardType: TextInputType.number,
                     inputFormatters: [ThousandsSeparatorInputFormatter()],
-                    decoration:
-                        InputDecoration(labelText: S.vouchersAmountMinor),
+                    // س440: بعملتين مختلفتين لسان الإرسال بعملة صندوقه —
+                    // وبالعملة الواحدة اللسان القائم حرفاً.
+                    decoration: InputDecoration(
+                        labelText: _crossCurrency
+                            ? S.vouchersTransferSentAmountLabel(
+                                _currencyOf(_fromBox!).code)
+                            : S.vouchersAmountMinor),
+                    // س440/س204: المعاينة تُقيَّم وقت البناء فنبض «لحظة
+                    // الكتابة» بsetState — بنمط الفواتير القائم.
+                    onChanged: (_) => setState(() {}),
                   ),
                   if (_fromBox != null && !_currencyOf(_fromBox!).isBase)
                     TextField(
@@ -347,7 +408,43 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
                       ],
                       decoration: InputDecoration(
                           labelText: S.vouchersRateSnapshotHint),
+                      // س440/س204: يغذي معاينة الفرق فنبض معها.
+                      onChanged: (_) => setState(() {}),
                     ),
+                  // س440: رِجل الاستقبال — حقلان بلسان عملة صندوق الاستقبال
+                  // حصراً حين يختلف عن عملة المرسل.
+                  if (_crossCurrency) ...[
+                    TextField(
+                      controller: _toAmount,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [ThousandsSeparatorInputFormatter()],
+                      decoration: InputDecoration(
+                          labelText: S.vouchersTransferReceivedAmountLabel(
+                              _currencyOf(_toBox!).code)),
+                      // س440/س204: يغذي المعاينة فنبض «لحظة الكتابة».
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    if (!_currencyOf(_toBox!).isBase)
+                      TextField(
+                        controller: _toFx,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          MoneyInputFormatter(minorUnits: fxRateMinorDigits)
+                        ],
+                        decoration: InputDecoration(
+                            labelText: S.vouchersTransferToRateHint(
+                                _currencyOf(_toBox!).code)),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                    if (_fxDiffPreview() != null)
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          _fxDiffPreview()!,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                  ],
                   TextField(
                     controller: _narration,
                     decoration:

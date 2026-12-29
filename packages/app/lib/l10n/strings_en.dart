@@ -2113,6 +2113,18 @@ abstract final class SEn {
   static const String vouchersShareVoucher = 'Share voucher';
   static const String vouchersStatusLabel = 'Status';
   static const String vouchersToCashbox = 'To cashbox';
+  // s440 (cross-currency transfer — owner's four-point approval, FX item 1):
+  // the received leg with its full tongue.
+  static String vouchersTransferSentAmountLabel(Object? code) =>
+      'Sent amount (${code})';
+  static String vouchersTransferReceivedAmountLabel(Object? code) =>
+      'Received amount (${code})';
+  static String vouchersTransferToRateHint(Object? code) =>
+      'Received-leg rate for ${code} (e.g. 15000 means 1 ${code} in base)';
+  static String vouchersTransferFxDiffGain(Object? amount) =>
+      'Exchange difference: gain ${amount} posted to FX gains (44)';
+  static String vouchersTransferFxDiffLoss(Object? amount) =>
+      'Exchange difference: loss ${amount} posted to FX losses (55)';
   static const String vouchersToCashboxReceiver = 'To cashbox (receiver)';
   static String vouchersTransferLine(Object? p1, Object? p2, Object? p3, Object? p4) => '${p1} · from ${p2} · to ${p3} · ${p4}';
   static const String vouchersTransferTitle = 'Transfer between cashboxes';
