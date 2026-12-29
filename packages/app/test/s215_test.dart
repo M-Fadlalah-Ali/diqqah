@@ -52,8 +52,8 @@ void main() {
     final line = pubspec
         .split('\n')
         .firstWhere((l) => l.startsWith('version:'));
-    expect(line, 'version: 0.328.0+129');
-    expect(kAppVersion, '0.328.0+129');
+    expect(line, 'version: 0.329.0+130');
+    expect(kAppVersion, '0.329.0+130');
   });
 
   test('س215: سطر العرض بالبادئة المُشعرة — بنمط نسخ الإصدار الموثقة '
