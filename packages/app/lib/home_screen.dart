@@ -9,15 +9,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 // لا كتالوج النسخ — فالكتالوج تقني والموجّه للمالك بلسان العرض D-213.
 import 'backup_center.dart' hide kAppVersion;
 import 'adaptive.dart';
-import 'app_theme.dart'
-    show DiqqahLane,
-        diqqahLanesOf,
-        kLightIdentityBrown,
-        kLightPinnedDiscIconCoffee,
-        kLightPinnedIconBrown,
-        kLightUnpinnedDiscIconWhite;
+import 'app_theme.dart' show DiqqahLane, diqqahLanesOf;
 import 'auto_backup_prefs.dart';
 import 'follow_ups_screen.dart';
+import 'home_disc.dart';
 import 'l10n/app_strings.dart';
 import 'settings_screen.dart'
     show SettingsScreen, diqqahVersionLine, kAppVersion, kBuildNumber;
@@ -1334,134 +1329,21 @@ class _HomeScreenState extends State<HomeScreen> {
     return hint == null ? row : Tooltip(message: hint, child: row);
   }
 
-  /// القرص الأيقوني بشارة المتابعات — مصدر واحد للبلاطة والبطاقة
-  /// ونْسَخة المفضلة معاً (درس الجولة #385 الموثق: مصدر واحد لا
-  /// ازدواج)، والموضع اتجاهي بعرف م18 (الشارة فوق زاوية القرص
-  /// بالنهاية الاتجاهية).
-  /// س225/خ2 ثم س399 (أ-4 — توحيد اللون): الأساس عائلة الهوية
-  /// البنية (primaryContainer) لكل المفتوحة غير المثبتة ولنسخة
-  /// المفضلة، والثاني (secondaryContainer) للتثبيت حصراً على بلاطة
-  /// المجموعة، والمحايد للمعطلة وحدها — والأخضر والأحمر دلالة لا
-  /// هوية (س203).
-  /// س397 (أ-2 المعدَّلة — تعديل س225/خ2 الموثق): البلاطة المثبتة
-  /// بمجموعتها قرصها باللون الثاني والدبوس بركنه الأسفل البادئ معه
-  /// — إشارتا التثبيت معاً (اللون والدبوس) فلا اعتماد على اللون وحده
-  /// (ذوو ضعف اللون) — والدبوس بالركن الأسفل فلا يصطدم بشارة
-  /// المتابعات بالركن الأعلى المنتهي — وقرصها بمفتاحه البنيوي
-  /// (module_disc_/favorite_disc_) فصورة واحدة لكل مكان واللون قابل
-  /// للفحص بالاختبار مباشرة.
-  /// س424 (بكلمة المالك «فقط جعل البلاطات في المفضلة بنفس اللون العام،
-  /// وتمييز اللوحات المثبتة فقط عن البقية باللون والدبوس»): نسخ
-  /// المفضلة نهاراً بقرص البلاطة العام (بنيّ الهوية 8B5A3C بأيقونة
-  /// بيضاء) كسائر غير المثبتة — والمثبتة وحدها بالكريمي والدبوس على
-  /// بلاطة مجموعتها — والوضع الليلي والمحايد بلا مساس.
+  /// قرص الوحدة — تفويض إلى `HomeModuleDisc` (ملف home_disc.dart: الموضع
+  /// الواحد للون القرص والدبوس والشارة). يبقى هنا إسنادَ حالة الشاشة فقط:
+  /// التثبيت من `_pinned` وعدد المتابعات من `_followUpsCount`.
   Widget _moduleDisc(
       String key, IconData icon, ColorScheme scheme, double size,
       {required bool enabled, String discKeyPrefix = 'module_disc_'}) {
-    // س397: هل الوحدة مثبتة بالمفضلة؟ — القرص المصدر الواحد يعرفها
-    // فتتغير البلاطة بمجموعها وتظهر النسخة بالمفضلة، وس399: لون
-    // التثبيت على بلاطة المجموعة حصراً فالنسخة بالأساس العام.
-    final pinned = _pinned.contains(key);
-    final pinnedDisc = pinned && discKeyPrefix == 'module_disc_';
-    // س424 (بكلمة المالك «فقط جعل البلاطات في المفضلة بنفس اللون العام،
-    // وتمييز اللوحات المثبتة فقط عن البقية باللون والدبوس»): نسخ
-    // المفضلة كانوا نهاراً بحاوية الثيمة الفاتحة (primaryContainer)
-    // فخالفوا قرص البلاطة العامة البنيّ — فالقرص المصدر الواحد يعطيهم
-    // قرص البلاطة العام نفسه (بنيّ الهوية 8B5A3C بأيقونة بيضاء) كسائر
-    // غير المثبتة بمجموعتهم، والمثبتة وحدها تتميز (القرص الكريمي
-    // D4A57E بأيقونة قهوة 5A3E28) على بلاطة مجموعتها مع الدبوس —
-    // والوضع الليلي والمحايد (المعطلة) بلا مساس.
-    // س418 (جولة العلاج الثانية — مواصفة القرص المصححة بكلمة المالك
-    // بعد تجربته b127: «قم بتنفيذ اقتراحك لأيقونت البلاطات والدائرة
-    // حولها»): المتغيّر نهاراً هو الدائرة المحيطة بالأيقونة ببلاطات
-    // الوحدات حصراً — غير المثبتة بقرص بني الهوية 8B5A3C بأيقونة
-    // بيضاء (تباين 5.8:1) والمثبتة بقرص كريمي D4A57E بأيقونة قهوة
-    // داكنة 5A3E28 (تباين 4.4:1) — والدبوس علامة التثبيت الثانية
-    // فلا اعتماد على اللون وحده (عرف س397) — ونسخ المفضلة (أساسها
-    // العام — ثم سُوِيت بالقرص العام أعلاه بس424 بكلمة المالك) والوضع
-    // الليلي والمحايد (المعطلة) بلا مساس (بند 3 بس417:
-    // س414 غيّر لسان الأيقونة فذلك عدم تغير ألوان البلاطات بتجربته).
-    final Color discFg = !enabled
-        ? scheme.onSurfaceVariant
-        : scheme.brightness == Brightness.light
-            ? (pinnedDisc
-                ? kLightPinnedDiscIconCoffee
-                : kLightUnpinnedDiscIconWhite)
-            : pinnedDisc
-                ? scheme.onSecondaryContainer
-                : scheme.onPrimaryContainer;
-    final Color discColor = !enabled
-        ? scheme.surfaceContainerHighest
-        : scheme.brightness == Brightness.light
-            ? (pinnedDisc
-                ? kLightPinnedIconBrown
-                : kLightIdentityBrown)
-            : pinnedDisc
-                ? scheme.secondaryContainer
-                : scheme.primaryContainer;
-    return Stack(
-      clipBehavior: Clip.none,
-      alignment: AlignmentDirectional.center,
-      children: [
-        Container(
-          key: ValueKey('$discKeyPrefix$key'),
-          width: size,
-          height: size,
-          alignment: AlignmentDirectional.center,
-          decoration: BoxDecoration(
-            color: discColor,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, color: discFg),
-        ),
-        // س397 (أ-2 المعدَّلة): دبوس التثبيت على بلاطة المجموعة حصراً
-        // — لا دبوس على نسخة المفضلة (هي ذاتها علامة التثبيت هناك
-        // بلونها العام) — والتلميح اسميُّ المكان للمس واللوحة.
-        if (pinned && enabled && discKeyPrefix == 'module_disc_')
-          PositionedDirectional(
-            bottom: -2,
-            start: -2,
-            child: Tooltip(
-              message: S.homeFavoritesPinnedBadge,
-              child: Container(
-                key: ValueKey('pinned_badge_$key'),
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  color: scheme.secondary,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.push_pin,
-                  size: 10,
-                  color: scheme.onSecondary,
-                ),
-              ),
-            ),
-          ),
-        if (key == 'followups' && _followUpsCount > 0)
-          PositionedDirectional(
-            top: -2,
-            end: -2,
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 5, vertical: 1),
-              decoration: BoxDecoration(
-                color: scheme.error,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              constraints: const BoxConstraints(minWidth: 16),
-              child: Text(
-                '$_followUpsCount',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: scheme.onError,
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ),
-      ],
+    return HomeModuleDisc(
+      moduleKey: key,
+      icon: icon,
+      scheme: scheme,
+      size: size,
+      enabled: enabled,
+      pinned: _pinned.contains(key),
+      followUpsCount: _followUpsCount,
+      discKeyPrefix: discKeyPrefix,
     );
   }
 
