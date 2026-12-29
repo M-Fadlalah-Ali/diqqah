@@ -123,6 +123,8 @@ abstract final class S {
   static String get searchAction => _code == 'en' ? SEn.searchAction : SAr.searchAction;
   static String get fullCodeBluetoothHint => _code == 'en' ? SEn.fullCodeBluetoothHint : SAr.fullCodeBluetoothHint;
   static String get fullyReceived => _code == 'en' ? SEn.fullyReceived : SAr.fullyReceived;
+  static String get currencyEstimatedNetBase => _code == 'en' ? SEn.currencyEstimatedNetBase : SAr.currencyEstimatedNetBase;
+  static String fxRateStaleWarning(Object? days) => _code == 'en' ? SEn.fxRateStaleWarning(days) : SAr.fxRateStaleWarning(days);
   static String get fxRevalTitle => _code == 'en' ? SEn.fxRevalTitle : SAr.fxRevalTitle;
   static String get fxRevalEmpty => _code == 'en' ? SEn.fxRevalEmpty : SAr.fxRevalEmpty;
   static String fxRevalRateLine(Object? code, Object? rate, Object? date) => _code == 'en' ? SEn.fxRevalRateLine(code, rate, date) : SAr.fxRevalRateLine(code, rate, date);

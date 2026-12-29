@@ -71,6 +71,8 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
   /// بالجدول فحسب (D-070) — والوعد أصل السلسلة فبذرته تسافر بالجسر
   /// عرض→أمر→فاتورة.
   final TextEditingController _fxRate = TextEditingController();
+  /// س443: آخر سعر معبأ متقادم؟ (ثلاثة أيام — الجواب 5).
+  bool _rateStale = false;
 
   /// مدخل الصلاحية بالأيام (D-264 — الافتراض المقترح المعتمد 10 أيام).
   final TextEditingController _validityDays = TextEditingController(
@@ -320,8 +322,11 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
     final rate = await widget.db.latestExchangeRate(currencyId);
     if (!mounted || rate == null) return;
     if (_fxRate.text.trim().isNotEmpty) return;
-    // س421: المعَبأ بلسان الإنسان (15000) لا المكبَّر (15000000).
-    setState(() => _fxRate.text = displayRateToBase(rate.rateToBase));
+        // س421: المعَبأ بلسان الإنسان — وس443: وتقادمه يُبنَّه تحته.
+    setState(() {
+      _fxRate.text = displayRateToBase(rate.rateToBase);
+      _rateStale = isRateStale(rate);
+    });
   }
 
   int _qtyBaseOf(_QuotationLineUi l) =>
@@ -782,6 +787,18 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
                     decoration: InputDecoration(
                         labelText: S.exchangeRateScaleHint),
                   ),
+                  // س443: تحذير التقادم (ثلاثة أيام — الجواب 5).
+                  if (_rateStale)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          S.fxRateStaleWarning(3),
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                    ),
                 ],
                 TextField(
                   controller: _narration,

@@ -119,6 +119,9 @@ abstract final class SAr {
   static const String fullyReceived = 'مكتمل الاستلام';
   // س442 (إعادة تقييم العملات عند الإقفال — بند الدولرة الثاني): زر
   // المعاينة بلسانه.
+  static const String currencyEstimatedNetBase = 'الإجمالي التقديري بالأساس';
+  static String fxRateStaleWarning(Object? days) =>
+      'آخر سعر مسجل متقادم (أقدم من ${days} أيام) — حدّثه من شاشة العملات';
   static const String fxRevalTitle = 'إعادة تقييم العملات';
   static const String fxRevalEmpty =
       'لا فروق تقييم — كل الأرصمة بعملاتها عند آخر سعر مسجل';

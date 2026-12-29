@@ -72,6 +72,8 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   final TextEditingController _date = TextEditingController();
   final TextEditingController _due = TextEditingController();
   final TextEditingController _fxRate = TextEditingController();
+  /// س443: آخر سعر معبأ متقادم؟ (ثلاثة أيام — الجواب 5).
+  bool _rateStale = false;
   final TextEditingController _discount = TextEditingController();
 
   /// D-298 (س275): نمط الخصم — نسبة افتراضاً (القائم كله)، والمبلغ
@@ -742,8 +744,12 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     final rate = await widget.db.latestExchangeRate(currencyId);
     if (!mounted || rate == null) return;
     if (_fxRate.text.trim().isNotEmpty) return;
-    // س418: المعَبأ بلسان الإنسان (15000) لا المكبَّر (15000000).
-    setState(() => _fxRate.text = displayRateToBase(rate.rateToBase));
+    // س418: المعَبأ بلسان الإنسان (15000) لا المكبَّر (15000000) —
+    // وس443: وتقادمه يُبنَّه تحته (ثلاثة أيام — الجواب 5).
+    setState(() {
+      _fxRate.text = displayRateToBase(rate.rateToBase);
+      _rateStale = isRateStale(rate);
+    });
   }
 
   int _parsed(TextEditingController c) => parseGroupedInt(c.text.trim());
@@ -1736,6 +1742,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                                 minorUnits: fxRateMinorDigits)
                           ],
                           decoration:  InputDecoration(
+                              // س443: التقادم (ثلاثة أيام — الجواب 5) يُبنَّه
+                              // تحت الحقل — helperText حي بهذا الحال وحده.
+                              helperText: _rateStale
+                                  ? S.fxRateStaleWarning(3)
+                                  : null,
                               labelText:
                                   S.exchangeRateScaleHint,
                               errorText: _fxError),

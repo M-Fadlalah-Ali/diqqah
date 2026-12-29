@@ -305,6 +305,24 @@ class CurrencyPositionRow {
     this.latestRateToBase,
     this.latestRateDate,
   });
+
+  /// س443 (تحسين معتمد — الجواب 7): الإجمالي التقديري بالأساس =
+  /// النقد + المستحق لك − المستحق عليك — تقديرٌ مسمًّى يجمع وجوه
+  /// الأساس الثلاثة كما هي (قيم الصناديق الدفترية وقيود الذمم بلقطات
+  /// فواتيرها) — لا رقم محاسبي معتمد بل عون قرار سريع.
+  int get estimatedNetBaseMinor =>
+      boxesBaseMinor + openReceivableBaseMinor - openPayableBaseMinor;
+}
+
+/// س443 (تحسين معتمد — الجواب 5): هل آخر سعر مسجل متقادم؟ أقدم من
+/// [maxAgeDays] يوماً عن اليوم (المعتمد ثلاثة) — وبلا سعر شأن آخر
+/// (لسان «بلا سعر» القائم) فالتحذير للقديم لا للغائب.
+bool isRateStale(ExchangeRateEntry? latest, {int maxAgeDays = 3}) {
+  if (latest == null) return false;
+  final d = DateTime.tryParse(latest.date);
+  if (d == null) return false;
+  final today = DateTime.now();
+  return today.difference(d).inDays >= maxAgeDays;
 }
 
 /// حساب مراكز العملات (F-124) — دالة نقية تختبر بلا قاعدة ولا قنوات:

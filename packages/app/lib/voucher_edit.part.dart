@@ -99,6 +99,8 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
   /// لقطة صرف السند لغير الأساسية — الافتراضي لقطة الأساسية المحايدة
   /// (D-082)، وحقلها يظهر إذا كانت عملة الصندوق غير الأساسية.
   final TextEditingController _fx = TextEditingController();
+  /// س443: آخر سعر معبأ متقادم؟ (ثلاثة أيام — الجواب 5).
+  bool _rateStale = false;
 
   List<_AllocationUi> _allocations = [];
   List<String>? _errors;
@@ -433,8 +435,12 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
     final rate = await widget.db.latestExchangeRate(currency.id);
     if (!mounted || rate == null) return;
     if (_fx.text.trim().isNotEmpty) return;
-    // س418: المعَبأ بلسان الإنسان (15000) لا المكبَّر (15000000).
-    setState(() => _fx.text = displayRateToBase(rate.rateToBase));
+    // س418: المعَبأ بلسان الإنسان (15000) لا المكبَّر (15000000) —
+    // وس443: وتقادمه يُبنَّه تحته (ثلاثة أيام — الجواب 5).
+    setState(() {
+      _fx.text = displayRateToBase(rate.rateToBase);
+      _rateStale = isRateStale(rate);
+    });
   }
 
   VoucherDraft _buildDraft() {
@@ -742,6 +748,16 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                       decoration: InputDecoration(
                           labelText: S.vouchersRateSnapshotHint),
                     ),
+                    // س443: تحذير التقادم تحت حقل اللقطة — لآخر سعر
+                    // أقدم من ثلاثة أيام (الجواب 5).
+                    if (_rateStale)
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          S.fxRateStaleWarning(3),
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
                   if (_partyVoucher) ...[
                     Align(
                       alignment: AlignmentDirectional.centerStart,

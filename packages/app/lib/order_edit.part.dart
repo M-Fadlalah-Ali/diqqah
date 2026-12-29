@@ -86,6 +86,8 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
   /// بالجدول فحسب (D-070) أو من بذرة عرضه فالجسر أصل اللقطة والجدول
   /// ملء الافتراض.
   final TextEditingController _fxRate = TextEditingController();
+  /// س443: آخر سعر معبأ متقادم؟ (ثلاثة أيام — الجواب 5).
+  bool _rateStale = false;
 
   int? _partyId;
   int? _warehouseId;
@@ -379,8 +381,12 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     final rate = await widget.db.latestExchangeRate(currencyId);
     if (!mounted || rate == null) return;
     if (_fxRate.text.trim().isNotEmpty) return;
-    // س421: المعَبأ بلسان الإنسان (15000) لا المكبَّر (15000000).
-    setState(() => _fxRate.text = displayRateToBase(rate.rateToBase));
+    // س421: المعَبأ بلسان الإنسان (15000) لا المكبَّر (15000000) —
+    // وس443: وتقادمه يُبنَّه تحته (ثلاثة أيام — الجواب 5).
+    setState(() {
+      _fxRate.text = displayRateToBase(rate.rateToBase);
+      _rateStale = isRateStale(rate);
+    });
   }
 
   /// مكافئ السطر الأساسي — بالأساسية الكمية ذاتها وبمستوى التعبئة
@@ -821,6 +827,18 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                     decoration: InputDecoration(
                         labelText: S.exchangeRateScaleHint),
                   ),
+                  // س443: تحذير التقادم (ثلاثة أيام — الجواب 5).
+                  if (_rateStale)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          S.fxRateStaleWarning(3),
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                    ),
                 ],
                 TextField(
                   controller: _narration,

@@ -271,6 +271,9 @@ class _CurrencyPositionsView extends StatelessWidget {
             S.receivableDueBase,
             S.payableDueCurrency,
             S.payableDueBase,
+            // س443: العمود التقديري — النقد + المستحق لك − المستحق عليك
+            // بالأساس (تقدير مسمًّى — الجواب 7).
+            S.currencyEstimatedNetBase,
             S.lastRateRecorded,
             S.itsDate,
           ];
@@ -285,6 +288,7 @@ class _CurrencyPositionsView extends StatelessWidget {
                 formatMinorAmount(r.openReceivableBaseMinor),
                 formatMinorAmount(r.openPayableDocMinor),
                 formatMinorAmount(r.openPayableBaseMinor),
+                formatMinorAmount(r.estimatedNetBaseMinor),
                 r.latestRateToBase == null
                     ? '—'
                     : displayRateToBase(r.latestRateToBase),
@@ -325,13 +329,14 @@ class _CurrencyPositionsView extends StatelessWidget {
                             formatMinorAmount(r.openReceivableBaseMinor),
                             formatMinorAmount(r.openPayableDocMinor),
                             formatMinorAmount(r.openPayableBaseMinor),
+                            formatMinorAmount(r.estimatedNetBaseMinor),
                             r.latestRateToBase == null
                                 ? '—'
                                 : displayRateToBase(r.latestRateToBase),
                             r.latestRateDate ?? '—',
                           ],
                       ],
-                      numericColumns: const {1, 2, 3, 4, 5, 6, 7},
+                      numericColumns: const {1, 2, 3, 4, 5, 6, 7, 8},
                     ),
                   ],
                 ),

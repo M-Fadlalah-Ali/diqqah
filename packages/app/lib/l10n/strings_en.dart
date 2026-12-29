@@ -110,6 +110,9 @@ abstract final class SEn {
   static const String fullCodeBluetoothHint = 'A full code fetches the item directly — a Bluetooth scanner types into it and sends Enter';
   static const String fullyReceived = 'Fully received';
   // s442 (FX revaluation at close — FX item 2): the preview button tongue.
+  static const String currencyEstimatedNetBase = 'Estimated net (base)';
+  static String fxRateStaleWarning(Object? days) =>
+      'Latest recorded rate is stale (older than ${days} days) — update it in Currencies';
   static const String fxRevalTitle = 'Revalue currencies';
   static const String fxRevalEmpty =
       'No revaluation differences — balances already at latest rates';
