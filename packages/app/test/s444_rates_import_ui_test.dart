@@ -23,7 +23,7 @@ void main() {
   /// اختيار USD بحقل السعر التاريخي — نمط اختبار العملات القائم
   /// (تمرير المنسدل قبل لمسه — درس الجولة — و300 ملي بعد الفتح).
   Future<void> pickUsd(WidgetTester tester, Widget screen) async {
-    await tester.pumpWidget(screen);
+    await tester.pumpWidget(MaterialApp(home: screen));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     final dd =
