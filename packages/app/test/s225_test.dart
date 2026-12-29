@@ -44,6 +44,12 @@ void main() {
     final home = File(
             '${_repoRoot().path}/packages/app/lib/home_screen.dart')
         .readAsStringSync();
+    // س427 (الخطوة 8-ب/1): قرص الوحدة — لون القرص والدبوس والشارة —
+    // انتقل إلى ملفه home_disc.dart، فحارسا الأدوار اللونيان يقرآنه هناك
+    // (التوقيع المفوِّض بس في home_screen.dart كما هو).
+    final disc = File(
+            '${_repoRoot().path}/packages/app/lib/home_disc.dart')
+        .readAsStringSync();
     // خ1: النبض بألوان الأزقة لا الرمادي.
     expect(home.contains('lanes.attention'), isTrue,
         reason: 'بطاقة المتابعات والأصناف زوق الانتباه الأزرق');
@@ -58,9 +64,10 @@ void main() {
         reason: 'سقطت فئة المال بالتوحيد — الأساس واحد للكل');
     expect(home.contains('_neutralModuleKeys'), isFalse,
         reason: 'سقطت فئة المحايدة بالتوحيد — الأساس واحد للكل');
-    expect(home.contains('scheme.primaryContainer'), isTrue,
-        reason: 'الأساس الموحد عائلة الهوية البنية');
-    expect(home.contains('scheme.surfaceContainerHighest'), isTrue,
+    expect(disc.contains('scheme.primaryContainer'), isTrue,
+        reason: 'الأساس الموحد عائلة الهوية البنية — بقرص الوحدة '
+            '(home_disc.dart منذ س427)');
+    expect(disc.contains('scheme.surfaceContainerHighest'), isTrue,
         reason: 'المحايد للمعطلة حرفاً فالقفل لا يدعو');
     // س397 (أ-2 المعدَّلة): القرص المصدر الواحد صار بوسم البلاطة المثبتة
     // — والتوقيع وسِع دونه تغيير (المعطلة محايدة حرفاً فالقفل لا يدعو).
