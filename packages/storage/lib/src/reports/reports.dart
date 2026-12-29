@@ -1526,7 +1526,7 @@ Future<BoxStatementReport> r_boxStatementReport(
   final dated = <(String, int, BoxStatementEntry)>[];
   for (final r in rows) {
     final cmId = r.data['cm_id'] as int;
-    final isIn = const ['in', 'transfer_in'].contains(r.data['kind'] as String);
+    final isIn = const ['in', 'transfer_in', 'reval_in'].contains(r.data['kind'] as String);
     final amount = r.data['amount'] as int;
     if (isIn) {
       totalIn += amount;

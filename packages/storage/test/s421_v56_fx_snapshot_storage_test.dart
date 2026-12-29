@@ -74,7 +74,7 @@ void main() {
       'بجدولي العروض والأوامر', () async {
     final db = newDb();
     addTearDown(db.close);
-    expect(DiqqahDatabase.schemaVersionValue, 57,
+    expect(DiqqahDatabase.schemaVersionValue, 58,
         reason: 'الرقم الحاكم من الشيفرة');
     for (final table in const ['orders', 'quotations']) {
       final cols = (await db
@@ -117,7 +117,7 @@ void main() {
     ));
 
     final upgraded = await reopenAt55(db);
-    expect(upgraded.schemaVersion, 57); // س439: v57 بعرف س387
+    expect(upgraded.schemaVersion, 58); // س441: v58 بعرف س387
     final qRate = (await upgraded.customSelect(
             'SELECT fx_rate FROM quotations WHERE id = ?',
             variables: [Variable.withInt(quotationId)])

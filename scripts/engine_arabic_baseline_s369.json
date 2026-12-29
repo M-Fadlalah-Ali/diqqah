@@ -57,7 +57,7 @@
   "domain/lib/src/sync/sync_membership.dart": 64,
   "storage/lib/src/backup.dart": 22,
   "storage/lib/src/backup_gfs.dart": 18,
-  "storage/lib/src/database.dart": 210,
+  "storage/lib/src/database.dart": 213,
   "storage/lib/src/db_encryption.dart": 6,
   "storage/lib/src/engines/trade.dart": 25,
   "storage/lib/src/engines/vouchers.dart": 43,

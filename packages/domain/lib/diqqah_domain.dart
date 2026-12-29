@@ -14,6 +14,7 @@ export 'src/common/suggest.dart';
 export 'src/money/money.dart';
 export 'src/money/money_text.dart';
 export 'src/money/currencies.dart';
+export 'src/money/fx_reval.dart'; // س441: إعادة تقييم العملات عند الإقفال
 export 'src/money/iso4217_catalog.dart';
 export 'src/money/iso4217_lookup.dart';
 

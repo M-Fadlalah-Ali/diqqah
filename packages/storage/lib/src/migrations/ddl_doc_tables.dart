@@ -431,6 +431,29 @@ Future<void> createAssemblyTables(DatabaseConnectionUser db) async {
 /// التخزين) — والحذف ناعم بعرف المستودع — وonCreate يزرعه من هنا
 /// وترحيلة v52 تزرعه للقديم بالمنظومة ذاتها (CREATE IF NOT EXISTS
 /// آمنة التكرار أي مسار وصول).
+/// س441 (بأمر المالك — «الموافقة الأربعة»/بند الدولرة الثاني): سجل
+/// إعادة تقييم العملات — صفٌّ لكل عملة أجنبية بكل تقييم: تاريخه
+/// ولقطته وقیده المرتبط — فالتاريخ يعاد زيارته والفرق لا يتكرر
+/// (الموضع الأصلي والدفتري يحسمان كلَّ تقييم تالٍ). آمن التكرار
+/// بIF NOT EXISTS بنمط v15..v23.
+Future<void> createFxRevaluationTable(DatabaseConnectionUser db) async {
+  const statements = <String>[
+    'CREATE TABLE IF NOT EXISTS "fx_revaluations" ('
+        '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
+        '"currency_id" INTEGER NOT NULL REFERENCES currencies(id), '
+        '"reval_date" TEXT NOT NULL, '
+        '"rate_to_base" INTEGER NOT NULL, '
+        '"move_id" INTEGER NULL REFERENCES moves(id), '
+        '"uuid" TEXT NOT NULL, '
+        '"created_at" INTEGER NOT NULL DEFAULT 0, '
+        '"updated_at" INTEGER NOT NULL DEFAULT 0, '
+        '"is_deleted" INTEGER NOT NULL DEFAULT 0)',
+  ];
+  for (final sql in statements) {
+    await db.customStatement(sql);
+  }
+}
+
 Future<void> createVoucherTemplateTable(DatabaseConnectionUser db) async {
   await db.customStatement(
       'CREATE TABLE IF NOT EXISTS "voucher_templates" ('

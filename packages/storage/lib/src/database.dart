@@ -822,9 +822,9 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   // تُخذ، والجديد يكتبها بالإنشاء والتعديل) — عين الفاتورة F-122/D-082
   // فيسافر بالجسر عرض→أمر→فاتورة بالسعر الموعود لا الأحدث (قسم
   // 7-11 المؤجل نفّذ).
-  // س439 (بأمر المالك — «الموافقة الأربعة»/بند الدولرة الأول): رِجل
-  // استقبال التحويل بين عملتين (v57).
-  static const int schemaVersionValue = 57;
+  // س439: رِجل استقبال التحويل بين عملتين (v57) — وس441 (بند
+  // الدولرة الثاني): سجل إعادة التقييم وحاجز الرصيد الموسع (v58).
+  static const int schemaVersionValue = 58;
 
   @override
   int get schemaVersion => schemaVersionValue;
@@ -863,6 +863,9 @@ class DiqqahDatabase extends _$DiqqahDatabase {
           await createQuotationTriggers(this);
           await createAssemblyTables(this);
           await createExchangeRateTables(this);
+          // س441 (بند الدولرة الثاني): سجل إعادة تقييم العملات — من
+          // زارعته الواحدة (ومساره المعلن بترحيلة v58 للقديم).
+          await createFxRevaluationTable(this);
           await createErrorLogTable(this);
           // v44 (الموجة 6 الدفعة 3/ب): جدول نسب الضريبة — يولد فارغاً
           // حرفاً (D-306: بلا بذر ولا افتراضات مسبقة).
@@ -2296,6 +2299,16 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     }
   }
 
+  /// س441 (بند الدولرة الثاني): سجل إعادة تقييم العملات جدولاً،
+  /// وحاجز السالب الموسع (تعديل التقييم الداخل عين الداخل في
+  /// ميزان الرصيد) يُعاد تعريفه للقواعد القائمة — عين عرف س107
+  /// (DROP قبل CREATE) ودرس v56 ذاته.
+  Future<void> _migrateV58(Migrator m) async {
+    await createFxRevaluationTable(this);
+    await customStatement('DROP TRIGGER IF EXISTS trg_cash_no_negative');
+    await createVoucherTriggers(this);
+  }
+
   /// جدول الترحيلات — خريطة الفهرس ← الترحيلة المسماة (س228/تحويل
   /// 2026-12-07): الفهرس غائب فلا خطوة — عقد سلسلة if القائمة
   /// نفسها حرفاً، وبلا فهرس مكرر قطعاً (بنية الخريطة ترفضه بنائها).
@@ -2356,6 +2369,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         55: _migrateV55, // س410 (ج-3): سقف الاعتماد وجدولا نطاق البيانات
         56: _migrateV56, // س421 (ب): لقطة الصرف للعروض والأوامر
         57: _migrateV57, // س439: رِجل استقبال التحويل بين عملتين
+        58: _migrateV58, // س441: سجل إعادة التقييم وحاجز الرصيد الموسع
       };
 
   /// F-015: `device_id` يتولد مرة واحدة ويعود ثابتاً في كل الاستدعاءات
@@ -7247,6 +7261,234 @@ Future<List<CurrencyPositionInput>> currencyPositions() async {
     ));
   }
   return rows;
+}
+
+// ═══ س441 (بأمر المالك — «الموافقة الأربعة»/بند الدولرة الثاني): ═══
+// إعادة تقييم العملات غير المحققة — الصناديق والذمم المفتوحة معاً
+// بمعاينة ثم قيد — محركها هنا وعرضها المحسوب بالمجال النقي
+// (fx_reval.dart).
+
+/// خام صندوق بعملة أجنبية: موضعه الأصلي بحركاته الداخلة والخارجة
+/// بلسان عملته (تعديلات التقييم خارجة منه) وقيمته الدفترية بالأساس
+/// (حركاته كلها متضمنة التعديلات) — والافتتاحي بالأساس حصراً خارج
+/// الحساب (لا أصلي له — حدٌّ صادق موثق بسجل العمل).
+Future<List<FxRevalBoxInput>> _fxRevalBoxInputs(int currencyId) async {
+  final rows = await customSelect(
+    "SELECT cb.id AS box_id, cb.account_id AS account_id, "
+    "COALESCE((SELECT SUM(CASE WHEN cm.kind IN ('in', 'transfer_in') "
+    "THEN cm.amount_minor ELSE -cm.amount_minor END) "
+    "FROM cash_movements cm WHERE cm.cash_box_id = cb.id "
+    "AND cm.is_deleted = 0 "
+    "AND cm.kind NOT IN ('reval_in', 'reval_out')), 0) AS native_doc, "
+    "COALESCE((SELECT SUM(CASE WHEN cm.kind IN ('in', 'transfer_in', "
+    "'reval_in') THEN cm.amount_base_minor "
+    "ELSE -cm.amount_base_minor END) "
+    "FROM cash_movements cm WHERE cm.cash_box_id = cb.id "
+    "AND cm.is_deleted = 0), 0) AS movement_base "
+    "FROM cash_boxes cb WHERE cb.currency_id = ? AND cb.is_deleted = 0 "
+    "ORDER BY cb.id",
+    variables: [Variable.withInt(currencyId)],
+  ).get();
+  return [
+    for (final r in rows)
+      FxRevalBoxInput(
+        boxId: r.data['box_id'] as int,
+        accountId: r.data['account_id'] as int,
+        nativeDocMinor: r.data['native_doc'] as int,
+        movementBaseMinor: r.data['movement_base'] as int,
+      ),
+  ];
+}
+
+/// خام الأطراف بفاتورة أجنبية مفتوحة — عين تفكيك مراكز العملات
+/// (ن-37/س324) مجمَّعاً بالطرف: المستند بعملته وقيمته المخزنة
+/// بلقطة فاتورته.
+Future<List<FxRevalPartyInput>> _fxRevalPartyInputs(int currencyId) async {
+  final rows = await customSelect(
+    "SELECT i.party_id AS pid, "
+    "COALESCE(SUM(CASE i.kind WHEN 'sale' THEN "
+    '(i.total_doc_minor - COALESCE(a.applied, 0)) '
+    "WHEN 'sale_return' THEN -(i.total_doc_minor - "
+    'COALESCE(a.applied, 0)) ELSE 0 END), 0) AS rec_doc, '
+    "COALESCE(SUM(CASE i.kind WHEN 'sale' THEN "
+    '(i.total_base_minor - COALESCE(a.applied_base, 0)) '
+    "WHEN 'sale_return' THEN -(i.total_base_minor - "
+    'COALESCE(a.applied_base, 0)) ELSE 0 END), 0) AS rec_base, '
+    "COALESCE(SUM(CASE i.kind WHEN 'purchase' THEN "
+    '(i.total_doc_minor - COALESCE(a.applied, 0)) '
+    "WHEN 'purchase_return' THEN -(i.total_doc_minor - "
+    'COALESCE(a.applied, 0)) ELSE 0 END), 0) AS pay_doc, '
+    "COALESCE(SUM(CASE i.kind WHEN 'purchase' THEN "
+    '(i.total_base_minor - COALESCE(a.applied_base, 0)) '
+    "WHEN 'purchase_return' THEN -(i.total_base_minor - "
+    'COALESCE(a.applied_base, 0)) ELSE 0 END), 0) AS pay_base '
+    'FROM invoices i '
+    'LEFT JOIN (SELECT invoice_id, SUM(applied_doc_minor) AS applied, '
+    'SUM(applied_base_minor) AS applied_base FROM voucher_allocations '
+    'GROUP BY invoice_id) a ON a.invoice_id = i.id '
+    'WHERE i.currency_id = ? AND i.is_deleted = 0 '
+    'AND i.party_id IS NOT NULL '
+    "AND i.state IN ('posted', 'partially_paid') "
+    'AND (i.total_doc_minor - COALESCE(a.applied, 0)) > 0 '
+    'GROUP BY i.party_id',
+    variables: [Variable.withInt(currencyId)],
+  ).get();
+  final inputs = <FxRevalPartyInput>[];
+  for (final r in rows) {
+    final pid = r.data['pid'] as int;
+    final recDoc = r.data['rec_doc'] as int;
+    final recBase = r.data['rec_base'] as int;
+    final payDoc = r.data['pay_doc'] as int;
+    final payBase = r.data['pay_base'] as int;
+    if (recDoc != 0 || recBase != 0) {
+      inputs.add(FxRevalPartyInput(
+          partyId: pid, isReceivable: true, openDocMinor: recDoc, openBaseMinor: recBase));
+    }
+    if (payDoc != 0 || payBase != 0) {
+      inputs.add(FxRevalPartyInput(
+          partyId: pid, isReceivable: false, openDocMinor: payDoc, openBaseMinor: payBase));
+    }
+  }
+  return inputs;
+}
+
+/// معاينة إعادة تقييم العملات — لكل عملة أجنبية حية بآخر سعر مسجل:
+/// أسطر صناديقها وأطرافها المفتوحة وأهدافها وفروقها وصافيها — بلا
+/// كتابة شيء (عرض الزر بيد المالك — قرار الجلسة التاسعة/السؤال 3).
+Future<List<FxRevalCurrencyReport>> fxRevaluationPreview() async {
+  final currencies = await customSelect(
+      'SELECT id, code FROM currencies WHERE is_base = 0 AND is_deleted = 0 '
+      'ORDER BY id').get();
+  final reports = <FxRevalCurrencyReport>[];
+  for (final c in currencies) {
+    final cid = c.data['id'] as int;
+    final rate = await latestExchangeRate(cid);
+    reports.add(computeFxRevalCurrency(FxRevalCurrencyInput(
+      currencyId: cid,
+      code: c.data['code'] as String,
+      rateToBase: rate?.rateToBase,
+      rateDate: rate?.date,
+      boxes: await _fxRevalBoxInputs(cid),
+      parties: await _fxRevalPartyInputs(cid),
+    )));
+  }
+  return reports;
+}
+
+/// ترحيل إعادة تقييم العملات — قيد واحد لكل عملة أجنبية بصافٍ غير
+/// صفري: تعديلات الصناديق (بحركات reval_in/reval_out بعملتها
+/// الأصلية صفراً ومكافئها الأساسي بالفرق) وأسطر الأطراف بمعرفها على
+/// 112/211 — والصافي على 44 ربحاً أو 55 خسارة (عين D-085) — وسجل
+/// بالترحيلة الجديدة لكل تقييم بتاريخه ولقطته وقيده. التاريخ اليوم
+/// بفترة مفتوحة حارساً (عرف الفواتير والسندات).
+Future<List<int>> postFxRevaluation() async {
+  return transaction(() async {
+    final dateText = todayIsoDate();
+    final period = findPeriodForDate(await ledgerPeriods(), dateText);
+    if (period == null) {
+      throw StateError('لا فترة حاضنة لتاريخ إعادة التقييم $dateText');
+    }
+    if (!period.isOpen) {
+      throw StateError('فترة تاريخ إعادة التقييم $dateText مقفلة');
+    }
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final journalId = await v_journalIdByCodeTx(this, 'cash');
+    final acc44 = await v_accountIdByCodeTx(this, '44');
+    final acc55 = await v_accountIdByCodeTx(this, '55');
+    final acc112 = await v_accountIdByCodeTx(this, '112');
+    final acc211 = await v_accountIdByCodeTx(this, '211');
+    final posted = <int>[];
+    for (final r in await fxRevaluationPreview()) {
+      if (!r.hasRate || r.netDebitMinor == 0) continue;
+      final lines = <MoveLineDraft>[];
+      for (final b in r.boxLines) {
+        lines.add(MoveLineDraft(
+          accountId: b.accountId,
+          debitMinor: b.diffMinor > 0 ? b.diffMinor : 0,
+          creditMinor: b.diffMinor < 0 ? -b.diffMinor : 0,
+          currencyId: 1,
+          amountMinor: b.diffMinor.abs(),
+        ));
+      }
+      for (final p in r.partyLines) {
+        lines.add(MoveLineDraft(
+          accountId: p.isReceivable ? acc112 : acc211,
+          partyId: p.partyId,
+          debitMinor: p.isReceivable
+              ? (p.diffMinor > 0 ? p.diffMinor : 0)
+              : (p.diffMinor < 0 ? -p.diffMinor : 0),
+          creditMinor: p.isReceivable
+              ? (p.diffMinor < 0 ? -p.diffMinor : 0)
+              : (p.diffMinor > 0 ? p.diffMinor : 0),
+          currencyId: 1,
+          amountMinor: p.diffMinor.abs(),
+        ));
+      }
+      if (r.netDebitMinor > 0) {
+        lines.add(MoveLineDraft(
+            accountId: acc44,
+            creditMinor: r.netDebitMinor,
+            currencyId: 1,
+            amountMinor: r.netDebitMinor));
+      } else {
+        lines.add(MoveLineDraft(
+            accountId: acc55,
+            debitMinor: -r.netDebitMinor,
+            currencyId: 1,
+            amountMinor: -r.netDebitMinor));
+      }
+      // السجل أولاً (قیده NULL) فيحمل القيد والحركات مرجعه الصحيح
+      // من ولادتهما — لا تحديث لمرحّل (حواجز التجميد تحرسه).
+      await customStatement(
+        'INSERT INTO fx_revaluations (currency_id, reval_date, rate_to_base, '
+        'move_id, uuid, created_at, updated_at, is_deleted) '
+        'VALUES (?, ?, ?, NULL, ?, ?, ?, 0)',
+        [r.currencyId, dateText, r.rateToBase!, const Uuid().v4(), now, now],
+      );
+      final revalId =
+          (await customSelect('SELECT last_insert_rowid() AS id').getSingle())
+              .data['id'] as int;
+      final moveId = await v_insertMoveDraftWithinTx(this, MoveDraft(
+        journalId: journalId,
+        dateText: dateText,
+        narration: 'إعادة تقييم ${r.code} بلقطة ${r.rateDate}',
+        refDocType: 'fx_reval',
+        refDocId: revalId,
+        lines: lines,
+      ));
+      await v_postMoveWithinTx(this, moveId, sequenceKind: 'move_cash');
+      await customStatement(
+          'UPDATE fx_revaluations SET move_id = ? WHERE id = ?',
+          [moveId, revalId]);
+      // حركات تعديل الصناديق: الأصلي صفرٌ (لا نقد أصلي تحرك — تقييم
+      // لا مال) والمكافئ الأساسي هو الفرق ذاته — بمرجع السجل.
+      for (final b in r.boxLines) {
+        await customStatement(
+          "INSERT INTO cash_movements (cash_box_id, kind, amount_minor, "
+          "amount_base_minor, fx_rate, ref_doc_type, ref_doc_id, user_id, "
+          "uuid, created_at, updated_at, is_deleted) "
+          "VALUES (?, ?, 0, ?, ?, 'fx_reval', ?, NULL, ?, ?, ?, 0)",
+          [
+            b.boxId,
+            b.diffMinor > 0 ? 'reval_in' : 'reval_out',
+            b.diffMinor.abs(),
+            baseCurrencyFxRate,
+            revalId,
+            const Uuid().v4(),
+            now,
+            now,
+          ],
+        );
+      }
+      await v_recordDocEventTx(this,
+          entityType: 'fx_reval',
+          table: 'fx_revaluations',
+          entityId: revalId,
+          action: 'posted');
+      posted.add(revalId);
+    }
+    return posted;
+  });
 }
 
 /// بذر دفعة السندات (س-61): تفعيل حسابَي فروق العملة الجاهزين معطلين

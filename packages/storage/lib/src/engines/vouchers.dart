@@ -57,7 +57,7 @@ Future<int> v_cashBoxBalanceTx(DiqqahDatabase db, int boxId,
   final rows = await db.customSelect(
     "SELECT (SELECT COALESCE(opening_balance_base_minor, 0) FROM cash_boxes "
     "WHERE id = ?1) + "
-    "(SELECT COALESCE(SUM(CASE WHEN kind IN ('in', 'transfer_in') THEN amount_base_minor "
+    "(SELECT COALESCE(SUM(CASE WHEN kind IN ('in', 'transfer_in', 'reval_in') THEN amount_base_minor "
     "ELSE -amount_base_minor END), 0) FROM cash_movements "
     "WHERE cash_box_id = ?1"
     "${asOfText == null ? '' : _cashMovementDateFilter()}"
