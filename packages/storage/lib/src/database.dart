@@ -822,7 +822,9 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   // تُخذ، والجديد يكتبها بالإنشاء والتعديل) — عين الفاتورة F-122/D-082
   // فيسافر بالجسر عرض→أمر→فاتورة بالسعر الموعود لا الأحدث (قسم
   // 7-11 المؤجل نفّذ).
-  static const int schemaVersionValue = 56;
+  // س439 (بأمر المالك — «الموافقة الأربعة»/بند الدولرة الأول): رِجل
+  // استقبال التحويل بين عملتين (v57).
+  static const int schemaVersionValue = 57;
 
   @override
   int get schemaVersion => schemaVersionValue;
@@ -2266,6 +2268,33 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     // (إعادة تعريف موثقة DROP قبل CREATE بعرف س107/v40).
     await createQuotationTriggers(this);
   }
+  /// س439 (بأمر المالك — «الموافقة الأربعة»/بند الدولرة الأول): رِجل
+  /// استقبال التحويل بين عملتين — ثلاثة أعمدة بجدول box_transfers
+  /// (المبلغ المستلَم بعملة صندوق الاستقبال ولقطة صرفه ومكافئه
+  /// الأساسي) — ALTER خالصة عين نمط v56: NULL خالص بلا DEFAULT،
+  /// فالقديم لا رِجل له فالتحويل بعملة واحدة كما كان حرفاً، والجديد
+  /// بعملتين يكتب رِجله مع فحص المحرك وفرق الصرف على 44/55.
+  Future<void> _migrateV57(Migrator m) async {
+    final cols = (await customSelect(
+            "SELECT name FROM pragma_table_info('box_transfers')")
+        .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!cols.contains('to_amount_doc_minor')) {
+      await customStatement(
+          'ALTER TABLE box_transfers ADD COLUMN to_amount_doc_minor '
+          'INTEGER NULL');
+    }
+    if (!cols.contains('to_fx_rate')) {
+      await customStatement(
+          'ALTER TABLE box_transfers ADD COLUMN to_fx_rate INTEGER NULL');
+    }
+    if (!cols.contains('to_amount_base_minor')) {
+      await customStatement(
+          'ALTER TABLE box_transfers ADD COLUMN to_amount_base_minor '
+          'INTEGER NULL');
+    }
+  }
 
   /// جدول الترحيلات — خريطة الفهرس ← الترحيلة المسماة (س228/تحويل
   /// 2026-12-07): الفهرس غائب فلا خطوة — عقد سلسلة if القائمة
@@ -2326,6 +2355,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         54: _migrateV54, // س409 (ج-2): جدول استثناءات المستخدم فوق الدور
         55: _migrateV55, // س410 (ج-3): سقف الاعتماد وجدولا نطاق البيانات
         56: _migrateV56, // س421 (ب): لقطة الصرف للعروض والأوامر
+        57: _migrateV57, // س439: رِجل استقبال التحويل بين عملتين
       };
 
   /// F-015: `device_id` يتولد مرة واحدة ويعود ثابتاً في كل الاستدعاءات

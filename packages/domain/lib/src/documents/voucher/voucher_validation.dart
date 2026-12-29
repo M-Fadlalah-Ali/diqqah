@@ -212,9 +212,12 @@ class VoucherValidationException implements Exception {
 
 /// ─── التحويل بين الصناديق (س-16/F-068) ───
 
-/// مسودة تحويل بين صندوقين (س-16): العملة الواحدة على الطرفين، والتحويل
-/// بين عملتين مختلفتين مؤجل مع تعدد العملات (09 §4). قيدُه من دفتر
-/// النقدية بحركة صندوق على كل طرف بمرجعية متبادلة.
+/// مسودة تحويل بين صندوقين (س-16): بعملة واحدة على الطرفين قيدان
+/// متوازنان — وبعملتين مختلفتين (بأمر المالك 2026-12-29 — «الموافقة
+/// الأربعة»/بند الدولرة الأول): رِجلان بلسانين — المرسل بعملة صندوقه
+/// والمستلَم بعملة صندوق الاستقبال، وفرق الصرف آلياً على 44/55 عين
+/// سابقة السندات (D-085). قيدُه من دفتر النقدية بحركة صندوق على كل
+/// طرف بمرجعية متبادلة.
 class CashTransferDraft {
   final String dateText;
   final int fromBoxId;
@@ -224,6 +227,15 @@ class CashTransferDraft {
   final int fxRate;
   final String? narration;
 
+  /// رِجل الاستقبال للتحويل بين عملتين: المبلغ المستلَم بعملة صندوق
+  /// الاستقبال — غائبة (null) في التحويل بعملة واحدة على الطرفين كما
+  /// كان دائماً.
+  final int? toAmountDocMinor;
+
+  /// لقطة صرف رِجل الاستقبال (عملة صندوق الاستقبال إلى الأساس) —
+  /// مع [toAmountDocMinor] معاً أو خالٍ معه حصراً.
+  final int? toFxRate;
+
   const CashTransferDraft({
     required this.dateText,
     required this.fromBoxId,
@@ -232,6 +244,8 @@ class CashTransferDraft {
     this.currencyId = 1,
     this.fxRate = baseCurrencyFxRate,
     this.narration,
+    this.toAmountDocMinor,
+    this.toFxRate,
   });
 }
 
@@ -287,9 +301,32 @@ class TransferBoxInactive extends CashTransferValidationError {
   const TransferBoxInactive(this.boxLabel);
 }
 
-/// عملتا الصندوقين مختلفتان — التحويل بين عملتين مؤجل (09 §4/س-16).
-class TransferCurrencyMismatch extends CashTransferValidationError {
-  const TransferCurrencyMismatch();
+/// عملتا الصندوقين مختلفتان (س439 — بأمر المالك): التحويل بين عملتين
+/// جائز برِجل استقبال تامة — وهذه الأخطاء تحرس شكل الرجل لا الخلط ذاته.
+class TransferReceivedLegInvalid extends CashTransferValidationError {
+  const TransferReceivedLegInvalid();
+}
+
+/// مبلغ الاستقبال (بعملة صندوق الاستقبال) يجب أن يكون أكبر من صفر.
+class TransferToAmountInvalid extends CashTransferValidationError {
+  const TransferToAmountInvalid();
+}
+
+/// لقطة صرف الاستقبال يجب أن تكون موجبة (عين D-082).
+class TransferToFxRateInvalid extends CashTransferValidationError {
+  const TransferToFxRateInvalid();
+}
+
+/// التحويل بين عملتين يتطلب رِجل الاستقبال — المبلغ المستلَم بلغته
+/// ولقطة صرفه (فحص محركي: يحتاج عملتي الصندوقين).
+class TransferCrossCurrencyLegRequired extends CashTransferValidationError {
+  const TransferCrossCurrencyLegRequired();
+}
+
+/// الصندوقان بعملة واحدة فلا رِجل استقبال منفصلة — التحويل بعملة
+/// واحدة سطراه المتقابلان حرفاً (فحص محركي).
+class TransferSameCurrencyLegRedundant extends CashTransferValidationError {
+  const TransferSameCurrencyLegRedundant();
 }
 
 /// رصيد صندوق المرسل لا يكفي — منع السالب الموحد (05 §7-2/س-16 §10.1).
@@ -323,6 +360,18 @@ List<CashTransferValidationError> validateCashTransferStructure(
   if (draft.fromBoxId == draft.toBoxId) {
     errors.add(const TransferSameBox());
   }
+  // س439: رِجل الاستقبال — معاً أو خالٍ معاً حصراً، وكلٌّ موجب إن حضر.
+  final toAmount = draft.toAmountDocMinor;
+  final toFx = draft.toFxRate;
+  if ((toAmount == null) != (toFx == null)) {
+    errors.add(const TransferReceivedLegInvalid());
+  }
+  if (toAmount != null && toAmount <= 0) {
+    errors.add(const TransferToAmountInvalid());
+  }
+  if (toFx != null && toFx <= 0) {
+    errors.add(const TransferToFxRateInvalid());
+  }
   return errors;
 }
 
@@ -343,8 +392,15 @@ String describeCashTransferValidationError(CashTransferValidationError error,
       TransferBoxMissing() => 'أحد صندوقي التحويل غير معروف',
       TransferBoxInactive(:final boxLabel) =>
         'حساب الصندوق «$boxLabel» معطل — يختفي من الاختيار',
-      TransferCurrencyMismatch() =>
-        'التحويل بين صندوقين بعملتين مختلفتين مؤجل مع تعدد العملات',
+      TransferReceivedLegInvalid() =>
+        'رِجل الاستقبال ناقصة — المبلغ المستلَم ولقطة صرفه معاً أو خالٍ معاً',
+      TransferToAmountInvalid() =>
+        'المبلغ المستلَم بعملة صندوق الاستقبال يجب أن يكون أكبر من صفر',
+      TransferToFxRateInvalid() => 'لقطة صرف الاستقبال يجب أن تكون موجبة',
+      TransferCrossCurrencyLegRequired() =>
+        'التحويل بين عملتين يتطلب مبلغ الاستقبال بلغته ولقطة صرفه',
+      TransferSameCurrencyLegRedundant() =>
+        'الصندوقان بعملة واحدة — لا مبلغ استقبال منفصلاً',
       TransferSenderInsufficient(:final balanceBaseMinor, :final amountBaseMinor) =>
         'رصيد صندوق المرسل ${messageMinorAmount(balanceBaseMinor, base)} '
             'لا يكفي عن مبلغ التحويل ${messageMinorAmount(amountBaseMinor, base)} '

@@ -1512,12 +1512,18 @@ Future<int> _vInsertTransferDraftRowsTx(
     DiqqahDatabase db, CashTransferDraft draft,
     {String? chainUuid}) async {
   final now = DateTime.now().millisecondsSinceEpoch;
+  // س439: رِجل الاستقبال — تكتب معاً إن حضرت ومعها مكافئها الأساسي،
+  // وخالصة NULL في التحويل بعملة واحدة (عمود v57 — القديم لا رجل له).
+  final toAmount = draft.toAmountDocMinor;
+  final toFx = draft.toFxRate;
+  final hasToLeg = toAmount != null && toFx != null;
   await db.customStatement(
     "INSERT INTO box_transfers (number, from_box_id, to_box_id, "
     "transfer_date, currency_id, fx_rate, amount_doc_minor, "
-    "amount_base_minor, state, move_id, narration, chain_uuid, uuid, "
+    "amount_base_minor, to_amount_doc_minor, to_fx_rate, "
+    "to_amount_base_minor, state, move_id, narration, chain_uuid, uuid, "
     "created_at, updated_at, is_deleted) "
-    "VALUES ('', ?, ?, ?, ?, ?, ?, ?, 'draft', NULL, ?, ?, ?, ?, ?, 0)",
+    "VALUES ('', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', NULL, ?, ?, ?, ?, ?, 0)",
     [
       draft.fromBoxId,
       draft.toBoxId,
@@ -1526,6 +1532,9 @@ Future<int> _vInsertTransferDraftRowsTx(
       draft.fxRate,
       draft.amountDocMinor,
       convertToBaseMinor(draft.amountDocMinor, draft.fxRate),
+      toAmount,
+      toFx,
+      hasToLeg ? convertToBaseMinor(toAmount, toFx) : null,
       draft.narration,
       chainUuid,
       const Uuid().v4(),
@@ -1567,6 +1576,10 @@ Future<int> vPostCashTransfer(DiqqahDatabase db, int transferId) async {
       currencyId: t['currency_id'] as int,
       fxRate: t['fx_rate'] as int,
       narration: t['narration'] as String?,
+      // س439: رِجل الاستقبال من عموديها — والقديم NULL فلا رجل (التحويل
+      // بعملة واحدة كما كان حرفاً).
+      toAmountDocMinor: t['to_amount_doc_minor'] as int?,
+      toFxRate: t['to_fx_rate'] as int?,
     );
     final errors = await v_collectTransferErrors(db, draft, forPosting: true);
     if (errors.isNotEmpty) {
@@ -1595,6 +1608,19 @@ Future<String> _vPostTransferCoreTx(
     final totalDoc = draft.amountDocMinor;
     final totalBase = convertToBaseMinor(totalDoc, draft.fxRate);
 
+    // س439: رِجل الاستقبال — بعملة واحدة على الطرفين هي رِجل الإرسال
+    // نفسها حرفاً (لا فرق صرف بعملة واحدة)؛ وبعملتين مختلفتين المبلغ
+    // المستلَم بعملة صندوق الاستقبال بلقطته — وفرق الصرف على 44/55
+    // عين سابقة السندات (D-085: الربح دائن 44 والخسارة مدين 55).
+    final hasToLeg =
+        draft.toAmountDocMinor != null && draft.toFxRate != null;
+    final toDoc = hasToLeg ? draft.toAmountDocMinor! : totalDoc;
+    final toFx = hasToLeg ? draft.toFxRate! : draft.fxRate;
+    final toBase = hasToLeg ? convertToBaseMinor(toDoc, toFx) : totalBase;
+    final fxDiff = toBase - totalBase;
+    final acc44 = await v_accountIdByCodeTx(db, '44');
+    final acc55 = await v_accountIdByCodeTx(db, '55');
+
     final moveId = await v_insertMoveDraftWithinTx(db, MoveDraft(
       journalId: journalId,
       dateText: draft.dateText,
@@ -1604,10 +1630,10 @@ Future<String> _vPostTransferCoreTx(
       lines: [
         MoveLineDraft(
           accountId: toBox.accountId,
-          debitMinor: totalBase,
-          currencyId: draft.currencyId,
-          amountMinor: totalDoc,
-          fxRate: draft.fxRate,
+          debitMinor: toBase,
+          currencyId: hasToLeg ? toBox.currencyId : draft.currencyId,
+          amountMinor: toDoc,
+          fxRate: toFx,
         ),
         MoveLineDraft(
           accountId: fromBox.accountId,
@@ -1616,14 +1642,28 @@ Future<String> _vPostTransferCoreTx(
           amountMinor: totalDoc,
           fxRate: draft.fxRate,
         ),
+        if (fxDiff > 0)
+          MoveLineDraft(
+              accountId: acc44,
+              creditMinor: fxDiff,
+              currencyId: 1,
+              amountMinor: fxDiff)
+        else if (fxDiff < 0)
+          MoveLineDraft(
+              accountId: acc55,
+              debitMinor: -fxDiff,
+              currencyId: 1,
+              amountMinor: -fxDiff),
       ],
     ));
     await v_postMoveWithinTx(db, moveId, sequenceKind: 'move_cash');
 
     // حركتا الصندوق بمرجعية متبادلة عبر مرجع المستند المشترك (03 §4)
+    // — وكل حركة بعملة صندوقها: الخروج بعملة المرسل والدخول بعملة
+    // المستقبِل، وكلاهما بمكافئه الأساسي (س439).
     for (final entry in [
-      (fromBox.id, 'transfer_out'),
-      (toBox.id, 'transfer_in'),
+      (fromBox.id, 'transfer_out', totalDoc, totalBase, draft.fxRate),
+      (toBox.id, 'transfer_in', toDoc, toBase, toFx),
     ]) {
       await db.customStatement(
         "INSERT INTO cash_movements (cash_box_id, kind, amount_minor, "
@@ -1633,9 +1673,9 @@ Future<String> _vPostTransferCoreTx(
         [
           entry.$1,
           entry.$2,
-          totalDoc,
-          totalBase,
-          draft.fxRate,
+          entry.$3,
+          entry.$4,
+          entry.$5,
           transferId,
           const Uuid().v4(),
           now,
@@ -1743,8 +1783,17 @@ Future<List<CashTransferValidationError>> v_collectTransferErrors(DiqqahDatabase
   if (!await v_accountActiveTx(db, toBox.accountId)) {
     errors.add(TransferBoxInactive('${toBox.name} (المستلم)'));
   }
-  if (fromBox.currencyId != toBox.currencyId) {
-    errors.add(const TransferCurrencyMismatch());
+  // س439 (بأمر المالك — «الموافقة الأربعة»/بند الدولرة الأول): التحويل
+  // بين عملتين جائز برِجل استقبال تامة — عملتا الصندوقين تقرران شكلها:
+  // الخلط يوجب الرجل والعملة الواحدة تنفيها (سطرا القيد المتقابلان
+  // حرفاً بلا فرق مفبرك على عملة واحدة).
+  final crossCurrency = fromBox.currencyId != toBox.currencyId;
+  if (crossCurrency &&
+      (draft.toAmountDocMinor == null || draft.toFxRate == null)) {
+    errors.add(const TransferCrossCurrencyLegRequired());
+  }
+  if (!crossCurrency && draft.toAmountDocMinor != null) {
+    errors.add(const TransferSameCurrencyLegRedundant());
   }
   final amountBase = convertToBaseMinor(draft.amountDocMinor, draft.fxRate);
   final balance = await v_cashBoxBalanceTx(db, draft.fromBoxId);
