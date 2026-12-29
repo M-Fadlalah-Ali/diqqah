@@ -7778,11 +7778,13 @@ Future<void> saveCloudArchiveStateText(String text) =>
 
   Future<int> _insertMoveDraftWithinTx(MoveDraft draft) async => v_insertMoveDraftWithinTx(this, draft);
 
-  Future<void> _recordMoveEvent({ required int moveId, required String action, String? payload, }) async => v_recordMoveEvent(this, moveId: moveId, action: action, payload: payload);
+  // س448 (8-ج/ج4): جسور _recordMoveEvent و_moveSnapshot و_cashBoxBalanceTx
+  // حُذفت — مستدعيها الوحيد (قلب الدفتر) انتقل إلى ledger_core.dart
+  // يستدعي دوال v_ مباشرة — فالقنطرة الميتة تُحذف (عرف ج5 بس297).
 
-  Future<String> _moveSnapshot(int moveId) async => v_moveSnapshot(this, moveId);
 
-  Future<int> _cashBoxBalanceTx(int boxId) async => v_cashBoxBalanceTx(this, boxId);
+
+
 
 
   Future<int> cashBoxBalanceOf(int boxId) => vCashBoxBalanceOf(this, boxId);
