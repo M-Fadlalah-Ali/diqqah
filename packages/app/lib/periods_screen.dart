@@ -277,7 +277,7 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(S.cancelLabel),
+              child: Text(S.cancelAction),
             ),
             if (!posted)
               FilledButton(

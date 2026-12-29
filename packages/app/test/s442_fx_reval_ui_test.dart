@@ -97,7 +97,7 @@ void main() {
     await tester.tap(find.text(S.fxRevalPost));
     await tester.pumpAndSettle();
     expect(find.textContaining(S.fxRevalPostedDone(1)), findsOneWidget);
-    await tester.tap(find.text(S.cancelLabel));
+    await tester.tap(find.text(S.cancelAction));
     await tester.pumpAndSettle();
   });
 
@@ -116,7 +116,7 @@ void main() {
     expect(find.textContaining(S.fxRevalNoRate('USD')), findsOneWidget);
     expect(find.textContaining(S.fxRevalGainLine('')), findsNothing);
     expect(find.textContaining(S.fxRevalLossLine('')), findsNothing);
-    await tester.tap(find.text(S.cancelLabel));
+    await tester.tap(find.text(S.cancelAction));
     await tester.pumpAndSettle();
   });
 }
