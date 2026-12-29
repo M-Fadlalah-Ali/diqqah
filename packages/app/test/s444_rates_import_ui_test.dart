@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
 
-import 'package:diqqah_app/l10n/app_strings.dart';
 import 'package:diqqah_app/currencies_screen.dart';
 
 import 'test_guard.dart';
