@@ -109,6 +109,20 @@ abstract final class SEn {
   static const String searchAction = 'Search';
   static const String fullCodeBluetoothHint = 'A full code fetches the item directly — a Bluetooth scanner types into it and sends Enter';
   static const String fullyReceived = 'Fully received';
+  // s442 (FX revaluation at close — FX item 2): the preview button tongue.
+  static const String fxRevalTitle = 'Revalue currencies';
+  static const String fxRevalEmpty =
+      'No revaluation differences — balances already at latest rates';
+  static String fxRevalRateLine(Object? code, Object? rate, Object? date) =>
+      '${code} — latest rate ${rate} dated ${date}';
+  static String fxRevalNoRate(Object? code) =>
+      '${code} — no recorded rate, not revalued';
+  static String fxRevalGainLine(Object? amount) =>
+      'Net revaluation gain ${amount} (credit FX gains 44)';
+  static String fxRevalLossLine(Object? amount) =>
+      'Net revaluation loss ${amount} (debit FX losses 55)';
+  static const String fxRevalPost = 'Post revaluation';
+  static String fxRevalPostedDone(Object? n) => 'Revalued ${n} currencies';
   static const String inDocumentCurrency = 'In document currency';
   static const String inStockShort = 'In stock';
   static String inUnit(Object? p1) => 'In ${p1}';

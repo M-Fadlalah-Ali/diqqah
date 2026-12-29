@@ -123,6 +123,14 @@ abstract final class S {
   static String get searchAction => _code == 'en' ? SEn.searchAction : SAr.searchAction;
   static String get fullCodeBluetoothHint => _code == 'en' ? SEn.fullCodeBluetoothHint : SAr.fullCodeBluetoothHint;
   static String get fullyReceived => _code == 'en' ? SEn.fullyReceived : SAr.fullyReceived;
+  static String get fxRevalTitle => _code == 'en' ? SEn.fxRevalTitle : SAr.fxRevalTitle;
+  static String get fxRevalEmpty => _code == 'en' ? SEn.fxRevalEmpty : SAr.fxRevalEmpty;
+  static String fxRevalRateLine(Object? code, Object? rate, Object? date) => _code == 'en' ? SEn.fxRevalRateLine(code, rate, date) : SAr.fxRevalRateLine(code, rate, date);
+  static String fxRevalNoRate(Object? code) => _code == 'en' ? SEn.fxRevalNoRate(code) : SAr.fxRevalNoRate(code);
+  static String fxRevalGainLine(Object? amount) => _code == 'en' ? SEn.fxRevalGainLine(amount) : SAr.fxRevalGainLine(amount);
+  static String fxRevalLossLine(Object? amount) => _code == 'en' ? SEn.fxRevalLossLine(amount) : SAr.fxRevalLossLine(amount);
+  static String get fxRevalPost => _code == 'en' ? SEn.fxRevalPost : SAr.fxRevalPost;
+  static String fxRevalPostedDone(Object? n) => _code == 'en' ? SEn.fxRevalPostedDone(n) : SAr.fxRevalPostedDone(n);
   static String get inDocumentCurrency => _code == 'en' ? SEn.inDocumentCurrency : SAr.inDocumentCurrency;
   static String get inStockShort => _code == 'en' ? SEn.inStockShort : SAr.inStockShort;
   static String inUnit(Object? p1) => _code == 'en' ? SEn.inUnit(p1) : SAr.inUnit(p1);

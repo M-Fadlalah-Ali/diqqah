@@ -9,6 +9,7 @@ import 'backup_center.dart';
 import 'dq_log.dart';
 import 'app_theme.dart';
 import 'l10n/app_strings.dart';
+import 'reports_screen.dart' show formatMinorAmount;
 
 /// شاشة الفترات والإقفال — س-85 من دفعة (6-ب): الإقفال يعرض قائمة مسودات
 /// الفترة لطلب الحسم بتأكيد صريح (س-20: «ترحيلها أو تركها معلقة لا تُرحَّل
@@ -201,9 +202,109 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
   }
 
   @override
+  /// س442 (بند الدولرة الثاني): معاينة إعادة تقييم العملات ثم ترحيلها
+  /// بيد صريحة — قرار الجلسة التاسعة/السؤال 3 «زر مع معاينة»: لكل عملة
+  /// أجنبية بآخر سعر مسجل أسطر معاينتها (السعر وتاريخه والصافي باتجاهه
+  /// على 44/55) — وبلا فروق لا زر ترحيل.
+  Future<void> _openFxReval() async {
+    var posted = false;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialog) => AlertDialog(
+          title: Text(S.fxRevalTitle),
+          content: SizedBox(
+            width: 420,
+            child: FutureBuilder<List<FxRevalCurrencyReport>>(
+              future: widget.db.fxRevaluationPreview(),
+              builder: (dialogContext, snapshot) {
+                if (!snapshot.hasData) {
+                  return const SizedBox(
+                      height: 96,
+                      child: Center(child: CircularProgressIndicator()));
+                }
+                final reports = snapshot.data!;
+                final hasAny = reports.any((r) =>
+                    r.hasRate && r.netDebitMinor != 0);
+                final children = <Widget>[
+                  for (final r in reports)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            r.hasRate
+                                ? S.fxRevalRateLine(
+                                    r.code,
+                                    displayRateToBase(r.rateToBase!),
+                                    r.rateDate)
+                                : S.fxRevalNoRate(r.code),
+                            style:
+                                Theme.of(dialogContext).textTheme.bodyMedium,
+                          ),
+                          if (r.hasRate)
+                            Text(
+                              r.netDebitMinor > 0
+                                  ? S.fxRevalGainLine(formatMinorAmount(
+                                      r.netDebitMinor))
+                                  : (r.netDebitMinor < 0
+                                      ? S.fxRevalLossLine(formatMinorAmount(
+                                          -r.netDebitMinor))
+                                      : S.fxRevalEmpty),
+                              style: Theme.of(dialogContext)
+                                  .textTheme
+                                  .bodySmall,
+                            ),
+                        ],
+                      ),
+                    ),
+                ];
+                if (children.isEmpty) {
+                  children.add(Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(S.fxRevalEmpty,
+                        style: Theme.of(dialogContext).textTheme.bodySmall),
+                  ));
+                }
+                return SingleChildScrollView(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: children));
+              },
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(S.cancelLabel),
+            ),
+            if (!posted)
+              FilledButton(
+                onPressed: () async {
+                  final ids = await widget.db.postFxRevaluation();
+                  if (!dialogContext.mounted) return;
+                  setDialog(() => posted = true);
+                  ScaffoldMessenger.of(dialogContext).showSnackBar(
+                      SnackBar(content: Text(S.fxRevalPostedDone(ids.length))));
+                },
+                child: Text(S.fxRevalPost),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title:       Text(S.periodsTitle), actions: [
+        // س442: زر إعادة تقييم العملات — معاينة بيد صريحة قبل الترحيل.
+        TextButton.icon(
+          onPressed: _openFxReval,
+          icon: const Icon(Icons.currency_exchange_outlined),
+          label: Text(S.fxRevalTitle),
+        ),
         // الدفعة 32 (تاسعة م2): الإقفال السنوي — س-21/F-077/D-068:
         // شاشة نهاية السنة بالمعاينة والتأكيد الصريح.
         TextButton.icon(

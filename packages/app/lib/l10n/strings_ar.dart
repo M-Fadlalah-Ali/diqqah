@@ -117,6 +117,21 @@ abstract final class SAr {
   static const String searchAction = 'بحث';
   static const String fullCodeBluetoothHint = 'الرمز الكامل يجلب الصنف مباشرة — قارئ البلوتوث يكتب فيه ويعطي Enter';
   static const String fullyReceived = 'مكتمل الاستلام';
+  // س442 (إعادة تقييم العملات عند الإقفال — بند الدولرة الثاني): زر
+  // المعاينة بلسانه.
+  static const String fxRevalTitle = 'إعادة تقييم العملات';
+  static const String fxRevalEmpty =
+      'لا فروق تقييم — كل الأرصمة بعملاتها عند آخر سعر مسجل';
+  static String fxRevalRateLine(Object? code, Object? rate, Object? date) =>
+      '${code} — آخر سعر ${rate} بتاريخ ${date}';
+  static String fxRevalNoRate(Object? code) =>
+      '${code} — بلا سعر مسجل فلا يُقيَّم';
+  static String fxRevalGainLine(Object? amount) =>
+      'صافي ربح التقييم ${amount} (دائن أرباح فروق العملة 44)';
+  static String fxRevalLossLine(Object? amount) =>
+      'صافي خسارة التقييم ${amount} (مدين خسائر فروق العملة 55)';
+  static const String fxRevalPost = 'ترحيل التقييم';
+  static String fxRevalPostedDone(Object? n) => 'رُحِّل تقييم ${n} عملة/عملات';
   static const String inDocumentCurrency = 'بعملة المستند';
   static const String inStockShort = 'موجود';
   static String inUnit(Object? p1) => 'بوحدة ${p1}';
