@@ -263,6 +263,16 @@ void main() {
       'المباشر فلا يمر بالبوابة — ن-17/س322: نموذج الصناديق تاسعها '
       'كان خارج الحرس فمغادرته تفقده صمتاً)', () {
     final root = _repoRoot().path;
+    // س428 (الخطوة 8-ب/2): مكتبة السندات قُسِّمت أجزاءً (part) فنماذجها
+    // الثلاثة (السند والتحويل والتسوية) صارت في ملفاتها الجزئية — والحرس
+    // يقرأها مع ملفها الرئيسي فتبقى العلة واحدة على النماذج العشرة.
+    const partsOf = <String, List<String>>{
+      'vouchers_screen.dart': [
+        'voucher_edit.part.dart',
+        'transfer_edit.part.dart',
+        'adjustment_edit.part.dart',
+      ],
+    };
     for (final f in [
       'vouchers_screen.dart',
       'transfers_screen.dart',
@@ -274,7 +284,11 @@ void main() {
       'unit_groups_screen.dart',
       'boxes_screen.dart',
     ]) {
-      final src = File('$root/packages/app/lib/$f').readAsStringSync();
+      final src = [
+        File('$root/packages/app/lib/$f').readAsStringSync(),
+        for (final part in partsOf[f] ?? const <String>[])
+          File('$root/packages/app/lib/$part').readAsStringSync(),
+      ].join('\n');
       expect(src.contains('PopScope<Object?>('), isTrue,
           reason: '$f: بوابة المغادرة PopScope قائمة');
       expect(src.contains('_hasUnsavedEdits'), isTrue,

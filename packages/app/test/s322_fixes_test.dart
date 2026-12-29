@@ -124,7 +124,21 @@ void main() {
       'reports_screen.dart',
       'invoices_screen.dart',
     ]) {
-      final src = File('$root/packages/app/lib/$f').readAsStringSync();
+      // س428 (الخطوة 8-ب/2): مكتبة السندات قُسِّمت أجزاءً (part) فالنفي
+      // يشمل أجزاءها مع ملفها الرئيسي كي لا يختبئ أسير خلف الجزء.
+      final src = [
+        File('$root/packages/app/lib/$f').readAsStringSync(),
+        if (f == 'vouchers_screen.dart')
+          for (final part in const [
+            'vouchers_share.part.dart',
+            'vouchers_tab.part.dart',
+            'vouchers_detail.part.dart',
+            'voucher_edit.part.dart',
+            'transfer_edit.part.dart',
+            'adjustment_edit.part.dart',
+          ])
+            File('$root/packages/app/lib/$part').readAsStringSync(),
+      ].join('\n');
       expect(RegExp(r'static\s+final\s+(List<String>\s+)?_\w+\s*=\s*\[').hasMatch(src),
           isFalse,
           reason: '$f: بقيت قائمة مأسورة بلغة الإقلاق (ن-20)');
