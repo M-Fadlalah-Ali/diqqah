@@ -38,9 +38,9 @@ class _InventoryViewState extends State<InventoryView> {
   Future<List<dynamic>> _read() => Future.wait([
     widget.db.inventoryReport(),
     widget.db.select(widget.db.items).get(),
-    // س367 (استدراك F6 من مراجعة QA): صلاحية الجلسة مع القراءة —
-    // المخزون بيانات صنف وتقرير معاً فحارساه بدائل (الأصناف أو
-    // التقارير) والجلسة الخالية تمر (عرف س332).
+    // صلاحية الجلسة مع القراءة — المخزون بيانات صنف وتقرير معاً فحارساه
+    // بدائل (الأصناف أو التقارير) والجلسة الخالية تمر (عرف س332).
+    // (س367/استدراك F6 من مراجعة QA.)
     widget.db.sessionPermissions(),
   ]);
 
@@ -119,9 +119,9 @@ class _InventoryViewState extends State<InventoryView> {
                   withCurrencyColumn: true,
                   // ن-45 (س322): الصنف (0) والمستودع (1) نصان حران.
                   textColumns: const [true, true, false, false, false],
-                  // س-128/D-123: الصور تُقرأ حصراً حين يُختار PDF
-                  // وبمفتاح مفعّل — والافتراضي معطل فلا قراءة ملفات
-                  // بلا سبب (عين كسل الطباعة القائم حرفاً).
+                  // الصور تُقرأ حصراً حين يُختار PDF وبمفتاح مفعّل — والافتراضي
+                  // معطل فلا قراءة ملفات بلا سبب (عين كسل الطباعة القائم حرفاً).
+                  // (س-128/D-123.)
                   pdfRowMedia: withImages
                       ? () async {
                           final rowImages = [
@@ -509,9 +509,9 @@ class _MovementViewState extends State<MovementView> {
                               title: Text(row.title),
                               subtitle: Text(row.subtitle),
                               trailing: Text(row.trailing),
-                              // س-144/D-136: اسم الصنف مدخلاً — النقر
-                              // يفتح ورقة الصنف من مواضعها الخمسة.
-                              // س375: العودة من الورقة تجدد القراءة.
+                              // اسم الصنف مدخلاً — النقر يفتح ورقة الصنف من
+                              // مواضعها الخمسة — والعودة من الورقة تجدد
+                              // القراءة. (س-144/D-136/س375.)
                               onTap: () => showItemSheet(
                                   context, widget.db, row.itemId, row.name,
                                   onEdited: _run),

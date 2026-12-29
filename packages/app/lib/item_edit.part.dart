@@ -267,10 +267,9 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
         _loadBarcodes(),
         if (_kind == ItemKind.bundle) _loadExistingRecipe(),
       ],
-      // س303 (D-310/D-312 — الموجة 6 الدفعة 3): الكلفة المشتقة حقلاً
-      // بالبطاقة — تُقرأ للصنف القائم (قراءة واحدة عند الفتح
-      // كأخواتها — والجديد بطاقته بلا تاريخ شراء فلسانها الصادق
-      // «بلا تاريخ شراء»).
+      // الكلفة المشتقة حقلاً بالبطاقة — تُقرأ للصنف القائم (قراءة واحدة عند
+      // الفتح كأخواتها — والجديد بطاقته بلا تاريخ شراء فلسانها الصادق
+      // «بلا تاريخ شراء»). (س303/D-310/D-312.)
       _loadDerivedCost(),
     ]).then((_) {
       if (mounted) _capturePristineFormState();
@@ -451,9 +450,9 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
   }
 
   void _switchGroup(int? groupId) {
-    // س351 (خاتمة IC-11): تبدّل المجموعة يُعيد الحد الأدنى لوحدة
-    // الأساس بقيمته المحوّلة — فمستوى المجموعة المغادرة لا معنى له
-    // بعدها والقيمة لا تضيع (× عامله القديم).
+      // تبدّل المجموعة يُعيد الحد الأدنى لوحدة الأساس بقيمته المحوّلة — فمستوى
+      // المجموعة المغادرة لا معنى له بعدها والقيمة لا تضيع (× عامله القديم).
+      // (س351/خاتمة IC-11.)
     _restoreMinQtyToBase();
     setState(() => _unitGroupId = groupId);
     _reloadLevels();
@@ -741,9 +740,9 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
     try {
       final raw = await picker(fromCamera: fromCamera);
       if (raw == null || !mounted) return; // إلغاء المستخدم — لم يحدث شيء
-      // س362 (كلمة المالك «لنضع لها حداً 10 ميغا»): سقف القبول قبل أي
-      // فك — الملف الأضخم يُرفض فوراً برسالة عربية (مسار العرض القائم)
-      // فلا فحص أبعاد ولا معاينة له أصلاً.
+      // سقف القبول قبل أي فك: الملف الأضخم يُرفض فوراً برسالة عربية (مسار
+      // العرض القائم) فلا فحص أبعاد ولا معاينة له أصلاً.
+      // (س362/كلمة المالك «لنضع لها حداً 10 ميغا».)
       ensureItemImageWithinAcceptLimit(raw);
       setState(() => _imageBusy = true);
       // فك الصور العملاقة بمعزل عن خيط الواجهة (Isolate.run) فالمؤشر
@@ -819,9 +818,9 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
       return;
     }
     if (_isEdit) {
-      // س2/م8-1: نفس الرمز بصيغتي لوحتي مفاتيح رمزٌ واحد — المقارنة
-      // المطبّعة لرموز الصنف نفسه (الحامل القائم تُصيده barcodeHolder
-      // المطبّع بالتخزين).
+      // نفس الرمز بصيغتي لوحتي مفاتيح رمزٌ واحد — المقارنة المطبّعة لرموز
+      // الصنف نفسه (الحامل القائم تُصيده barcodeHolder المطبّع بالتخزين).
+      // (س2/م8-1.)
       final codeKey = normalizedUniquenessKey(code);
       if (_barcodes.any(
           (b) => normalizedUniquenessKey(b.barcode) == codeKey)) {
@@ -950,9 +949,9 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
       int? savedItemId;
       if (_isEdit) {
         savedItemId = widget.existing!.id;
-        // س-155/D-153 (دفعة 17): الكود يعدل بلفظ المالك (س50/1 «تمام»)
-        // — والفواتير كلها بمعرفه الخفي، والتفرد الحرفي دُقق أعلاه
-        // بالمدقق المستثنياً النفس (س-39).
+      // الكود يعدل بلفظ المالك («تمام») — والفواتير كلها بمعرفه الخفي،
+      // والتفرد الحرفي دُقق أعلاه بالمدقق المستثنياً النفس.
+      // (س-155/D-153/س50/1/س-39.)
         await widget.db.updateItemDetails(
           widget.existing!,
           sku: draft.sku.trim(),
@@ -1021,9 +1020,9 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
           ],
         );
       }
-      // س305 (D-308): تجاوزات الشرائح تُكتب مع البطاقة — الصفر والفراغ
-      // محوٌ صادق (يعود الاشتقاق) والموجب تجاوزٌ مطلق لهذا الصنف —
-      // خارج شرطي التعبئة (صنف بلا مجموعة تحفظ تجاوزاته كذلك).
+      // تجاوزات الشرائح تُكتب مع البطاقة — الصفر والفراغ محوٌ صادق (يعود
+      // الاشتقاق) والموجب تجاوزٌ مطلق لهذا الصنف — خارج شرطي التعبئة (صنف
+      // بلا مجموعة تحفظ تجاوزاته كذلك). (س305/D-308.)
       for (final tr in _priceTiers) {
         await widget.db.setItemTierPrice(
             itemId: savedItemId,
@@ -1043,9 +1042,9 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
             ),
         ]);
       }
-      // س-123/س-124: ملفات الصورة بعد نجاح الصف — الاستبدال يحذف
-      // الملفين القديمين ويحفظ الجديدين (لا ملفات يتيمة)، والحذف
-      // يمسح الحقل والملفين معاً.
+      // ملفات الصورة بعد نجاح الصف: الاستبدال يحذف الملفين القديمين ويحفظ
+      // الجديدين (لا ملفات يتيمة)، والحذف يمسح الحقل والملفين معاً.
+      // (س-123/س-124.)
       if (_isEdit && _deleteImage && _hasExistingImage) {
         await widget.db.clearItemImages(savedItemId);
         await deleteItemImagesFiles(
@@ -1169,9 +1168,9 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
   @override
   Widget build(BuildContext context) {
     final item = widget.existing;
-    // د7/س316 (D-280): حماية الفقدان — مغادرة البطاقة بمحتوى غير
-    // محفوظ تُوقف على نافذة القرار — والحفظ الناجح يغلق بمساره
-    // المباشر (pop) فلا يمر بالبوابة.
+    // حماية الفقدان: مغادرة البطاقة بمحتوى غير محفوظ تُوقف على نافذة القرار —
+    // والحفظ الناجح يغلق بمساره المباشر (pop) فلا يمر بالبوابة.
+    // (د7/س316/D-280.)
     return PopScope<Object?>(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -1198,10 +1197,9 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
               ),
           ],
         ),
-        // س330 (تصور المالك المعتمد): خياران أعلى بطاقة القائم —
-        // «بطاقة الصنف» افتراضاً و«حركة الصنف» نقرة (لوحة العريض
-        // وشاشة الجوال كلاهما) — والجديد بلا خيارين أصلاً فلا حركة
-        // لما لم يُحفظ بعد.
+        // خياران أعلى بطاقة القائم: «بطاقة الصنف» افتراضاً و«حركة الصنف»
+        // نقرة (لوحة العريض وشاشة الجوال كلاهما) — والجديد بلا خيارين أصلاً
+        // فلا حركة لما لم يُحفظ بعد. (س330/تصور المالك المعتمد.)
         body: _isEdit
             ? Column(
                 children: [

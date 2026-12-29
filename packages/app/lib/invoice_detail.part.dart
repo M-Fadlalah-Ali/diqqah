@@ -461,10 +461,9 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
       );
     }
     return Scaffold(
-      // د3 (توحيد الشريط العلوي لشاشات التحرير والتفصيل): التسمية
-      // بالنوع والرقم — والطباعة والمشاركة انتقلا من جسم التفاصيل
-      // (س-133/D-127 كانا أعلى التفاصيل بنصيهما) إلى أيقونتَي الشريط
-      // بعرف الأرشيف القائم (D-257: الأيقونة لا النص).
+      // التسمية بالنوع والرقم — والطباعة والمشاركة أيقونتا الشريط (لا زرّين
+      // بجسم التفاصيل) بعرف الأرشيف القائم (الأيقونة لا النص).
+      // (د3/D-257/س-133/D-127.)
       appBar: diqqahDocTopBar(
         label: invoiceDisplayLabelOf(invoice),
         onPrint: _print,
@@ -478,10 +477,9 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             horizontal: diqqahAdaptiveHorizontalMargin(context),
             vertical: 12),
         children: [
-          // س203: «مردود من هذه الفاتورة» — لكل أصل مُرحَّل حصراً
-          // (المرحّلة وأولادها مدفوعة وجزئية فالأصل المرجع في المحرك
-          // مرحَّل — س-05/س-11) ولبيعٍ وشراء أصليين فلا مردوداً على
-          // مردود — يفتح النموذج بجهة الأصل ومعرّفه معبّأً حرفاً.
+          // «مردود من هذه الفاتورة» لكل أصل مُرحَّل حصراً (ولبيعٍ وشراء
+          // أصليين فلا مردوداً على مردود) — يفتح النموذج بجهة الأصل ومعرّفه
+          // معبّأً حرفاً. (س203/س-05/س-11.)
           if (invoice.state != 'draft' &&
               (invoice.kind == 'sale' ||
                   invoice.kind == 'purchase'))
@@ -504,9 +502,8 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                 label:  Text(S.returnFromThisInvoice),
               ),
             ),
-          // س164: شريط المسودة فوق التفاصيل — لسان حالة المسودة
-          // بهوية منشئها، وزر الترحيل للبوابة أو لصاحب اليد
-          // بنفس المحرك.
+          // شريط المسودة فوق التفاصيل — لسان حالة المسودة بهوية منشئها، وزر
+          // الترحيل للبوابة أو لصاحب اليد بنفس المحرك. (س164.)
           if (invoice.state == 'draft')
             Card(
               color: Theme.of(context).colorScheme.secondaryContainer,
@@ -553,14 +550,13 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                   '${formatMinorAmount(invoice.taxDocMinor)} $_docSuffix'),
               dense: true,
             ),
-          // س-148/D-138 (دفعة 14): عدّاد التسليم «مستلم X من Y»
-          // بأساسه الافتراضي (الكميات بالواحدة) وقائمة التبديل
-          // بخيارَيها في نفس السطر — بقرار المالك الحرفي.
-          // الدفعة 21 (F-168): بكل الأنواع بعد تعميم العلم.
+          // عدّاد التسليم «مستلم X من Y» بأساسه الافتراضي (الكميات بالواحدة)
+          // وقائمة التبديل بخيارَيها في نفس السطر — وبكل الأنواع.
+          // (س-148/D-138/دفعة 14/الدفعة 21/F-168.)
           if (_lines.isNotEmpty) _deliveryCounterRow(),
-          // زر «تسليم الكل» (س43 «لا بأس») — يظهر ما دام سطر غير مستلم
-          // ويُسحب كلياً من الشاشة عند اكتمال التسليم (لا زر ميت معطل).
-          // الدفعة 21 (F-168): بكل الأنواع بعد تعميم العلم.
+          // زر «تسليم الكل» يظهر ما دام سطر غير مستلم ويُسحب كلياً من الشاشة
+          // عند اكتمال التسليم (لا زر ميت معطل) — وبكل الأنواع.
+          // (س43 «لا بأس»/الدفعة 21/F-168.)
           if (_lines.isNotEmpty && _hasUndelivered)
             Align(
               alignment: AlignmentDirectional.centerStart,
@@ -655,18 +651,17 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
               title: Text(title),
               subtitle: Text(
                   S.amountWith(formatMinorAmount(line.lineTotalDocMinor))),
-              // س-137/D-131: مربع «مستلم» الواحد — غير محدد افتراضاً
-              // لكل سطر، والتحديد يحفظ فوراً. الدفعة 21 (F-168): بكل
-              // الأنواع بعد تعميم العلم بكلمة المالك.
+              // مربع «مستلم» الواحد — غير محدد افتراضاً لكل سطر، والتحديد
+              // يحفظ فوراً — وبكل الأنواع. (س-137/D-131/الدفعة 21/F-168.)
               trailing: Checkbox(
                 value: line.delivered,
                 onChanged: _busy
                     ? null
                     : (value) => _toggleDelivered(line, value ?? false),
               ),
-              // س-144/D-136: سطر الفاتورة من مواضع ورقة الصنف الخمسة.
-              // س375: العودة من الورقة تجدد القراءة — اسم الصنف بالسطر
-              // قد تغيّر بيد الورقة (إظهار الواقع F-016).
+              // سطر الفاتورة من مواضع ورقة الصنف الخمسة — والعودة من الورقة
+              // تجدد القراءة فاسم الصنف بالسطر قد تغيّر بيد الورقة (إظهار
+              // الواقع). (س-144/D-136/س375/F-016.)
               onTap: () => showItemSheet(context, widget.db, line.itemId,
                   itemName, onEdited: _load),
             ),

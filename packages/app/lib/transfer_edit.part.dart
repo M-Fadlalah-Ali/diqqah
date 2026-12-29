@@ -74,10 +74,9 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
       _currencies = currencies;
       _fromBoxId = _boxes.isEmpty ? null : _boxes.first.boxId;
       _toBoxId = _boxes.length < 2 ? null : _boxes[1].boxId;
-      // س405 (ب-4 — قوالب السندات): نصف الجاهز من قالب التحويل —
-      // المصدر والاستقبال والملاحظة والمبلغ إن خُزن بخياره الصريح
-      // [قرر] — والغائب أو الساقط من قوائمه النشطة يسقط صامتاً بعرف
-      // س203 (لا قيمة فانتقائية بالقائمة ولا انكسار).
+      // نصف الجاهز من قالب التحويل: المصدر والاستقبال والملاحظة والمبلغ
+      // إن خُزن بخياره الصريح — والغائب أو الساقط من قوائمه النشطة يسقط
+      // صامتاً (لا قيمة فانتقائية بالقائمة ولا انكسار). (س405 ب-4/عرف س203.)
       final presetFrom = widget.initialFromBoxId;
       if (presetFrom != null && _boxes.any((b) => b.boxId == presetFrom)) {
         _fromBoxId = presetFrom;
@@ -96,9 +95,9 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
       }
       _loaded = true;
     });
-    // د7/س316 (D-280): لقطة النقاوة عقب التحميل — الصندوقان المبدلان
-    // والتاريخ والمبلغ والبيان وصرف العملة، فما تغير عنها حرسٌ عند
-    // المغادرة بلا نافذة القرار.
+    // لقطة النقاوة عقب التحميل: الصندوقان المبدلان والتاريخ والمبلغ والبيان
+    // وصرف العملة — فما تغير عنها حرسٌ عند المغادرة بلا نافذة القرار.
+    // (د7/س316/D-280.)
     _capturePristineFormState();
   }
 

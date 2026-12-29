@@ -261,9 +261,9 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       InvoiceArchiveSide.purchases => kSideFilterPurchases,
       null => null,
     };
-    // س245 (D-261): «اليوم» الافتراض — الحقلان يملآن قبل أول تحميل
-    // فأول قائمة تصل محكومة به من غير ازدواج استعلام، والشريط يُخبره
-    // بinitialPreset فيتلون اختصاره من أول بناء.
+    // «اليوم» الافتراض: الحقلان يملآن قبل أول تحميل فأول قائمة تصل محكومة
+    // به من غير ازدواج استعلام، والشريط يُخبره بinitialPreset فيتلون
+    // اختصاره من أول بناء. (س245/D-261.)
     if (widget.initialDatePreset != null) {
       final (f, t) =
           diqqahRangeShortcutDates(widget.initialDatePreset!);
@@ -654,10 +654,10 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
   }
 
   void _openDetail(int invoiceId) {
-    // D-255 (الموجة 5 س299 — شل سطح المكتب المزدوج): فوق حد م06 تفتح
-    // البطاقةُ تفاصيلَها بلوحة الشل لا بشاشة منبثقة — نص القرار: «الاختيار
-    // من القائمة يفتح التفاصيل في اللوحة لا بشاشة منبثقة» — وعنده وأدنه
-    // الدفع بشاشة كاملة كما كان حرفاً فلا موضع مختبر يتحرك.
+    // فوق حد م06 تفتح البطاقةُ تفاصيلَها بلوحة الشل لا بشاشة منبثقة —
+    // وعنده وأدنه الدفع بشاشة كاملة كما كان حرفاً فلا موضع مختبر يتحرك.
+    // (D-255/س299/نص القرار: «الاختيار من القائمة يفتح التفاصيل في
+    // اللوحة لا بشاشة منبثقة».)
     if (diqqahDesktopShellActive(context)) {
       if (_desktopDetailId == invoiceId) return;
       setState(() => _desktopDetailId = invoiceId);
@@ -1089,9 +1089,9 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
         icon: const Icon(Icons.receipt_long_outlined),
         label:  Text(S.newInvoice),
       ),      ),
-      // D-255 (الموجة 5 س299): على العريض زر الإنشاء يقيم جهة البداية
-      // فوق عمود القائمة (اليمين بالعربية) لا فوق لوحة التفاصيل — وعلى
-      // الضيّق موضعه القائم حرفاً (endFloat الافتراضي بلا مساس).
+      // على العريض زر الإنشاء يقيم جهة البداية فوق عمود القائمة (اليمين
+      // بالعربية) لا فوق لوحة التفاصيل — وعلى الضيّق موضعه القائم حرفاً
+      // (endFloat الافتراضي بلا مساس). (D-255/س299.)
       floatingActionButtonLocation: desktopShell
           ? FloatingActionButtonLocation.startFloat
           : null,
@@ -1133,9 +1133,9 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                   return const Center(child: CircularProgressIndicator());
                 }
                 final rows = snapshot.data!;
-                // س210 (بحث م11): البحث المطبّق يُرشّح ألسنة العرض الثلاثة
-                // بتطبيع المجال الموثق D-064 — والرشّح هنا لا في الاستعلام
-                // فالمدى والفلاتر يبقيان حصتهما (عرضٌ لا قرار).
+                // البحث المطبّق يُرشّح ألسنة العرض الثلاثة بتطبيع المجال الموثق
+                // D-064 — والرشّح هنا لا في الاستعلام فالمدى والفلاتر يبقيان
+                // حصتهما (عرضٌ لا قرار). (س210/بحث م11.)
                 final q = _appliedQuery;
                 final visible = q.isEmpty
                     ? rows
@@ -1173,10 +1173,9 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                   );
                 }
                 return ListView(
-                  // D-255 (الموجة 5 س299): فوق الحد تسكن القائمة عمودها
-                  // بهامشها الأساسي — التوسيط سقط عن الشاشة المهاجرة
-                  // لأن العرض الواسع يُستثمر عمودين (docs/20 §5) — وعنده
-                  // وأدنه هامش م06 التكيفي القائم حرفاً.
+                  // فوق الحد تسكن القائمة عمودها بهامشها الأساسي — التوسيط سقط
+                  // عن الشاشة المهاجرة لأن العرض الواسع يُستثمر عمودين — وعنده
+                  // وأدنه هامش م06 التكيفي القائم حرفاً. (D-255/س299/docs/20 §5.)
                   padding: EdgeInsets.symmetric(
                       horizontal: desktopShell
                           ? kDiqqahAdaptiveBaseMargin
@@ -1186,9 +1185,9 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
                     // فالعرض المطبوع والمصدّر صورة العرض ذاتها (F-166).
                     for (final row in listDisplayPage(visible,
                         limit: _displayLimit))
-                      // D-246/D-252 (قرار المالك الخماسي 2026-12-02):
-                      // أثر السجل بطاقة مزدوجة بشريط عائلتها وأفعالها
-                      // خلف (⋯) — لا أزراراً دائمة ولا عموداً يفيض.
+                      // أثر السجل بطاقة مزدوجة بشريط عائلتها وأفعالها خلف (⋯) —
+                      // لا أزراراً دائمة ولا عموداً يفيض. (D-246/D-252/قرار
+                      // المالك الخماسي 2026-12-02.)
                       _archiveCard(context, row),
                     if (visible.length > _displayLimit)
                       listDisplayExpandButton(

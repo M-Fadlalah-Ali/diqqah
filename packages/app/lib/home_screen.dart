@@ -22,9 +22,8 @@ import 'currencies_screen.dart';
 import 'reports_screen.dart';
 import 'invoices_screen.dart';
 import 'vouchers_screen.dart';
-// س400 (ب-1): الشاشتان المستقلتان للتحويلات والتسويات وشاشة قيد
-// اليومية الجديدة — بسحب التبويبين من السندات الجامع بقرار الجولة
-// الرابعة س393.
+// التحويلات والتسويات شاشتان مستقلتان وقيد اليومية ثالثتهما — بعد سحب
+// تبويبيهما من السندات الجامع. (س400 ب-1/قرار س393.)
 import 'box_transfers_screen.dart';
 import 'cash_adjustments_screen.dart';
 import 'journal_entry_screen.dart';
@@ -109,10 +108,9 @@ List<HomeAlert> homeAlerts({
       action: HomeAlertAction.closeViolations,
     ));
   }
-  // ن-44 (س-أ3 — كلمة المالك «التحذير الدائم»): خزنة الجهاز غائبة
-  // فحماية النسخ انخفضت لمفتاح البرنامج — لافتة دائمة (لا وميض) ما
-  // دام الانخفاض قائماً، بلسان الخطأ إذ البيانات على المحك، وفعلها
-  // فتح الإعدادات حيث مركز النسخ وتشخيصه.
+  // خزنة الجهاز غائبة فحماية النسخ على مفتاح البرنامج: لافتة دائمة (لا
+  // وميض) بلسان الخطأ ما دام الانخفاض قائماً، وفعلها فتح مركز النسخ
+  // وتشخيصه بالإعدادات. (ن-44/س-أ3/كلمة المالك «التحذير الدائم».)
   if (health != null && health.vaultDowngrade) {
     alerts.add(HomeAlert(
       priority: 2,
@@ -296,17 +294,16 @@ class _HomeScreenState extends State<HomeScreen> {
   /// والتعليقات التاريخية على مواضعها القديمة وقائع تاريخ لا ترتيب
   /// راهن.
   static final List<(String, String, String, bool)> _modules = [
-    // س202: الفواتير بلاطتا جهتها أول الشبكة — المبيعات ثم المشتريات —
-    // على موضع بطاقة دفعة (18) ذاته لأنها أكثر ما يستعمله صاحب المنشأة،
-    // وبصلاحية «الفواتير» ذاتها (مفتاحا البلاطتين يحسمان إليها).
+    // الفواتير بلاطتا جهتها أول الشبكة — المبيعات ثم المشتريات — لأنها
+    // أكثر ما يستعمله صاحب المنشأة، وبصلاحية «الفواتير» ذاتها (مفتاحا
+    // البلاطتين يحسمان إليها). (س202.)
     ('sales', S.homeSalesNav,
         S.homeSalesNavDesc, true),
     ('purchases', S.homePurchasesNav,
         S.homePurchasesNavDesc, true),
-    // D-257 (س244 — توحيد المكان): عائلات المستندات الأربع في مكان
-    // واحد صدر الشبكة — المبيعات فالمشتريات فالطلبات (وعروض الأسعار
-    // رابعتُها متى بُنيت بD-254 بذات الموضع) — فمكان الدخول واحد لا
-    // يتفرق بين أول الشبكة ووسطها.
+    // عائلات المستندات الأربع في مكان واحد صدر الشبكة — المبيعات
+    // فالمشتريات فالطلبات وعروض الأسعار — فمكان الدخول واحد لا يتفرق
+    // بين أول الشبكة ووسطها. (D-257/س244/D-254.)
     ('orders', S.homeOrdersNav,
         S.homeOrdersNavDesc, true),
     // بلاطة عروض الأسعار: رابعة الشبكة المستقلة (مع الطلبات لا
@@ -331,9 +328,8 @@ class _HomeScreenState extends State<HomeScreen> {
     ('expenses', S.homeExpensesNav, S.homeExpensesNavDesc, true),
     ('transfers', S.homeTransfersNav, S.homeTransfersNavDesc, true),
     ('adjustments', S.homeAdjustmentsNav, S.homeAdjustmentsNavDesc, true),
-    // س400 (ب-1): قيد اليومية خلف صلاحية الدفتر [قرر] — شاشة إدخال
-    // جديدة على محركه الكامل (createMoveDraft فpostMove) خلف
-    // صلاحية الدفتر (إجابة المالك (5)).
+    // قيد اليومية شاشة إدخال على محركه الكامل (createMoveDraft فpostMove)
+    // خلف صلاحية الدفتر. (س400 ب-1/قرار المالك (5).)
     ('journal', S.homeJournalNav, S.homeJournalNavDesc, true),
     // س-139/D-133 (دفعة 12): شاشة متابعة أسطر البيع غير المستلمة —
     // بصلاحية مستقلة افتراضها للمدير حصراً وقابلة للتفويض.
@@ -358,10 +354,9 @@ class _HomeScreenState extends State<HomeScreen> {
     // المصادر، والشارة الحمراء على الرئيسية حتى تُعالج.
     ('followups', S.followupsTitle,
         S.homeFollowupsNavDesc, true),
-    // س178 (تفعيل المزامنة): البلاطة فُتحت بكلمة المالك «لا زالت بلاطة
-    // المزامنة غير مفعلة في نسخة b55» — س398 (أ-3 المعدَّلة): سُحبت من
-    // الرئيسية (المزامنة ضمن الإعدادات ببطاقة العمل الجماعي القائمة
-    // بس175/د6 بورقة العمليات) وصلاحيتها القائمة لا مساس.
+    // لا بلاطة مزامنة بالرئيسية — المزامنة ضمن الإعدادات ببطاقة العمل
+    // الجماعي بورقة العمليات، وصلاحيتها القائمة كما هي.
+    // (س398 أ-3 المعدَّلة/س175/د6/س178.)
     ('settings', S.homeSettingsNav, S.homeSettingsNavDesc, true),
   ];
 
@@ -422,10 +417,9 @@ class _HomeScreenState extends State<HomeScreen> {
     'items': Icons.inventory_2_outlined,
     'warehouses': Icons.warehouse_outlined, // الدفعة 24 (أولى م2)
     'vouchers': Icons.request_quote_outlined,
-    // س400 (ب-1): أيقونات البلاطات السبع — قبض بداخلِه (سهم داخل
-    // بعرف سطر السند القائم) ودفع بخروجه، والمصاريف فاتورة مصاريف،
-    // والتحويل بين صندوقين بسهميه المتقابلين، والتسوية ميزانها،
-    // والقيد قلمه المدوّن.
+    // أيقونات البلاطات السبع: القبض بسهم داخله (عرف سطر السند القائم)
+    // والدفع بخروجه والمصاريف فاتورة مصاريف والتحويل بين صندوقين بسهميه
+    // المتقابلين والتسوية ميزانها والقيد قلمه المدوّن. (س400 ب-1.)
     'receipts': Icons.south_west_outlined,
     'payments': Icons.north_east_outlined,
     'expenses': Icons.receipt_long_outlined,
@@ -438,9 +432,9 @@ class _HomeScreenState extends State<HomeScreen> {
     'receivables': Icons.handshake_outlined, // الذمم (س125)
     'ledger': Icons.menu_book_outlined, // الدفتر المحاسبي (س125)
     'boxes': Icons.account_balance_wallet_outlined,
-    // س398 (الدمج): أيقونة البلاطة الموحدة «المستخدمون والصلاحيات» —
-    // إدارة الحسابات تجمع الشخوص وسلطتهم، وأيقونتا الوحدات والمستخدمين
-    // والمزامنة زالت مع بلاطاتها الساقطة (أ-3 المعدَّلة والدمج).
+    // أيقونة البلاطة الموحدة «المستخدمون والصلاحيات» تجمع إدارة الشخوص
+    // وسلطتهم — وبلاطات الوحدات والمستخدمين والمزامنة لا وجود لها
+    // بالرئيسية بعد الدمج. (س397/س398/أ-3 المعدَّلة.)
     'roles': Icons.manage_accounts_outlined,
     'reports': Icons.query_stats,
     'currencies': Icons.currency_exchange,
@@ -485,10 +479,10 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    // س213 (D-217): حارس الخمول يبدأ بوجه الجلسة النشطة حصراً —
-    // القفل يدوي أو آلي (الخمول أو مغادرة التطبيق) يكتب الراية
-    // بالآلة ثم يُنادي بغلّ بوابة الإقلاع فبوابة الجهاز هي الوجه،
-    // والانحلّ هنا يوقف الحارس ذاتياً (فلا قفل على بلا جلسة).
+    // حارس الخمول على الجلسة النشطة حصراً: القفل (يدوي أو آلي بالخمول أو
+    // مغادرة التطبيق) يكتب الراية بالآلة ثم يُنادي بغلّ بوابة الإقلاع
+    // فبوابة الجهاز هي الوجه، وانحلال الجلسة هنا يوقف الحارس ذاتياً
+    // فلا قفل بلا جلسة. (س213/D-217.)
     SessionIdleGuard.instance.start(
       widget.db,
       onLocked: () => widget.onLocked?.call(),
@@ -755,9 +749,9 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-      // س413: المفضلة بذات الظرف الرفيع (الإطار يجمعها كسائر
-      // المجموعات — وبلا تغيير في سلوكها: ترويستها ودبوسها
-      // وإرشادها القائم كما هو).
+      // المفضلة بالظرف الرفيع ذاته كسائر المجموعات (الإطار يجمعها)
+      // — وسلوكها كما كان بلا تغيير: ترويستها ودبوسها وإرشادها.
+      // (س413.)
       child: _sectionFrame(
         'favorites',
         Column(
@@ -972,14 +966,13 @@ class _HomeScreenState extends State<HomeScreen> {
                         // ن-03 (س321): لافتة فشل قراءة الجلسة — الباب
                         // مقفول حتى تنجح إعادة المحاولة.
                         if (_sessionLoadFailed) _sessionFailedBanner(context),
-                        // س395 (أ-1 المعدَّلة): المفضلة أول الأقسام —
-                        // هجرة لاصقات الوصول السريع (س203) إليها بلا
-                        // فقدان (المفتاح ذاته والحد أربعة).
+                        // المفضلة أول الأقسام وتحمل لاصقات الوصول السريع
+                        // سابقاً بمفاتيحها ذاتها وحدّها الأربعة بلا فقدان.
+                        // (س395 أ-1 المعدَّلة/س203.)
                         _favoritesSection(permissions),
-                        // س395 (أ-1 المعدَّلة) وس209 الطبقة 5: شبكة
-                        // الأقسام الأربعة بعناوينها المعنونة — بطاقات
-                        // على العريض وبلاطات قائمة على الضيّق (قانون
-                        // العرض).
+                        // شبكة الأقسام الأربعة بعناوينها المعنونة — بطاقات
+                        // على العريض وبلاطات قائمة على الضيّق (قانون العرض).
+                        // (س395 أ-1 المعدَّلة/س209 الطبقة 5.)
                         _sectionsGrid(permissions),
                         // س209 الطبقة 6: التذييل — سطر الإصدار.
                         _homeFooter(),
@@ -1084,10 +1077,10 @@ class _HomeScreenState extends State<HomeScreen> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
           kDiqqahSpacingM, kDiqqahSpacingS, kDiqqahSpacingM, 0),
-      // س209: عرض البطاقتين من قيود التخطيط لا من قراءة MediaQuery —
-      // درس الاختبار المحافي الموثق بالدفعة: القراءة الصفرية ل MediaQuery
-      // بلا حجم تولد قيوداً سالبة تكسر البناء، وقيود التخطيط هي
+      // عرض البطاقتين من قيود التخطيط لا من قراءة MediaQuery — القراءة
+      // الصفرية بلا حجم تولد قيوداً سالبة تكسر البناء، وقيود التخطيط هي
       // الحقيقة السارية أبداً فالبطاقة من قيدها لا من قراءة خارجية.
+      // (س209.)
       child: LayoutBuilder(builder: (context, constraints) {
         final double cardWidth = constraints.maxWidth.isFinite &&
                 constraints.maxWidth > kDiqqahSpacingS
@@ -1450,9 +1443,9 @@ class _HomeScreenState extends State<HomeScreen> {
             dbPath: widget.dbPath,
             onRestored: widget.onRestored,
             onSessionLocked: () {
-              // س212 (D-215): التبديل عبر الآلة — الإعدادات تُغلق
-              // والراية مقفلة فبوابة الجهاز هي الوجه (لا رئيسية
-              // على جلسة مقفلة).
+              // التبديل عبر الآلة: الإعدادات تُغلق والراية مقفلة فبوابة
+              // الجهاز هي الوجه (لا رئيسية على جلسة مقفلة).
+              // (س212/D-215.)
               Navigator.of(context).pop();
               widget.onLocked?.call();
             },
@@ -1471,9 +1464,9 @@ class _HomeScreenState extends State<HomeScreen> {
           kDiqqahSpacingM, kDiqqahSpacingS, kDiqqahSpacingM, kDiqqahSpacingM),
       child: Column(
         children: [
-          // س233 (D-233 — المرحلة أ/4): مؤشرا الحالة الصغيران — النسخ
-          // والمزامنة داخل طبقة التذييل القائمة ذاتها (لا طبقة سابعة
-          // ولا شاشة انتظار) — الست طبقات (س209) باقية ستاً.
+          // مؤشرا الحالة الصغيران — النسخ والمزامنة — داخل طبقة التذييل
+          // القائمة ذاتها (لا طبقة سابعة ولا شاشة انتظار) فالست طبقات
+          // باقية ستاً. (س233/D-233/س209.)
           _statusChips(),
           if (line.isNotEmpty)
             Text(
@@ -1502,9 +1495,9 @@ class _HomeScreenState extends State<HomeScreen> {
         runSpacing: 4,
         children: [
           ListenableBuilder(
-            // س233: النسخ — المفتاح الرئيسي بالخيارات وصحة المركز معاً
-            // فالرقاقة تتجدد لحظة تغير أيهما (المركز غائب بالاختبارات
-            // فتبقى الرقاقة على وجهها الأول بلا استثناء).
+            // النسخ: المفتاح الرئيسي بالخيارات وصحة المركز معاً فالرقاقة
+            // تتجدد لحظة تغير أيهما — والمركز غائب بالاختبارات فتبقى
+            // الرقاقة على وجهها الأول بلا استثناء. (س233.)
             listenable: Listenable.merge([
               autoBackupEnabled,
               BackupCenter.instance?.health,

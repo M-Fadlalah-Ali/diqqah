@@ -785,10 +785,9 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
             activeCount: _activeFilterCount,
             onPressed: _openFilterSheet,
           ),
-          // د3 (توحيد الشريط العلوي — وصف المالك): مشاركة أرشيف العروض
-          // الناقصة تلتحق بعقد أرشيف الفواتير القائم (D-258/D-257) —
-          // أيقونة واحدة تفتح مسار المشاركة (صيغة فنطاق فوجهة)
-          // وتعطيلها بلا صفوف فلا زر ميت (عرف زر تسليم الكل).
+          // مشاركة أرشيف العروض الناقصة بعقد أرشيف الفواتير القائم — أيقونة
+          // واحدة تفتح مسار المشاركة (صيغة فنطاق فوجهة) وتعطيلها بلا صفوف
+          // فلا زر ميت (عرف زر تسليم الكل). (د3/D-258/D-257/وصف المالك.)
           IconButton(
             tooltip: S.shareAction,
             icon: const Icon(Icons.ios_share),
@@ -808,10 +807,9 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
         icon: const Icon(Icons.add),
         label: Text(S.quotationsNewAction),
       ),      ),
-      // س326 (عقد الفواتير والطلبات): على العريض زر الإنشاء يقيم جهة
-      // البداية فوق عمود القائمة (اليمين بالعربية) لا فوق لوحة
-      // التفاصيل — وعلى الضيّق موضعه القائم حرفاً (endFloat الافتراضي
-      // بلا مساس).
+      // على العريض زر الإنشاء يقيم جهة البداية فوق عمود القائمة (اليمين
+      // بالعربية) لا فوق لوحة التفاصيل — وعلى الضيّق موضعه القائم حرفاً
+      // (endFloat الافتراضي بلا مساس). (س326/عقد الفواتير والطلبات.)
       floatingActionButtonLocation: desktopShell
           ? FloatingActionButtonLocation.startFloat
           : null,
@@ -852,9 +850,9 @@ class _QuotationsScreenState extends State<QuotationsScreen> {
                     : allRows
                         .where((r) => _matchesQuery(r, q))
                         .toList();
-                // د3: صفوف الرشح الحية — قراءة زر مشاركة السجل
-                // بالشريط (الشريط خارج بناء المستقبل فقلب الفراغ يعيد
-                // البناء بإطار تالٍ مرة واحدة لا حلقة — درس س301/جولة 621).
+                // صفوف الرشح الحية تقرأ زر مشاركة السجل بالشريط — الشريط خارج بناء
+                // المستقبل فقلب الفراغ يعيد البناء بإطار تالٍ مرة واحدة لا حلقة.
+                // (د3/درس س301/جولة 621.)
                 _listRows = rows;
                 final nowEmpty = rows.isEmpty;
                 if (_rowsEmptyBeforeBuild != nowEmpty) {

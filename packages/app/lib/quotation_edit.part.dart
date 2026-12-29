@@ -198,9 +198,9 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
     if (widget.quotationId != null) {
       await _fillFromQuotation(widget.quotationId!);
     }
-    // س251/D-280 (بكلمة المالك «نفذ حماية الفقدان» و«نفذ ما هو عليه
-    // العرف»): لقطة النقاوة بعد اكتمال التحميل والتعبئة — حرس المغادرة
-    // يقارن بها فما تغير محتوى غير محفوظ يُوقف على نافذة القرار.
+    // لقطة النقاوة بعد اكتمال التحميل والتعبئة — حرس المغادرة يقارن بها فما
+    // تغير محتوى غير محفوظ يُوقف على نافذة القرار. (س251/D-280/كلمة المالك
+    // «نفذ حماية الفقدان» و«نفذ ما هو عليه العرف».)
     _capturePristineFormState();
   }
 
@@ -241,9 +241,9 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
       _validityDays.text =
           '${validityDaysBetween(head.quoteDate, head.validUntil)}';
       _narration.text = head.narration ?? '';
-      // س421 (ب — v56): لقطة العرض المخزنة تعبّئ الحقل بلسان الإنسان
-      // — والقديم المفترض NULL يبقى الحقل فارغاً فيعبّئه من الجدول
-      // أو يكتبه بيده عند الحفظ (المدقق يسميه إن فرغ بعملة أجنبية).
+      // لقطة العرض المخزنة تعبّئ الحقل بلسان الإنسان — والقديم المفترض NULL
+      // يبقى الحقل فارغاً فيعبّئه من الجدول أو يكتبه بيده عند الحفظ (المدقق
+      // يسميه إن فرغ بعملة أجنبية). (س421 ب/v56.)
       _fxRate.text = head.fxRate == null
           ? ''
           : displayRateToBase(head.fxRate!);
@@ -666,10 +666,9 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
           : ListView(
               padding: const EdgeInsets.all(12),
               children: [
-                // D-288 (س272): لا بطاقة أخطاء علوية — الإشعار الموحد
-                // قرب الزر يسمّي السبب.
-                // D-285 (س272): حقل الطرف القابل للكتابة بتصفية فورية
-                // وتطبيع عربي وترتيب الإعدادات والإضافة الفورية.
+                // لا بطاقة أخطاء علوية — الإشعار الموحد قرب الزر يسمّي السبب —
+                // وحقل الطرف قابل للكتابة بتصفية فورية وتطبيع عربي وترتيب
+                // الإعدادات والإضافة الفورية. (D-288/D-285/س272.)
                 PartySearchField(
                   parties: fittingParties,
                   selected: _partyOf(_partyId),
@@ -693,9 +692,9 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
                     ),
                   ),
                 ]),
-                // D-264 — مدخل الصلاحية أيام والانتهاء محسوب معروض
-                // لحظياً بجواره، وانتقاء التقويم يعمل عكسه: يُدخل
-                // التاريخ فيُحسب عدد الأيام عكسه فالبابان متفقان.
+                // مدخل الصلاحية أيام والانتهاء محسوب معروض لحظياً بجواره،
+                // وانتقاء التقويم يعمل عكسه: يُدخل التاريخ فيُحسب عدد الأيام
+                // عكسه فالبابان متفقان. (D-264.)
                 TextField(
                   key: const ValueKey('quotation_validity_days'),
                   controller: _validityDays,
@@ -709,9 +708,9 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
                       tooltip: S.quotationsPickValidUntil,
                       icon: const Icon(Icons.event_outlined),
                       onPressed: () async {
-                        // D-264: الباب العكسي — انتقاء التقويم يُدخل
-                        // تاريخ الانتهاء مباشرة فيُحسب عدد الأيام عكسه
-                        // فالبابان متفقان دائماً (نمط منتقي س182 ذاته).
+                        // الباب العكسي: انتقاء التقويم يُدخل تاريخ الانتهاء مباشرة
+                        // فيُحسب عدد الأيام عكسه فالبابان متفقان دائماً (نمط منتقي
+                        // س182 ذاته). (D-264.)
                         final initial =
                             DateTime.tryParse(computedValidUntil);
                         final picked = await showDatePicker(
@@ -759,9 +758,9 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
                   ],
                   onChanged: (value) {
                     setState(() => _currencyId = value ?? 1);
-                    // س421 (ب — v56): تغيير العملة يعبّئ لقطةً من آخر
-                    // سعر بالجدول إن كان الحقل فارغاً (D-070: الجدول
-                    // ملء الافتراض فحسب) — والتحويل للأساسية يخليه.
+                    // تغيير العملة يعبّئ لقطةً من آخر سعر بالجدول إن كان الحقل
+                    // فارغاً (الجدول ملء الافتراض فحسب) — والتحويل للأساسية
+                    // يخليه. (س421 ب/v56/D-070.)
                     if (_currencyId == _baseCurrencyId) {
                       _fxRate.clear();
                     } else {

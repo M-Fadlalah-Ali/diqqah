@@ -726,9 +726,9 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
     final familyColor =
         diqqahFamilyColor(context, quotationFamilyOf(head.direction));
     return Scaffold(
-      // د3 (توحيد الشريط العلوي لشاشات التحرير والتفصيل): التسمية
-      // القائمة بالنوع والرقم — والطباعة والمشاركة أيقونتا الشريط
-      // بعد أن كانا زرّين بجسم التفاصيل (عقد أرشيف الفواتير القائم).
+      // التسمية القائمة بالنوع والرقم — والطباعة والمشاركة أيقونتا الشريط
+      // (لا زرّين بجسم التفاصيل — عقد أرشيف الفواتير القائم).
+      // (د3/توحيد الشريط العلوي لشاشات التحرير والتفصيل.)
       appBar: diqqahDocTopBar(
         label: quotationDisplayLabel(head),
         onPrint: _print,

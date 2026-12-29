@@ -703,9 +703,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final anyFulfilled =
         preview != null && preview.fulfilment.any((f) => f.fulfilledQtyBase > 0);
     return Scaffold(
-      // د3 (توحيد الشريط العلوي لشاشات التحرير والتفصيل): التسمية
-      // القائمة بالنوع والرقم — والطباعة والمشاركة أيقونتا الشريط
-      // بعد أن كانا زرّين بجسم التفاصيل (عقد أرشيف الفواتير القائم).
+      // التسمية القائمة بالنوع والرقم — والطباعة والمشاركة أيقونتا الشريط
+      // (لا زرّين بجسم التفاصيل — عقد أرشيف الفواتير القائم).
+      // (د3/توحيد الشريط العلوي لشاشات التحرير والتفصيل.)
       appBar: diqqahDocTopBar(
         label: orderDisplayLabel(head),
         onPrint: _print,
@@ -876,9 +876,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         icon: const Icon(Icons.check_circle_outline),
                         label:       Text(S.ordersCloseAction),
                       ),
-                      // ن-75 (س358): الإغلاق الجزئي — عفى المتبقي
-                      // صراحةً لأمر نُفّذ بعضه (وبقاؤه معلقاً كان أبوابه
-                      // موصودة كلها قبلها).
+                      // الإغلاق الجزئي — عفى المتبقي صراحةً لأمر نُفّذ بعضه (بقاؤه
+                      // معلقاً كان أبوابه موصودة كلها قبلها). (ن-75/س358.)
                       if (!fullyFulfilled)
                         OutlinedButton.icon(
                           onPressed: anyFulfilled ? _closePartially : null,

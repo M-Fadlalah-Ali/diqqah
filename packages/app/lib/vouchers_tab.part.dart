@@ -628,9 +628,9 @@ class _VouchersTabState extends State<_VouchersTab>
                         for (final c in custody) ...[
                           Text(_custodyLine(c, cap),
                               style: Theme.of(context).textTheme.bodySmall),
-                          // س162: شرائح الأعمار بنص س105 «توزيع الأعمار
-                          // بشرائح (0-7/8-15/…)» — والتوزيع نقي بالتطبيق
+                          // شرائح الأعمار (0-7/8-15/…) والتوزيع نقي بالتطبيق —
                           // والمجموعة بلا طابع («غير معروف») لا شرائح لها.
+                          // (س162/نص س105.)
                           if (_custodySlicesLine(c.userId, entries) != null)
                             Padding(
                               padding:
@@ -674,9 +674,9 @@ class _VouchersTabState extends State<_VouchersTab>
                 _scopeEmptyHint,
                 loadTitle: _scopeLoadTitle,
                 (row) {
-                  // س208: النمط الموحد — بطاقة بقائمة سياق س207 بفعاليات
-                  // المضيف القائمة حصراً (المشاركة د6 — د6/س315) ونسخ
-                  // المعرّف، وأيقونة الاتجاه قبض/دفع وسطر معلومات مقصوص.
+                  // النمط الموحد: بطاقة بقائمة سياق بفعاليات المضيف القائمة
+                  // حصراً (المشاركة) ونسخ المعرّف، وأيقونة الاتصال قبض/دفع
+                  // وسطر معلومات مقصوص. (س208/س207/د6/س315.)
                   final onShare = () => shareVoucherDoc(
                         db: widget.db,
                         context,

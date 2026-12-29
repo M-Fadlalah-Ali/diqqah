@@ -139,9 +139,9 @@ class _ItemsScreenState extends State<ItemsScreen> {
   }
 
   Future<void> _openItem(Item item) async {
-    // س329: فوق الحد يفتح الاختيار بطاقة المختار باللوحة (تضمين البطاقة
-    // القائمة لا اختراع تفاصيل) — وعنده وأدنه الدفع بشاشة كاملة كما
-    // كان حرفاً فلا موضع مختبر قائم يتحرك.
+    // فوق الحد يفتح الاختيار بطاقة المختار باللوحة (تضمين البطاقة القائمة لا
+    // اختراع تفاصيل) — وعنده وأدنه الدفع بشاشة كاملة كما كان حرفاً فلا موضع
+    // مختبر قائم يتحرك. (س329.)
     if (diqqahDesktopShellActive(context)) {
       if (!_panelNew && _panelItem?.id == item.id) return;
       if (!await _confirmPanelLeave()) return;
@@ -244,9 +244,9 @@ class _ItemsScreenState extends State<ItemsScreen> {
                     ),
                   );
                 }
-                // د6 (س315 — التقسيم المتدرج): شحنة [kListDisplayPageSize]
-                // صفّاً ثم زر التوسيع بعدّاد الباقي (س221/س223) —
+                // شحنة [kListDisplayPageSize] صفّاً ثم زر التوسيع بعدّاد الباقي —
                 // والتدفق كامل كما هو والحد بناء واجهة حصراً.
+                // (د6/س315/س221/س223.)
                 final shown = listDisplayPage(visible, limit: _displayLimit);
                 final remaining = visible.length - shown.length;
                 return ListView.builder(
@@ -355,14 +355,14 @@ class _ItemsScreenState extends State<ItemsScreen> {
         icon: const Icon(Icons.inventory_2_outlined),
         label: Text(S.itemsAddItem),
       ),      ),
-      // س326 (عقد الفواتير والطلبات): على العريض زر الإنشاء يقيم جهة
-      // البداية فوق عمود القائمة (اليمين بالعربية) لا فوق لوحة البطاقة
-      // — وعلى الضيّق موضعه القائم حرفاً (endFloat الافتراضي بلا مساس).
+      // على العريض زر الإنشاء يقيم جهة البداية فوق عمود القائمة (اليمين
+      // بالعربية) لا فوق لوحة البطاقة — وعلى الضيّق موضعه القائم حرفاً
+      // (endFloat الافتراضي بلا مساس). (س326/عقد الفواتير والطلبات.)
       floatingActionButtonLocation:
           desktopShell ? FloatingActionButtonLocation.startFloat : null,
-      // س329: فوق الحد القائمة عمود الشل الأول ولوحة البطاقة ثانية
-      // (التوسيط سقط بالهجرة بنص القرار) — وعنده وأدنه التوسيط القائم
-      // حرفاً فلا موضع مختبر يتحرك.
+      // فوق الحد القائمة عمود الشل الأول ولوحة البطاقة ثانية (التوسيط سقط
+      // بالهجرة بنص القرار) — وعنده وأدنه التوسيط القائم حرفاً فلا موضع
+      // مختبر يتحرك. (س329.)
       body: desktopShell
           ? DiqqahDesktopShell(
               master: listBody,

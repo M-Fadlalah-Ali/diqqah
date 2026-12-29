@@ -242,10 +242,10 @@ class _VouchersScreenState extends State<VouchersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // س327 (مسار التجربة الموحد): فوق حد م06 يسكن سجل السندات شلَّ
-    // سطح المكتب — قائمة وحيدة بلوحة التفاصيل للسجل المختار عموداً
-    // ثانياً («الشل يهجر الشاشةَ الشاشة» docs/20 §1.5) — وعنده وأدنه
-    // البنية القائمة كما هي حرفاً فلا موضع مختبر قائم يتحرك.
+    // فوق حد م06 يسكن سجل السندات شلَّ سطح المكتب — قائمة وحيدة بلوحة
+    // التفاصيل للسجل المختار عموداً ثانياً («الشل يهجر الشاشةَ الشاشة»)
+    // — وعنده وأدنه البنية القائمة كما هي حرفاً فلا موضع مختبر قائم
+    // يتحرك. (س327/docs/20 §1.5.)
     final desktopShell = diqqahDesktopShellActive(context);
     final body = _VouchersTab(
       key: _voucherTabKey,
@@ -258,9 +258,9 @@ class _VouchersScreenState extends State<VouchersScreen> {
     );
     return Scaffold(
       appBar: AppBar(
-        // س318 (د8 — D-321): العدسة تفتح البحث مكان العنوان (الإغلاق
-        // يمسح الكلمة فلا يبقى شرط تصفية خفي) والقُمع يفتح ورقة فلاتر
-        // القائمة بحالتها الحية — والجسم للقائمة وحده لا سطر قبله.
+        // العدسة تفتح البحث مكان العنوان (الإغلاق يمسح الكلمة فلا يبقى شرط
+        // تصفية خفي) والقُمع يفتح ورقة فلاتر القائمة بحالتها الحية —
+        // والجسم للقائمة وحده لا سطر قبله. (س318/د8/D-321.)
         title: _searchOpen
             ? TextField(
                 key: const ValueKey('vouchers_search_field'),
@@ -305,9 +305,8 @@ class _VouchersScreenState extends State<VouchersScreen> {
             activeCount: _activeFilters,
             onPressed: _openActiveTabFilters,
           ),
-          // د6 (س315 — تعميم المشاركة الثنائية للسندات): مشاركة أرشيف
-          // القائمة بمسار المشاركة الموحد (D-258/D-313) — والتمكين
-          // بمتانة الصفوف فلا زر ميت (عرف زر تسليم الكل).
+          // مشاركة أرشيف القائمة بمسار المشاركة الموحد — والتمكين بمتانة
+          // الصفوف فلا زر ميت (عرف زر تسليم الكل). (د6/س315/D-258/D-313.)
           IconButton(
             tooltip: S.shareAction,
             icon: const Icon(Icons.ios_share),
@@ -321,15 +320,15 @@ class _VouchersScreenState extends State<VouchersScreen> {
         icon: const Icon(Icons.add_circle_outline),
         label: Text(_scopeFabLabel),
       ),
-      // س327 (عقد السجلات الكبرى): على العريض زر الإنشاء يقيم جهة
-      // البداية فوق عمود القائمة (اليمين بالعربية) لا فوق لوحة
-      // التفاصيل — وعلى الضيّق موضعه القائم حرفاً.
+      // على العريض زر الإنشاء يقيم جهة البداية فوق عمود القائمة (اليمين
+      // بالعربية) لا فوق لوحة التفاصيل — وعلى الضيّق موضعه القائم حرفاً.
+      // (س327/عقد السجلات الكبرى.)
       floatingActionButtonLocation: desktopShell
           ? FloatingActionButtonLocation.startFloat
           : null,
-      // س403 (ب-2): زر «إدخال متعدد» أسفل السجل — الثانوي من الثلاثية
-      // المعتمدة (س393/ب-4 قرار موضعه «الزر أسفل السجل») بأبواب
+      // زر «إدخال متعدد» أسفل السجل (الثانوي من الثلاثية المعتمدة) بأبواب
       // المقبوضات والمدفوعات والمصاريف حصراً — والأرشيف بلا زر.
+      // (س403 ب-2/قرار س393/ب-4 «الزر أسفل السجل».)
       bottomNavigationBar: _multiEntryBar,
       body: desktopShell
           ? DiqqahDesktopShell(master: body, detail: _desktopDetailBody())
@@ -429,9 +428,9 @@ Widget tabList<T>(BuildContext context, AsyncSnapshot<List<T>> snapshot,
   if (!snapshot.hasData) {
     return const Center(child: CircularProgressIndicator());
   }
-  // س318 (د8 — D-321): الصفوف المبحوثة إن مررها التبويب وإلا صفوف
-  // القراءة — والفراغ بلسانين صادقين: فراغ الأصل بلسانه القائم
-  // وفراغ البحث بلسان سجلات المستندات القائم (noSearchResults).
+  // الصفوف المبحوثة إن مررها التبويب وإلا صفوف القراءة — والفراغ
+  // بلسانين صادقين: فراغ الأصل بلسانه القائم وفراغ البحث بلسان سجلات
+  // المستندات القائم (noSearchResults). (س318/د8/D-321.)
   final data = rows ?? snapshot.data!;
   if (data.isEmpty) {
     // س225 (خ6): حالة الفراغ الحية بدل النص العائم — واللسان
@@ -451,9 +450,9 @@ Widget tabList<T>(BuildContext context, AsyncSnapshot<List<T>> snapshot,
   // للورقة). (س208/س223/عقد س221/D-016.)
   final shown = listDisplayPage(data, limit: displayLimit);
   final remaining = data.length - shown.length;
-  // س327 (مسار التجربة الموحد): فوق الحد تسكن القائمة عمودها
-  // الأول بهامشها الأساسي (عقد الفواتير والطلبات والعروض) — وعنده
-  // وأدنه هامش م06 التكيفي القائم حرفاً.
+  // فوق الحد تسكن القائمة عمودها الأول بهامشها الأساسي (عقد الفواتير
+  // والطلبات والعروض) — وعنده وأدنه هامش م06 التكيفي القائم حرفاً.
+  // (س327/مسار التجربة الموحد.)
   final horizontal = diqqahDesktopShellActive(context)
       ? kDiqqahAdaptiveBaseMargin
       : diqqahAdaptiveHorizontalMargin(context);

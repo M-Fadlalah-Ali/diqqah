@@ -190,10 +190,10 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
           }
         }
       }
-      // س405 (ب-4 — قوالب السندات): تعبئة نصف الجاهز بعد تعبئة الباب
-      // والطرف — الصندوق والحساب المباشر والملاحظة والمبلغ إن خُزن
-      // بخياره الصريح [قرر] — والغائب أو الساقط من قوائمه النشطة
-      // يسقط صامتاً بعرف س203 (لا قيمة فانتقائية بالقائمة ولا انكسار).
+      // تعبئة نصف الجاهز من القالب بعد تعبئة الباب والطرف: الصندوق والحساب
+      // المباشر والملاحظة والمبلغ إن خُزن بخياره الصريح — والغائب أو
+      // الساقط من قوائمه النشطة يسقط صامتاً (لا قيمة فانتقائية بالقائمة
+      // ولا انكسار). (س405 ب-4/عرف س203.)
       final presetBox = widget.initialBoxId;
       if (presetBox != null && _boxes.any((b) => b.boxId == presetBox)) {
         _boxId = presetBox;
@@ -218,9 +218,9 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
     if (_partyId != null) {
       await _reloadOpenInvoices();
     }
-    // د7 (س316 — حماية الفقدان لبقية النماذج، عرف D-280 بس251): لقطة
-    // النقاوة بعد اكتمال التحميل والبذرة والمطابقات — النموذج النقي
-    // يغادر حراً وما تغير عنها يُوقف على نافذة القرار عند المغادرة.
+    // حماية الفقدان: لقطة النقاوة بعد اكتمال التحميل والبذرة والمطابقات —
+    // النموذج النقي يغادر حراً وما تغير عنها يُوقف على نافذة القرار عند
+    // المغادرة. (د7/س316/عرف D-280 بس251.)
     _capturePristineFormState();
   }
 
@@ -448,16 +448,16 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
       fxRate: _fxValue,
       amountDocMinor: _amountValue,
       narration: _narration.text.trim().isEmpty ? null : _narration.text.trim(),
-      // س202: الصفوف الصفرية غير الممسوسة لا تُرسل — liveVoucherAllocations
-      // أعلاه — فيستقيم الدفع الجزئي والمطابقة الآلية بالأقدمية معاً،
-      // والحرس المجالي باقٍ على ما يعبر.
+      // الصفوف الصفرية غير الممسوسة لا تُرسل (liveVoucherAllocations
+      // أعلاه) فيستقيم الدفع الجزئي والمطابقة الآلية بالأقدمية معاً،
+      // والحرس المجالي باقٍ على ما يعبر. (س202.)
       allocations: liveVoucherAllocations([
         for (final a in _allocations)
           (
             a.invoiceId,
-            // D-102: الحقل مفصول — والقراءة تنزع الفواصل (كسر CI جولة
-            // 114: رسالة المدقق الحرفية «مطبَّق الفاتورة رقم 2 يجب أن
-            // يكون أكبر من صفر» كشفتها بطاقة الرسائل المعادة للنافذة)
+            // الحقل مفصول والقراءة تنزع الفواصل — ورسالة المدقق الحرفية
+            // («مطبَّق الفاتورة رقم 2 يجب أن يكون أكبر من صفر») تُعاد ببطاقة
+            // الرسائل المعادة للنافذة. (D-102/درس جولة CI 114.)
             parseGroupedInt(a.applied.text.trim()),
             // ن-78 (م10): رقم الفاتورة الظاهر — لسان رسائل المدقق.
             a.invoiceNumber,
@@ -485,9 +485,9 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
       _errors = null;
     });
     try {
-      // س104: المعلّق مساره الوحيد createHeldVoucher — قبضه يُقيد على
-      // حساب الطريق لحظة الحفظ ولا يدخل الصندوق ولا يُرقَّم إلا
-      // باعتماد صاحب الصلاحية، بهوية المانِح من الجلسة (عرف س101).
+      // المعلّق مساره الوحيد createHeldVoucher — قبضه يُقيد على حساب الطريق
+      // لحظة الحفظ ولا يدخل الصندوق ولا يُرقَّم إلا باعتماد صاحب الصلاحية،
+      // بهوية المانِح من الجلسة. (س104/عرف س101.)
       if (_holdsForApproval) {
         final s = _session!;
         await widget.db.createHeldVoucher(
@@ -538,9 +538,9 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
     final directChoices = _directChoices;
     final box = _box;
     final unapplied = _amountValue - _appliedTotal;
-    // د7/س316 (D-280): حماية الفقدان — المغادرة بمحتوى غير محفوظ
-    // تُوقف على نافذة القرار («متابعة التحرير» أو «تجاهل والمغادرة») —
-    // والحفظ الناجح يغلق بمساره المباشر (pop) فلا يمر بالبوابة.
+    // حماية الفقدان: المغادرة بمحتوى غير محفوظ تُوقف على نافذة القرار
+    // («متابعة التحرير» أو «تجاهل والمغادرة») — والحفظ الناجح يغلق بمساره
+    // المباشر (pop) فلا يمر بالبوابة. (د7/س316/D-280.)
     return PopScope<Object?>(
       // canPop زائف دوماً والقرار في البوابة ذاتها — فالكتابة في حقلٍ
       // لا تُعيد بناء النموذج فلو قُرئت الحراسة وقت البناء لبقيت ساذجة
@@ -585,9 +585,9 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                         ),
                       ),
                     ),
-                  // س104: أدوار تعلق قبضها («مندوب») لا ترى منسدلَي النوع
-                  // والجهة أصلاً — القبض الطرفي حصراً فرضٌ مسبق لا خيار
-                  // يُعطَّل (بوابة لا تفشل بل لا تُعرض — عرف س101).
+                  // أدوار تعليق القبض («مندوب») لا ترى منسدلَي النوع والجهة —
+                  // القبض الطرفي حصراً فرضٌ مسبق لا خيار يُعطَّل (بوابة لا
+                  // تفشل بل لا تُعرض). (س104/عرف س101.)
                   if (!_holdsForApproval)
                     DropdownButtonFormField<String>(
                       initialValue: _kind.storageValue,
@@ -672,10 +672,10 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                     Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: Text(
-                        // س-121 (D-116): رصيد الصندوق المختار قبل الحفظ —
-                        // بنفس سطر الفاتورة النقدية (س-105/D-106) — بلفظ
-                        // المالك «رصيد الصندوق في السندات غير موجود»،
+                        // رصيد الصندوق المختار قبل الحفظ — بنفس سطر الفاتورة النقدية
+                        // بلفظ المالك «رصيد الصندوق في السندات غير موجود» —
                         // ويتجدد مع تبديل الصندوق (القائمة محملة بأرصدتها).
+                        // (س-121/D-116/س-105/D-106.)
                         S.vouchersBalanceNow(
                             formatMinorAmount(_box!.balanceBaseMinor),
                             kBaseCurrencySymbol),
@@ -789,9 +789,9 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                         InputDecoration(labelText: S.vouchersNoteOptional),
                   ),
                   const SizedBox(height: 8),
-                  // س104: لسان الدور قبل الحفظ — بلسان الحقيقة المحاسبية:
-                  // التحصيل يُقيد على حساب الطريق وتصفو ذمة العميل بوقوع
-                  // القبض، ولا صندوق ولا رقم إلا بالاعتماد (إظهار الواقع F-016).
+                  // لسان الدور قبل الحفظ بلسان الحقيقة المحاسبية: التحصيل يُقيد
+                  // على حساب الطريق وتصفو ذمة العميل بوقوع القبض، ولا صندوق
+                  // ولا رقم إلا بالاعتماد (إظهار الواقع). (س104/F-016.)
                   if (_holdsForApproval)
                     Card(
                       color: Theme.of(context).colorScheme.secondaryContainer,
@@ -805,9 +805,9 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                               S.vouchersAgentRoleNote(_session!.role.name),
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
-                            // س105: لسان المتباح تحت السقف قبل أن يفصل
-                            // المحرك — والفوق السقف (سقف خُفض دون معلّقات
-                            // قائمة) يُعرض صادقاً بلسان التسليم أولاً.
+                            // لسان المتباح تحت السقف قبل أن يفصل المحرك — والفوق
+                            // السقف (سقف خُفض دون معلّقات قائمة) يُعرض صادقاً
+                            // بلسان التسليم أولاً. (س105.)
                             if (_custodyCap > 0) ...[
                               const SizedBox(height: 4),
                               Text(

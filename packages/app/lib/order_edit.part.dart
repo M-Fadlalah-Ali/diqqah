@@ -215,9 +215,9 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     if (widget.orderId != null) {
       await _fillFromOrder(widget.orderId!);
     } else {
-      // س246 (D-265): بذرة التحويل من عرض مقبول — طرف العرض وعملته
-      // وأسطره المحددة بأسعارها المعروضة (لقطة لحظية لا ربط حي —
-      // عرف لقطة التكلفة س-57 ذاته).
+      // بذرة التحويل من عرض مقبول: طرف العرض وعملته وأسطره المحددة بأسعارها
+      // المعروضة (لقطة لحظية لا ربط حي — عرف لقطة التكلفة ذاته).
+      // (س246/D-265/س-57.)
       final seed = widget.quotationSeed;
       if (seed != null) {
         final wanted = widget.quotationSeedLineIds;
@@ -228,10 +228,10 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
         setState(() {
           _partyId = seed.quotation.partyId;
           _currencyId = seed.quotation.currencyId;
-          // س421 (ب — v56): الجسر — لقطة الأمر من لقطة عرضه الموعودة
-          // (بلسان الإنسان) لا من الجدول الأحدث: الوعد بعملته سعرُه
-          // الذي وُعد به — والقديم المفترض NULL فلا تعبئة ويبقى الجلب
-          // الأحدث واليد الآدمية كما كانا.
+          // الجسر: لقطة الأمر من لقطة عرضه الموعودة (بلسان الإنسان) لا من
+          // الجدول الأحدث — الوعد بعملته سعرُه الذي وُعد به — والقديم المفترض
+          // NULL فلا تعبئة ويبقى الجلب الأحدث واليد الآدمية كما كانا.
+          // (س421 ب/v56.)
           if (seed.quotation.fxRate != null) {
             _fxRate.text = displayRateToBase(seed.quotation.fxRate!);
           }
@@ -256,9 +256,9 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
         });
       }
     }
-    // س251/D-280 (بكلمة المالك «نفذ حماية الفقدان» و«نفذ ما هو عليه
-    // العرف»): لقطة النقاوة بعد اكتمال التحميل والتعبئة — حرس المغادرة
-    // يقارن بها فما تغير محتوى غير محفوظ يُوقف على نافذة القرار.
+    // لقطة النقاوة بعد اكتمال التحميل والتعبئة — حرس المغادرة يقارن بها فما
+    // تغير محتوى غير محفوظ يُوقف على نافذة القرار. (س251/D-280/كلمة المالك
+    // «نفذ حماية الفقدان» و«نفذ ما هو عليه العرف».)
     _capturePristineFormState();
   }
 
@@ -297,9 +297,9 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
       _date.text = head.orderDate;
       _expected.text = head.expectedDate ?? '';
       _narration.text = head.narration ?? '';
-      // س421 (ب — v56): لقطة الأمر المخزنة تعبّئ الحقل بلسان الإنسان
-      // — والقديم المفترض NULL يبقى الحقل فارغاً فيعبّئه من الجدول
-      // أو يكتبه بيده عند الحفظ (المدقق يسميه إن فرغ بعملة أجنبية).
+      // لقطة الأمر المخزنة تعبّئ الحقل بلسان الإنسان — والقديم المفترض NULL
+      // يبقى الحقل فارغاً فيعبّئه من الجدول أو يكتبه بيده عند الحفظ (المدقق
+      // يسميه إن فرغ بعملة أجنبية). (س421 ب/v56.)
       _fxRate.text = head.fxRate == null
           ? ''
           : displayRateToBase(head.fxRate!);
@@ -613,9 +613,9 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
     // فتُعرض الأخطاء العربية ذاتها مرتين متسقتين لا اختلاف بينهما.
     final structure = validateOrderSpec(spec);
     if (structure.isNotEmpty) {
-      // D-288 (س272): الإشعار الموحد قرب الزر يسمّي السبب — لا بطاقة
-      // علوية صامتة لا يراها من بأسفل النموذج (شكوى المالك بالفاتورة
-      // عممت على النماذج الثلاثة).
+      // الإشعار الموحد قرب الزر يسمّي السبب — لا بطاقة علوية صامتة لا يراها
+      // من بأسفل النموذج (شكوى المالك بالفاتورة عممت على النماذج الثلاثة).
+      // (D-288/س272.)
       showSaveErrorsBar(
           context, [for (final e in structure) orderValidationErrorText(e)]);
       return;
@@ -797,9 +797,9 @@ class _OrderEditScreenState extends State<OrderEditScreen> {
                   ],
                   onChanged: (value) {
                     setState(() => _currencyId = value ?? 1);
-                    // س421 (ب — v56): تغيير العملة يعبّئ لقطةً من آخر
-                    // سعر بالجدول إن كان الحقل فارغاً (D-070: الجدول
-                    // ملء الافتراض فحسب) — والتحويل للأساسية يخليه.
+                    // تغيير العملة يعبّئ لقطةً من آخر سعر بالجدول إن كان الحقل
+                    // فارغاً (الجدول ملء الافتراض فحسب) — والتحويل للأساسية
+                    // يخليه. (س421 ب/v56/D-070.)
                     if (_currencyId == _baseCurrencyId) {
                       _fxRate.clear();
                     } else {

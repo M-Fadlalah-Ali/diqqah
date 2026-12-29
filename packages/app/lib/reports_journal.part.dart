@@ -243,9 +243,9 @@ class _JournalBookViewState extends State<_JournalBookView> {
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 4),
-                      // الموجة 6 الدفعة 2/ب (D-257/D-258/D-313): الزران
-                      // المستقلان داخل بطاقة المجاميع دخلا مسار المشاركة
-                      // — أيقونة واحدة بطرف البطاقة (لا أعمدة دائمة).
+                      // الزران المستقلان داخل بطاقة المجاميع دخلا مسار المشاركة —
+                      // أيقونة واحدة بطرف البطاقة (لا أعمدة دائمة).
+                      // (الموجة 6 الدفعة 2/ب/D-257/D-258/D-313.)
                       Align(
                         alignment: AlignmentDirectional.centerEnd,
                         child: IconButton(

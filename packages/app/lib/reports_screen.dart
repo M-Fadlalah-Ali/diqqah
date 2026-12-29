@@ -102,10 +102,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   Future<void> _loadPermissions() async {
-    // س368 (تصويب): القراءة بالنمط القياسي sessionPermissions() (س332) —
-    // يتبع الجلسة المخزنة حصراً ويعيد null بلا جلسة فلا ارتداد ولا
-    // استثناء يُعلّق العلم (كان مسار currentUser()+roleOf القديم يعلّق
-    // الفشل المغلق بلا مستخدمين فتختفي الأقسام بلا سند).
+    // القراءة بالنمط القياسي sessionPermissions() — يتبع الجلسة المخزنة
+    // حصراً ويعيد null بلا جلسة فلا ارتداد ولا استثناء يُعلّق العلم (مسار
+    // currentUser()+roleOf القديم كان يعلّق الفشل المغلق بلا مستخدمين
+    // فتختفي الأقسام بلا سند). (س368 تصويب/س332.)
     final perms = await widget.db.sessionPermissions();
     if (!mounted) return;
     setState(() {
@@ -192,9 +192,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
               onTap: () =>
                   _open(context, LedgerReconView(db: widget.db)),
             ),
-            // س304 (الموجة 6 الدفعة 3/ب — D-314): كشف الضريبة — تفصيل
-            // النسب بأنواع المستندات ومركز الحساب الرئيسي الواحد
-            // «الضريبة المستحقة» (215) مطابقاً رصيد الدفتر.
+            // كشف الضريبة: تفصيل النسب بأنواع المستندات ومركز الحساب الرئيسي
+            // الواحد «الضريبة المستحقة» (215) مطابقاً رصيد الدفتر.
+            // (س304/D-314.)
             ListTile(
               leading: const Icon(Icons.receipt_long_outlined),
               title:  Text(S.taxStatementTitle),
@@ -202,9 +202,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
               onTap: () => _open(context, _TaxStatementView(db: widget.db)),
             ),
           ],
-          // س367: قسم الصناديق والذمم كله خلف البوابة ذاتها — فيه
-          // النقود كلها (أرصدة الصناديق والذمم وأعمارها ومراكز العملات)
-          // فلا يدخل من لا يملك «التقارير المالية».
+          // قسم الصناديق والذمم كله خلف البوابة ذاتها — فيه النقود كلها
+          // (أرصدة الصناديق والذمم وأعمارها ومراكز العملات) فلا يدخل من لا
+          // يملك «التقارير المالية». (س367.)
           if (_canSeeFinancials) ...[
             _reportsSectionHeader(context, S.boxesAndReceivablesTitle),
             ListTile(

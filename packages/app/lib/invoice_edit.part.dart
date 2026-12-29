@@ -271,9 +271,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   @override
   void initState() {
     super.initState();
-    // س-111 (D-108): التاريخ معبأ افتراضياً بتاريخ اليوم قابلاً للتعديل
-    // — بلفظ المالك «حقل التاريخ في الفواتير أو السندات أو التقارير
-    // يملأ افتراضياً بتاريخ اليوم» — ويذهب جذرو درس س-90.
+    // التاريخ معبأ افتراضياً بتاريخ اليوم قابلاً للتعديل («حقل التاريخ في
+    // الفواتير أو السندات أو التقارير يملأ افتراضياً بتاريخ اليوم»)
+    // — ويذهب جذرو درس س-90. (س-111/D-108.)
     _date.text = todayIsoDate();
     // س203: معرّف الأصل المعبأ من «مردود من هذه الفاتورة» — للحقل
     // المرئي بالمردود حصراً والغائب فراغ كالقديم حرفاً.
@@ -526,9 +526,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
         .where((t) => t.isActive)
         .toList();
     final taxDefaultId = await widget.db.taxDefaultRateId();
-    // س305 (الموجة 6 الدفعة 3/ج — D-308): الشرائح المفعلة وافتراض
-    // المنشأة وتجاوزات الأصناف كلها (جدول صغير) — الشريحة بجهة البيع
-    // حصراً فالشراء ببطاقته (null دوماً).
+    // الشرائح المفعلة وافتراض المنشأة وتجاوزات الأصناف كلها (جدول صغير) —
+    // الشريحة بجهة البيع حصراً فالشراء ببطاقته (null دوماً).
+    // (س305/D-308.)
     final priceTiers = (await widget.db.tiersOf())
         .where((tr) => tr.isActive)
         .toList();
@@ -595,18 +595,17 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       _session = session;
       _loaded = true;
     });
-    // س123: بذرة التحويل بعد جاهزية القوائم — النوع والطرف والمستودع
-    // والعملة والأسطر، ثم قراءة المتاح والحجز بالمستودع المبذور (القراءة
-    // الأولى كانت بقدر الافتراضي قبل البذرة) ولقطة الصرف بعملته.
+    // بذرة التحويل بعد جاهزية القوائم: النوع والطرف والمستودع والعملة
+    // والأسطر، ثم قراءة المتاح والحجز بالمستودع المبذور (القراءة الأولى
+    // كانت بقدر الافتراضي قبل البذرة) ولقطة الصرف بعملته. (س123.)
     if (widget.conversionSeed != null) {
       setState(() => _applyConversionSeed());
       await _reloadStock();
       await _prefillFxFromLedger(_currencyId);
     }
-    // س251/D-280 (بكلمة المالك «نفذ حماية الفقدان» و«نفذ ما هو عليه
-    // العرف»): لقطة النقاوة بعد اكتمال التحميل والبذرة — حرس المغادرة
-    // يقارن صورة النموذج بها فما تغير عنها محتوى غير محفوظ يُوقف على
-    // نافذة القرار لا يُضيع بصمت الزر الراجع (عرف الصناعة القياسي).
+    // لقطة النقاوة بعد اكتمال التحميل والبذرة — حرس المغادرة يقارن صورة
+    // النموذج بها فما تغير عنها محتوى غير محفوظ يُوقف على نافذة القرار
+    // (عرف الصناعة القياسي). (س251/D-280/كلمة المالك «نفذ حماية الفقدان».)
     _capturePristineFormState();
   }
 
@@ -818,10 +817,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   void _fillDefaultPrice(_LineUi line) {
     final item = _itemOf(line.itemId);
     if (item == null) return;
-    // س305 (D-308): الشريحة المختارة بترويسة المستند أساس تسعير أسطر
-    // البيع — بذر السطر سعر شريحته (تجاوز الصنف المطلق أولى ثم الاشتقاق
-    // من سعر الأساس) بوسم مصدره — وتبنّي آخر سعر للطرف يسري بلا شريحة
-    // (قائمة السعر المختارة أولاً بأسعارها — D-287 كامل بوضعه).
+    // الشريحة المختارة بترويسة المستند أساس تسعير أسطر البيع — بذر السطر
+    // سعر شريحته (تجاوز الصنف المطلق أولى ثم الاشتقاق من سعر الأساس)
+    // بوسم مصدره — وتبنّي آخر سعر للطرف يسري بلا شريحة (قائمة السعر
+    // المختارة أولاً بأسعارها). (س305/D-308/D-287.)
     if (_kind.isSalesSide && _tierId != null) {
       final minor = _tierPriceOf(item);
       line.price.text = minor > 0 ? groupDigits(minor) : '';
@@ -862,9 +861,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       _fillDefaultPrice(line);
       return;
     }
-    // س305 (D-308): الشريحة أساس التسعير كله — سعر الشريحة تُشتق منه
-    // مستويات التعبئة بعاملها (وليس أسعار المستويات المخزنة — ذاك
-    // تسعير البطاقة بلا شريحة) بلسان الشريحة وسمَ مصدره.
+    // الشريحة أساس التسعير كله: سعر الشريحة تُشتق منه مستويات التعبئة
+    // بعاملها (وليس أسعار المستويات المخزنة — ذاك تسعير البطاقة بلا
+    // شريحة) بلسان الشريحة وسمَ مصدره. (س305/D-308.)
     final tierId = _tierId;
     if (_kind.isSalesSide && tierId != null) {
       final factor = _factorOfLevel(levelId);
@@ -1169,9 +1168,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
             // تجريه والخطة تتخطاه) ووصفه وملاحظته مع السطر.
             itemId: l.isFree ? 0 : (l.itemId ?? 0),
             unitId: l.isFree ? 0 : (_baseUnitIdOf(l.itemId) ?? 0),
-            // س-10 (الدفعة 30): بالتعبئة الكمية بوحدة المستوى والأساسية
-            // بعاملها واللقطة بالمستوى، وبالأساسية ما اعتاد م1 حرفاً
-            // (qty = null فتساوي qtyBase).
+            // بالتعبئة: الكمية بوحدة المستوى والأساسية بعاملها واللقطة
+            // بالمستوى — وبالأساسية ما اعتاد م1 حرفاً (qty = null فتساوي
+            // qtyBase). (س-10/الدفعة 30.)
             qty: l.unitLevelId == null ? null : _parsed(l.qty),
             unitLevelId: l.unitLevelId,
             qtyBase: _parsed(l.qty) *
@@ -1199,9 +1198,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       warehouseId: _warehouseId,
       currencyId: _currencyId,
       fxRate: _fx,
-      // س-117/D-112: النسبة تُقرأ عشرية وتُخزن ×100 (3.5 → 350) —
-      // وD-298 (س275): نمط المبلغ يقيَّد بالمبلغ حرفاً والنسبة صفراً
-      // (الحصر متبادل بمدقق المجال).
+      // النسبة تُقرأ عشرية وتُخزن ×100 (3.5 → 350) — ونمط المبلغ يقيَّد
+      // بالمبلغ حرفاً والنسبة صفراً (الحصر متبادل بمدقق المجال).
+      // (س-117/D-112/D-298/س275.)
       discountRate: _discountMode == _DiscountMode.rate
           ? parsePercentRate100(_discount.text)
           : 0,
@@ -1212,9 +1211,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       // س123: مرجع أمر التحويل — من البذرة حصراً ففاتورة الأزرار
       // الأربعة والأرشيف حرة كما كانت (الغائب null فلا مساس).
       orderId: widget.conversionSeed?.order.id,
-      // س305 (D-308): شريحة التسعير المختارة بالترويسة — سجلُّ المستند
-      // أيَّ شريحة سعّرته (جهة البيع حصراً — الشراء null دوماً) بلا أي
-      // أثر حسابي (الأسطر أسعارها لقطاتها كما كانت دائماً).
+      // شريحة التسعير المختارة بالترويسة — سجلُّ المستند أيَّ شريحة سعّرته
+      // (جهة البيع حصراً — الشراء null دوماً) بلا أي أثر حسابي (الأسطر
+      // أسعارها لقطاتها كما كانت دائماً). (س305/D-308.)
       priceTierId: _kind.isSalesSide ? _tierId : null,
       narration:
           _narration.text.trim().isEmpty ? null : _narration.text.trim(),
@@ -1294,10 +1293,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     // فتُعرض الأخطاء العربية ذاتها مرتين متسقتين لا اختلافَ بينهما.
     final structure = validateInvoiceDraftStructure(draft);
     if (structure.isNotEmpty) {
-      // D-288 (س272): الأخطاء الموحدة — لا بطاقة صامتة بأعلى النموذج
-      // (شكوى المالك: «تظهر رسالة الخطأ في أعلى الشاشة وهي غير مرئية،
-      // أكرر الضغط دون استجابة») بل إشعار قرب الزر يسمّي السبب ووسم
-      // الحقل تحت نفسه والكشف التلقائي إلى أوله.
+      // الأخطاء الموحدة: لا بطاقة صامتة بأعلى النموذج بل إشعار قرب الزر
+      // يسمّي السبب ووسم الحقل تحت نفسه والكشف التلقائي إلى أوله —
+      // («تظهر رسالة الخطأ في أعلى الشاشة وهي غير مرئية، أكرر الضغط دون
+      // استجابة»). (D-288/س272.)
       _applySaveErrors(structure);
       return;
     }
@@ -1469,9 +1468,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       );
     }
     final showFx = _currencyId != 1;
-    // س251/D-280 — حماية الفقدان: المغادرة بمحتوى غير محفوظ تُوقف على
-    // نافذة القرار («متابعة التحرير» أو «تجاهل والمغادرة») — والحفظ
-    // الناجح يغلق بمساره المباشر فلا يمر بالبوابة (pop لا maybePop).
+    // حماية الفقدان: المغادرة بمحتوى غير محفوظ تُوقف على نافذة القرار
+    // («متابعة التحرير» أو «تجاهل والمغادرة») — والحفظ الناجح يغلق بمساره
+    // المباشر فلا يمر بالبوابة (pop لا maybePop). (س251/D-280.)
     return PopScope<Object?>(
       // canPop زائف دوماً والقرار في البوابة ذاتها — فالكتابة في حقلٍ
       // لا تُعيد بناء النموذج فلو قُرئت الحراسة وقت البناء لبقيت ساذجة
@@ -1503,10 +1502,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 // (س272/D-288/س-163/D-161.)
                 Builder(builder: (laneContext) {
                   final lane = invoiceKindLane(laneContext, _kind);
-                  // لافتة النوع بزوقه الدلالي (س186): الأصل معبأ والمردود
-                  // مخطط الإطار بلا تعبئة — وزواياها 12 كالبطاقات سواء
-                  // (س248/D-271: كانت حادة صفراً خرقاً لقاعدة حواف 12
-                  // فصُححت بأمر المالك «هذا خرق مباشر لقاعدة التوحيد»).
+                  // لافتة النوع بزوقه الدلالي: الأصل معبأ والمردود مخطط الإطار
+                  // بلا تعبئة — وزواياها 12 كالبطاقات سواء (كانت حادة صفراً
+                  // خرقاً لقاعدة حواف 12). (س186/س248/D-271/أمر المالك «هذا
+                  // خرق مباشر لقاعدة التوحيد».)
                   return Card(
                     color: lane.bg,
                     shape: lane.outlined
@@ -1585,9 +1584,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                     ],
                     onChanged: (value) => setState(() => _boxId = value),
                   ),
-                  // س-106 (D-106): الرصيد الآن من تقرير الصناديق ذاته —
-                  // يرى البائع قبل الحفظ أن الصندوق لا يكفي، بلا جداول
-                  // جديدة ولا تخزين (روح D-088/D-089).
+                  // الرصيد الآن من تقرير الصناديق ذاته — يرى البائع قبل الحفظ
+                  // أن الصندوق لا يكفي، بلا جداول جديدة ولا تخزين (روح
+                  // D-088/D-089). (س-106/D-106.)
                   if (_boxOf(_boxId) != null)
                     Align(
                       alignment: AlignmentDirectional.centerStart,
@@ -1756,15 +1755,13 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                           // يحتمله const) — والأيقونة الثابتة ولسان الزر باقيان بلا مساس
                           // بالسلوك. (س206/تصويب الجولة #404.)
                           decoration: InputDecoration(
-                            // D-253 (س244 — نسخ س-05/س-11/F-056):
-                            // الأصل اختياري للمردود — والمنتقي طرف الحقل
-                            // بابٌ مساعد لا شرط دخول.
+                            // الأصل اختياري للمردود — والمنتقي طرف الحقل بابٌ
+                            // مساعد لا شرط دخول. (D-253/س244/نسخ س-05/س-11/F-056.)
                             labelText:
                                 S.originInvoiceIdOptional,
-                            // م04 منتقي المردود (س205): زر المنتقي طرفي
-                            // الحقل — فتح أصل المردود من سجله لا كتابة
-                            // معرفه يدوياً، واليدوي خيار ثانٍ باقٍ حرفاً
-                            // (عرف م02: اليدوي خيار ثانٍ).
+                            // زر المنتقي طرفي الحقل: فتح أصل المردود من سجله لا كتابة
+                            // معرفه يدوياً، واليدوي خيار ثانٍ باقٍ حرفاً (عرف م02:
+                            // اليدوي خيار ثانٍ). (م04/س205.)
                             suffixIcon: IconButton(
                               tooltip: S.returnPicker,
                               icon: const Icon(Icons.fact_check_outlined),
@@ -1775,9 +1772,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                       ),
                   ],
                 ),
-                // س-110 (D-109): خصم الفاتورة في التذييل إلى جانب المجاميع
-                // — بلفظ المالك «الخصم في التذييل» — فالقراءة الطبيعية:
-                // المجموع ← الخصم ← الصافي، والمدققات كما هي.
+                // خصم الفاتورة في التذييل إلى جانب المجاميع («الخصم في
+                // التذييل») — فالقراءة الطبيعية: المجموع ← الخصم ← الصافي،
+                // والمدققات كما هي. (س-110/D-109.)
                 TextField(
                   controller: _narration,
                   decoration:  InputDecoration(
@@ -1787,10 +1784,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 Text(S.linesBaseUnitOnly,
                     style: Theme.of(context).textTheme.titleMedium),
                 for (var i = 0; i < _lines.length; i++) _lineCard(i),
-                // D-284 (س272): بوابتا الإضافة جنباً إلى جنب — «إضافة
-                // سطر» (سطر فارغ واحد) و«اختيار أصناف متعددة» (المنتقي
-                // ملء الشاشة باب الصبّ الجماعي الذي كان للبحث السريع
-                // الملغى — عقد س225/D-274 باقٍ حرفاً ببابه الجديد).
+                // بوابتا الإضافة جنباً إلى جنب: «إضافة سطر» (سطر فارغ واحد)
+                // و«اختيار أصناف متعددة» (المنتقي ملء الشاشة باب الصبّ الجماعي —
+                // عقد س225/D-274 باقٍ ببابه الجديد). (D-284/س272.)
                 Row(
                   children: [
                     TextButton.icon(
@@ -1865,10 +1861,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 ),
                 _totalsCard(),
                 const SizedBox(height: 8),
-                // س164: إفصاح المسودة قبل الحفظ — حفظُها لا يمس
-                // المخزون والدفتر والذمة حتى تُرحَّل، وترحيلها بيده
-                // من التفاصيل أو بيد من مُنح بوابة ترحيل مسودات
-                // الآخرين (إظهار الواقع F-016).
+                // إفصاح المسودة قبل الحفظ: حفظُها لا يمس المخزون والدفتر
+                // والذمة حتى تُرحَّل، وترحيلها بيده من التفاصيل أو بيد من مُنح
+                // بوابة ترحيل مسودات الآخرين. (س164/F-016.)
                 Card(
                   color: Theme.of(context).colorScheme.secondaryContainer,
                   margin: const EdgeInsets.only(bottom: 8),
@@ -1882,10 +1877,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 ),
                 Row(
                   children: [
-                    // س164: زرا الحفظ لكل الأدوار — التعليق ملغى فكل
-                    // يد ترحّل ما تحفظه فوراً أو تُرجّئه مسودةً
-                    // (فصل الأيدي على المحفوظ: ترحيلُه بيده من
-                    // التفاصيل أو بيد البوابة).
+                    // زرا الحفظ لكل الأدوار — التعليق ملغى فكل يد ترحّل ما تحفظه
+                    // فوراً أو تُرجّئه مسودةً (فصل الأيدي على المحفوظ: ترحيلُه بيده
+                    // من التفاصيل أو بيد البوابة). (س164.)
                     Expanded(
                       child: FilledButton(
                         onPressed: () => _save(post: true),
@@ -1981,9 +1975,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 controller: line.description,
                 decoration:  InputDecoration(
                     label: requiredLabel(S.freeLineDescriptionLabel),
-                    // د2 (س309): وسم «سطر حر» حامل بيانات حالة لا شرحاً —
-                    // انتقل من خانة الشرح (helperText) إلى خانة البيانات
-                    // (suffixText) فلا يبقى شرح ثابت داخل الواجهة.
+            // وسم «سطر حر» حامل بيانات حالة لا شرحاً — خانة البيانات
+            // (suffixText) لا خانة الشرح (helperText) فلا يبقى شرح ثابت
+            // داخل الواجهة. (د2/س309.)
                     suffixText: S.freeLineBadge,
                     errorText: line.descError),
                 onSubmitted: (_) =>
@@ -2025,9 +2019,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                   ),
                 ),
                 child: Text(
-                  // س237: التسمية المركبة القائمة بترتيب المالك س-108
-                  // («الرقم – الاسم – المتاح – السعر» بوسم اللواحق)
-                  // — بحد سطرين كما جرت الجولات (لا تفقد معلومة).
+                  // التسمية المركبة القائمة بترتيب المالك («الرقم – الاسم –
+                  // المتاح – السعر» بوسم اللواحق) — بحد سطرين كما جرت الجولات
+                  // (لا تفقد معلومة). (س237/ترتيب س-108.)
                   '${_itemOf(line.itemId)!.sku} ${_itemOf(line.itemId)!.name}'
                   '${_itemOf(line.itemId)!.kind == 'service' ? S.serviceSuffix : _itemOf(line.itemId)!.kind == 'bundle' ? S.assemblySuffix : ''}'
                   ' — ${_itemSubtitle(_itemOf(line.itemId)!)}',
@@ -2050,9 +2044,8 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // س-126 (D-118): مصغر الصورة بجوار اسم الصنف فور
-                    // اختياره — المشتق المصغر حصراً لا الأصل (أداء
-                    // القوائم الطويلة).
+                    // مصغر الصورة بجوار اسم الصنف فور اختياره — المشتق المصغر
+                    // حصراً لا الأصل (أداء القوائم الطويلة). (س-126/D-118.)
                     ItemImageBox(
                       imagePath: _itemOf(line.itemId)?.imageThumb,
                       itemName: _itemOf(line.itemId)!.name,
@@ -2084,9 +2077,8 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                             Align(
                               alignment: AlignmentDirectional.centerStart,
                               child: Text(
-                                // س-10 (السير الموثق 06): السعر يُدخل لوحدة
-                                // الاختيار مع عرض مكافئ الأساسية — والفرق
-                                // الحي بonChanged (درس س79).
+                                // السعر يُدخل لوحدة الاختيار مع عرض مكافئ الأساسية —
+                                // والفرق الحي بonChanged. (س-10/السير الموثق 06/درس س79.)
                                 S.equivalentInBase(groupDigits(_parsed(line.qty) * _factorOfLevel(line.unitLevelId!)), unitName),
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
@@ -2099,10 +2091,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                             child: _lineTotalWithProfitReveal(
                               line,
                               Text(
-                                // س-120 (D-115): إجمالي السطر لحظياً — الكمية × السعر
-                                // − خصم السطر، ويتجدد مع كل ضغطة (مستمعو الحقول أعلاه).
-                                // س245 (D-262 — عملة الحركة بكل مكان): رمز
-                                // عملة المستند بجوار المبلغ فلا رقم يتيم.
+                                // إجمالي السطر لحظياً: الكمية × السعر − خصم السطر، ويتجدد مع
+                                // كل ضغطة (مستمعو الحقول أعلاه) — ورمز عملة المستند بجوار
+                                // المبلغ فلا رقم يتيم. (س-120/D-115/س245/D-262.)
                                 S.lineTotal(
                                     '${formatMinorAmount(_lineGrossMinor(line))}'
                                     '${_docSymbol.isEmpty ? '' : ' $_docSymbol'}'),
@@ -2189,10 +2180,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                       decoration: InputDecoration(
                         labelText: S.unitPriceMinorUnit,
                         errorText: line.priceError,
-                        // F-146/D-183 → D-287/D-293: وسم مصدر السعر
-                        // (المُقترض بالخيار أو المختار من قائمة الأسعار)
-                        // يُرى لا يُخفى، ويصمت بأول تعديل بشري فالرقم
-                        // بعده رقمه هو.
+                        // وسم مصدر السعر (المُقترض بالخيار أو المختار من قائمة
+                        // الأسعار) يُرى لا يُخفى، ويصمت بأول تعديل بشري فالرقم
+                        // بعده رقمه هو. (س272/D-287/D-293/F-146/D-183.)
                         helperText: line.priceSource,
                         helperMaxLines: 2,
                       ),
@@ -2230,10 +2220,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                     ),
                   ),
                 ),
-                // س304 (الموجة 6 الدفعة 3/ب — D-307): معدل السطر
-                // ضريبته — يظهر متى عُرّفت نسبة واحدة (وبلا نسب
-                // معرّفة يخفى فالسطر صفر كالقائم — D-306) — نص عشري
-                // كالخصم (3.5 = 3.5%) تعبّأ من الصنف عند تثبيته.
+              // معدل السطر ضريبته — يظهر متى عُرّفت نسبة واحدة (وبلا نسب
+              // معرّفة يخفى فالسطر صفر كالقائم) — نص عشري كالخصم (3.5 = 3.5%)
+              // تعبّأ من الصنف عند تثبيته. (س304/D-307/D-306.)
                 if (_taxActive)
                   Expanded(
                     child: KeyboardAddLine(
@@ -2571,10 +2560,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 ],
               ),
               const SizedBox(height: 8),
-              // س304 (الموجة 6 الدفعة 3/ب — D-314): ضريبة المستند
-              // بجملته سطر ثالث في المجاميع — والإجمالي المستحق بعدها
-              // (الصافي + الضريبة) — وبلا ضريبة يخفى السطر فالمعروض
-              // كالقائم حرفاً.
+              // ضريبة المستند بجملته سطر ثالث في المجاميع — والإجمالي المستحق
+              // بعدها (الصافي + الضريبة) — وبلا ضريبة يخفى السطر فالمعروض
+              // كالقائم حرفاً. (س304/D-314.)
               if (totals.taxDocMinor != 0) ...[
                 Text(S.taxLabel, style: labelStyle),
                 Text(

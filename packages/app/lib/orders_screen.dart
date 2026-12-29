@@ -24,9 +24,7 @@ import 'items_screen.dart' show ItemEditScreen;
 import 'parties_screen.dart' show PartyEditScreen;
 import 'document_line_card.dart';
 import 'money_field.dart' show MoneyInputFormatter, setAmountMinor;
-// س272: موجة توحيد البحث والاختيار (D-284..D-288).
-// س272: موجة توحيد البحث والاختيار (D-284..D-288).
-// س272: موجة توحيد البحث والاختيار (D-284..D-288).
+// موجة توحيد البحث والاختيار (س272/D-284..D-288).
 import 'date_picker.dart';
 import 'context_menu.dart';
 import 'print_service.dart';
@@ -702,10 +700,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
   }
 
   Future<void> _openDetail(int orderId) async {
-    // D-255 (الموجة 5 س299 — شل سطح المكتب المزدوج): فوق حد م06 تفتح
-    // البطاقةُ تفاصيلَها بلوحة الشل لا بشاشة منبثقة — نص القرار: «الاختيار
-    // من القائمة يفتح التفاصيل في اللوحة لا بشاشة منبثقة» — وعنده وأدنه
-    // الدفع بشاشة كاملة ثم إنعاش القائمة كما كان حرفاً.
+    // فوق حد م06 تفتح البطاقةُ تفاصيلَها بلوحة الشل لا بشاشة منبثقة —
+    // وعنده وأدنه الدفع بشاشة كاملة ثم إنعاش القائمة كما كان حرفاً.
+    // (D-255/س299/نص القرار: «الاختيار من القائمة يفتح التفاصيل في اللوحة».)
     if (diqqahDesktopShellActive(context)) {
       if (_desktopDetailId == orderId) return;
       setState(() => _desktopDetailId = orderId);
@@ -764,10 +761,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
             activeCount: _activeFilterCount,
             onPressed: _openFilterSheet,
           ),
-          // د3 (توحيد الشريط العلوي — وصف المالك): مشاركة أرشيف الطلبات
-          // الناقصة تلتحق بعقد أرشيف الفواتير القائم (D-258/D-257) —
-          // أيقونة واحدة تفتح مسار المشاركة (صيغة فنطاق فوجهة)
-          // وتعطيلها بلا صفوف فلا زر ميت (عرف زر تسليم الكل).
+          // مشاركة أرشيف الطلبات الناقصة بعقد أرشيف الفواتير القائم — أيقونة
+          // واحدة تفتح مسار المشاركة (صيغة فنطاق فوجهة) وتعطيلها بلا صفوف
+          // فلا زر ميت (عرف زر تسليم الكل). (د3/D-258/D-257/وصف المالك.)
           IconButton(
             tooltip: S.shareAction,
             icon: const Icon(Icons.ios_share),
@@ -787,9 +783,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
         icon: const Icon(Icons.add),
         label:       Text(S.ordersNewAction),
       ),      ),
-      // D-255 (الموجة 5 س299): على العريض زر الإنشاء يقيم جهة البداية
-      // فوق عمود القائمة (اليمين بالعربية) لا فوق لوحة التفاصيل — وعلى
-      // الضيّق موضعه القائم حرفاً (endFloat الافتراضي بلا مساس).
+      // على العريض زر الإنشاء يقيم جهة البداية فوق عمود القائمة (اليمين
+      // بالعربية) لا فوق لوحة التفاصيل — وعلى الضيّق موضعه القائم حرفاً
+      // (endFloat الافتراضي بلا مساس). (D-255/س299.)
       floatingActionButtonLocation: desktopShell
           ? FloatingActionButtonLocation.startFloat
           : null,
@@ -821,9 +817,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     ),
                   );
                 }
-                // D-273: البحث المطبّق يرشّح ألسنة العرض (الطرف والرقم)
-                // بتطبيع المجال — رشحُ عرضٍ لا مساس بالاستعلام (نمط
-                // أرشيف الفواتير حرفاً).
+                // البحث المطبّق يرشّح ألسنة العرض (الطرف والرقم) بتطبيع المجال —
+                // رشحُ عرضٍ لا مساس بالاستعلام (نمط أرشيف الفواتير حرفاً).
+                // (D-273.)
                 final q = _appliedQuery;
                 final allRows = snap.data ?? const <OrderListRow>[];
                 final rows = q.isEmpty
@@ -831,9 +827,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     : allRows
                         .where((r) => _matchesQuery(r, q))
                         .toList();
-                // د3: صفوف الرشح الحية — قراءة زر مشاركة السجل
-                // بالشريط (الشريط خارج بناء المستقبل فقلب الفراغ يعيد
-                // البناء بإطار تالٍ مرة واحدة لا حلقة — درس س301/جولة 621).
+                // صفوف الرشح الحية تقرأ زر مشاركة السجل بالشريط — الشريط خارج بناء
+                // المستقبل فقلب الفراغ يعيد البناء بإطار تالٍ مرة واحدة لا حلقة.
+                // (د3/درس س301/جولة 621.)
                 _listRows = rows;
                 final nowEmpty = rows.isEmpty;
                 if (_rowsEmptyBeforeBuild != nowEmpty) {
@@ -846,9 +842,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   _rowsEmptyBeforeBuild = nowEmpty;
                 }
                 if (rows.isEmpty) {
-                  // س225 (خ6): حالة الفراغ الحية — القرص البني الهويّي
-                  // ولسان الشاشة القائم حرفاً (وD-273: البحث الفارغ
-                  // النتائج لسانُ «لا نتائج مطابقة» لا «لا أوامر»).
+                  // حالة الفراغ الحية: القرص البني الهويّي ولسان الشاشة القائم
+                  // حرفاً — والبحث الفارغ النتائج لسانُ «لا نتائج مطابقة» لا
+                  // «لا أوامر». (س225 خ6/D-273.)
                   return Center(
                     child: DiqqahEmptyState(
                       icon: allRows.isEmpty
