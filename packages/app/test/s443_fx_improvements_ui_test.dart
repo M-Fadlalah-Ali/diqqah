@@ -26,9 +26,6 @@ void main() {
   /// أرضية: صندوق دولار وسعران مسجلان — حديث وحديث جداً — لتاريخيهما.
   Future<DiqqahDatabase> usdFixture(String rateDay) async {
     final db = DiqqahDatabase.inMemorySyncClose();
-    final year = (await db.customSelect('SELECT name FROM fiscal_years')
-            .getSingle())
-        .data['name'] as String;
     final usdId = (await db.customSelect(
       "SELECT id FROM currencies WHERE code = 'USD'",
     ).getSingle()).data['id'] as int;
