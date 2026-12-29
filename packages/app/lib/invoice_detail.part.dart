@@ -607,13 +607,9 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     return Row(
       children: [
         Expanded(child: Text(text)),
-        // س198 (م15 من تقرير فحص الواجهات وفق M3): كان المنسدل عارياً
-        // بلا عنوان ولا تسمية وصولية فيقرأه قارئ الشاشة قيمةً بلا اسم
-        // — فصار DropdownButtonFormField بعنوان «أساس العد» الدائم
-        // بعرض محدود لا يزيح نص العدّاد (نمط حقول النموذج ذاتها).
-        // والعرض 232 وعلامة isExpanded درس الجولة #376: بـ190 فيض
-        // أفقي 14 بكسلاً بقيمة «حسب الكميات» وأيقونتها (نمط درس
-        // س-108 RenderFlex)، وisExpanded يقص القيمة الطويلة لا فيض.
+        // المنسدل بعنوان «أساس العد» الدائم بعرض 232 — (بـ190 فيض
+        // أفقي وisExpanded يقص القيمة الطويلة لا فيض). (س198/درس الجولة
+        // #376/س-108.)
         SizedBox(
           width: 232,
           child: DropdownButtonFormField<DeliveryBasis>(
