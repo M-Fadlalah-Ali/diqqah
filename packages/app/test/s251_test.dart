@@ -39,6 +39,19 @@ Directory _repoRoot() {
   fail('جذر المستودع غير موجود من ${Directory.current.path}');
 }
 
+/// س430 (الخطوة 8-ب/4): مكتبات الواجهة الكبيرة قُسِّمت أجزاءً (part)
+/// فالحارس يقرأ الملف الرئيسي مع كل أجزائه — يكتشف التوجيهات من نصه
+/// نفسه (قراءة تلقائية: لا قائمة يدوية يفلت منها جزء جديد).
+String _libWithParts(String root, String f) {
+  final main = File('$root/packages/app/lib/$f').readAsStringSync();
+  final parts = RegExp(r"^part '([^']+)';$", multiLine: true)
+      .allMatches(main)
+      .map((m) => File('$root/packages/app/lib/${m.group(1)}')
+          .readAsStringSync())
+      .join('\n');
+  return parts.isEmpty ? main : '$main\n$parts';
+}
+
 void main() {
   installTestTimeoutGuard();
   EditableText.debugDeterministicCursor = true;
@@ -170,7 +183,7 @@ void main() {
       'orders_screen.dart',
       'quotations_screen.dart',
     ]) {
-      final src = File('$root/packages/app/lib/$f').readAsStringSync();
+      final src = _libWithParts(root, f);
       expect(src.contains('PopScope<Object?>('), isTrue,
           reason: '$f: بوابة المغادرة PopScope قائمة');
       expect(src.contains('_hasUnsavedEdits'), isTrue,

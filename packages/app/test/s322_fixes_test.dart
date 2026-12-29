@@ -92,25 +92,11 @@ void main() {
       'الأربعة المرصودة وأشباهها الأحد عشر (س238: تبديل اللغة حياً)', () {
     final root = _repoRoot();
     // المواضع الأربعة من التقرير (ن-20):
-    final invoices =
-        File('$root/packages/app/lib/invoices_screen.dart').readAsStringSync();
+    final invoices = _libWithParts(root, 'invoices_screen.dart');
     expect(invoices.contains('static List<String> get _archiveColumns'), isTrue,
         reason: 'ن-20: أعمدة أرشيف الفواتير getter حي');
-    // س429 (الخطوة 8-ب/3): مكتبة التقارير قُسِّمت أجزاءً (part) فأعمدة
-    // حركة المستند صارت بجزء المخزون — فالحارس يقرأ الأجزاء مع ملفها
-    // الرئيسي فتبقى العلة واحدة.
-    final reports = [
-      File('$root/packages/app/lib/reports_screen.dart').readAsStringSync(),
-      for (final part in const [
-        'reports_trial.part.dart',
-        'reports_receivables.part.dart',
-        'reports_journal.part.dart',
-        'reports_income.part.dart',
-        'reports_inventory.part.dart',
-        'reports_tax.part.dart',
-      ])
-        File('$root/packages/app/lib/$part').readAsStringSync(),
-    ].join('\n');
+    // س430: القراءة التلقائية تشمل الأجزاء مع الملف الرئيسي.
+    final reports = _libWithParts(root, 'reports_screen.dart');
     expect(reports.contains('static List<String> get _movementColumns'), isTrue,
         reason: 'ن-20: أعمدة حركة المستند getter حي');
     final contextMenu =
@@ -137,32 +123,10 @@ void main() {
       'reports_screen.dart',
       'invoices_screen.dart',
     ]) {
-      // س428 (الخطوة 8-ب/2) وس429 (الخطوة 8-ب/3): مكتبتا السندات
-      // والتقارير قُسِّمتا أجزاءً (part) فالنفي يشمل أجزاءهما مع ملفيهما
-      // الرئيسيين كي لا يختبئ أسير خلف الجزء.
-      final src = [
-        File('$root/packages/app/lib/$f').readAsStringSync(),
-        if (f == 'vouchers_screen.dart')
-          for (final part in const [
-            'vouchers_share.part.dart',
-            'vouchers_tab.part.dart',
-            'vouchers_detail.part.dart',
-            'voucher_edit.part.dart',
-            'transfer_edit.part.dart',
-            'adjustment_edit.part.dart',
-          ])
-            File('$root/packages/app/lib/$part').readAsStringSync(),
-        if (f == 'reports_screen.dart')
-          for (final part in const [
-            'reports_trial.part.dart',
-            'reports_receivables.part.dart',
-            'reports_journal.part.dart',
-            'reports_income.part.dart',
-            'reports_inventory.part.dart',
-            'reports_tax.part.dart',
-          ])
-            File('$root/packages/app/lib/$part').readAsStringSync(),
-      ].join('\n');
+      // س430 (الخطوة 8-ب/4): القراءة التلقائية — الحارس يقرأ الملف
+      // الرئيسي مع كل أجزائه (توجيهات part بنصه) فلا يختبئ أسير
+      // خلف أي جزء أياً كان ملفه.
+      final src = _libWithParts(root, f);
       expect(RegExp(r'static\s+final\s+(List<String>\s+)?_\w+\s*=\s*\[').hasMatch(src),
           isFalse,
           reason: '$f: بقيت قائمة مأسورة بلغة الإقلاق (ن-20)');
@@ -183,3 +147,17 @@ String _repoRoot() {
   }
   return Directory.current.path;
 }
+
+/// س430 (الخطوة 8-ب/4): مكتبات الواجهة الكبيرة قُسِّمت أجزاءً (part)
+/// فالحارس يقرأ الملف الرئيسي مع كل أجزائه — يكتشف التوجيهات من نصه
+/// نفسه (قراءة تلقائية: لا قائمة يدوية يفلت منها جزء جديد).
+String _libWithParts(String root, String f) {
+  final main = File('$root/packages/app/lib/$f').readAsStringSync();
+  final parts = RegExp(r"^part '([^']+)';$", multiLine: true)
+      .allMatches(main)
+      .map((m) => File('$root/packages/app/lib/${m.group(1)}')
+          .readAsStringSync())
+      .join('\n');
+  return parts.isEmpty ? main : '$main\n$parts';
+}
+

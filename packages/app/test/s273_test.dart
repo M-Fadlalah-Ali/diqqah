@@ -22,6 +22,17 @@ import 'test_guard.dart';
 /// قصيرة وصيغتها تلميح داخل الحقل، وD-292 حرس الكمية بالطلبات والعروض
 /// بلا إسقاط صامت (إجابة سؤال المالك «كيف يمكن تسليم بضاعة كميتها
 /// صفر!!؟؟؟»: الفواتير كانت محروسة مرتين — والثغر كان هنا).
+/// س430 (الخطوة 8-ب/4): مكتبات الواجهة الكبيرة قُسِّمت أجزاءً (part)
+/// فالحارس يقرأ الملف الرئيسي مع كل أجزائه — يكتشف التوجيهات من نصه
+/// نفسه (قراءة تلقائية: لا قائمة يدوية يفلت منها جزء جديد).
+String _libWithParts(String f) {
+  final main = File('lib/$f').readAsStringSync();
+  final parts = RegExp(r"^part '([^']+)';$", multiLine: true)
+      .allMatches(main)
+      .map((m) => File('lib/${m.group(1)}').readAsStringSync())
+      .join('\n');
+  return parts.isEmpty ? main : '$main\n$parts';
+}
 void main() {
   installTestTimeoutGuard();
   EditableText.debugDeterministicCursor = true;
@@ -172,12 +183,12 @@ void main() {
         reason: 'لا نص غني تلحق النجمة بذيل التسمية فتضيع بالالتفاف');
     expect(ff.contains("Text(' *'"), isTrue,
         reason: 'النجمة عنصر مستقل بجوار النص — بنيةً لا نصاً');
-    final inv = File('lib/invoices_screen.dart').readAsStringSync();
+    final inv = _libWithParts('invoices_screen.dart');
     expect(inv.contains('requiredLabel(S.dateLabel)'), isTrue,
         reason: 'تسمية التاريخ بالفاتورة قصيرة');
     expect(inv.contains('hintText: S.dateFormatHint'), isTrue,
         reason: 'الصيغة تلميح داخل الحقل');
-    final ord = File('lib/orders_screen.dart').readAsStringSync();
+    final ord = _libWithParts('orders_screen.dart');
     expect(ord.contains('requiredLabel(S.orderDateLabel)'), isTrue,
         reason: 'تسمية «تاريخ الأمر» قصيرة');
     expect(ord.contains('hintText: S.dateFormatHint'), isTrue);

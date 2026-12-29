@@ -7,6 +7,19 @@ import 'package:flutter_test/flutter_test.dart';
 /// خيط الواجهة أبداً (صورة الكاميرا العملاقة فكُّها ثوانٍ على أضعف
 /// جهاز — فالاستدعاء المتزامن تجميد) — الاستدعاء كله بنافذتَي العزل
 /// الخلفيّتين بالمجال (بنمط hashInBackground حرفاً).
+/// س430 (الخطوة 8-ب/4): مكتبات الواجهة الكبيرة قُسِّمت أجزاءً (part)
+/// فالحارس يقرأ الملف الرئيسي مع كل أجزائه — يكتشف التوجيهات من نصه
+/// نفسه (قراءة تلقائية: لا قائمة يدوية يفلت منها جزء جديد).
+String _libWithParts(String repoRoot, String f) {
+  final main = File('$repoRoot/packages/app/lib/$f').readAsStringSync();
+  final parts = RegExp(r"^part '([^']+)';$", multiLine: true)
+      .allMatches(main)
+      .map((m) => File('$repoRoot/packages/app/lib/${m.group(1)}')
+          .readAsStringSync())
+      .join('\n');
+  return parts.isEmpty ? main : '$main\n$parts';
+}
+
 void main() {
   test('ن-59 (س359): الحرس البنيوي — شاشة الصنف بعزل محرك الصور حصراً',
       () {
@@ -16,9 +29,7 @@ void main() {
       if (File('${dir.path}/worklog.md').existsSync()) break;
       dir = dir.parent;
     }
-    final src = File(
-            '${dir.path}/packages/app/lib/items_screen.dart')
-        .readAsStringSync();
+    final src = _libWithParts(dir.path, 'items_screen.dart');
     // الاستدعاءات كلها بنافذتَي العزل الخلفيّتين (المساعدتان بالمجال).
     expect(src.contains('inspectItemImageInBackground('), isTrue,
         reason: 'الفحص بنافذة العزل — عقد ن-59');
