@@ -38,7 +38,7 @@ void main() {
   });
 
   test('ترحيلة v62: الجدول قائم فارغاً — بلا قيود أصلاً', () async {
-    expect(DiqqahDatabase.schemaVersionValue, 62); // س458 بعرف س387
+    expect(DiqqahDatabase.schemaVersionValue, 63); // س463 بعرف س387
     final tables = await db.customSelect(
       "SELECT name FROM sqlite_master WHERE type='table' AND name = "
       "'cheques'",

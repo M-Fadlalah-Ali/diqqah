@@ -1261,6 +1261,14 @@ class BudgetRow {
   final String accountCode;
   final String accountName;
   final String yearName;
+
+  /// س463: دورة السطر — 'year'/'half'/'quarter'/'month' (لسانها
+  /// للواجهة).
+  final String periodKind;
+
+  /// س463: عنصر الدورة (0 للسنة الكاملة — وإلا رقمه بدورته).
+  final int periodIndex;
+
   final int budgetedMinor;
   final int actualMinor;
 
@@ -1269,6 +1277,8 @@ class BudgetRow {
     required this.accountCode,
     required this.accountName,
     required this.yearName,
+    this.periodKind = 'year',
+    this.periodIndex = 0,
     required this.budgetedMinor,
     required this.actualMinor,
   });

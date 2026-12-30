@@ -784,13 +784,18 @@ Future<void> createBudgetTables(DatabaseConnectionUser db) async {
         '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
         '"account_code" TEXT NOT NULL, '
         '"year_name" TEXT NOT NULL, '
+        '"period_kind" TEXT NOT NULL DEFAULT \'year\', '
+        '"period_index" INTEGER NOT NULL DEFAULT 0, '
         '"amount_minor" INTEGER NOT NULL, '
         '"uuid" TEXT NOT NULL, '
         '"created_at" INTEGER NOT NULL DEFAULT 0, '
         '"updated_at" INTEGER NOT NULL DEFAULT 0, '
         '"is_deleted" INTEGER NOT NULL DEFAULT 0)',
-    'CREATE UNIQUE INDEX IF NOT EXISTS "idx_budget_line_unique" ON '
-        '"budget_lines" ("account_code", "year_name") '
+    // س463: الفهرس الفريد بالحساب×السنة×الدورة (وعنصرها) — ونسخة
+    // الاسم القديم تُسقط بالترحيلة v63 للقواعد القائمة.
+    'CREATE UNIQUE INDEX IF NOT EXISTS "idx_budget_line_period_unique" ON '
+        '"budget_lines" ("account_code", "year_name", "period_kind", '
+        '"period_index") '
         'WHERE "is_deleted" = 0',
     'CREATE INDEX IF NOT EXISTS "idx_budget_lines_active" ON '
         '"budget_lines" ("is_deleted")',

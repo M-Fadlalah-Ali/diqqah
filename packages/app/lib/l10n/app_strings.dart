@@ -195,7 +195,15 @@ abstract final class S {
   static String get budgetsAddAction => _code == 'en' ? SEn.budgetsAddAction : SAr.budgetsAddAction;
   static String get budgetsAccountLabel => _code == 'en' ? SEn.budgetsAccountLabel : SAr.budgetsAccountLabel;
   static String get budgetsAmountLabel => _code == 'en' ? SEn.budgetsAmountLabel : SAr.budgetsAmountLabel;
-  static String budgetsYearNote(Object? year) => _code == 'en' ? SEn.budgetsYearNote(year) : SAr.budgetsYearNote(year);
+  static String budgetsYearNote(Object? year, Object? period) => _code == 'en' ? SEn.budgetsYearNote(year, period) : SAr.budgetsYearNote(year, period); // س463: الدورة بلسانها
+  static String budgetsPeriodHalfOf(Object? n) => _code == 'en' ? SEn.budgetsPeriodHalfOf(n) : SAr.budgetsPeriodHalfOf(n);
+  static String budgetsPeriodQuarterOf(Object? n) => _code == 'en' ? SEn.budgetsPeriodQuarterOf(n) : SAr.budgetsPeriodQuarterOf(n);
+  static String budgetsPeriodMonthOf(Object? n) => _code == 'en' ? SEn.budgetsPeriodMonthOf(n) : SAr.budgetsPeriodMonthOf(n);
+  static String get budgetsPeriodYearLabel => _code == 'en' ? SEn.budgetsPeriodYearLabel : SAr.budgetsPeriodYearLabel;
+  static String get budgetsPeriodHalfLabel => _code == 'en' ? SEn.budgetsPeriodHalfLabel : SAr.budgetsPeriodHalfLabel;
+  static String get budgetsPeriodQuarterLabel => _code == 'en' ? SEn.budgetsPeriodQuarterLabel : SAr.budgetsPeriodQuarterLabel;
+  static String get budgetsPeriodMonthLabel => _code == 'en' ? SEn.budgetsPeriodMonthLabel : SAr.budgetsPeriodMonthLabel;
+  static String get budgetsPeriodPickLabel => _code == 'en' ? SEn.budgetsPeriodPickLabel : SAr.budgetsPeriodPickLabel;
   static String get budgetsConfirmTitle => _code == 'en' ? SEn.budgetsConfirmTitle : SAr.budgetsConfirmTitle;
   static String budgetsConfirmBody(Object? account, Object? year, Object? amount) => _code == 'en' ? SEn.budgetsConfirmBody(account, year, amount) : SAr.budgetsConfirmBody(account, year, amount);
   static String budgetsSavedDone(Object? account) => _code == 'en' ? SEn.budgetsSavedDone(account) : SAr.budgetsSavedDone(account);
@@ -204,6 +212,9 @@ abstract final class S {
   static String get budgetsErrorAccount => _code == 'en' ? SEn.budgetsErrorAccount : SAr.budgetsErrorAccount;
   static String get budgetsErrorYear => _code == 'en' ? SEn.budgetsErrorYear : SAr.budgetsErrorYear;
   static String get budgetsErrorAmount => _code == 'en' ? SEn.budgetsErrorAmount : SAr.budgetsErrorAmount;
+  static String get budgetsErrorPeriod => _code == 'en' ? SEn.budgetsErrorPeriod : SAr.budgetsErrorPeriod;
+  static String get budgetsRowPeriodLabel => _code == 'en' ? SEn.budgetsRowPeriodLabel : SAr.budgetsRowPeriodLabel;
+  static String get budgetsPeriodFullYear => _code == 'en' ? SEn.budgetsPeriodFullYear : SAr.budgetsPeriodFullYear;
   static String get auditTitle => _code == 'en' ? SEn.auditTitle : SAr.auditTitle;
   static String auditEventOf(Object? entity, Object? action) => _code == 'en' ? SEn.auditEventOf(entity, action) : SAr.auditEventOf(entity, action);
   static String auditEntityOf(Object? id) => _code == 'en' ? SEn.auditEntityOf(id) : SAr.auditEntityOf(id);

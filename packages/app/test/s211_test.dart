@@ -76,7 +76,7 @@ void main() {
     expect(moduleLabels['quotations'], 'عروض الأسعار');
     expect(moduleLabels['assets'], 'الأصول الثابتة والإهلاك');
     expect(moduleLabels['payroll'], 'الرواتب والاستحقاقات المتكررة');
-    expect(moduleLabels['budgets'], 'الموازنات التقديرية');
+    expect(moduleLabels['budgets'], 'التخطيط والموازنات التقديرية'); // س463
     expect(moduleLabels['audit'], 'سجل التدقيق');
   });
 

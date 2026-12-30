@@ -149,8 +149,8 @@ abstract final class SEn {
   static const String homeAssetsNavDesc = 'Asset cards and their monthly depreciation installments';
   static const String homePayrollNav = 'Payroll & accruals';
   static const String homePayrollNavDesc = 'Recurring monthly expense accruals against 213';
-  static const String homeBudgetsNav = 'Budgets';
-  static const String homeBudgetsNavDesc = 'Annual estimate per account with actual comparison';
+  static const String homeBudgetsNav = 'Planning and budget estimates'; // س463
+  static const String homeBudgetsNavDesc = 'Per-account estimate by period with actual comparison'; // س463: الدورات
   static const String homeAuditNav = 'Audit log';
   static const String homeAuditNavDesc = 'Append-only system events with actor and time';
   static const String fixedAssetsTitle = 'Fixed assets & depreciation';
@@ -215,13 +215,13 @@ abstract final class SEn {
   static const String payrollErrorAccount = 'Expense account code between 2 and 6 digits';
   static const String payrollErrorMonth = 'Month as YYYY-MM-01, not in the future';
   static const String payrollErrorAmount = 'Amount must be positive';
-  static const String budgetsTitle = 'Budgets';
+  static const String budgetsTitle = 'Planning and budget estimates'; // س463: التسمية الموحدة بأمره
   static const String budgetsIntro =
       'One line per leaf account per fiscal year — actuals computed from posted journal entries at display time (no stored figures).';
   static const String budgetsAddAction = 'Add budget line';
   static const String budgetsAccountLabel = 'Target account code';
   static const String budgetsAmountLabel = 'Annual budget (SYP)';
-  static String budgetsYearNote(Object? year) =>
+  static String budgetsYearNote(Object? year, Object? period) =>
       'Budget for year $year — one line per leaf account.';
   static const String budgetsConfirmTitle = 'Register this budget line?';
   static String budgetsConfirmBody(Object? account, Object? year,
@@ -235,6 +235,19 @@ abstract final class SEn {
   static const String budgetsErrorAccount = 'Account code between 2 and 6 digits';
   static const String budgetsErrorYear = 'Budget year is four digits';
   static const String budgetsErrorAmount = 'Budget must be positive';
+  // ═══ س463 (الموازنات التقديرية بالدورات): ألسنة الدورات ═══
+  static const String budgetsPeriodYearLabel = 'Year';
+  static const String budgetsPeriodHalfLabel = 'Half';
+  static const String budgetsPeriodQuarterLabel = 'Quarter';
+  static const String budgetsPeriodMonthLabel = 'Month';
+  static const String budgetsPeriodPickLabel = 'Pick the month';
+  static String budgetsPeriodHalfOf(Object? n) => 'Half $n';
+  static String budgetsPeriodQuarterOf(Object? n) => 'Quarter $n';
+  static String budgetsPeriodMonthOf(Object? n) => 'Month $n';
+  static const String budgetsPeriodFullYear = 'Full year';
+  static const String budgetsErrorPeriod =
+      'The period is one of the four with its valid number';
+  static const String budgetsRowPeriodLabel = 'Line period';
   static const String auditTitle = 'Audit log';
   static String auditEventOf(Object? entity, Object? action) =>
       '$entity — $action';
@@ -2591,7 +2604,7 @@ abstract final class SEn {
   static const String moduleLabelQuotations = 'Quotations';
   static const String moduleLabelAssets = 'Fixed assets & depreciation'; // س453
   static const String moduleLabelPayroll = 'Payroll & recurring accruals'; // س454
-  static const String moduleLabelBudgets = 'Budgets'; // س455
+  static const String moduleLabelBudgets = 'Planning and budget estimates'; // س463: التسمية الموحدة بأمره
   static const String moduleLabelAudit = 'Audit log'; // س456
   static const String subGateLabelPostOthersInvoices = 'Post others\' draft invoices';
   static const String subGateLabelCreateUsers = 'Create a new user';

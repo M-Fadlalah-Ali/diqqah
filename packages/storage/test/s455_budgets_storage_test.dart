@@ -29,7 +29,7 @@ void main() {
       ).getSingle()).data['bal'] as int;
 
   test('ترحيلة v61: جدول سطور الموازنة قائم — بلا قيود أصلاً', () async {
-    expect(DiqqahDatabase.schemaVersionValue, 62); // س455 بعرف س387
+    expect(DiqqahDatabase.schemaVersionValue, 63); // س455 بعرف س387
     final tables = await db.customSelect(
       "SELECT name FROM sqlite_master WHERE type='table' AND name = "
       "'budget_lines'",

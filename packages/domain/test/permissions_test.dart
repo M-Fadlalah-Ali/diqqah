@@ -290,7 +290,7 @@ void main() {
     expect(moduleKeys[moduleKeys.length - 3], 'payroll');
     expect(moduleLabels['payroll'], 'الرواتب والاستحقاقات المتكررة'); // س454
     expect(moduleKeys[moduleKeys.length - 2], 'budgets'); // س455
-    expect(moduleLabels['budgets'], 'الموازنات التقديرية');
+    expect(moduleLabels['budgets'], 'التخطيط والموازنات التقديرية'); // س463
     expect(moduleKeys.last, 'audit'); // س456: نهاية القائمة عرف D-098
     expect(moduleLabels['audit'], 'سجل التدقيق');
     expect(moduleKeys.toSet(), hasLength(moduleKeys.length));

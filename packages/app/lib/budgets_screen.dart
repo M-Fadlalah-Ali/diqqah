@@ -46,6 +46,14 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
 
   String _currentYear() => todayIsoDate().substring(0, 4);
 
+  /// س463: لسان عنصر الدورة برقمه — النصفان فالأرباع فالأشهر.
+  String _indexLabel(int i) => switch (_periodKind) {
+        kBudgetPeriodHalf => S.budgetsPeriodHalfOf(i),
+        kBudgetPeriodQuarter => S.budgetsPeriodQuarterOf(i),
+        kBudgetPeriodMonth => S.budgetsPeriodMonthOf(i),
+        _ => S.budgetsPeriodFullYear,
+      };
+
   Future<List<BudgetRow>> _read() =>
       widget.db.budgetsOfYear(yearName: _yearName);
 
@@ -140,7 +148,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                     title: Text(S.budgetsConfirmTitle),
                     content: Text(S.budgetsConfirmBody(
                         account.text.trim(),
-                        _yearName,
+                        '$_yearName ${_periodLabel()}',
                         formatMinorAmount(amountMinor))),
                     actions: [
                       TextButton(
@@ -208,14 +216,75 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                       Text(S.budgetsTitle,
                           style: Theme.of(context).textTheme.titleMedium),
                       const Spacer(),
-                      // مفتاح السنة: عرضه حصراً (الموازنة سنة جارية).
-                      Text(_yearName,
+                      // مفتاح السنة والدورة: عرضهما حصراً (الموازنة
+                      // سنة جارية — س463: والدورة بدورتها).
+                      Text('$_yearName — ${_periodLabel()}',
                           style: Theme.of(context).textTheme.titleSmall),
                     ],
                   ),
                   const SizedBox(height: 4),
                   Text(S.budgetsIntro,
                       style: Theme.of(context).textTheme.bodySmall),
+                  const SizedBox(height: 8),
+                  // س463: منتقي الدورة الأربع — الأقسام الأربعة ثم
+                  // عنصرها المنسدل (الشهر منسدل — السنة بلا عنصر).
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      SegmentedButton<String>(
+                        segments: [
+                          ButtonSegment(
+                              value: kBudgetPeriodYear,
+                              label: Text(S.budgetsPeriodYearLabel)),
+                          ButtonSegment(
+                              value: kBudgetPeriodHalf,
+                              label: Text(S.budgetsPeriodHalfLabel)),
+                          ButtonSegment(
+                              value: kBudgetPeriodQuarter,
+                              label: Text(S.budgetsPeriodQuarterLabel)),
+                          ButtonSegment(
+                              value: kBudgetPeriodMonth,
+                              label: Text(S.budgetsPeriodMonthLabel)),
+                        ],
+                        selected: {_periodKind},
+                        onSelectionChanged: (selection) {
+                          setState(() {
+                            _periodKind = selection.first;
+                            _periodIndex =
+                                _periodIndex.clamp(0,
+                                    budgetPeriodMaxIndex(_periodKind));
+                            if (_periodKind != kBudgetPeriodYear &&
+                                _periodIndex == 0) {
+                              _periodIndex = 1;
+                            }
+                            _reload();
+                          });
+                        },
+                      ),
+                      if (_periodKind != kBudgetPeriodYear)
+                        DropdownButton<int>(
+                          value: _periodIndex,
+                          items: [
+                            for (var i = 1;
+                                i <= budgetPeriodMaxIndex(_periodKind);
+                                i++)
+                              DropdownMenuItem<int>(
+                                value: i,
+                                child: Text(
+                                    _indexLabel(i)),
+                              ),
+                          ],
+                          onChanged: (value) {
+                            if (value == null) return;
+                            setState(() {
+                              _periodIndex = value;
+                              _reload();
+                            });
+                          },
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ),

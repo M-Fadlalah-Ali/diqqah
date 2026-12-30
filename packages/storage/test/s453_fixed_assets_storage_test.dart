@@ -60,7 +60,7 @@ void main() {
 
   test('ترحيلة v59: الجدولان خلقان والحسابان 122/599 مبذوران معطلَين',
       () async {
-    expect(DiqqahDatabase.schemaVersionValue, 62); // س458: v62 (عقب ترحيلة س454: v60) بعرف س387
+    expect(DiqqahDatabase.schemaVersionValue, 63); // س463: v63 (عقب ترحيلة س454: v60) بعرف س387
     final tables = await db.customSelect(
       "SELECT name FROM sqlite_master WHERE type='table' AND name IN "
       "('fixed_assets', 'fixed_asset_depreciations')",

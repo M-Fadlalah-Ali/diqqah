@@ -160,8 +160,8 @@ abstract final class SAr {
   static const String homeAssetsNavDesc = 'بطاقات الأصول وأقساط إهلاكها الشهرية';
   static const String homePayrollNav = 'الرواتب والاستحقاقات';
   static const String homePayrollNavDesc = 'استحقاقات شهرية متكررة على المصروف مقابل 213';
-  static const String homeBudgetsNav = 'الموازنات التقديرية';
-  static const String homeBudgetsNavDesc = 'تقدير سنوي لكل حساب مع مقارنة فعلي';
+  static const String homeBudgetsNav = 'التخطيط والموازنات التقديرية'; // س463
+  static const String homeBudgetsNavDesc = 'تقدير لكل حساب بدورته مع مقارنة فعلي'; // س463: الدورات
   static const String homeAuditNav = 'سجل التدقيق';
   static const String homeAuditNavDesc = 'أحداث النظام الإلحاقية بفاعلها وزمنها';
   static const String fixedAssetsTitle = 'الأصول الثابتة والإهلاك';
@@ -226,14 +226,14 @@ abstract final class SAr {
   static const String payrollErrorAccount = 'كود حساب المصروف بين 2 و6 أرقام';
   static const String payrollErrorMonth = 'الشهر بصيغة YYYY-MM-01 غير مستقبلي';
   static const String payrollErrorAmount = 'المبلغ موجب';
-  static const String budgetsTitle = 'الموازنات التقديرية';
+  static const String budgetsTitle = 'التخطيط والموازنات التقديرية'; // س463: التسمية الموحدة بأمره
   static const String budgetsIntro =
-      'سطر لكل حساب ورقة بسنة مالية — والفعلي محسوب من القيود المُرحّلة لحظة العرض (لا أرقام مخزنة).';
+      'سطر لكل حساب ورقة بدورته (سنة أو نصف أو ربع أو شهر) — والفعلي محسوب من القيود المُرحّلة داخل الدورة لحظة العرض (لا أرقام مخزنة).'; // س463
   static const String budgetsAddAction = 'إضافة سطر موازنة';
   static const String budgetsAccountLabel = 'كود حساب الهدف';
-  static const String budgetsAmountLabel = 'التقدير السنوي (ل.س)';
-  static String budgetsYearNote(Object? year) =>
-      'موازنة السنة $year — سطر لكل حساب ورقة.';
+  static const String budgetsAmountLabel = 'تقدير الدورة (ل.س)'; // س463
+  static String budgetsYearNote(Object? year, Object? period) =>
+      'موازنة السنة $year — $period — سطر لكل حساب ورقة.'; // س463: الدورة بلسانها
   static const String budgetsConfirmTitle = 'تأكيد سطر الموازنة؟';
   static String budgetsConfirmBody(Object? account, Object? year,
           Object? amount) =>
@@ -247,6 +247,19 @@ abstract final class SAr {
   static const String budgetsErrorAccount = 'كود الحساب بين 2 و6 أرقام';
   static const String budgetsErrorYear = 'سنة الموازنة أربع خانات';
   static const String budgetsErrorAmount = 'التقدير موجب';
+  // ═══ س463 (الموازنات التقديرية بالدورات): ألسنة الدورات ═══
+  static const String budgetsPeriodYearLabel = 'سنة';
+  static const String budgetsPeriodHalfLabel = 'نصف';
+  static const String budgetsPeriodQuarterLabel = 'ربع';
+  static const String budgetsPeriodMonthLabel = 'شهر';
+  static const String budgetsPeriodPickLabel = 'اختر الشهر';
+  static String budgetsPeriodHalfOf(Object? n) => 'النصف $n';
+  static String budgetsPeriodQuarterOf(Object? n) => 'الربع $n';
+  static String budgetsPeriodMonthOf(Object? n) => 'شهر $n';
+  static const String budgetsPeriodFullYear = 'السنة كاملة';
+  static const String budgetsErrorPeriod =
+      'الدورة من الدورات الأربع وعنصرها برقمها الصحيح';
+  static const String budgetsRowPeriodLabel = 'دورة السطر';
   static const String auditTitle = 'سجل التدقيق';
   static String auditEventOf(Object? entity, Object? action) =>
       '$entity — $action';
@@ -2604,7 +2617,7 @@ abstract final class SAr {
   static const String moduleLabelQuotations = 'عروض الأسعار';
   static const String moduleLabelAssets = 'الأصول الثابتة والإهلاك'; // س453
   static const String moduleLabelPayroll = 'الرواتب والاستحقاقات المتكررة'; // س454
-  static const String moduleLabelBudgets = 'الموازنات التقديرية'; // س455
+  static const String moduleLabelBudgets = 'التخطيط والموازنات التقديرية'; // س463: التسمية الموحدة بأمره
   static const String moduleLabelAudit = 'سجل التدقيق'; // س456
   static const String subGateLabelPostOthersInvoices = 'ترحيل مسودات الآخرين (الفواتير)';
   static const String subGateLabelCreateUsers = 'إنشاء مستخدم جديد';

@@ -28,7 +28,7 @@ void main() {
       'والرقم الحاكم من الشيفرة', () async {
     final db = newDb();
     addTearDown(db.close);
-    expect(DiqqahDatabase.schemaVersionValue, 62,
+    expect(DiqqahDatabase.schemaVersionValue, 63,
         reason: 'الرقم الحاكم من الشيفرة — س455 بعرف س387');
     final cols = await db.customSelect(
         "SELECT name FROM pragma_table_info('user_permission_exceptions')").get();
@@ -452,7 +452,7 @@ void main() {
     final db = DiqqahDatabase(filePath: path);
     await db.customSelect('SELECT 1').get();
     addTearDown(db.close);
-    expect(db.schemaVersion, 62, reason: 'الترقية جرت بالفتح — س421 (ب) بعرف س387 ثم v62 بس458 (جدول سجل الشيكات)');
+    expect(db.schemaVersion, 63, reason: 'الترقية جرت بالفتح — س421 (ب) بعرف س387 ثم v63 بس463 (جدول سجل الشيكات)');
     final table = await db.customSelect(
         "SELECT name FROM sqlite_master WHERE type = 'table' "
         "AND name = 'user_permission_exceptions'").get();

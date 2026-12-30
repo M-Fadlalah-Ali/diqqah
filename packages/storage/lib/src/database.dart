@@ -501,7 +501,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   // 7-11 المؤجل نفّذ).
   // س439: رِجل استقبال التحويل بين عملتين (v57) — وس441 (بند
   // الدولرة الثاني): سجل إعادة التقييم وحاجز الرصيد الموسع (v58).
-  static const int schemaVersionValue = 62; // س458: جدول سجل الشيكات
+  static const int schemaVersionValue = 63; // س463: دورات سطر الموازنة
 
   @override
   int get schemaVersion => schemaVersionValue;
@@ -2056,6 +2056,35 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     await createChequeTables(this);
   }
 
+  /// س463 (بأمره «اجعل الموازنات التقديرية شهرية أو ربعية أو نصفية
+  /// أو سنوية»): عمودا الدورة على budget_lines بADD COLUMN بحرس pragma
+  /// بنمط v31/v36 — والقديم كله «سنة كاملة» بقيمتيه الافتراضيتين —
+  /// فالفهرس الفريد القديم (حساب×سنة) يُسقط ويولد مكانه فهرس
+  /// الدورة (حساب×سنة×دورة×عنصرها).
+  Future<void> _migrateV63(Migrator m) async {
+    final cols = (await customSelect(
+            "SELECT name FROM pragma_table_info('budget_lines')")
+        .get())
+        .map((r) => r.data['name'] as String)
+        .toSet();
+    if (!cols.contains('period_kind')) {
+      await customStatement(
+          "ALTER TABLE budget_lines ADD COLUMN "
+          "period_kind TEXT NOT NULL DEFAULT 'year'");
+    }
+    if (!cols.contains('period_index')) {
+      await customStatement(
+          'ALTER TABLE budget_lines ADD COLUMN '
+          'period_index INTEGER NOT NULL DEFAULT 0');
+    }
+    await customStatement(
+        'DROP INDEX IF EXISTS "idx_budget_line_unique"');
+    await customStatement(
+        'CREATE UNIQUE INDEX IF NOT EXISTS "idx_budget_line_period_unique" ON '
+        '"budget_lines" ("account_code", "year_name", "period_kind", '
+        '"period_index") WHERE "is_deleted" = 0');
+  }
+
   /// جدول الترحيلات — خريطة الفهرس ← الترحيلة المسماة (س228/تحويل
   /// 2026-12-07): الفهرس غائب فلا خطوة — عقد سلسلة if القائمة
   /// نفسها حرفاً، وبلا فهرس مكرر قطعاً (بنية الخريطة ترفضه بنائها).
@@ -2121,6 +2150,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         60: _migrateV60, // س454: جدول الاستحقاقات المتكررة
         61: _migrateV61, // س455: جدول سطور الموازنة
         62: _migrateV62, // س458: جدول سجل الشيكات
+        63: _migrateV63, // س463: دورات سطر الموازنة
       };
 
   /// F-015: `device_id` يتولد مرة واحدة ويعود ثابتاً في كل الاستدعاءات
@@ -6094,8 +6124,15 @@ Future<List<int>> postFxRevaluation() async => ct_postFxRevaluation(this);
   Future<int> upsertBudgetLine(BudgetLineDraft draft) async =>
       bgUpsertBudgetLine(this, draft);
 
-  Future<List<BudgetRow>> budgetsOfYear({required String yearName}) async =>
-      bgBudgetsOfYear(this, yearName: yearName);
+  /// س463: سطور موازنة سنةٍ بدورتها (السنة كاملة افتراضاً).
+  Future<List<BudgetRow>> budgetsOfYear(
+      {required String yearName,
+      String periodKind = kBudgetPeriodYear,
+      int periodIndex = 0}) async =>
+      bgBudgetsOfYear(this,
+          yearName: yearName,
+          periodKind: periodKind,
+          periodIndex: periodIndex);
 
   // ═══ س456 (سجل التدقيق — الوحدة السابعة): محرك عارض الأحداث ═══
 
