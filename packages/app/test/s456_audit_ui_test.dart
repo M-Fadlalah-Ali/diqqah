@@ -43,9 +43,8 @@ void main() {
       amountMinor: 50000000,
     ));
 
-    // إعادة التحميل بإنشاء حالة جديدة (درس الجولات: السحب للتحديث
-    // فوق قائمة قصيرة قد لا يبلغ عتبةRefreshIndicator) — فحالة جديدة
-    // تعيد التحميل من القاعدة بلا اعتماد على إيماءة.
+    // الشاشة الآن FutureBuilder (عرف fixed_assets/payroll): حالة شاشة
+    // جديدة تعيد القراءة من القاعدة بذاتها — فالحدث يظهر.
     await tester.pumpWidget(MaterialApp(home: AuditScreen(db: db)));
     await settle(tester);
     await settle(tester);
