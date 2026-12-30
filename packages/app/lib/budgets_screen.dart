@@ -25,6 +25,10 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
   late Future<List<BudgetRow>> _future;
   String _yearName = '';
 
+  /// س463: دورة العرض — السنة كاملة افتراضاً (القائم كله قبلها).
+  String _periodKind = kBudgetPeriodYear;
+  int _periodIndex = 0;
+
   /// متحكمات حوار الإضافة حقولَ حالة تُفرَّغ عند فتحه — وتتخلص منها
   /// الشاشة مع تفكيكها (عُدة المشروع — درس جولة س453 الثانية).
   final TextEditingController _bgAccount = TextEditingController();
@@ -46,6 +50,15 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
 
   String _currentYear() => todayIsoDate().substring(0, 4);
 
+  /// س463: لسان الدورة المعروضة — السنة كاملة أو نصفها أو ربعها أو
+  /// شهرها باسمه.
+  String _periodLabel() => switch (_periodKind) {
+        kBudgetPeriodHalf => S.budgetsPeriodHalfOf(_periodIndex),
+        kBudgetPeriodQuarter => S.budgetsPeriodQuarterOf(_periodIndex),
+        kBudgetPeriodMonth => S.budgetsPeriodMonthOf(_periodIndex),
+        _ => S.budgetsPeriodFullYear,
+      };
+
   /// س463: لسان عنصر الدورة برقمه — النصفان فالأرباع فالأشهر.
   String _indexLabel(int i) => switch (_periodKind) {
         kBudgetPeriodHalf => S.budgetsPeriodHalfOf(i),
@@ -54,8 +67,10 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
         _ => S.budgetsPeriodFullYear,
       };
 
-  Future<List<BudgetRow>> _read() =>
-      widget.db.budgetsOfYear(yearName: _yearName);
+  Future<List<BudgetRow>> _read() => widget.db.budgetsOfYear(
+      yearName: _yearName,
+      periodKind: _periodKind,
+      periodIndex: _periodIndex);
 
   void _reload() => setState(() {
         _future = _read();
@@ -70,12 +85,15 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
       accountCode: accountCode,
       yearName: _yearName,
       amountMinor: amountMinor,
+      periodKind: _periodKind,
+      periodIndex: _periodIndex,
     );
     if (errors.isEmpty) return null;
     final e = errors.first;
     if (e is BudgetLineAccountInvalid) return S.budgetsErrorAccount;
     if (e is BudgetLineAmountInvalid) return S.budgetsErrorAmount;
     if (e is BudgetLineYearInvalid) return S.budgetsErrorYear;
+    if (e is BudgetLinePeriodInvalid) return S.budgetsErrorPeriod;
     return S.budgetsErrorAccount;
   }
 
@@ -95,7 +113,7 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(S.budgetsYearNote(_yearName),
+                Text(S.budgetsYearNote(_yearName, _periodLabel()),
                     style: Theme.of(dialogContext).textTheme.bodySmall),
                 const SizedBox(height: 8),
                 TextField(
@@ -169,6 +187,8 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                   await widget.db.upsertBudgetLine(BudgetLineDraft(
                     accountCode: account.text.trim(),
                     yearName: _yearName,
+                    periodKind: _periodKind,
+                    periodIndex: _periodIndex,
                     amountMinor: amountMinor,
                   ));
                   Navigator.of(dialogContext).pop(true);
