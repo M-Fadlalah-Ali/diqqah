@@ -112,16 +112,18 @@ void main() {
     await settle(tester);
 
     // والمخزن: سطر الربع الرابع وحده.
+    final year2 = await tester.runAsync(() => db.customSelect(
+            'SELECT name FROM fiscal_years')
+        .getSingle());
     final rows = await tester.runAsync(() => db.budgetsOfYear(
-        yearName: (await db.customSelect('SELECT name FROM fiscal_years')
-                .getSingle())
-            .data['name'] as String,
+        yearName: year2.data['name'] as String,
         periodKind: kBudgetPeriodQuarter,
         periodIndex: 4));
     expect(rows, hasLength(1),
         reason: 'س463: السطر مسجل بدورته الربعية الرابعة');
     expect(rows!.single.periodKind, kBudgetPeriodQuarter);
     expect(rows.single.periodIndex, 4);
-    expect(rows.single.amountMinor, 200000000, reason: '20,000.00 × 100');
+    expect(rows.single.budgetedMinor, 200000000,
+        reason: 'س463: 2,000,000 ليرة بخانتين صغريتين');
   });
 }
