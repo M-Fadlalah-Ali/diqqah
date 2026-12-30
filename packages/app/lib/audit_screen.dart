@@ -30,9 +30,12 @@ class _AuditScreenState extends State<AuditScreen> {
 
   Future<List<AuditEventRow>> _read() => widget.db.auditEventsOf();
 
-  void _reload() => setState(() {
-        _future = _read();
-      });
+  /// RefreshIndicator يستلزم Future<void> — إعادة القراءة ثم استقرار.
+  Future<void> _reload() async {
+    setState(() {
+      _future = _read();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
