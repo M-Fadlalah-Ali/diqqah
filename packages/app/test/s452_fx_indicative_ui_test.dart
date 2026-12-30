@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:diqqah_storage/diqqah_storage.dart';
+import 'package:diqqah_domain/diqqah_domain.dart';
 
 import 'package:diqqah_app/reports_screen.dart';
 
@@ -16,16 +17,16 @@ Future<void> settle(WidgetTester tester) async {
 }
 
 /// سلسلتا مستقبل متتاليتان (تقرير الشاشة فمستقبل التنويه) — درس س452:
-/// ضخّتان تفيان بالقفزتين (جولة CI الأولى حمراء بعكس ذلك).
+/// ضخّتان تفيان بالقفزتين.
 Future<void> settle2(WidgetTester tester) async {
   await settle(tester);
   await settle(tester);
 }
 
 /// اختبارات س452 (توسيع العرض الاسترشادي بأمر المالك — الجواب 8):
-/// التنويه المشترك يظهر بوجود مركز عملة أجنبية (صندوق أجنبي) على
-/// الميزان والميزانية والذمم — ولا يظهر بلا مراكز — وبشاهد إيجابي
-/// يثبت فتح الشاشة لا فراغاً صامتاً (درس الجولتين: findsNothing وحدها
+/// التنويه المشترك يظهر عند وجود فروق تقييم فعلية (صندوق أجنبي برصيد
+/// وسعر تغيّر) على الميزان والميزانية والذمم — ولا يظهر بلا فروق —
+/// وبشاهد إيجابي يثبت فتح الشاشة (درس الجولتين: findsNothing وحدها
 /// تجوز ولو لم تُفتح الشاشة أصلاً).
 void main() {
   installTestTimeoutGuard();
@@ -47,6 +48,38 @@ void main() {
         "SELECT id FROM currencies WHERE code = 'USD'",
       ).getSingle()).data['id'] as int;
 
+  Future<int> capitalId(DiqqahDatabase db) async => (await db.customSelect(
+        "SELECT id FROM accounts WHERE code = '311'",
+      ).getSingle()).data['id'] as int;
+
+  Future<String> fiscalYear(DiqqahDatabase db) async =>
+      (await db.customSelect('SELECT name FROM fiscal_years')
+              .getSingle()).data['name'] as String;
+
+  /// عُدة الفروق الفعلية (عين س441 بواجهته): صندوق دولار برصيد حقيقي
+  /// (قبض 100 دولار بلقطة سعره) ثم سعر أحدث يختلف — فالفارق استرشادي
+  /// حي، والتنويه صادق لا مجرد وجود صندوق فارغ.
+  Future<void> seedUsdPosition(DiqqahDatabase db) async {
+    final usd = await usdId(db);
+    final year = await fiscalYear(db);
+    await db.exchangeRateRecord(
+        currencyId: usd, date: '$year-03-01', rateToBase: 15000 * fxRateScale);
+    final usdBox =
+        await db.createCashBox(name: 'صندوق الدولار', currencyId: usd);
+    final v = await db.createVoucherDraft(VoucherDraft(
+      kind: VoucherKind.receipt,
+      dateText: '$year-03-10',
+      directAccountId: await capitalId(db),
+      cashBoxId: usdBox,
+      currencyId: usd,
+      fxRate: 15000 * fxRateScale,
+      amountDocMinor: 10000, // 100 دولار (خانتان صغريتان)
+    ));
+    await db.postVoucher(v);
+    await db.exchangeRateRecord(
+        currencyId: usd, date: '$year-03-20', rateToBase: 15050 * fxRateScale);
+  }
+
   testWidgets('س452: بلا مركز أجنبي لا تنويه — دورة الأساس وحدها '
       '(بشاهد إيجابي أن الميزان فُتح فعلًا)', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
@@ -66,13 +99,12 @@ void main() {
         reason: 'س452: بلا صناديق أجنبية ولا ذمم أجنبية فلا تنويه');
   });
 
-  testWidgets('س452: صندوق دولار يجعل التنويه على الميزان — والميزانية '
-      'والذمم كذلك (الوIDGET المشترك)', (tester) async {
+  testWidgets('س452: فرق تقييم حقيقي يجعل التنويه على الميزان — '
+      'والميزانية والذمم كذلك (الوIDGET المشترك)', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
     await seedKnownCycle(db);
-    final usd = await usdId(db);
-    await db.createCashBox(name: 'صندوق الدولار', currencyId: usd);
+    await seedUsdPosition(db);
 
     // الميزان عبر قائمة التقارير.
     await tester.pumpWidget(MaterialApp(home: ReportsScreen(db: db)));
@@ -81,11 +113,10 @@ void main() {
     await tester.tap(find.text('ميزان المراجعة'));
     await settle2(tester);
     expect(find.textContaining('قيم استرشادية'), findsOneWidget,
-        reason: 'س452: صندوق أجنبي حي — أرصدة الميزان استرشادية');
+        reason: 'س452: صندوق أجنبي برصيد وفرق سعر — أرصدة الميزان استرشادية');
 
     // الميزانية مباشرة (شاشة عامة).
-    await tester.pumpWidget(
-        MaterialApp(home: BalanceSheetView(db: db)));
+    await tester.pumpWidget(MaterialApp(home: BalanceSheetView(db: db)));
     await settle2(tester);
     expect(find.textContaining('قيم استرشادية'), findsOneWidget,
         reason: 'س452: أصول وخصوم الميزانية بلقطة أسعارها');
@@ -98,6 +129,6 @@ void main() {
     await tester.tap(find.text('الذمم المدينة والدائنة'));
     await settle2(tester);
     expect(find.textContaining('قيم استرشادية'), findsOneWidget,
-        reason: 'س452: ذمم الطرف بفاتورة أجنبية بلقطة أساسها');
+        reason: 'س452: الذمم تُعرض والتنويه المشترك معها');
   });
 }
