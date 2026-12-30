@@ -51,7 +51,7 @@ void main() {
     expect(find.text('تأكيد تسجيل الاستحقاق؟'), findsOneWidget);
     expect(find.textContaining('على حساب 541 لشهر'), findsOneWidget,
         reason: 'س454: الحوار يسمي الحساب والشهر');
-    expect(find.textContaining('بمبلغ 500,000,000'), findsOneWidget,
+    expect(find.textContaining('بمبلغ 50,000,000'), findsOneWidget,
         reason: 'س454: الحوار يسمي المبلغ');
     await tester.tap(find.text('تسجيل استحقاق').last);
     await settle(tester);
@@ -62,8 +62,8 @@ void main() {
     final rows = await db.recurringAccrualsOf();
     expect(rows, hasLength(1));
     expect(rows.single.expenseAccountCode, '541');
-    expect(rows.single.amountMinor, 500000000,
-        reason: 'خمسمائة ألف ليرة بخانتين صغريتين');
+    expect(rows.single.amountMinor, 50000000,
+        reason: 'خمسمائة ألف ليرة بخانتين صغريتين (500,000 × 100)');
   });
 
   testWidgets('س454: مدقق الحوار يرفض الشهر غير الصالح بلسانه الصادق',

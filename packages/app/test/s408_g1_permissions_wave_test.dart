@@ -114,7 +114,9 @@ void main() {
       final dialogList = find.descendant(
           of: find.byType(AlertDialog), matching: find.byType(ListView));
       var gatePeriodsFound = false;
-      for (var i = 0; i < 8 && !gatePeriodsFound; i++) {
+      // س454: وحدتا الموجة الجديدتان (assets/payroll) أطالت القائمة
+      // فزاد التمرير عن الثماني القائمة.
+      for (var i = 0; i < 10 && !gatePeriodsFound; i++) {
         await tester.drag(dialogList, const Offset(0, -300));
         await tester.pump(const Duration(milliseconds: 100));
         gatePeriodsFound =
