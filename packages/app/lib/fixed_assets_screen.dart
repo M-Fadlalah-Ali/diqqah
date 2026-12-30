@@ -25,10 +25,29 @@ class FixedAssetsScreen extends StatefulWidget {
 class _FixedAssetsScreenState extends State<FixedAssetsScreen> {
   late Future<List<FixedAssetRow>> _future;
 
+  /// متحكمات حوار الإضافة حقولَ حالة تُفرَّغ عند فتحه — وتتخلص منها
+  /// الشاشة مع تفكيكها (عُدة المشروع): التخلص عقب عودة showDialog مباشرة
+  /// يقتل الحقول بينما حوارها ما زال بحركة خروجه (درس جولة س453 الثانية).
+  final TextEditingController _faName = TextEditingController();
+  final TextEditingController _faCost = TextEditingController();
+  final TextEditingController _faSalvage = TextEditingController();
+  final TextEditingController _faLife = TextEditingController();
+  final TextEditingController _faDate = TextEditingController();
+
   @override
   void initState() {
     super.initState();
     _future = _read();
+  }
+
+  @override
+  void dispose() {
+    _faName.dispose();
+    _faCost.dispose();
+    _faSalvage.dispose();
+    _faLife.dispose();
+    _faDate.dispose();
+    super.dispose();
   }
 
   Future<List<FixedAssetRow>> _read() =>
@@ -69,11 +88,11 @@ class _FixedAssetsScreenState extends State<FixedAssetsScreen> {
   /// حوار الإضافة — حقله ومدققه النقي (F-010) والتأكيد الصادق قبل
   /// أي كتابة (عرف CR-4 بلا حفظ صامت).
   Future<void> _openAdd() async {
-    final name = TextEditingController();
-    final cost = TextEditingController();
-    final salvage = TextEditingController();
-    final life = TextEditingController(text: '60');
-    final date = TextEditingController(text: todayIsoDate());
+    final name = _faName..clear();
+    final cost = _faCost..clear();
+    final salvage = _faSalvage..clear();
+    final life = _faLife..text = '60';
+    final date = _faDate..text = todayIsoDate();
     String? error;
     int? boxId;
     List<CashBoxReportRow> boxes = const [];
@@ -246,11 +265,8 @@ class _FixedAssetsScreenState extends State<FixedAssetsScreen> {
         ),
       ),
     );
-    name.dispose();
-    cost.dispose();
-    salvage.dispose();
-    life.dispose();
-    date.dispose();
+    // المتحكمات حقول حالة — تُفرَّغ عند فتح الحوار التالي وتتخلص منها
+    // الشاشة مع تفكيكها (لا تخلص هنا: الحوار ما زال بحركة خروجه).
     if (created == true) {
       messenger.showSnackBar(SnackBar(
           content: Text(

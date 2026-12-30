@@ -140,9 +140,10 @@ void main() {
       final tiles = tester.widgetList<InkWell>(find.descendant(
           of: find.byKey(const Key('home_modules_grid')),
           matching: find.byType(InkWell)));
-      expect(tiles.length, 23,
+      expect(tiles.length, 24,
           reason: 'سبع عشرة بس399 + المقبوضات والمدفوعات والمصاريف '
-              'والتحويلات والتسويات وقيد اليومية بب-1');
+              'والتحويلات والتسويات وقيد اليومية بب-1 — وبلاطة الأصول '
+              'بس453 (الوحدة الحادية والعشرون)');
 
       // البلاطات السبع كلها بقسم المال (إجابته (2): البلاطات السبع قسم
       // «المال» ضمن الرئيسية المجمعة لا الشاشة كلها).

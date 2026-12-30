@@ -137,7 +137,7 @@ void main() {
       final tiles = tester.widgetList<InkWell>(find.descendant(
           of: find.byKey(const Key('home_modules_grid')),
           matching: find.byType(InkWell)));
-      expect(tiles.length, 23); // س400 (ب-1): ثلاث وعشرون (+ الست الجديدة بعائلة السندات وقيد اليومية)
+      expect(tiles.length, 24); // س453: أربع وعشرون (23 بس400 + بلاطة الأصول)
       expect(
           find.descendant(
               of: find.byKey(const Key('home_modules_grid')),
