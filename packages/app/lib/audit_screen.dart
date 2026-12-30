@@ -86,22 +86,31 @@ class _AuditScreenState extends State<AuditScreen> {
                       Icons.chevron_right_outlined,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
-                    onTap: () => showDialog<void>(
-                      context: context,
-                      builder: (dialogContext) => AlertDialog(
-                        title: Text(S.auditEventOf(e.entityType, e.action)),
-                        content: SingleChildScrollView(
-                          child: Text(e.payloadExcerpt),
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () =>
-                                Navigator.of(dialogContext).pop(),
-                            child: Text(S.storageBackOut),
+                    onTap: () async {
+                      // الفتح عند المسّ حصراً (درس س456: فتح AES-GCM
+                      // زمن حقيقي مقبول لضغطة مستخدم — لا بمسار
+                      // القائمة).
+                      final opened =
+                          await widget.db.openAuditEventPayload(e);
+                      if (!context.mounted) return;
+                      await showDialog<void>(
+                        context: context,
+                        builder: (dialogContext) => AlertDialog(
+                          title:
+                              Text(S.auditEventOf(e.entityType, e.action)),
+                          content: SingleChildScrollView(
+                            child: Text(opened),
                           ),
-                        ],
-                      ),
-                    ),
+                          actions: [
+                            TextButton(
+                              onPressed: () =>
+                                  Navigator.of(dialogContext).pop(),
+                              child: Text(S.storageBackOut),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
                   ),
                 );
               },

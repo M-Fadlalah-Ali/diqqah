@@ -20,7 +20,10 @@ import '../database.dart';
 import '../model_rows.dart' show AuditEventRow;
 
 /// آخر أحداث التدقيق — الأحدث أولاً (قراءة خالصة فوق الجدول
-/// الإلحاقي) — والحمولات المختومة تُفتح للعرض بقصّها لحدود آمنة.
+/// الإلحاقي). **بلا فك تشفير بمسار القائمة** (درس جولة س456: فتح
+/// AES-GCM زمنٌ حقيقي لا يستقر داخل بيئة الاختبار الوهمية — والقائمة
+/// تعرض النوع والفعل والزمن فقط أصلاً) — والفتح بدالة منفصلة
+/// [auOpenEventPayload] عند المسّ حصراً.
 Future<List<AuditEventRow>> auAuditEventsOf(DiqqahDatabase db,
     {int limit = 100}) async {
   final rows = await db.customSelect(
@@ -30,16 +33,10 @@ Future<List<AuditEventRow>> auAuditEventsOf(DiqqahDatabase db,
   ).get();
   final out = <AuditEventRow>[];
   for (final r in rows) {
-    var excerpt = '';
-    try {
-      final opened = await db.openLogText(r.data['payload'] as String);
-      excerpt = opened.length > 200 ? '${opened.substring(0, 200)}…' : opened;
-    } catch (_) {
-      // حمولة غير قابلة للفتح (قبل p3 خامّة أو تالفة) — يعرض بيانها
-      // الصادق: مقطعها الخام لا سكوت ولا انهيار (قراءة العرض حصراً).
-      final raw = r.data['payload'] as String;
-      excerpt = raw.length > 200 ? '${raw.substring(0, 200)}…' : raw;
-    }
+    final raw = r.data['payload'] as String;
+    // المقطع الخام لمعاينة القائمة (مختوم كما خُزّن) — مقصوصاً لحدود
+    // آمنة؛ والفتح عند المسّ.
+    final excerpt = raw.length > 200 ? '${raw.substring(0, 200)}…' : raw;
     out.add(AuditEventRow(
       id: r.data['id'] as int,
       eventAt: r.data['event_at'] as int,
@@ -51,4 +48,19 @@ Future<List<AuditEventRow>> auAuditEventsOf(DiqqahDatabase db,
     ));
   }
   return out;
+}
+
+/// فتح حمولة حدث لسانها للعرض — عند المسّ حصراً (زمن حقيقي مقبول
+/// لضغطة مستخدم) — والخام غير القابل للفتح يُعرض كما هو (صدق بيان
+/// لا سكوت ولا انهيار).
+Future<String> auOpenEventPayload(
+    DiqqahDatabase db, AuditEventRow row) async {
+  try {
+    final opened = await db.openLogText(row.payloadExcerpt);
+    return opened;
+  } catch (_) {
+    // حمولة غير قابلة للفتح (قبل p3 خامّة أو مقصوصة من القائمة) —
+    // بيانها الصادق يُعرض كما هو.
+    return row.payloadExcerpt;
+  }
 }

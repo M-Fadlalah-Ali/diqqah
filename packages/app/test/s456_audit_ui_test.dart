@@ -60,10 +60,14 @@ void main() {
     // برهان العرض: بطاقة الحدث حاضرة بالشاشة بأيقونتها.
     expect(find.byIcon(Icons.fact_check_outlined), findsWidgets,
         reason: 'س456: بطاقات الأحداث معروضة');
-    // ومسّ أول بطاقة يفتح حمولتها المفتوحة للعرض.
+    // ومسّ أول بطاقة يفتح حمولتها — الفتح زمن حقيقي بهروب
+    // runAsync (عرف س219) ثم ضخّات استقرار.
     await tester.tap(find.byIcon(Icons.fact_check_outlined).first);
+    await tester.pump();
+    await tester.runAsync(() =>
+        Future<void>.delayed(const Duration(milliseconds: 300)));
     await settle(tester);
     expect(find.textContaining('رواتب فحص الواجهة'), findsOneWidget,
-        reason: 'س456: الحمولة المختومة تُفتح للعرض');
+        reason: 'س456: الحمولة المختومة تُفتح عند المسّ للعرض');
   });
 }

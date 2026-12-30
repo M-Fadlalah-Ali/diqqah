@@ -59,12 +59,19 @@ void main() {
     expect(events.first.entityType, 'recurring_accrual',
         reason: 'س456: الأحدث أولاً');
     expect(events.first.action, 'created');
-    expect(events.first.payloadExcerpt, contains('رواتب للفحص'),
-        reason: 'س456: الحمولة المختومة تُفتح للعرض');
-    // وحدث الأصل موجود كذلك بحمولته.
+    // القائمة بلا فك تشفير (درس س456) — المقطع مختوم كما خُزّن
+    // ببادئة الغلاف الدالة على الختم.
+    expect(events.first.payloadExcerpt, startsWith('dq3log1:'),
+        reason: 'س456: القائمة تعرض المقطع المختوم كما خُزّن');
+    // الفتح عند المسّ حصراً: auOpenEventPayload يفتح لسانها.
+    final opened = await db.openAuditEventPayload(events.first);
+    expect(opened, contains('رواتب للفحص'),
+        reason: 'س456: الحمولة المختومة تُفتح عند المسّ للعرض');
+    // وحدث الأصل موجود كذلك بحمولته المفتوحة عند المسّ.
     final assetEvent = events.firstWhere(
         (e) => e.entityType == 'fixed_asset' && e.action == 'created');
-    expect(assetEvent.payloadExcerpt, contains('سيارة تدقيق'));
+    expect(await db.openAuditEventPayload(assetEvent),
+        contains('سيارة تدقيق'));
     // وحد الدفع حاضر (سند القبض سجل حدثه بالمسار القائم).
     expect(events.where((e) => e.entityType == 'voucher').length,
         greaterThanOrEqualTo(1));

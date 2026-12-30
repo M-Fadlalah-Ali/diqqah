@@ -6090,6 +6090,10 @@ Future<List<int>> postFxRevaluation() async => ct_postFxRevaluation(this);
   Future<List<AuditEventRow>> auditEventsOf({int limit = 100}) async =>
       auAuditEventsOf(this, limit: limit);
 
+  /// س456: فتح حمولة حدث عند المسّ حصراً (زمن حقيقي مقبول لضغطة).
+  Future<String> openAuditEventPayload(AuditEventRow row) async =>
+      auOpenEventPayload(this, row);
+
 
 /// بذر دفعة السندات (س-61): تفعيل حسابَي فروق العملة الجاهزين معطلين
 /// (44 أرباحها و55 خسائرها — F-123/D-085 معروضان: تفعيل إعداداً بلا
