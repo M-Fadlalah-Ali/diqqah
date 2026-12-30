@@ -39,7 +39,7 @@ void main() {
     }
     final f = find.text(text);
     if (f.evaluate().isNotEmpty) {
-      await tester.ensureVisible(f);
+      await tester.ensureVisible(f.last);
       await tester.pump();
     }
   }
@@ -121,10 +121,20 @@ void main() {
     expect(find.textContaining('قيم استرشادية'), findsOneWidget,
         reason: 'س452: أصول وخصوم الميزانية بلقطة أسعارها');
 
-    // الذمم عبر قائمة التقارير — دورة البذر تجعل قائمتها غير فارغة
-    // فالتنويه يُبنى (لا خروج مبكراً بلا بيانات).
+  });
+
+  testWidgets('س452: الذمم المدينة والدائنة — التنويه المشترك معها '
+      '(كتلة مستقلة بنمط s302 — بذر الذمم من دورة البذر فلا خروج '
+      'مبكراً بلا بيانات)', (tester) async {
+    final db = DiqqahDatabase.inMemorySyncClose();
+    addTearDown(db.close);
+    await seedKnownCycle(db);
+    await seedUsdPosition(db);
+
+    // عين s302 حرفاً: ضخّتان خفيفتان ثم الوصول بالتمرير فاللمس.
     await tester.pumpWidget(MaterialApp(home: ReportsScreen(db: db)));
-    await settle(tester);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
     await _scrollToText(tester, 'الذمم المدينة والدائنة');
     await tester.tap(find.text('الذمم المدينة والدائنة'));
     await settle2(tester);
