@@ -94,7 +94,7 @@ void main() {
 
   group('س439: الترحيلة v57 — أعمدة رِجل الاستقبال', () {
     test('المخطط v57 والأعمدة الثلاثة نافذة (pragma)', () async {
-      expect(DiqqahDatabase.schemaVersionValue, 59); // س453: v59 بعرف س387 (عقب س439: v57)
+      expect(DiqqahDatabase.schemaVersionValue, 60); // س454: v60 بعرف س387 (عقب س453: v59)
       final cols = (await db.customSelect(
               "SELECT name FROM pragma_table_info('box_transfers')")
           .get())

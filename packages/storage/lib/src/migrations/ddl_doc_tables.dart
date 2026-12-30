@@ -753,3 +753,27 @@ Future<void> createFixedAssetTables(DatabaseConnectionUser db) async {
     await db.customStatement(sql);
   }
 }
+
+Future<void> createRecurringAccrualTables(DatabaseConnectionUser db) async {
+  const statements = <String>[
+    'CREATE TABLE IF NOT EXISTS "recurring_accruals" ('
+        '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
+        '"name" TEXT NOT NULL, '
+        '"expense_account_code" TEXT NOT NULL, '
+        '"month_text" TEXT NOT NULL, '
+        '"amount_minor" INTEGER NOT NULL, '
+        '"move_id" INTEGER NULL REFERENCES moves(id), '
+        '"uuid" TEXT NOT NULL, '
+        '"created_at" INTEGER NOT NULL DEFAULT 0, '
+        '"updated_at" INTEGER NOT NULL DEFAULT 0, '
+        '"is_deleted" INTEGER NOT NULL DEFAULT 0)',
+    'CREATE UNIQUE INDEX IF NOT EXISTS "idx_recurring_accrual_month" ON '
+        '"recurring_accruals" ("expense_account_code", "month_text") '
+        'WHERE "is_deleted" = 0',
+    'CREATE INDEX IF NOT EXISTS "idx_recurring_accruals_active" ON '
+        '"recurring_accruals" ("is_deleted")',
+  ];
+  for (final sql in statements) {
+    await db.customStatement(sql);
+  }
+}

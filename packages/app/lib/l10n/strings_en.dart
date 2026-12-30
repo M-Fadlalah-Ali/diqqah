@@ -147,6 +147,8 @@ abstract final class SEn {
   // s453 (D-220 executed — units wave by owner): fixed-assets strings.
   static const String homeAssetsNav = 'Fixed assets';
   static const String homeAssetsNavDesc = 'Asset cards and their monthly depreciation installments';
+  static const String homePayrollNav = 'Payroll & accruals';
+  static const String homePayrollNavDesc = 'Recurring monthly expense accruals against 213';
   static const String fixedAssetsTitle = 'Fixed assets & depreciation';
   static const String fixedAssetsIntro =
       'Each asset card with its cost and life — purchase posts a payment '
@@ -188,6 +190,27 @@ abstract final class SEn {
   static const String fixedAssetsErrorName = 'Asset name between 3 and 80 characters';
   static const String fixedAssetsErrorCost = 'Asset cost must be positive';
   static const String fixedAssetsErrorDate = 'Purchase date invalid or in the future';
+  static const String payrollTitle = 'Payroll & recurring accruals';
+  static const String payrollIntro =
+      'A recurring monthly accrual: debit the expense account / credit 213 accrued expenses — payment later via an ordinary payment voucher on 213.';
+  static const String payrollAddAction = 'Register accrual';
+  static const String payrollNameLabel = 'Description';
+  static const String payrollAccountLabel = 'Expense account code';
+  static const String payrollAmountLabel = 'Amount (SYP)';
+  static const String payrollMonthLabel = 'Month (YYYY-MM-01)';
+  static const String payrollConfirmTitle = 'Register this accrual?';
+  static String payrollConfirmBody(Object? account, Object? month,
+          Object? amount) =>
+      'A recurring accrual on account $account for month $month with amount $amount will be registered — a general journal entry (debit expense / credit 213) with no cash box and no voucher: an accrual, not a payment.';
+  static String payrollCreatedDone(Object? month) =>
+      'Accrual for month $month registered.';
+  static String payrollAccountOf(Object? code) => 'Account $code';
+  static String payrollMonthOf(Object? month) => 'Month $month';
+  static const String payrollEmpty = 'No accruals yet — add the first one.';
+  static const String payrollErrorName = 'Description between 3 and 80 characters';
+  static const String payrollErrorAccount = 'Expense account code between 2 and 6 digits';
+  static const String payrollErrorMonth = 'Month as YYYY-MM-01, not in the future';
+  static const String payrollErrorAmount = 'Amount must be positive';
   static const String inDocumentCurrency = 'In document currency';
   static const String inStockShort = 'In stock';
   static String inUnit(Object? p1) => 'In ${p1}';
@@ -2493,6 +2516,7 @@ abstract final class SEn {
   static const String moduleLabelUsers = 'Users';
   static const String moduleLabelQuotations = 'Quotations';
   static const String moduleLabelAssets = 'Fixed assets & depreciation'; // س453
+  static const String moduleLabelPayroll = 'Payroll & recurring accruals'; // س454
   static const String subGateLabelPostOthersInvoices = 'Post others\' draft invoices';
   static const String subGateLabelCreateUsers = 'Create a new user';
   static const String subGateLabelDeactivateUsers = 'Deactivate & reactivate a user';

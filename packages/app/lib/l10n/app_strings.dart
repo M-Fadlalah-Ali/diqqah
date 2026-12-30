@@ -142,6 +142,8 @@ abstract final class S {
   static String get fxBalancesIndicativeNote => _code == 'en' ? SEn.fxBalancesIndicativeNote : SAr.fxBalancesIndicativeNote;
   static String get homeAssetsNav => _code == 'en' ? SEn.homeAssetsNav : SAr.homeAssetsNav;
   static String get homeAssetsNavDesc => _code == 'en' ? SEn.homeAssetsNavDesc : SAr.homeAssetsNavDesc;
+  static String get homePayrollNav => _code == 'en' ? SEn.homePayrollNav : SAr.homePayrollNav;
+  static String get homePayrollNavDesc => _code == 'en' ? SEn.homePayrollNavDesc : SAr.homePayrollNavDesc;
   static String get fixedAssetsTitle => _code == 'en' ? SEn.fixedAssetsTitle : SAr.fixedAssetsTitle;
   static String get fixedAssetsIntro => _code == 'en' ? SEn.fixedAssetsIntro : SAr.fixedAssetsIntro;
   static String get fixedAssetsAddAction => _code == 'en' ? SEn.fixedAssetsAddAction : SAr.fixedAssetsAddAction;
@@ -167,6 +169,23 @@ abstract final class S {
   static String get fixedAssetsErrorName => _code == 'en' ? SEn.fixedAssetsErrorName : SAr.fixedAssetsErrorName;
   static String get fixedAssetsErrorCost => _code == 'en' ? SEn.fixedAssetsErrorCost : SAr.fixedAssetsErrorCost;
   static String get fixedAssetsErrorDate => _code == 'en' ? SEn.fixedAssetsErrorDate : SAr.fixedAssetsErrorDate;
+  static String get payrollTitle => _code == 'en' ? SEn.payrollTitle : SAr.payrollTitle;
+  static String get payrollIntro => _code == 'en' ? SEn.payrollIntro : SAr.payrollIntro;
+  static String get payrollAddAction => _code == 'en' ? SEn.payrollAddAction : SAr.payrollAddAction;
+  static String get payrollNameLabel => _code == 'en' ? SEn.payrollNameLabel : SAr.payrollNameLabel;
+  static String get payrollAccountLabel => _code == 'en' ? SEn.payrollAccountLabel : SAr.payrollAccountLabel;
+  static String get payrollAmountLabel => _code == 'en' ? SEn.payrollAmountLabel : SAr.payrollAmountLabel;
+  static String get payrollMonthLabel => _code == 'en' ? SEn.payrollMonthLabel : SAr.payrollMonthLabel;
+  static String get payrollConfirmTitle => _code == 'en' ? SEn.payrollConfirmTitle : SAr.payrollConfirmTitle;
+  static String payrollConfirmBody(Object? account, Object? month, Object? amount) => _code == 'en' ? SEn.payrollConfirmBody(account, month, amount) : SAr.payrollConfirmBody(account, month, amount);
+  static String payrollCreatedDone(Object? month) => _code == 'en' ? SEn.payrollCreatedDone(month) : SAr.payrollCreatedDone(month);
+  static String payrollAccountOf(Object? code) => _code == 'en' ? SEn.payrollAccountOf(code) : SAr.payrollAccountOf(code);
+  static String payrollMonthOf(Object? month) => _code == 'en' ? SEn.payrollMonthOf(month) : SAr.payrollMonthOf(month);
+  static String get payrollEmpty => _code == 'en' ? SEn.payrollEmpty : SAr.payrollEmpty;
+  static String get payrollErrorName => _code == 'en' ? SEn.payrollErrorName : SAr.payrollErrorName;
+  static String get payrollErrorAccount => _code == 'en' ? SEn.payrollErrorAccount : SAr.payrollErrorAccount;
+  static String get payrollErrorMonth => _code == 'en' ? SEn.payrollErrorMonth : SAr.payrollErrorMonth;
+  static String get payrollErrorAmount => _code == 'en' ? SEn.payrollErrorAmount : SAr.payrollErrorAmount;
   static String get inDocumentCurrency => _code == 'en' ? SEn.inDocumentCurrency : SAr.inDocumentCurrency;
   static String get inStockShort => _code == 'en' ? SEn.inStockShort : SAr.inStockShort;
   static String inUnit(Object? p1) => _code == 'en' ? SEn.inUnit(p1) : SAr.inUnit(p1);
@@ -2281,6 +2300,7 @@ abstract final class S {
   static String get moduleLabelUsers => _code == 'en' ? SEn.moduleLabelUsers : SAr.moduleLabelUsers;
   static String get moduleLabelQuotations => _code == 'en' ? SEn.moduleLabelQuotations : SAr.moduleLabelQuotations;
   static String get moduleLabelAssets => _code == 'en' ? SEn.moduleLabelAssets : SAr.moduleLabelAssets; // س453: الوحدة الحادية والعشرون
+  static String get moduleLabelPayroll => _code == 'en' ? SEn.moduleLabelPayroll : SAr.moduleLabelPayroll; // س454: الوحدة الثانية والعشرون
   static String get subGateLabelPostOthersInvoices => _code == 'en' ? SEn.subGateLabelPostOthersInvoices : SAr.subGateLabelPostOthersInvoices;
   static String get subGateLabelCreateUsers => _code == 'en' ? SEn.subGateLabelCreateUsers : SAr.subGateLabelCreateUsers;
   static String get subGateLabelDeactivateUsers => _code == 'en' ? SEn.subGateLabelDeactivateUsers : SAr.subGateLabelDeactivateUsers;

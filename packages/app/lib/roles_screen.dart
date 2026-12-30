@@ -40,6 +40,8 @@ String moduleLabelOf(String key) => switch (key) {
       'quotations' => S.moduleLabelQuotations,
       // س453 (تنفيذ D-220 — عرف س369: لسان الشل لوحدة الموجة الجديدة).
       'assets' => S.moduleLabelAssets,
+      // س454 (تنفيذ D-221): الرواتب والاستحقاقات المتكررة.
+      'payroll' => S.moduleLabelPayroll,
       _ => key,
     };
 

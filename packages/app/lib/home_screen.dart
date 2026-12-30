@@ -34,6 +34,7 @@ import 'warehouses_screen.dart';
 import 'orders_screen.dart';
 import 'quotations_screen.dart';
 import 'fixed_assets_screen.dart';
+import 'payroll_screen.dart';
 import 'receivables_screen.dart';
 import 'ledger_screen.dart';
 import 'session_guard.dart';
@@ -316,6 +317,10 @@ class _HomeScreenState extends State<HomeScreen> {
     // والإهلاك — نهاية عائلات الوحدات، افتراضها المدير حصراً.
     ('assets', S.homeAssetsNav,
         S.homeAssetsNavDesc, true),
+    // س454 (تنفيذ D-221 — موجة الوحدات): بلاطة الرواتب والاستحقاقات
+    // المتكررة — تلحق الأصول آخر عائلات الوحدات، افتراضها المدير حصراً.
+    ('payroll', S.homePayrollNav,
+        S.homePayrollNavDesc, true),
     ('parties', S.homePartiesNav, S.homePartiesNavDesc, true),
     ('items', S.homeItemsNav, S.homeItemsNavDesc, true),
     // الوحدات: مدخلها شريط الأصناف والإعدادات — لا بلاطة لها
@@ -388,7 +393,9 @@ class _HomeScreenState extends State<HomeScreen> {
     ('inventory', ['items', 'warehouses']),
     // س453: عائلة الأصول الثابتة والإهلاك قسماً خامساً مصغراً —
     // الوحدة المالية طويلة الأجل وحدها بعائلتها (الموجود ثم الرأسمال).
-    ('assets', ['assets']),
+    // س454: الرواتب والاستحقاقات المتكررة تلحقها — عائلة الالتزامات
+    // الدورية مع الموجود طويل الأجل.
+    ('assets', ['assets', 'payroll']),
     ('relations', [
       'parties', 'orders', 'quotations', 'delivery', 'followups',
     ]),
@@ -396,7 +403,7 @@ class _HomeScreenState extends State<HomeScreen> {
   ];
 
   /// عنوان القسم بمعرّفه — المفضلة أولها ثم المجموعات الخمس (س395؛
-  /// والخامس «الأصول» بس453 — الوحدة المالية طويلة الأجل).
+  /// والخامس «الأصول» بس453 — الأصول والرواتب بعائلة واحدة بس454).
   static String _sectionTitleOf(String id) => switch (id) {
         'finance' => S.homeSectionFinance,
         'inventory' => S.homeSectionInventory,
@@ -442,6 +449,7 @@ class _HomeScreenState extends State<HomeScreen> {
     'orders': Icons.assignment_outlined, // الطلبات (س123)
     'quotations': Icons.price_check_outlined, // العروض (س246)
     'assets': Icons.domain_outlined, // الأصول الثابتة (س453)
+    'payroll': Icons.event_repeat_outlined, // الرواتب المتكررة (س454)
     'receivables': Icons.handshake_outlined, // الذمم (س125)
     'ledger': Icons.menu_book_outlined, // الدفتر المحاسبي (س125)
     'boxes': Icons.account_balance_wallet_outlined,
@@ -1439,6 +1447,7 @@ class _HomeScreenState extends State<HomeScreen> {
         'quotations' => QuotationsScreen(db: widget.db),
         // س453: شاشة الأصول الثابتة والإهلاك — بوابتها وحدتها الجديدة.
         'assets' => FixedAssetsScreen(db: widget.db),
+        'payroll' => PayrollScreen(db: widget.db),
         // س125 (تفعيل الذمم والدفتر): بلاطتاهما تفتحان شاشتيهما
         // الجديدتين بقراءة خالصة فوق البنية المنجزة م1.
         'receivables' => ReceivablesScreen(db: widget.db),

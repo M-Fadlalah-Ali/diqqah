@@ -17,6 +17,7 @@ export 'src/money/currencies.dart';
 export 'src/money/fx_reval.dart'; // س441: إعادة تقييم العملات عند الإقفال
 export 'src/money/rates_csv.dart'; // س444: استيراد أسعار العملات من CSV
 export 'src/assets/fixed_assets.dart'; // س453: الأصول الثابتة والإهلاك
+export 'src/payroll/recurring_accruals.dart'; // س454: الرواتب والاستحقاقات المتكررة (D-221)
 export 'src/money/iso4217_catalog.dart';
 export 'src/money/iso4217_lookup.dart';
 

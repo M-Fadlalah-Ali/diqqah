@@ -48,7 +48,7 @@
   "domain/lib/src/parties/party.dart": 4,
   "domain/lib/src/reports/reports.dart": 4,
   "domain/lib/src/security/log_cipher.dart": 3,
-  "domain/lib/src/security/permissions.dart": 36,
+  "domain/lib/src/security/permissions.dart": 37,
   "domain/lib/src/sync/sync_adapter.dart": 49,
   "domain/lib/src/sync/sync_bundle.dart": 45,
   "domain/lib/src/sync/sync_cloud_archive.dart": 9,
@@ -71,5 +71,6 @@
   "storage/lib/src/currency_tax.dart": 40,
   "storage/lib/src/periods_close.dart": 13,
   "storage/lib/src/ledger_core.dart": 16,
-  "storage/lib/src/engines/assets.dart": 11
+  "storage/lib/src/engines/assets.dart": 11,
+  "storage/lib/src/engines/payroll.dart": 7
 }

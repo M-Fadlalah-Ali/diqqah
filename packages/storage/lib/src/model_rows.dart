@@ -1230,3 +1230,24 @@ class FixedAssetDepreciationRow {
     this.moveId,
   });
 }
+
+
+/// س454 (تنفيذ D-221 — الوحدة الثانية من موجة الوحدات): صف استحقاق
+/// متكرر للعرض — بقيده وشهره وحساب مصروفه.
+class RecurringAccrualRow {
+  final int id;
+  final String name;
+  final String expenseAccountCode;
+  final String monthText;
+  final int amountMinor;
+  final int? moveId;
+
+  const RecurringAccrualRow({
+    required this.id,
+    required this.name,
+    required this.expenseAccountCode,
+    required this.monthText,
+    required this.amountMinor,
+    this.moveId,
+  });
+}

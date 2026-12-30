@@ -278,13 +278,17 @@ void main() {
     // وحدة المستخدمين وبوابتَيها أدناه، افتراضها المدير حصراً.
     // س246 (D-254/D-267): «quotations» العشرون — عروض الأسعار بيعاً
     // وشراءً، افتراضها المدير حصراً (النجمة) وقابلة للتفويض.
-    expect(moduleKeys, hasLength(21)); // س453: «assets» الحادية والعشرون نهاية القائمة عرف D-098
+    expect(moduleKeys, hasLength(22)); // س454: «payroll» الثانية والعشرون نهاية القائمة عرف D-098 (و«assets» قبلها بس453)
     expect(moduleKeys, contains('backup'));
     expect(moduleLabels['backup'], 'النسخ الاحتياطي');
     expect(moduleKeys, contains('followups'));
     expect(moduleLabels['followups'], 'المتابعات');
     expect(moduleKeys, contains('quotations'));
     expect(moduleLabels['quotations'], 'عروض الأسعار');
+    expect(moduleKeys, contains('assets'));
+    expect(moduleLabels['assets'], 'الأصول الثابتة والإهلاك');
+    expect(moduleKeys.last, 'payroll');
+    expect(moduleLabels['payroll'], 'الرواتب والاستحقاقات المتكررة'); // س454
     expect(moduleKeys.toSet(), hasLength(moduleKeys.length));
     for (final key in moduleKeys) {
       expect(moduleLabels[key], isNotNull, reason: 'تسمية $key غائبة');
@@ -298,11 +302,16 @@ void main() {
     expect(moduleLabels['users'], 'المستخدمون');
     expect(moduleKeys, contains('quotations'));
     expect(moduleLabels['quotations'], 'عروض الأسعار');
-    // س246: «quotations» كانت العشرين نهاية القائمة عرف D-098 — وس453:
-    // «assets» الحادية والعشرون نهايتها الآن (لا تُزيح بنداً فتلحق آخرها).
-    expect(moduleKeys.last, 'assets',
-        reason: 'الجديد نهاية القائمة عرف D-098');
+    expect(moduleKeys, contains('assets'));
     expect(moduleLabels['assets'], 'الأصول الثابتة والإهلاك');
+    expect(moduleKeys.last, 'payroll');
+    expect(moduleLabels['payroll'], 'الرواتب والاستحقاقات المتكررة'); // س454
+    // س246: «quotations» كانت العشرين نهاية القائمة عرف D-098 — وس453:
+    // «assets» الحادية والعشرون — وس454: «payroll» الثانية والعشرون
+    // نهايتها الآن (لا تُزيح بنداً فتلحق آخرها).
+    expect(moduleKeys.last, 'payroll',
+        reason: 'الجديد نهاية القائمة عرف D-098');
+    expect(moduleLabels['payroll'], 'الرواتب والاستحقاقات المتكررة');
   });
 
   test('بوابتا وحدة المستخدمين (س211/D-216) — قدرتان منفصلتان والنجمة تشملهما', () {

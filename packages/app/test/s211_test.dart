@@ -66,12 +66,14 @@ void main() {
     // «assets» الحادية والعشرون نهاية القائمة عرف D-098 فصار العروض
     // قبلها)
     expect(moduleKeys.contains('users'), isTrue);
-    expect(moduleKeys[moduleKeys.length - 3], 'users');
-    expect(moduleKeys[moduleKeys.length - 2], 'quotations');
-    expect(moduleKeys.last, 'assets');
+    expect(moduleKeys[moduleKeys.length - 4], 'users');
+    expect(moduleKeys[moduleKeys.length - 3], 'quotations');
+    expect(moduleKeys[moduleKeys.length - 2], 'assets');
+    expect(moduleKeys.last, 'payroll');
     expect(moduleLabels['users'], 'المستخدمون');
     expect(moduleLabels['quotations'], 'عروض الأسعار');
     expect(moduleLabels['assets'], 'الأصول الثابتة والإهلاك');
+    expect(moduleLabels['payroll'], 'الرواتب والاستحقاقات المتكررة');
   });
 
   testWidgets('س211/D-216: إنشاء مستخدم من الحوار — يظهر بالقائمة أعرياً '

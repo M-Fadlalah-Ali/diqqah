@@ -39,7 +39,7 @@ void main() {
           .toSet();
       expect(invCols, contains('price_tier_id'),
           reason: 'D-308: سجلُّ المستند أيَّ شريحة سعّرته');
-      expect(DiqqahDatabase.schemaVersionValue, 59); // س453: v59 (قبله س441: v58) بعرف س387
+      expect(DiqqahDatabase.schemaVersionValue, 60); // س454: v60 (قبله س453: v59) بعرف س387
     // س408 (ج-1 — بسند س408 بعرف س387): v53 — عمود القراءة فقط
     // وجدول سجل الرقابة permission_audit_log بحارسيه.
     // (كانت v52 بسند س405: جدول القوالب voucher_templates.)

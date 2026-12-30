@@ -158,6 +158,8 @@ abstract final class SAr {
   // الثابتة والإهلاك.
   static const String homeAssetsNav = 'الأصول الثابتة';
   static const String homeAssetsNavDesc = 'بطاقات الأصول وأقساط إهلاكها الشهرية';
+  static const String homePayrollNav = 'الرواتب والاستحقاقات';
+  static const String homePayrollNavDesc = 'استحقاقات شهرية متكررة على المصروف مقابل 213';
   static const String fixedAssetsTitle = 'الأصول الثابتة والإهلاك';
   static const String fixedAssetsIntro =
       'بطاقة كل أصل بكلفته وعمره — والشراء سند دفع على حساب 121، '
@@ -197,6 +199,29 @@ abstract final class SAr {
   static const String fixedAssetsErrorName = 'اسم الأصل بين 3 و80 حرفاً';
   static const String fixedAssetsErrorCost = 'كلفة الأصل موجبة';
   static const String fixedAssetsErrorDate = 'تاريخ الشراء غير سليم أو مستقبلي';
+  static const String payrollTitle = 'الرواتب والاستحقاقات المتكررة';
+  static const String payrollIntro =
+      'استحقاق شهري متكرر: مدين حساب المصروف / دائن 213 مصروفات مستحقة — والدفع لاحقاً بسند دفع عادي على 213.';
+  static const String payrollAddAction = 'تسجيل استحقاق';
+  static const String payrollNameLabel = 'البيان';
+  static const String payrollAccountLabel = 'كود حساب المصروف';
+  static const String payrollAmountLabel = 'المبلغ (ل.س)';
+  static const String payrollMonthLabel = 'الشهر (YYYY-MM-01)';
+  static const String payrollConfirmTitle = 'تأكيد تسجيل الاستحقاق؟';
+  static String payrollConfirmBody(Object? account, Object? month,
+          Object? amount) =>
+      'سيُسجَّل استحقاق متكرر على حساب $account لشهر $month بمبلغ '
+      '$amount — قيد عام مدين المصروف / دائن 213 (بلا صندوق ولا سند: '
+      'استحقاق لا دفع).';
+  static String payrollCreatedDone(Object? month) =>
+      'سُجِّل استحقاق شهر $month.';
+  static String payrollAccountOf(Object? code) => 'حساب $code';
+  static String payrollMonthOf(Object? month) => 'شهر $month';
+  static const String payrollEmpty = 'لا استحقاقات مسجلة بعد — أضف أول استحقاق.';
+  static const String payrollErrorName = 'البيان بين 3 و80 حرفاً';
+  static const String payrollErrorAccount = 'كود حساب المصروف بين 2 و6 أرقام';
+  static const String payrollErrorMonth = 'الشهر بصيغة YYYY-MM-01 غير مستقبلي';
+  static const String payrollErrorAmount = 'المبلغ موجب';
   static const String inDocumentCurrency = 'بعملة المستند';
   static const String inStockShort = 'موجود';
   static String inUnit(Object? p1) => 'بوحدة ${p1}';
@@ -2503,6 +2528,7 @@ abstract final class SAr {
   static const String moduleLabelUsers = 'المستخدمون';
   static const String moduleLabelQuotations = 'عروض الأسعار';
   static const String moduleLabelAssets = 'الأصول الثابتة والإهلاك'; // س453
+  static const String moduleLabelPayroll = 'الرواتب والاستحقاقات المتكررة'; // س454
   static const String subGateLabelPostOthersInvoices = 'ترحيل مسودات الآخرين (الفواتير)';
   static const String subGateLabelCreateUsers = 'إنشاء مستخدم جديد';
   static const String subGateLabelDeactivateUsers = 'تعطيل مستخدم وفعّله';
