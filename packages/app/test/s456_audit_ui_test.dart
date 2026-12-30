@@ -44,10 +44,11 @@ void main() {
           amountMinor: 50000000,
         )));
 
-    // الشاشة الآن FutureBuilder (عرف fixed_assets/payroll) — لكن فتح
-    // الحمولات المختومة AES-GCM زمنٌ حقيقي يحتاج عزل الاستدعاء
-    // (عرف س219: pumpIsolateHops يهرب لزمن واقعي ثم يستقر الإطارات).
-    await tester.pumpWidget(MaterialApp(home: AuditScreen(db: db)));
+    // الجذر المكتشف: pumpWidget بنوع الشاشة ذاته يعيد استخدام الحالة
+    // ذاتها فلا يُعاد initState ولا تُقرأ القاعدة — فمفتاح جديد يجبر
+    // حالة جديدة تعيد القراءة (عرف الفحص — لا اعتماد على إيماءة).
+    await tester.pumpWidget(MaterialApp(
+        home: AuditScreen(db: db, key: const ValueKey('audit-2'))));
     await pumpIsolateHops(tester, hops: 2);
 
     // البرهان بالمصدر أولاً: القاعدة تحمل حدث الاستحقاق (شاشة
