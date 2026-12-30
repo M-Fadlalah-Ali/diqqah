@@ -153,7 +153,7 @@ void main() {
         find.descendant(
             of: lineReveal,
             matching: find.text(S.profitByBasisRow(
-                S.profitBasisAverageLabel, '22,000', '55'))),
+                S.profitBasisAverageLabel, '220.00', '55'))),
         findsOneWidget,
         reason: 'الوسطي 9,000 بمرجحية الكمية من التاريخ كله');
     expect(
@@ -226,7 +226,7 @@ void main() {
         find.descendant(
             of: invoiceReveal,
             matching: find.text(S.profitByBasisRow(
-                S.profitBasisAverageLabel, '18,000', '50'))),
+                S.profitBasisAverageLabel, '180.00', '50'))),
         findsOneWidget);
     // آخر شراء: 36,000 − 2×10,000 = 16,000 (44.44٪).
     expect(
@@ -247,7 +247,7 @@ void main() {
         find.descendant(
             of: invoiceReveal,
             matching: find.text(S.profitByBasisRow(
-                S.profitBasisLowestPurchaseLabel, '24,000', '66.67'))),
+                S.profitBasisLowestPurchaseLabel, '240.00', '66.67'))),
         findsOneWidget);
 
     // وسحبة الإجمالي تكشفها كاملة صلبة (D-302) وتبقيها مهلة قراءة
@@ -310,8 +310,9 @@ void main() {
     await settle(tester);
     final fixedField = tester.widget<TextField>(
         find.byKey(const ValueKey('discount_field')));
-    expect(fixedField.controller!.text, '4,000',
-        reason: 'النقر على زر المبلغ داخل السطر نفسه يترجم القيمة');
+    expect(fixedField.controller!.text, '40.00',
+        reason: 'النقر على زر المبلغ داخل السطر نفسه يترجم القيمة '
+            '— ببيت المال (س459)');
     expect(find.text(S.invoiceDiscountAmountHint), findsOneWidget);
 
     // وبالعودة للنسبة كذلك — الزر نفسه داخل السطر.

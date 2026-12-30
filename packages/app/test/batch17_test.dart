@@ -228,7 +228,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.textContaining('السداد نقدية'), findsOneWidget);
-    expect(find.textContaining('المدفوع 30,000'), findsOneWidget,
+    expect(find.textContaining('المدفوع 300.00'), findsOneWidget,
         reason: 'النقدي المرحّل مسدّد بمجرد ترحيله');
     expect(find.textContaining('الباقي 0'), findsOneWidget);
   });

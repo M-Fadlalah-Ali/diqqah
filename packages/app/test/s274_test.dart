@@ -309,7 +309,7 @@ void main() {
         find.descendant(
             of: lineReveal,
             matching: find.text(S.profitByBasisRow(
-                S.profitBasisAverageLabel, '24,000', '60'))),
+                S.profitBasisAverageLabel, '240.00', '60'))),
         findsOneWidget);
     expect(
         find.descendant(

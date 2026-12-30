@@ -255,7 +255,7 @@ void main() {
     // تثبيت الصنف يبذر سعر شريحته (20,000 × 90% = 18,000) بوسم مصدره.
     final priceField =
         find.widgetWithText(TextField, S.unitPriceLabel).first;
-    expect(tester.widget<TextField>(priceField).controller?.text, '18,000',
+    expect(tester.widget<TextField>(priceField).controller?.text, '180.00',
         reason: 'بذر سعر الشريحة: جملة 90% من 20,000');
     expect(find.text(S.linePriceSourceTier('جملة')), findsOneWidget,
         reason: 'وسم مصدر السعر: من شريحة «جملة»');

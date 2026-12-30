@@ -118,8 +118,8 @@ void main() {
     expect(find.text('المجموع'), findsOneWidget);
     expect(find.text('الخصم'), findsOneWidget);
     expect(find.text('الإجمالي'), findsOneWidget);
-    expect(find.textContaining('1,050'), findsOneWidget);
-    expect(find.textContaining('28,950'), findsOneWidget);
+    expect(find.textContaining('10.50'), findsOneWidget);
+    expect(find.textContaining('289.50'), findsOneWidget);
 
     await tester.ensureVisible(find.text('حفظ وترحيل'));
     await tester.pump();

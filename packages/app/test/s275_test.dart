@@ -178,8 +178,9 @@ void main() {
     await settle(tester);
     final field = tester.widget<TextField>(
         find.byKey(const ValueKey('discount_field')));
-    expect(field.controller!.text, '50.00',
-        reason: 'المبلغ بلسان الإنسان ببيت المال (س459)');
+    expect(field.controller!.text, '50',
+        reason: 'المبلغ بلسان الإنسان ببيت المال — كما كتبه الإنسان '
+            '(المنسق لا يلحق كسراً بلا كسر)');
 
     await tester.ensureVisible(find.text(S.saveAsDraft));
     await tester.pumpAndSettle();
