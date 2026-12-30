@@ -149,6 +149,8 @@ abstract final class SEn {
   static const String homeAssetsNavDesc = 'Asset cards and their monthly depreciation installments';
   static const String homePayrollNav = 'Payroll & accruals';
   static const String homePayrollNavDesc = 'Recurring monthly expense accruals against 213';
+  static const String homeBudgetsNav = 'Budgets';
+  static const String homeBudgetsNavDesc = 'Annual estimate per account with actual comparison';
   static const String fixedAssetsTitle = 'Fixed assets & depreciation';
   static const String fixedAssetsIntro =
       'Each asset card with its cost and life — purchase posts a payment '
@@ -211,6 +213,26 @@ abstract final class SEn {
   static const String payrollErrorAccount = 'Expense account code between 2 and 6 digits';
   static const String payrollErrorMonth = 'Month as YYYY-MM-01, not in the future';
   static const String payrollErrorAmount = 'Amount must be positive';
+  static const String budgetsTitle = 'Budgets';
+  static const String budgetsIntro =
+      'One line per leaf account per fiscal year — actuals computed from posted journal entries at display time (no stored figures).';
+  static const String budgetsAddAction = 'Add budget line';
+  static const String budgetsAccountLabel = 'Target account code';
+  static const String budgetsAmountLabel = 'Annual budget (SYP)';
+  static String budgetsYearNote(Object? year) =>
+      'Budget for year $year — one line per leaf account.';
+  static const String budgetsConfirmTitle = 'Register this budget line?';
+  static String budgetsConfirmBody(Object? account, Object? year,
+          Object? amount) =>
+      'A budget of $amount on account $account for year $year will be registered — planning figures with no journal entries; actuals are compared at display.';
+  static String budgetsSavedDone(Object? account) =>
+      'Budget line for $account saved.';
+  static String budgetsActualOf(Object? actual, Object? budgeted) =>
+      'Actual $actual of budget $budgeted';
+  static const String budgetsEmpty = 'No budget lines yet — add the first one.';
+  static const String budgetsErrorAccount = 'Account code between 2 and 6 digits';
+  static const String budgetsErrorYear = 'Budget year is four digits';
+  static const String budgetsErrorAmount = 'Budget must be positive';
   static const String inDocumentCurrency = 'In document currency';
   static const String inStockShort = 'In stock';
   static String inUnit(Object? p1) => 'In ${p1}';
@@ -2517,6 +2539,7 @@ abstract final class SEn {
   static const String moduleLabelQuotations = 'Quotations';
   static const String moduleLabelAssets = 'Fixed assets & depreciation'; // س453
   static const String moduleLabelPayroll = 'Payroll & recurring accruals'; // س454
+  static const String moduleLabelBudgets = 'Budgets'; // س455
   static const String subGateLabelPostOthersInvoices = 'Post others\' draft invoices';
   static const String subGateLabelCreateUsers = 'Create a new user';
   static const String subGateLabelDeactivateUsers = 'Deactivate & reactivate a user';

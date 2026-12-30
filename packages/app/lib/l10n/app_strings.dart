@@ -144,6 +144,8 @@ abstract final class S {
   static String get homeAssetsNavDesc => _code == 'en' ? SEn.homeAssetsNavDesc : SAr.homeAssetsNavDesc;
   static String get homePayrollNav => _code == 'en' ? SEn.homePayrollNav : SAr.homePayrollNav;
   static String get homePayrollNavDesc => _code == 'en' ? SEn.homePayrollNavDesc : SAr.homePayrollNavDesc;
+  static String get homeBudgetsNav => _code == 'en' ? SEn.homeBudgetsNav : SAr.homeBudgetsNav;
+  static String get homeBudgetsNavDesc => _code == 'en' ? SEn.homeBudgetsNavDesc : SAr.homeBudgetsNavDesc;
   static String get fixedAssetsTitle => _code == 'en' ? SEn.fixedAssetsTitle : SAr.fixedAssetsTitle;
   static String get fixedAssetsIntro => _code == 'en' ? SEn.fixedAssetsIntro : SAr.fixedAssetsIntro;
   static String get fixedAssetsAddAction => _code == 'en' ? SEn.fixedAssetsAddAction : SAr.fixedAssetsAddAction;
@@ -186,6 +188,20 @@ abstract final class S {
   static String get payrollErrorAccount => _code == 'en' ? SEn.payrollErrorAccount : SAr.payrollErrorAccount;
   static String get payrollErrorMonth => _code == 'en' ? SEn.payrollErrorMonth : SAr.payrollErrorMonth;
   static String get payrollErrorAmount => _code == 'en' ? SEn.payrollErrorAmount : SAr.payrollErrorAmount;
+  static String get budgetsTitle => _code == 'en' ? SEn.budgetsTitle : SAr.budgetsTitle;
+  static String get budgetsIntro => _code == 'en' ? SEn.budgetsIntro : SAr.budgetsIntro;
+  static String get budgetsAddAction => _code == 'en' ? SEn.budgetsAddAction : SAr.budgetsAddAction;
+  static String get budgetsAccountLabel => _code == 'en' ? SEn.budgetsAccountLabel : SAr.budgetsAccountLabel;
+  static String get budgetsAmountLabel => _code == 'en' ? SEn.budgetsAmountLabel : SAr.budgetsAmountLabel;
+  static String budgetsYearNote(Object? year) => _code == 'en' ? SEn.budgetsYearNote(year) : SAr.budgetsYearNote(year);
+  static String get budgetsConfirmTitle => _code == 'en' ? SEn.budgetsConfirmTitle : SAr.budgetsConfirmTitle;
+  static String budgetsConfirmBody(Object? account, Object? year, Object? amount) => _code == 'en' ? SEn.budgetsConfirmBody(account, year, amount) : SAr.budgetsConfirmBody(account, year, amount);
+  static String budgetsSavedDone(Object? account) => _code == 'en' ? SEn.budgetsSavedDone(account) : SAr.budgetsSavedDone(account);
+  static String budgetsActualOf(Object? actual, Object? budgeted) => _code == 'en' ? SEn.budgetsActualOf(actual, budgeted) : SAr.budgetsActualOf(actual, budgeted);
+  static String get budgetsEmpty => _code == 'en' ? SEn.budgetsEmpty : SAr.budgetsEmpty;
+  static String get budgetsErrorAccount => _code == 'en' ? SEn.budgetsErrorAccount : SAr.budgetsErrorAccount;
+  static String get budgetsErrorYear => _code == 'en' ? SEn.budgetsErrorYear : SAr.budgetsErrorYear;
+  static String get budgetsErrorAmount => _code == 'en' ? SEn.budgetsErrorAmount : SAr.budgetsErrorAmount;
   static String get inDocumentCurrency => _code == 'en' ? SEn.inDocumentCurrency : SAr.inDocumentCurrency;
   static String get inStockShort => _code == 'en' ? SEn.inStockShort : SAr.inStockShort;
   static String inUnit(Object? p1) => _code == 'en' ? SEn.inUnit(p1) : SAr.inUnit(p1);
@@ -2301,6 +2317,7 @@ abstract final class S {
   static String get moduleLabelQuotations => _code == 'en' ? SEn.moduleLabelQuotations : SAr.moduleLabelQuotations;
   static String get moduleLabelAssets => _code == 'en' ? SEn.moduleLabelAssets : SAr.moduleLabelAssets; // س453: الوحدة الحادية والعشرون
   static String get moduleLabelPayroll => _code == 'en' ? SEn.moduleLabelPayroll : SAr.moduleLabelPayroll; // س454: الوحدة الثانية والعشرون
+  static String get moduleLabelBudgets => _code == 'en' ? SEn.moduleLabelBudgets : SAr.moduleLabelBudgets; // س455: الوحدة الثالثة والعشرون
   static String get subGateLabelPostOthersInvoices => _code == 'en' ? SEn.subGateLabelPostOthersInvoices : SAr.subGateLabelPostOthersInvoices;
   static String get subGateLabelCreateUsers => _code == 'en' ? SEn.subGateLabelCreateUsers : SAr.subGateLabelCreateUsers;
   static String get subGateLabelDeactivateUsers => _code == 'en' ? SEn.subGateLabelDeactivateUsers : SAr.subGateLabelDeactivateUsers;

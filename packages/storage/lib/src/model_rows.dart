@@ -1251,3 +1251,25 @@ class RecurringAccrualRow {
     this.moveId,
   });
 }
+
+
+/// س455 (تنفيذ D-222 — الوحدة الثالثة من موجة الوحدات): صف سطر
+/// موازنة للعرض — التقديري والفعلي المقارن معاً (المحسوب لحظة
+/// القراءة من القيود المُرحّلة).
+class BudgetRow {
+  final int id;
+  final String accountCode;
+  final String accountName;
+  final String yearName;
+  final int budgetedMinor;
+  final int actualMinor;
+
+  const BudgetRow({
+    required this.id,
+    required this.accountCode,
+    required this.accountName,
+    required this.yearName,
+    required this.budgetedMinor,
+    required this.actualMinor,
+  });
+}

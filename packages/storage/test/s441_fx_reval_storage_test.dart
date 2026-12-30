@@ -102,7 +102,7 @@ void main() {
 
   group('س441: الترحيلة v58', () {
     test('جدول سجل التقييم نافذ والمخطط v58', () async {
-      expect(DiqqahDatabase.schemaVersionValue, 60); // س454: v60 بعرف س387
+      expect(DiqqahDatabase.schemaVersionValue, 61); // س455: v61 بعرف س387
       final cols = (await db.customSelect(
               "SELECT name FROM pragma_table_info('fx_revaluations')")
           .get())

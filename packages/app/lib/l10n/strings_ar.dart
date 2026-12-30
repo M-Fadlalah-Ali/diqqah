@@ -160,6 +160,8 @@ abstract final class SAr {
   static const String homeAssetsNavDesc = 'بطاقات الأصول وأقساط إهلاكها الشهرية';
   static const String homePayrollNav = 'الرواتب والاستحقاقات';
   static const String homePayrollNavDesc = 'استحقاقات شهرية متكررة على المصروف مقابل 213';
+  static const String homeBudgetsNav = 'الموازنات التقديرية';
+  static const String homeBudgetsNavDesc = 'تقدير سنوي لكل حساب مع مقارنة فعلي';
   static const String fixedAssetsTitle = 'الأصول الثابتة والإهلاك';
   static const String fixedAssetsIntro =
       'بطاقة كل أصل بكلفته وعمره — والشراء سند دفع على حساب 121، '
@@ -222,6 +224,27 @@ abstract final class SAr {
   static const String payrollErrorAccount = 'كود حساب المصروف بين 2 و6 أرقام';
   static const String payrollErrorMonth = 'الشهر بصيغة YYYY-MM-01 غير مستقبلي';
   static const String payrollErrorAmount = 'المبلغ موجب';
+  static const String budgetsTitle = 'الموازنات التقديرية';
+  static const String budgetsIntro =
+      'سطر لكل حساب ورقة بسنة مالية — والفعلي محسوب من القيود المُرحّلة لحظة العرض (لا أرقام مخزنة).';
+  static const String budgetsAddAction = 'إضافة سطر موازنة';
+  static const String budgetsAccountLabel = 'كود حساب الهدف';
+  static const String budgetsAmountLabel = 'التقدير السنوي (ل.س)';
+  static String budgetsYearNote(Object? year) =>
+      'موازنة السنة $year — سطر لكل حساب ورقة.';
+  static const String budgetsConfirmTitle = 'تأكيد سطر الموازنة؟';
+  static String budgetsConfirmBody(Object? account, Object? year,
+          Object? amount) =>
+      'سيُسجَّل تقدير $amount على حساب $account لسنة $year — أرقام تخطيط '
+      'بلا قيود، والفعلي يقارن بها بالعرض.';
+  static String budgetsSavedDone(Object? account) =>
+      'سُجِّل سطر موازنة $account.';
+  static String budgetsActualOf(Object? actual, Object? budgeted) =>
+      'الفعلي $actual من تقدير $budgeted';
+  static const String budgetsEmpty = 'لا سطور موازنة بعد — أضف أول سطر.';
+  static const String budgetsErrorAccount = 'كود الحساب بين 2 و6 أرقام';
+  static const String budgetsErrorYear = 'سنة الموازنة أربع خانات';
+  static const String budgetsErrorAmount = 'التقدير موجب';
   static const String inDocumentCurrency = 'بعملة المستند';
   static const String inStockShort = 'موجود';
   static String inUnit(Object? p1) => 'بوحدة ${p1}';
@@ -2529,6 +2552,7 @@ abstract final class SAr {
   static const String moduleLabelQuotations = 'عروض الأسعار';
   static const String moduleLabelAssets = 'الأصول الثابتة والإهلاك'; // س453
   static const String moduleLabelPayroll = 'الرواتب والاستحقاقات المتكررة'; // س454
+  static const String moduleLabelBudgets = 'الموازنات التقديرية'; // س455
   static const String subGateLabelPostOthersInvoices = 'ترحيل مسودات الآخرين (الفواتير)';
   static const String subGateLabelCreateUsers = 'إنشاء مستخدم جديد';
   static const String subGateLabelDeactivateUsers = 'تعطيل مستخدم وفعّله';

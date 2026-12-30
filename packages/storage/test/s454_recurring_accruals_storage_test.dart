@@ -34,7 +34,7 @@ void main() {
       ).getSingle()).data['bal'] as int;
 
   test('ترحيلة v60: الجدول قائم و213 معطل حتى أول استحقاق (D-221)', () async {
-    expect(DiqqahDatabase.schemaVersionValue, 60); // س454 بعرف س387
+    expect(DiqqahDatabase.schemaVersionValue, 61); // س455: v61 (عقب س454: v60) بعرف س387
     final tables = await db.customSelect(
       "SELECT name FROM sqlite_master WHERE type='table' AND name = "
       "'recurring_accruals'",

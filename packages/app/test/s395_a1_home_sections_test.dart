@@ -265,7 +265,7 @@ void main() {
       final tiles = tester.widgetList<InkWell>(find.descendant(
           of: find.byKey(const Key('home_modules_grid')),
           matching: find.byType(InkWell)));
-      expect(tiles.length, 25); // س454: + بلاطة الرواتب (24 بس453 + الرواتب)
+      expect(tiles.length, 26); // س455: + بلاطة الموازنات (25 بس454 + الموازنات)
     });
   });
 
@@ -333,7 +333,7 @@ void main() {
       final gridCards = find.descendant(
           of: find.byKey(const Key('home_modules_grid')),
           matching: find.byType(Card));
-      expect(gridCards, findsNWidgets(25)); // س454: + بلاطة الرواتب
+      expect(gridCards, findsNWidgets(26)); // س455: + بلاطة الموازنات
       expect(tester.getRect(gridCards.first).width, 188);
       expect(find.text('المفضلة'), findsOneWidget);
       expect(find.text('الإدارة والنظام'), findsOneWidget);

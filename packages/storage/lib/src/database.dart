@@ -25,6 +25,7 @@ export 'schema/schema.dart';
 import 'engines/vouchers.dart';
 import 'engines/assets.dart';
 import 'engines/payroll.dart';
+import 'engines/budgets.dart';
 
 import 'engines/trade.dart';
 
@@ -498,7 +499,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   // 7-11 المؤجل نفّذ).
   // س439: رِجل استقبال التحويل بين عملتين (v57) — وس441 (بند
   // الدولرة الثاني): سجل إعادة التقييم وحاجز الرصيد الموسع (v58).
-  static const int schemaVersionValue = 60; // س454: جدول الاستحقاقات المتكررة
+  static const int schemaVersionValue = 61; // س455: جدول سطور الموازنة
 
   @override
   int get schemaVersion => schemaVersionValue;
@@ -545,6 +546,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
           // (ومسارهما للقديم بترحيلة v59).
           await createFixedAssetTables(this);
           await createRecurringAccrualTables(this); // س454
+          await createBudgetTables(this); // س455
           await createErrorLogTable(this);
           // v44 (الموجة 6 الدفعة 3/ب): جدول نسب الضريبة — يولد فارغاً
           // حرفاً (D-306: بلا بذر ولا افتراضات مسبقة).
@@ -2036,6 +2038,12 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     await createRecurringAccrualTables(this);
   }
 
+  /// س455 (تنفيذ D-222): جدول سطور الموازنة التقديرية — الجدول وحده
+  /// (بلا حسابات جديدة: الموازنة تخطيط على الحسابات القائمة حصراً).
+  Future<void> _migrateV61(Migrator m) async {
+    await createBudgetTables(this);
+  }
+
   /// جدول الترحيلات — خريطة الفهرس ← الترحيلة المسماة (س228/تحويل
   /// 2026-12-07): الفهرس غائب فلا خطوة — عقد سلسلة if القائمة
   /// نفسها حرفاً، وبلا فهرس مكرر قطعاً (بنية الخريطة ترفضه بنائها).
@@ -2099,6 +2107,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         58: _migrateV58, // س441: سجل إعادة التقييم وحاجز الرصيد الموسع
         59: _migrateV59, // س453: جدولا الأصول الثابتة وحساباها
         60: _migrateV60, // س454: جدول الاستحقاقات المتكررة
+        61: _migrateV61, // س455: جدول سطور الموازنة
       };
 
   /// F-015: `device_id` يتولد مرة واحدة ويعود ثابتاً في كل الاستدعاءات
@@ -6066,6 +6075,14 @@ Future<List<int>> postFxRevaluation() async => ct_postFxRevaluation(this);
 
   Future<List<RecurringAccrualRow>> recurringAccrualsOf() async =>
       prRecurringAccrualsOf(this);
+
+  // ═══ س455 (تنفيذ D-222): محرك الموازنات التقديرية ═══
+
+  Future<int> upsertBudgetLine(BudgetLineDraft draft) async =>
+      bgUpsertBudgetLine(this, draft);
+
+  Future<List<BudgetRow>> budgetsOfYear({required String yearName}) async =>
+      bgBudgetsOfYear(this, yearName: yearName);
 
 
 /// بذر دفعة السندات (س-61): تفعيل حسابَي فروق العملة الجاهزين معطلين

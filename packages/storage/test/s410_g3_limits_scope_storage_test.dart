@@ -58,8 +58,8 @@ void main() {
       'الحاكم من الشيفرة', () async {
     final db = newDb();
     addTearDown(db.close);
-    expect(DiqqahDatabase.schemaVersionValue, 60,
-        reason: 'الرقم الحاكم من الشيفرة — س454 بعرف س387');
+    expect(DiqqahDatabase.schemaVersionValue, 61,
+        reason: 'الرقم الحاكم من الشيفرة — س455 بعرف س387');
     final roleCols = (await db.customSelect(
             "SELECT name FROM pragma_table_info('roles')")
         .get())
@@ -370,7 +370,7 @@ void main() {
     final db = DiqqahDatabase(filePath: path);
     await db.customSelect('SELECT 1').get();
     addTearDown(db.close);
-    expect(db.schemaVersion, 60, reason: 'الترقية جرت بالفتح — س421 (ب) بعرف س387 ثم v60 بس454 (جدول الاستحقاقات المتكررة)');
+    expect(db.schemaVersion, 61, reason: 'الترقية جرت بالفتح — س421 (ب) بعرف س387 ثم v61 بس455 (جدول سطور الموازنة)');
     final roleCols = (await db.customSelect(
             "SELECT name FROM pragma_table_info('roles')")
         .get())

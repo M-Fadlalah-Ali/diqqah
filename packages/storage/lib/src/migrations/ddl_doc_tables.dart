@@ -777,3 +777,25 @@ Future<void> createRecurringAccrualTables(DatabaseConnectionUser db) async {
     await db.customStatement(sql);
   }
 }
+
+Future<void> createBudgetTables(DatabaseConnectionUser db) async {
+  const statements = <String>[
+    'CREATE TABLE IF NOT EXISTS "budget_lines" ('
+        '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
+        '"account_code" TEXT NOT NULL, '
+        '"year_name" TEXT NOT NULL, '
+        '"amount_minor" INTEGER NOT NULL, '
+        '"uuid" TEXT NOT NULL, '
+        '"created_at" INTEGER NOT NULL DEFAULT 0, '
+        '"updated_at" INTEGER NOT NULL DEFAULT 0, '
+        '"is_deleted" INTEGER NOT NULL DEFAULT 0)',
+    'CREATE UNIQUE INDEX IF NOT EXISTS "idx_budget_line_unique" ON '
+        '"budget_lines" ("account_code", "year_name") '
+        'WHERE "is_deleted" = 0',
+    'CREATE INDEX IF NOT EXISTS "idx_budget_lines_active" ON '
+        '"budget_lines" ("is_deleted")',
+  ];
+  for (final sql in statements) {
+    await db.customStatement(sql);
+  }
+}
