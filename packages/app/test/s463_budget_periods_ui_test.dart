@@ -116,7 +116,7 @@ void main() {
             'SELECT name FROM fiscal_years')
         .getSingle());
     final rows = await tester.runAsync(() => db.budgetsOfYear(
-        yearName: year2.data['name'] as String,
+        yearName: year2!.data['name'] as String,
         periodKind: kBudgetPeriodQuarter,
         periodIndex: 4));
     expect(rows, hasLength(1),
