@@ -390,6 +390,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
         // D-253 (س244): البحث بالرقم أو الطرف أو المادة — اللسان الموحد
         // للجهتين لأن المادة تُبحث في كلتيهما الآن.
         searchHint: S.searchReturnOriginHint,
+        db: widget.db,
       ),
     );
     if (picked == null || !mounted) return;

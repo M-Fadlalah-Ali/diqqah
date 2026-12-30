@@ -81,9 +81,13 @@ class _ReturnPickerSheet extends StatefulWidget {
   final List<InvoiceReturnCandidate> candidates;
   final String searchHint;
 
+  /// س459: القاعدة لقراءة خانات العملات — مجموع كل مرشح بعملته.
+  final DiqqahDatabase db;
+
   const _ReturnPickerSheet({
     required this.candidates,
     required this.searchHint,
+    required this.db,
   });
 
   @override
