@@ -15,9 +15,18 @@ Future<void> settle(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 100));
 }
 
+/// سلسلتا مستقبل متتاليتان (تقرير الشاشة فمستقبل التنويه) — درس س452:
+/// ضخّتان تفيان بالقفزتين (جولة CI الأولى حمراء بعكس ذلك).
+Future<void> settle2(WidgetTester tester) async {
+  await settle(tester);
+  await settle(tester);
+}
+
 /// اختبارات س452 (توسيع العرض الاسترشادي بأمر المالك — الجواب 8):
 /// التنويه المشترك يظهر بوجود مركز عملة أجنبية (صندوق أجنبي) على
-/// الميزان والميزانية والذمم الثلاثة معاً — ولا يظهر بلا مراكز.
+/// الميزان والميزانية والذمم — ولا يظهر بلا مراكز — وبشاهد إيجابي
+/// يثبت فتح الشاشة لا فراغاً صامتاً (درس الجولتين: findsNothing وحدها
+/// تجوز ولو لم تُفتح الشاشة أصلاً).
 void main() {
   installTestTimeoutGuard();
 
@@ -38,8 +47,8 @@ void main() {
         "SELECT id FROM currencies WHERE code = 'USD'",
       ).getSingle()).data['id'] as int;
 
-  testWidgets('س452: بلا مركز أجنبي لا تنويه — دورة الأساس وحدها',
-      (tester) async {
+  testWidgets('س452: بلا مركز أجنبي لا تنويه — دورة الأساس وحدها '
+      '(بشاهد إيجابي أن الميزان فُتح فعلًا)', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
     await seedKnownCycle(db);
@@ -48,9 +57,11 @@ void main() {
     await settle(tester);
     await _scrollToText(tester, 'ميزان المراجعة');
     await tester.tap(find.text('ميزان المراجعة'));
-    await settle(tester);
+    await settle2(tester);
 
-    expect(find.byType(ListView), findsWidgets);
+    // الشاهد الإيجابي: الميزان فُتح بمجموعه المعروف (دورة البذر).
+    expect(find.textContaining('805,000'), findsOneWidget,
+        reason: 'س452: الميزان فُتح فعلًا — دورة البذر المعروفة');
     expect(find.textContaining('قيم استرشادية'), findsNothing,
         reason: 'س452: بلا صناديق أجنبية ولا ذمم أجنبية فلا تنويه');
   });
@@ -59,6 +70,7 @@ void main() {
       'والذمم كذلك (الوIDGET المشترك)', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await seedKnownCycle(db);
     final usd = await usdId(db);
     await db.createCashBox(name: 'صندوق الدولار', currencyId: usd);
 
@@ -67,23 +79,24 @@ void main() {
     await settle(tester);
     await _scrollToText(tester, 'ميزان المراجعة');
     await tester.tap(find.text('ميزان المراجعة'));
-    await settle(tester);
+    await settle2(tester);
     expect(find.textContaining('قيم استرشادية'), findsOneWidget,
         reason: 'س452: صندوق أجنبي حي — أرصدة الميزان استرشادية');
 
     // الميزانية مباشرة (شاشة عامة).
-    await tester.pumpWidget(MaterialApp(
-        home: BalanceSheetView(db: db)));
-    await settle(tester);
+    await tester.pumpWidget(
+        MaterialApp(home: BalanceSheetView(db: db)));
+    await settle2(tester);
     expect(find.textContaining('قيم استرشادية'), findsOneWidget,
         reason: 'س452: أصول وخصوم الميزانية بلقطة أسعارها');
 
-    // الذمم عبر قائمة التقارير.
+    // الذمم عبر قائمة التقارير — دورة البذر تجعل قائمتها غير فارغة
+    // فالتنويه يُبنى (لا خروج مبكراً بلا بيانات).
     await tester.pumpWidget(MaterialApp(home: ReportsScreen(db: db)));
     await settle(tester);
     await _scrollToText(tester, 'الذمم المدينة والدائنة');
     await tester.tap(find.text('الذمم المدينة والدائنة'));
-    await settle(tester);
+    await settle2(tester);
     expect(find.textContaining('قيم استرشادية'), findsOneWidget,
         reason: 'س452: ذمم الطرف بفاتورة أجنبية بلقطة أساسها');
   });
