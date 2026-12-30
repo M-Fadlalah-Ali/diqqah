@@ -48,7 +48,7 @@ void main() {
         headerPairs: const [],
         columns: const ['الصنف', 'المبلغ'],
         rows: const [
-          ['زيت', '30,000'],
+          ['زيت', '300.00'],
         ],
         footerPairs: const [],
         format: resolvePageFormat(docKind: 'report'),
@@ -100,7 +100,7 @@ void main() {
   test('الطباعة الطويلة: 120 سطراً تخرج بصفحات متعددة لا بسقوط المحتوى',
       () async {
     final rows = [
-      for (var i = 1; i <= 120; i++) ['بيع', '2026/$i', '1,500'],
+      for (var i = 1; i <= 120; i++) ['بيع', '2026/$i', '15.00'],
     ];
     final bytes = await buildDocumentPdf(
       title: 'سجل الفواتير',

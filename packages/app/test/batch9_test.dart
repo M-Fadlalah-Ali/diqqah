@@ -241,14 +241,14 @@ void main() {
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
-    await seedKnownCycle(db); // الصندوق 545,000 بعد الدورة
+    await seedKnownCycle(db); // الصندوق 5,450.00 بعد الدورة
 
     await tester.pumpWidget(MaterialApp(home: VoucherEditScreen(db: db)));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.textContaining('الرصيد الآن: 545,000'), findsOneWidget,
+    expect(find.textContaining('الرصيد الآن: 5,450.00'), findsOneWidget,
         reason: 'رصيد الصندوق قبل الحفظ — بلفظ المالك «غير موجود» أصلاً');
   });
 
@@ -265,7 +265,7 @@ void main() {
 
     expect(find.textContaining('الرصيد الآن:'), findsNWidgets(2),
         reason: 'المرسل والمستلم كلاهما برصيده — إضافة المستشار المعتمدة');
-    expect(find.textContaining('الرصيد الآن: 545,000'), findsOneWidget);
+    expect(find.textContaining('الرصيد الآن: 5,450.00'), findsOneWidget);
     expect(find.textContaining('الرصيد الآن: 0'), findsOneWidget);
   });
 }

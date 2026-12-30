@@ -72,10 +72,10 @@ String _isoFromToday(int days) {
 }
 
 /// أرضية الأرقام المعروفة لاختبارات الشل — نمط seedKnownCycle ذاته
-/// باستحقاقين مضبوطين عن اليوم: بيع العميل 6×15,000 آجل مستحق قبل
+/// باستحقاقين مضبوطين عن اليوم: بيع العميل 6×150.00 آجل مستحق قبل
 /// 45 يوماً (فوهة «31 حتى 60 يوماً» بالافتراضي 30/60/90/120) وشراء
-/// المورد 10×10,000 آجل غير مستحق (بعد 30 يوماً) — فالعميل مدينة
-/// 90,000 بفواتيرها والمورد دائن 100,000 غير مستحق.
+/// المورد 10×100.00 آجل غير مستحق (بعد 30 يوماً) — فالعميل مدينة
+/// 900.00 بفواتيرها والمورد دائن 1,000.00 غير مستحق.
 Future<({int customerId, int supplierId, String saleNumber})> _seedCycle(
     DiqqahDatabase db) async {
   final yearRows = await db.customSelect('SELECT name FROM fiscal_years').get();
@@ -110,7 +110,7 @@ Future<({int customerId, int supplierId, String saleNumber})> _seedCycle(
     "SELECT id FROM accounts WHERE code = '311'",
   ).getSingle()).data['id'] as int;
 
-  // ضخ رأس المال 500,000 (سند قبض بغير طرف على 311).
+  // ضخ رأس المال 5,000.00 (سند قبض بغير طرف على 311).
   final capitalVoucher = await db.createVoucherDraft(VoucherDraft(
     kind: VoucherKind.receipt,
     dateText: date,
@@ -120,7 +120,7 @@ Future<({int customerId, int supplierId, String saleNumber})> _seedCycle(
   ));
   await db.postVoucher(capitalVoucher);
 
-  // شراء آجل 10×10,000 = 100,000 غير مستحق (استحقاقه بعد 30 يوماً).
+  // شراء آجل 10×100.00 = 1,000.00 غير مستحق (استحقاقه بعد 30 يوماً).
   final purchaseId = await db.createInvoiceDraft(InvoiceDraft(
     kind: InvoiceKind.purchase,
     dateText: date,
@@ -135,7 +135,7 @@ Future<({int customerId, int supplierId, String saleNumber})> _seedCycle(
   await db.customStatement(
       'UPDATE invoices SET due_date = ? WHERE id = ?', [_isoFromToday(30), purchaseId]);
 
-  // بيع آجل 6×15,000 = 90,000 مستحق قبل 45 يوماً (فوهة 31-60).
+  // بيع آجل 6×150.00 = 900.00 مستحق قبل 45 يوماً (فوهة 31-60).
   final saleId = await db.createInvoiceDraft(InvoiceDraft(
     kind: InvoiceKind.sale,
     dateText: date,
@@ -272,7 +272,7 @@ void main() {
     expect(find.text(S.desktopShellPickAging), findsNothing,
         reason: 'بديل الفراغ انقضى بالاختيار');
     expect(recorder.pushes, 0, reason: 'لا شاشة منبثقة — عقد الشل');
-    expect(find.text(S.agingDetailTotalOf('90,000')), findsOneWidget,
+    expect(find.text(S.agingDetailTotalOf('900.00')), findsOneWidget,
         reason: 'ذمته المفتوحة من صف التقرير ذاته');
     expect(find.text('31 حتى 60 يوماً'), findsOneWidget,
         reason: 'فوهة التأخر بلسان التقرير حرفاً');

@@ -59,7 +59,7 @@ void main() {
               matching: find.text('هذا العام')),
           findsOneWidget,
           reason: 'تلوين المختار');
-      expect(find.textContaining('25,000'), findsOneWidget,
+      expect(find.textContaining('250.00'), findsOneWidget,
           reason: 'صافي الأرضية المعروفة يظهر بمدى سنة البذور');
     });
 
@@ -118,7 +118,7 @@ void main() {
       await settle(tester);
       // وسم القسم المثبت بنمط batch33 (الإجماليات تحت طية القائمة
       // الكسولة فسطر القسم الظاهر أوضح شاهد على إعادة التحميل).
-      expect(find.textContaining('الأصول 625,000'), findsOneWidget,
+      expect(find.textContaining('الأصول 6,250.00'), findsOneWidget,
           reason: 'الحقل الأحادي فوري بديبونس قصير بلا ضغطة');
     });
 

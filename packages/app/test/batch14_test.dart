@@ -93,7 +93,7 @@ void main() {
       "SELECT id FROM invoices WHERE kind = 'sale' ORDER BY id LIMIT 1",
     ).getSingle()).data['id'] as int;
 
-    // محرك التفقيط نفسه بإجمالي الفاتورة المبذورة (6 × 15,000).
+    // محرك التفقيط نفسه بإجمالي الفاتورة المبذورة (6 × 150.00).
     final totalMinor = (await db.invoiceById(saleId))!.totalDocMinor;
     expect(totalMinor, 90000);
     final syp =

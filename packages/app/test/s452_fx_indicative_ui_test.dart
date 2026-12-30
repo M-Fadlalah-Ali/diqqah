@@ -93,7 +93,7 @@ void main() {
     await settle2(tester);
 
     // الشاهد الإيجابي: الميزان فُتح بمجموعه المعروف (دورة البذر).
-    expect(find.textContaining('805,000'), findsOneWidget,
+    expect(find.textContaining('8,050.00'), findsOneWidget,
         reason: 'س452: الميزان فُتح فعلًا — دورة البذر المعروفة');
     expect(find.textContaining('قيم استرشادية'), findsNothing,
         reason: 'س452: بلا صناديق أجنبية ولا ذمم أجنبية فلا تنويه');

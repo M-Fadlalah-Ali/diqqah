@@ -134,8 +134,8 @@ void main() {
             child: DiqqahReportTable(
               columns: const ['الصنف', 'الكمية', 'القيمة'],
               rows: const [
-                ['Z-100 زيت', '4', '160,000'],
-                ['Z-200 سكر', '2', '20,000'],
+                ['Z-100 زيت', '4', '1,600.00'],
+                ['Z-200 سكر', '2', '200.00'],
               ],
               numericColumns: const {1, 2},
               onRowTap: (index) => tapped = index,
@@ -148,7 +148,7 @@ void main() {
       expect(find.text('الكمية'), findsOneWidget);
       expect(find.text('القيمة'), findsOneWidget);
       expect(find.text('Z-100 زيت'), findsOneWidget);
-      expect(find.text('160,000'), findsOneWidget);
+      expect(find.text('1,600.00'), findsOneWidget);
 
       await tester.tap(find.text('Z-200 سكر'));
       expect(tapped, 1, reason: 'النقر بفهرس الصف — عرف كل اسم مدخلاً');
@@ -174,7 +174,7 @@ void main() {
       expect(find.text('دائن'), findsOneWidget);
       expect(find.text('الرصيد'), findsOneWidget);
       // وخلايا الصفوف سلاسل صفوف المستند ذاتها (عرف F-166).
-      expect(find.text('545,000'), findsOneWidget);
+      expect(find.text('5,450.00'), findsOneWidget);
     });
   });
 
@@ -276,7 +276,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(milliseconds: 200));
 
-      // البذرة: معرف الأصل معبأ والسطر بالمتبقي كاملاً (بيع 6×15,000
+      // البذرة: معرف الأصل معبأ والسطر بالمتبقي كاملاً (بيع 6×150.00
       // بلا مردودات فمتبقيه 6) بسعر الأصل المرجعي.
       expect(find.text('$saleId'), findsOneWidget,
           reason: 'معرف الأصل حقل الإلزام معبأً من البذرة');

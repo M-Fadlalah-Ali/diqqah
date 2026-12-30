@@ -29,7 +29,7 @@ void main() {
   }
 
   testWidgets('س-146/D-137: النقر على الحساب في ميزان المراجعة يفتح كشف '
-      'حسابه — وملخصه يطابق صف الميزان (40,000 للعملاء)', (tester) async {
+      'حسابه — وملخصه يطابق صف الميزان (400.00 للعملاء)', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
     await seedKnownCycle(db);
@@ -49,11 +49,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text('كشف حساب'), findsOneWidget);
-    // ملخص الكشف يطابق صف الميزان: مدين 90,000 ودائن 50,000 ورصيد 40,000
+    // ملخص الكشف يطابق صف الميزان: مدين 900.00 ودائن 500.00 ورصيد 400.00
     // — بنصوص شاشة الكشف الفريدة (شاشة الميزان أسفل التكديس تبقى
     // مرئية أثناء انتقال الدفع فنصوصها العامة قد تُعدّ معروضة)
-    expect(find.textContaining('مجموع المدين 90,000'), findsOneWidget);
-    expect(find.textContaining('الرصيد النهائي 40,000'), findsOneWidget);
+    expect(find.textContaining('مجموع المدين 900.00'), findsOneWidget);
+    expect(find.textContaining('الرصيد النهائي 400.00'), findsOneWidget);
   });
 
   testWidgets('س-144/D-136: اسم الصنف في تقرير المخزون يفتح ورقة الصنف '
@@ -95,7 +95,7 @@ void main() {
   });
 
   testWidgets('س-147: الطرف في الذمم يفتح ورقته ومنها كشف حسابه المطابق '
-      'لصف الذمم (40,000 هم يدينون)', (tester) async {
+      'لصف الذمم (400.00 هم يدينون)', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
     await seedKnownCycle(db);
@@ -126,6 +126,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text('كشف حساب الطرف'), findsOneWidget);
-    expect(find.textContaining('الصافي النهائي 40,000'), findsOneWidget);
+    expect(find.textContaining('الصافي النهائي 400.00'), findsOneWidget);
   });
 }

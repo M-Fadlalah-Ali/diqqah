@@ -40,8 +40,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('أعمار الذمم'), findsOneWidget);
 
-    // فتح أعمار الذمم — الطرفان بمفتوحهما: العميل 40,000 (بقيت
-    // بعد مطابقة 50,000) والمورد 100,000 كاملة.
+    // فتح أعمار الذمم — الطرفان بمفتوحهما: العميل 400.00 (بقيت
+    // بعد مطابقة 500.00) والمورد 1,000.00 كاملة.
     await tester.tap(find.text('أعمار الذمم'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -49,7 +49,7 @@ void main() {
 
     expect(find.text('عميل الأمل'), findsOneWidget);
     expect(find.text('مورد الشرق'), findsOneWidget);
-    expect(find.text('الإجمالي 140,000'), findsOneWidget);
+    expect(find.text('الإجمالي 1,400.00'), findsOneWidget);
     // بترتيب D-130: المدينة أولاً — عميل الأمل أعلى القائمة.
     expect(
       tester.getTopLeft(find.text('عميل الأمل')).dy,
@@ -79,11 +79,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
 
-    // المجموعان بمطابقة الميزان المعروفة (805,000/805,000).
+    // المجموعان بمطابقة الميزان المعروفة (8,050.00/8,050.00).
     expect(
-        find.textContaining('مجموع المدين 805,000'), findsOneWidget);
+        find.textContaining('مجموع المدين 8,050.00'), findsOneWidget);
     expect(
-        find.textContaining('مجموع الدائن 805,000'), findsOneWidget);
+        find.textContaining('مجموع الدائن 8,050.00'), findsOneWidget);
     // القيود الظاهرة أول القائمة — صندوق 1111 بحركة الضخ والقبض والعجز.
     expect(find.textContaining('1111'), findsWidgets);
 

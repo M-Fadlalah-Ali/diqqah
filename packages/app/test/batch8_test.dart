@@ -48,7 +48,7 @@ void main() {
     expect(groupDigits(-2500), '-2,500');
     expect(parseGroupedInt('15,000'), 15000);
     expect(parseGroupedInt(''), 0, reason: 'الفراغ «بلا سعر بعد» (س6)');
-    expect(parseGroupedInt('1,000,000'), 1000000);
+    expect(parseGroupedInt('10,000'), 10000000);
   });
 
   test('س-112 (D-102): الفواصل أثناء الكتابة — formatter حي والمؤشر باقٍ',
@@ -60,17 +60,17 @@ void main() {
       const TextEditingValue(
           text: '15000', selection: TextSelection.collapsed(offset: 5)),
     );
-    expect(written.text, '15,000');
+    expect(written.text, '150.00');
     expect(written.selection.baseOffset, 6,
         reason: 'المؤشر بعد آخر رقم لا في البداية');
     // حذف رقم من الوسط يبقي الفواصل متسقة
     const current = TextEditingValue(
-        text: '15,000', selection: TextSelection.collapsed(offset: 4));
+        text: '150.00', selection: TextSelection.collapsed(offset: 4));
     final deleted = f.formatEditUpdate(
         current,
         const TextEditingValue(
             text: '15,00', selection: TextSelection.collapsed(offset: 3)));
-    expect(deleted.text, '1,500');
+    expect(deleted.text, '15.00');
     // فراغ الحقل يبقى فارغاً لا صفراً
     final emptied = f.formatEditUpdate(
         current, const TextEditingValue(text: ''));
@@ -81,7 +81,7 @@ void main() {
       const TextEditingValue(
           text: '15000000', selection: TextSelection.collapsed(offset: 8)),
     );
-    expect(fx.text, '15,000,000');
+    expect(fx.text, '150,000.00');
   });
 
   test('D-105 (س-116): مصطلح «سند دفع» — التسمية تبُدّل والقيمة التخزينية '
@@ -134,7 +134,7 @@ void main() {
       headerPairs: const [('التاريخ', '2026-03-15')],
       columns: const ['الصنف', 'الكمية'],
       rows: const [['زيت محلي', '2']],
-      footerPairs: const [('المبلغ', '80,000')],
+      footerPairs: const [('المبلغ', '800.00')],
       format: PdfPageFormat.a5,
     );
     final a4 = await buildDocumentPdf(
@@ -142,7 +142,7 @@ void main() {
       headerPairs: const [('التاريخ', '2026-03-15')],
       columns: const ['الصنف', 'الكمية'],
       rows: const [['زيت محلي', '2']],
-      footerPairs: const [('المبلغ', '80,000')],
+      footerPairs: const [('المبلغ', '800.00')],
       format: PdfPageFormat.a4.copyWith(
           width: PdfPageFormat.a4.height, height: PdfPageFormat.a4.width),
     );
@@ -195,7 +195,7 @@ void main() {
     // فالتحويل نموذجَ ثانٍ بلسان زر البيع المعزول (عرف تحويل دفعة 17).
     // درس جولة CI (فشل الدفعة 18): pumpWidget بشاشة من النوع ذاته يعيد
     // استخدام الحالة ولا يشغّل initState — و`_kind = widget.initialKind`
-    // يُقرأ عند الولادة حصراً فبقي النموذج شراءً وسعر 25,000 — والمفتاح
+    // يُقرأ عند الولادة حصراً فبقي النموذج شراءً وسعر 250.00 — والمفتاح
     // الفريد يجبل حداً جديداً بنوعه المثبت بيعاً.
     await tester.pumpWidget(MaterialApp(
         home: InvoiceEditScreen(
@@ -381,7 +381,7 @@ void main() {
     final amount = find.widgetWithText(TextField, 'المبلغ بوحدة صغرى');
     await tester.enterText(amount, '15000');
     await tester.pump();
-    expect(find.text('15,000'), findsOneWidget,
+    expect(find.text('150.00'), findsOneWidget,
         reason: 'الفواصل تعمل أثناء الكتابة (تنبيه المالك) والمخزن يقرأه '
             'parseGroupedInt عند الحفظ');
   });

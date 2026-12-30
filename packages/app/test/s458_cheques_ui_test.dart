@@ -75,8 +75,8 @@ void main() {
         reason: 'س458: الحوار يسمي الشيك برقمه');
     expect(find.textContaining('وارد (نتحصله) — بمبلغ'), findsOneWidget,
         reason: 'س458: الحوار يسمي اتجاه الشيك');
-    expect(find.textContaining('بمبلغ 25,000,000'), findsOneWidget,
-        reason: 'س458: الحوار يسمي المبلغ (250,000 × 100)');
+    expect(find.textContaining('بمبلغ 250,000.00'), findsOneWidget,
+        reason: 'س458: الحوار يسمي المبلغ (2,500.00 × 100)');
     await tester.tap(find.text('تسجيل شيك').last);
     await settle(tester);
 
@@ -88,7 +88,7 @@ void main() {
     final rows = await tester.runAsync(() => db.chequesOf()) ?? const [];
     expect(rows, hasLength(1));
     expect(rows.single.amountMinor, 25000000,
-        reason: 'ربع مليون ليرة بخانتين صغريتين (250,000 × 100)');
+        reason: 'ربع مليون ليرة بخانتين صغريتين (2,500.00 × 100)');
     expect(rows.single.direction, 'received');
     expect(rows.single.status, 'pending');
   });

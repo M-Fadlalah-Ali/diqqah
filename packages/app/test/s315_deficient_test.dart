@@ -172,7 +172,7 @@ void main() {
           name: 'بنك الاتحاد', currencyId: 1, kind: 'bank',
           bankName: 'الاتحاد');
 
-      // الدفتري: قبض 60,000 — والكشف: 57,000 — عجز 3,000 على 57
+      // الدفتري: قبض 600.00 — والكشف: 570.00 — عجز 30.00 على 57
       // (بنمط س236).
       final capitalId = (await db.customSelect(
         "SELECT id FROM accounts WHERE code = '311'",

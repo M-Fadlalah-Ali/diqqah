@@ -9,7 +9,7 @@ import 'test_guard.dart';
 
 /// اختبارات شاشة الصناديق — دفعة (6-ج) على السيناريو المعروض س-93
 /// (06 §1-ط، D-095 معروض) بأرقام الدورة المعروفة: الصندوق المبذر
-/// برصيده 545,000 بعد الدورة، والحساب الآلي 1112 للصندوق الجديد
+/// برصيده 5,450.00 بعد الدورة، والحساب الآلي 1112 للصندوق الجديد
 /// (D-086 معتمد)، والتعطيل آمن بلا أرصدة حصراً (03 §6-3).
 ///
 /// نمط القاعدة `inMemorySyncClose` حصراً وضخّات محدودة لا pumpAndSettle
@@ -33,7 +33,7 @@ void main() {
   EditableText.debugDeterministicCursor = true;
 
   testWidgets('س-93: القائمة تعرض الصندوق المبذر ببطاقة حسابه ورصيد '
-      'الدورة المعروفة 545,000', (tester) async {
+      'الدورة المعروفة 5,450.00', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
     await seedKnownCycle(db);
@@ -45,7 +45,7 @@ void main() {
 
     // البطاقة الفريدة الموثقة — لا اشتراك نصي عائم (درس س35)
     expect(find.textContaining('حساب 1111 · SYP'), findsOneWidget);
-    expect(find.textContaining('545,000'), findsOneWidget);
+    expect(find.textContaining('5,450.00'), findsOneWidget);
   });
 
   testWidgets('D-086: صندوق جديد يحصل آلياً على حسابه الورقي التالي 1112 '
@@ -110,7 +110,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
 
-    // تعطيل الصندوق المبذر برصيد 545,000 — المحرك يمنع برسالته
+    // تعطيل الصندوق المبذر برصيد 5,450.00 — المحرك يمنع برسالته
     final mainBoxTile = find.text('الصندوق الرئيسي').first;
     await tester.scrollUntilVisible(mainBoxTile, 200,
         scrollable: find.byType(Scrollable));

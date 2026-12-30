@@ -175,14 +175,14 @@ void main() {
     await tester.tap(find.text('افتح البطاقة'));
     await settle(tester);
 
-    // الكتلة ظاهرة بشريحتها — والمشتق من سعر الأساس (20,000 × 90% =
-    // 18,000) حياً — بمطابقة النص الدقيق (جسم الكتلة يحمل اللفظ
+    // الكتلة ظاهرة بشريحتها — والمشتق من سعر الأساس (200.00 × 90% =
+    // 180.00) حياً — بمطابقة النص الدقيق (جسم الكتلة يحمل اللفظ
     // أيضاً فالمطابقة الجزئية تزدوج).
     await scrollToText(tester, S.itemTierPricesTitle);
     expect(find.text(S.itemTierPricesTitle), findsOneWidget);
     expect(find.text('جملة 90%'), findsOneWidget);
-    expect(find.text('${S.itemTierDerivedFromBase}: 18,000'), findsOneWidget,
-        reason: '20,000 × 90% = 18,000 المشتق المعروض بالنص الكامل');
+    expect(find.text('${S.itemTierDerivedFromBase}: 180.00'), findsOneWidget,
+        reason: '200.00 × 90% = 180.00 المشتق المعروض بالنص الكامل');
 
     // التجاوز المطلق لهذا الصنف يُحفظ مع البطاقة.
     await tester.enterText(
@@ -252,22 +252,22 @@ void main() {
     await tester.tap(find.textContaining('س305-ز').last);
     await settle(tester);
 
-    // تثبيت الصنف يبذر سعر شريحته (20,000 × 90% = 18,000) بوسم مصدره.
+    // تثبيت الصنف يبذر سعر شريحته (200.00 × 90% = 180.00) بوسم مصدره.
     final priceField =
         find.widgetWithText(TextField, S.unitPriceLabel).first;
     expect(tester.widget<TextField>(priceField).controller?.text, '180.00',
-        reason: 'بذر سعر الشريحة: جملة 90% من 20,000');
+        reason: 'بذر سعر الشريحة: جملة 90% من 200.00');
     expect(find.text(S.linePriceSourceTier('جملة')), findsOneWidget,
         reason: 'وسم مصدر السعر: من شريحة «جملة»');
 
-    // التبديل بالترويسة إلى المفرق يعيد تسعير السطر (20,000).
+    // التبديل بالترويسة إلى المفرق يعيد تسعير السطر (200.00).
     await tester.tap(find.byKey(const ValueKey('invoice_price_tier')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('مفرق 100%').last);
     await settle(tester);
     expect(tester.widget<TextField>(priceField).controller?.text, '200.00',
-        reason: 'D-308: التبديل بالترويسة يعيد التسعير — 100% من 20,000');
+        reason: 'D-308: التبديل بالترويسة يعيد التسعير — 100% من 200.00');
     expect(find.text(S.linePriceSourceTier('مفرق')), findsOneWidget,
         reason: 'وسم المصدر بعد التبديل: من شريحة «مفرق»');
     expect(retailId, isNotNull);

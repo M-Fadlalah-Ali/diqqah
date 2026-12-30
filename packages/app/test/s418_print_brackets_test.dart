@@ -38,7 +38,7 @@ void main() {
       () {
     expect(mirrorBracketsForRtl('(net 30)', isEnglish: false), '(net 30)',
         reason: 'لاتيني خالص بلا عربية: أقواسه كما كتبها صاحبها');
-    expect(mirrorBracketsForRtl('1,234.50', isEnglish: false), '1,234.50',
+    expect(mirrorBracketsForRtl('12.34.50', isEnglish: false), '12.34.50',
         reason: 'الأرقام الخالصة لا عربية فيها فلا مساس (D-092)');
     expect(mirrorBracketsForRtl('العملاء (ذمم مدينة)', isEnglish: true),
         'العملاء (ذمم مدينة)',
@@ -80,8 +80,8 @@ void main() {
       headerPairs: const [],
       columns: const ['الحساب', 'المدين', 'الدائن'],
       rows: const [
-        ['112 العملاء (ذمم مدينة)', '1,000', '—'],
-        ['211 الموردون (ذمم دائنة)', '—', '2,000'],
+        ['112 العملاء (ذمم مدينة)', '10.00', '—'],
+        ['211 الموردون (ذمم دائنة)', '—', '20.00'],
       ],
       footerPairs: const [],
       format: PdfPageFormat.a4,

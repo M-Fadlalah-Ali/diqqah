@@ -125,8 +125,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    // 40,000 × 1.025 = 41,000 بالتمام — والمعاينة معروضة قبل أي كتابة.
-    expect(find.textContaining('41,000'), findsWidgets);
+    // 400.00 × 1.025 = 410.00 بالتمام — والمعاينة معروضة قبل أي كتابة.
+    expect(find.textContaining('410.00'), findsWidgets);
     expect(find.text('تنفيذ الترقية على 1 صنفاً'), findsOneWidget);
 
     await tester.tap(find.text('تنفيذ الترقية على 1 صنفاً'));
@@ -211,7 +211,7 @@ void main() {
     await pickPartyAndItem(tester);
 
     // D-287 (س272 — بكلمة المالك «الافتراضي دائماً سعر البطاقة»):
-    // المرجعي 40,000 هو الافتراضي — لا وسم مصدر بلا اقتراض.
+    // المرجعي 400.00 هو الافتراضي — لا وسم مصدر بلا اقتراض.
     expect(
         find.widgetWithText(
             TextField, 'سعر الوحدة'),

@@ -122,6 +122,6 @@ void main() {
         reason: 'س463: السطر مسجل بدورته الربعية الرابعة');
     expect(rows!.single.periodKind, kBudgetPeriodQuarter);
     expect(rows.single.periodIndex, 4);
-    expect(rows.single.amountMinor, 200000000, reason: '2,000,000 × 100');
+    expect(rows.single.amountMinor, 200000000, reason: '20,000.00 × 100');
   });
 }

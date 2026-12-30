@@ -143,7 +143,7 @@ void main() {
     expect(find.textContaining('حبل (M-ROPE) × 10'), findsOneWidget);
     expect(find.textContaining('خدمة تجميع'), findsOneWidget,
         reason: 'المكوّن الخدمي ظاهر بعِلمه (F-212/F-211)');
-    expect(find.textContaining('220,000'), findsWidgets,
+    expect(find.textContaining('2,200.00'), findsWidgets,
         reason: 'القيمة التقديرية مجموع المخزني حصراً');
 
     await _scrollTo(tester, 'ترحيل التجميع');
@@ -157,8 +157,8 @@ void main() {
 
     expect(find.textContaining('رُحّل مستند التجميع'), findsOneWidget);
 
-    // الواقع: خشب 80 بقيمة 800,000 وحبل 90 بـ180,000 وسلّة 10 بـ220,000
-    // — ومجموع القيم 1,200,000 كما كان قبل التجميع (F-178) — والترتيب
+    // الواقع: خشب 80 بقيمة 8,000.00 وحبل 90 بـ180,000 وسلّة 10 بـ220,000
+    // — ومجموع القيم 12,000.00 كما كان قبل التجميع (F-178) — والترتيب
     // بمعرف الصنف: الخشب أول المولّدات فأول الصفوف.
     final bal = await db.customSelect(
       'SELECT item_id, qty_base, total_value_minor FROM stock_balances '

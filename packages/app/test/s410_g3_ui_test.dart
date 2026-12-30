@@ -58,7 +58,7 @@ void main() {
     await until(tester, find.byTooltip(S.rolesNewTitle));
     await tester.tap(find.byTooltip(S.rolesNewTitle));
     await settle(tester);
-    // اسم الدور + وحدة الفواتير + سقف 100,000 صغرى.
+    // اسم الدور + وحدة الفواتير + سقف 1,000.00 صغرى.
     await tester.enterText(find.byType(TextField).first, 'مسقَّف فحص');
     await tester.tap(find.text(S.moduleLabelInvoices).last);
     await settle(tester);

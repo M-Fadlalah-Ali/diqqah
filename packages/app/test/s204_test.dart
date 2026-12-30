@@ -321,11 +321,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    // 1000 وحدة صغرى دولار × 15 = 15,000 وحدة صغرى ليرة — بالمحرك
-    // convertToBaseMinor ذاته (fxRateScale=1,000,000) — و«لحظة
+    // 1000 وحدة صغرى دولار × 15 = 150.00 وحدة صغرى ليرة — بالمحرك
+    // convertToBaseMinor ذاته (fxRateScale=10,000.00) — و«لحظة
     // الكتابة» بعلة الجولة #401 المصلحة: حقل المبلغ بنبض
     // onChanged → setState فالكتابة تعيد البناء فتُرى المعاينة.
-    expect(find.textContaining('تعادل 15,000'), findsOneWidget);
+    expect(find.textContaining('تعادل 150.00'), findsOneWidget);
     expect(find.textContaining('ل.س بالأساسية'), findsOneWidget);
   });
 

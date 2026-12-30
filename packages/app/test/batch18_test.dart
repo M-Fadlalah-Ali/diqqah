@@ -107,7 +107,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    // بيع نقدي 2×15,000 = 30,000 (النقدي افتراضياً والصندوق والمستودع
+    // بيع نقدي 2×150.00 = 300.00 (النقدي افتراضياً والصندوق والمستودع
     // مختاران افتراضياً — عرف س-88)
     await tester.enterText(
         find.widgetWithText(TextField, 'الكمية'), '2');

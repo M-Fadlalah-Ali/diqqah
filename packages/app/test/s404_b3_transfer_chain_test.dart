@@ -135,9 +135,9 @@ void main() {
       expect(find.text('المجموع الحي: 0'), findsOneWidget);
 
       await tester.enterText(
-          find.byKey(const ValueKey('tchain_line_0_amount')), '20,000');
+          find.byKey(const ValueKey('tchain_line_0_amount')), '200.00');
       await settle(tester);
-      expect(find.text('المجموع الحي: 20,000'), findsOneWidget,
+      expect(find.text('المجموع الحي: 200.00'), findsOneWidget,
           reason: 'المجموع الحي للمطابقة النقدية أثناء الإدخال');
     });
 
@@ -153,7 +153,7 @@ void main() {
       await settle(tester);
 
       await tester.enterText(
-          find.byKey(const ValueKey('tchain_line_0_amount')), '12,000');
+          find.byKey(const ValueKey('tchain_line_0_amount')), '120.00');
       await settle(tester);
       await tester.pageBack();
       await settle(tester);
@@ -164,7 +164,7 @@ void main() {
           reason: 'مسودة العمل المحفوظة تلقائياً [قرر: نعم]');
       await tester.tap(find.text('استكمال الجلسة المحفوظة'));
       await settle(tester);
-      expect(find.text('المجموع الحي: 12,000'), findsOneWidget,
+      expect(find.text('المجموع الحي: 120.00'), findsOneWidget,
           reason: 'استكمال الجلسة استعاد الإدخال المحفوظ');
     });
   });
@@ -193,7 +193,7 @@ void main() {
       await tester.tap(find.textContaining('صندوق الفرع الأول').last);
       await settle(tester);
       await tester.enterText(
-          find.byKey(const ValueKey('tchain_line_0_amount')), '30,000');
+          find.byKey(const ValueKey('tchain_line_0_amount')), '300.00');
       await settle(tester);
 
       await _scrollTo(
@@ -205,7 +205,7 @@ void main() {
       await _scrollTo(
           tester, find.byKey(const ValueKey('tchain_line_1_amount')));
       await tester.enterText(
-          find.byKey(const ValueKey('tchain_line_1_amount')), '20,000');
+          find.byKey(const ValueKey('tchain_line_1_amount')), '200.00');
       await settle(tester);
 
       await _scrollTo(tester, find.byKey(const ValueKey('tchain_save')));
@@ -213,9 +213,9 @@ void main() {
       await settle(tester);
       expect(find.text('مراجعة السلسلة'), findsOneWidget);
       expect(find.text('العدد: 2'), findsOneWidget);
-      expect(find.text('المجموع: 50,000'), findsOneWidget);
+      expect(find.text('المجموع: 500.00'), findsOneWidget);
       expect(find.textContaining('الصندوق:'), findsOneWidget);
-      expect(find.textContaining('رصيد الصندوق الآن: 545,000'),
+      expect(find.textContaining('رصيد الصندوق الآن: 5,450.00'),
           findsOneWidget,
           reason: 'رصيد المصدر للمطابقة النقدية قبل الترحيل');
 
@@ -256,13 +256,13 @@ void main() {
       await tester.tap(find.textContaining('صندوق الفرع الأول').last);
       await settle(tester);
       await tester.enterText(
-          find.byKey(const ValueKey('tchain_line_0_amount')), '30,000');
+          find.byKey(const ValueKey('tchain_line_0_amount')), '300.00');
       await settle(tester);
       // السطر الثاني مبلغ بلا صندوق استقبال.
       await _scrollTo(
           tester, find.byKey(const ValueKey('tchain_line_1_amount')));
       await tester.enterText(
-          find.byKey(const ValueKey('tchain_line_1_amount')), '5,000');
+          find.byKey(const ValueKey('tchain_line_1_amount')), '50.00');
       await settle(tester);
 
       await _scrollTo(tester, find.byKey(const ValueKey('tchain_save')));

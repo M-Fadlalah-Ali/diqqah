@@ -97,7 +97,7 @@ void main() {
 
   /// مسار البذرة المشترك: فاتورة بيع آجلة بطرفها وصنفها المختارَين
   /// حقاً (كتابة ثم اختيار من الصفوف) — فقائمة الأسعار تحت حقل
-  /// السعر تظهر وبذرة الربح جاهزة (شراء 8,000 وبطاقة بيع 20,000).
+  /// السعر تظهر وبذرة الربح جاهزة (شراء 80.00 وبطاقة بيع 200.00).
   Future<void> selectPartyAndItem(WidgetTester tester) async {
     await tester.tap(find.text('نقدي'));
     await tester.pump();
@@ -243,7 +243,7 @@ void main() {
     await settle(tester);
     await selectPartyAndItem(tester);
 
-    // الافتراضي سعر البطاقة (20,000) — لا اقتراض بلا خيار (D-287).
+    // الافتراضي سعر البطاقة (200.00) — لا اقتراض بلا خيار (D-287).
     final priceField = tester.widget<TextField>(
         find.widgetWithText(TextField, 'سعر الوحدة'));
     expect(priceField.controller!.text, '200.00');
@@ -260,7 +260,7 @@ void main() {
                 .toString()
                 .startsWith('price_history_${itemId}_')),
         findsNWidgets(3),
-        reason: 'سقف العرض ثلاثة (D-296/س275) — 15,000/14,000/13,000');
+        reason: 'سقف العرض ثلاثة (D-296/س275) — 150.00/140.00/130.00');
     await tester.tap(find.byKey(ValueKey('price_history_${itemId}_2')));
     await settle(tester);
     final picked = tester.widget<TextField>(
@@ -295,10 +295,10 @@ void main() {
     await settle(tester);
 
     // الكاشف مبني مكتوماً بتعتيم صفر — وقيمته صادقة: أربعة الأرقام
-    // (D-300/س276) على إجمالي السطر (2 × 20,000) − الكمية × التكلفة —
-    // وبذرة س274 بشراء واحد (50 × 8,000) فأسسها الأربعة كلها 8,000
-    // (الوسطي بمرجحية الكمية وآخر شراء وأقصاه وأدناه) فربحها 24,000
-    // وهامشه 60٪ على صافي بيع السطر (40,000).
+    // (D-300/س276) على إجمالي السطر (2 × 200.00) − الكمية × التكلفة —
+    // وبذرة س274 بشراء واحد (50 × 80.00) فأسسها الأربعة كلها 80.00
+    // (الوسطي بمرجحية الكمية وآخر شراء وأقصاه وأدناه) فربحها 240.00
+    // وهامشه 60٪ على صافي بيع السطر (400.00).
     final lineReveal = find.byKey(ValueKey('line_profit_$itemId'));
     expect(lineReveal, findsOneWidget);
     expect(

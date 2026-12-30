@@ -241,7 +241,7 @@ void main() {
     final source = File('lib/currencies_screen.dart').readAsStringSync();
     // النص المعنى حرفاً: التسمية الإرشادية بالرقم — والعبارة بلسان
     // رسالة التحقق الوظيفية بحقل المدخل خارج البند.
-    expect(source.contains('مكبَّر ×1,000,000'), isFalse,
+    expect(source.contains('مكبَّر ×10,000.00'), isFalse,
         reason: 'التنظيف النصي المعتمد — والآلية الوظيفية باقية حرفاً');
   });
 

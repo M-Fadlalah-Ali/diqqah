@@ -34,7 +34,7 @@ void main() {
       .substring(0, 10);
 
   /// بذرة اليوم: وحدة وصنف وزبون وعرض مسودة بأسعار معروضة (10 ×
-  /// 1,000 = 10,000 بعملة الأساس SYP).
+  /// 10.00 = 100.00 بعملة الأساس SYP).
   Future<(DiqqahDatabase, int)> seedToday() async {
     final db = DiqqahDatabase.inMemorySyncClose();
     final unitId = await db.insertUnit(name: 'قطعة');
@@ -147,7 +147,7 @@ void main() {
           reason: 'الرقم/الحالة والتاريخ بادئَي السطر الأول');
       // D-262: المجموع بعملته فلا رقم يتيم.
       // م-0-1 (CR-2): الحقل الموحد يعرض المجموع بخانات عملته —
-      // مئة ليرة بخانتين «100.00» لا الرقم الخام «10,000».
+      // مئة ليرة بخانتين «100.00» لا الرقم الخام «100.00».
       expect(find.textContaining('100.00'), findsOneWidget,
           reason: 'المجموع المعروض بعملة العرض');
       expect(find.textContaining('SYP'), findsWidgets,

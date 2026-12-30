@@ -185,7 +185,7 @@ void main() {
     await tester.tap(find.textContaining('س272-ز').last);
     await settle(tester);
 
-    // الافتراضي سعر البطاقة (20,000) — لا اقتراض بلا خيار (D-287).
+    // الافتراضي سعر البطاقة (200.00) — لا اقتراض بلا خيار (D-287).
     final priceField = tester.widget<TextField>(
         find.widgetWithText(TextField, 'سعر الوحدة'));
     expect(priceField.controller!.text, '200.00',

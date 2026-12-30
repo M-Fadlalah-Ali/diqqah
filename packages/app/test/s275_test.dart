@@ -29,7 +29,7 @@ void main() {
   }
 
   /// بذرة س275: عميل آجل ومورد وصنف كوده لاتيني «1001» وبطاقة بيع
-  /// 20,000 — وشراء مرحّل يغطي مبيعات الاختبار (منع السالب F-042) —
+  /// 200.00 — وشراء مرحّل يغطي مبيعات الاختبار (منع السالب F-042) —
   /// فالبحث بالأرقام العربية-الهندية يختبر على كود لاتيني حقيقي.
   Future<int> seed(DiqqahDatabase db) async {
     final year = int.parse((await db
@@ -98,7 +98,7 @@ void main() {
     await settle(tester);
   }
 
-  /// مسار البذرة المشترك: بيع آجل بطرف وصنف — والسطر بكميته (2 × 20,000).
+  /// مسار البذرة المشترك: بيع آجل بطرف وصنف — والسطر بكميته (2 × 200.00).
   Future<void> fillCreditSale(WidgetTester tester, DiqqahDatabase db) async {
     await openEditor(tester, db);
     await tester.tap(find.text('نقدي'));
@@ -140,7 +140,7 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('discount_field')), '10');
     await settle(tester);
 
-    // الترجمة ذهاباً: 10% من 40,000 = 4,000 بصيغة المجال (فواصل الألوف).
+    // الترجمة ذهاباً: 10% من 400.00 = 40.00 بصيغة المجال (فواصل الألوف).
     await tester.tap(find.text(S.discountModeAmountLabel));
     await settle(tester);
     final fixedField = tester.widget<TextField>(
@@ -150,7 +150,7 @@ void main() {
             'ببيت المال (س459)');
     expect(find.text(S.invoiceDiscountAmountHint), findsOneWidget);
 
-    // وإياباً: 4,000 من 40,000 = 10% بخانتين عشريتين (10 بلا أذناب).
+    // وإياباً: 40.00 من 400.00 = 10% بخانتين عشريتين (10 بلا أذناب).
     await tester.tap(find.text(S.discountModeRateLabel));
     await settle(tester);
     final rateField = tester.widget<TextField>(

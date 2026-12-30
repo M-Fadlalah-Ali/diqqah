@@ -38,7 +38,7 @@ Future<(int, int, int, int, int)> _idsOf(DiqqahDatabase db) async {
   );
 }
 
-/// أمر بيع مسودة جاهز بأرقام الدورة — زيت محلي 10 × 40,000
+/// أمر بيع مسودة جاهز بأرقام الدورة — زيت محلي 10 × 400.00
 /// (والكمية قابلة للضبط: التحويل النافذ يحتاج كميةً ضمن رصيد المستودع
 /// المتاح — منع السالب F-042 يحرس فاتورة التحويل كما تحرس كل فاتورة).
 Future<int> _seedSaleDraft(DiqqahDatabase db, {int qty = 10}) async {
@@ -64,7 +64,7 @@ Future<int> _seedSaleDraft(DiqqahDatabase db, {int qty = 10}) async {
   ));
 }
 
-/// أمر شراء مسودة — مورد الشرق 5 × 25,000.
+/// أمر شراء مسودة — مورد الشرق 5 × 250.00.
 Future<int> _seedPurchaseDraft(DiqqahDatabase db) async {
   final yearRows =
       await db.customSelect('SELECT name FROM fiscal_years').get();
@@ -154,7 +154,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    // الصنف والكمية — السعر المرجعي يُعبأ آلياً من سعر البيع (40,000).
+    // الصنف والكمية — السعر المرجعي يُعبأ آلياً من سعر البيع (400.00).
     await tester.enterText(
         find.byKey(const ValueKey('item_search_field')), 'زيت محلي');
     await tester.pump();
@@ -171,7 +171,7 @@ void main() {
 
     // السعر المرجعي المعبأ آلياً ظاهر بالحقل — تسعير وقت الأمر.
     // م-0-1 (CR-2): الحقل الموحد يعرض السعر بخانات عملته (خانتان
-    // لليرة) فلا يظهر الرقم الخام — «400.00» لا «40,000».
+    // لليرة) فلا يظهر الرقم الخام — «400.00» لا «400.00».
     expect(find.text('400.00'), findsOneWidget);
 
     // حلقة التمرير الموثقة — نموذج الأمر طويل فالزر أسفله غير مبني
@@ -403,7 +403,7 @@ void main() {
     expect(rows[0][3], '10', reason: 'الكمية بالوحدة الأساسية');
     expect(rows[1][2], 'كرتونة', reason: 'وحدة السطر بلقطته');
     expect(rows[1][3], '1');
-    // م-0-1: العرض بخانات العملة — السعر 400.00 والقيمة 4,000.00.
+    // م-0-1: الععرض بخانات العملة — السعر 400.00 والقيمة 4,000.00.
     expect(rows[0][4], '400.00');
     expect(rows[0][5], '4,000.00');
   });

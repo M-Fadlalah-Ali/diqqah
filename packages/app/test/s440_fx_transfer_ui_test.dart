@@ -75,10 +75,10 @@ void main() {
     await tester.enterText(fields.at(3), '15000');
     await settle(tester);
 
-    // المعاينة: المكافئ المستقبِل 1,425,000 دون المرسَل 1,500,000 —
-    // خسارة 75,000 تُقيد آلياً على 55.
+    // المعاينة: المكافئ المستقبِل 14,250.00 دون المرسَل 15,000.00 —
+    // خسارة 750.00 تُقيد آلياً على 55.
     expect(
-        find.textContaining(S.vouchersTransferFxDiffLoss('75,000')),
+        find.textContaining(S.vouchersTransferFxDiffLoss('750.00')),
         findsOneWidget,
         reason: 'س440: معاينة الخسارة تُرى قبل الحفظ');
   });

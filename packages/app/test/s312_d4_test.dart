@@ -271,17 +271,17 @@ void main() {
 
     await scrollToText(tester, S.itemTierPricesTitle);
     // الافتراضية (مفرق) بلسان «افتراضي» بدل نسبتها — وسعرها بعلامة ✅
-    // يمينه (المشتق 100% من 20,000 = 20,000).
+    // يمينه (المشتق 100% من 200.00 = 200.00).
     expect(find.text('مفرق ${S.priceTierDefaultBadge}'), findsOneWidget);
     expect(
         find.text(
-            '${S.itemTierDerivedFromBase}: 20,000 ✅'),
+            '${S.itemTierDerivedFromBase}: 200.00 ✅'),
         findsOneWidget,
         reason: 'د4: علامة ✅ يمين سعر الشريحة الافتراضية');
     // غير الافتراضية بنسبتها وبلا علامة.
     expect(find.text('جملة 90%'), findsOneWidget);
     expect(
-        find.text('${S.itemTierDerivedFromBase}: 18,000'),
+        find.text('${S.itemTierDerivedFromBase}: 180.00'),
         findsOneWidget,
         reason: 'سعر غير الافتراضية بلا علامة');
   });

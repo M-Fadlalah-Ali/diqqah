@@ -9,8 +9,8 @@ import 'test_guard.dart';
 
 /// اختبارات شاشة التقارير — دفعة م1 (6-ب) على السيناريوهات المعروضة
 /// س-79..س-84 (06 §1-ح) بقرارات D-091..D-093، وبأرقام الدورة المعروفة
-/// نفسها من reports_flow_test (ضخ 500,000 فشراء 100,000 فبيع 90,000
-/// فقبض 50,000 فعجز 5,000).
+/// نفسها من reports_flow_test (ضخ 5,000.00 فشراء 1,000.00 فبيع 900.00
+/// فقبض 500.00 فعجز 50.00).
 ///
 /// نمط القاعدة `inMemorySyncClose` حصراً وضخّات محدودة لا pumpAndSettle —
 /// درس س22..س26 الموثق: المؤشر الوامض وتدفقات drift يمنعان الاستقرار
@@ -36,7 +36,7 @@ void main() {
   }
 
   testWidgets('س-79/س-80: قائمة التقارير تفتح ميزان المراجعة بمجموعيه '
-      '805,000/805,000 وبشارة التوازن وبأرصدة الدورة المعروفة', (tester) async {
+      '8,050.00/8,050.00 وبشارة التوازن وبأرصدة الدورة المعروفة', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
     await seedKnownCycle(db);
@@ -64,22 +64,22 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     // المجمعان كما هما (F-068) — نص واحد يحمل الرقمين معاً
-    expect(find.textContaining('805,000'), findsOneWidget);
+    expect(find.textContaining('8,050.00'), findsOneWidget);
     expect(find.textContaining('الميزان متوازن'), findsOneWidget);
-    // أرصدة الصفوف المعروفة: الصندوق 545,000 والعملاء 40,000 والمخزون
-    // 40,000 وموردون 100,000 ورأس المال 500,000
+    // أرصدة الصفوف المعروفة: الصندوق 5,450.00 والعملاء 400.00 والمخزون
+    // 400.00 وموردون 1,000.00 ورأس المال 5,000.00
     expect(find.textContaining('1111'), findsOneWidget);
-    expect(find.textContaining('545,000'), findsOneWidget);
-    expect(find.textContaining('40,000'), findsNWidgets(2));
-    expect(find.textContaining('100,000'), findsNWidgets(3),
+    expect(find.textContaining('5,450.00'), findsOneWidget);
+    expect(find.textContaining('400.00'), findsNWidgets(2));
+    expect(find.textContaining('1,000.00'), findsNWidgets(3),
         reason: 'مدين المخزون ودائن الموردين ورصيدهما');
-    expect(find.textContaining('500,000'), findsNWidgets(2),
+    expect(find.textContaining('5,000.00'), findsNWidgets(2),
         reason: 'دائن رأس المال ورصيده');
     // والحساب الغائب لا صف له (لا 42 ولا 58 في هذه الدورة)
     expect(find.textContaining('58 '), findsNothing);
   });
 
-  testWidgets('س-81: تقرير الصناديق برصيد 545,000 وعمله وحسابه الورقي',
+  testWidgets('س-81: تقرير الصناديق برصيد 5,450.00 وعمله وحسابه الورقي',
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
@@ -97,8 +97,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.textContaining('545,000'), findsOneWidget,
-        reason: '500,000 ضخ + 50,000 قبض − 5,000 عجز');
+    expect(find.textContaining('5,450.00'), findsOneWidget,
+        reason: '5,000.00 ضخ + 500.00 قبض − 50.00 عجز');
     // س205 م07: صفوف الصناديق أعمدةً — الحساب والعملة والحالة كلٌ
     // بعموده، والنشط بلسانه الصريح لا بالسكتة (حد موثق بالدفعة).
     expect(find.text('1111'), findsOneWidget);
@@ -107,8 +107,8 @@ void main() {
         reason: 'عمود الحالة ظاهر — والصندوق نشط');
   });
 
-  testWidgets('س-81: الذمم بالاتجاهين — «هم يدينون لنا» 40,000 و«نحن '
-      'مدينون لهم» 100,000', (tester) async {
+  testWidgets('س-81: الذمم بالاتجاهين — «هم يدينون لنا» 400.00 و«نحن '
+      'مدينون لهم» 1,000.00', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
     await seedKnownCycle(db);
@@ -125,13 +125,13 @@ void main() {
 
     expect(find.text('عميل الأمل'), findsOneWidget);
     expect(find.text('هم يدينون لنا'), findsOneWidget);
-    expect(find.textContaining('40,000'), findsOneWidget);
+    expect(find.textContaining('400.00'), findsOneWidget);
     expect(find.text('مورد الشرق'), findsOneWidget);
     expect(find.text('نحن مدينون لهم'), findsOneWidget);
-    expect(find.textContaining('100,000'), findsOneWidget);
+    expect(find.textContaining('1,000.00'), findsOneWidget);
   });
 
-  testWidgets('س-82: المخزون 4×40,000 ومتوسط العرض 10,000', (tester) async {
+  testWidgets('س-82: المخزون 4×400.00 ومتوسط العرض 100.00', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
     await seedKnownCycle(db);
@@ -147,12 +147,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.textContaining('Z-100'), findsOneWidget);
-    expect(find.textContaining('4 × 40,000'), findsOneWidget);
-    expect(find.textContaining('10,000'), findsOneWidget,
+    expect(find.textContaining('4 × 400.00'), findsOneWidget);
+    expect(find.textContaining('100.00'), findsOneWidget,
         reason: 'المتوسط عرضاً بالرسة المعتمدة');
   });
 
-  testWidgets('س-83: الحركة البيعية بمدى صحيح تعطي 6×90,000، والمدى '
+  testWidgets('س-83: الحركة البيعية بمدى صحيح تعطي 6×900.00، والمدى '
       'المقلوب رفضه قبل القاعدة، والمدى الغائب رسالة لا صمت', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
@@ -180,8 +180,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.textContaining('Z-100'), findsOneWidget);
-    expect(find.textContaining('بيع 6 × 90,000'), findsOneWidget);
-    expect(find.textContaining('الصافي 6 × 90,000'), findsOneWidget);
+    expect(find.textContaining('بيع 6 × 900.00'), findsOneWidget);
+    expect(find.textContaining('الصافي 6 × 900.00'), findsOneWidget);
 
     // المدى المقلوب يُرفض قبل لمس القاعدة برسالة مدقق المجال
     await tester.enterText(
@@ -208,7 +208,7 @@ void main() {
     expect(find.text('لا حركة في هذا المدى'), findsOneWidget);
   });
 
-  testWidgets('س-84: تقرير المشتريات المستقل — شراء 10×100,000 بصافيه',
+  testWidgets('س-84: تقرير المشتريات المستقل — شراء 10×1,000.00 بصافيه',
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
@@ -235,8 +235,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.textContaining('Z-100'), findsOneWidget);
-    expect(find.textContaining('شراء 10 × 100,000'), findsOneWidget);
-    expect(find.textContaining('الصافي 10 × 100,000'), findsOneWidget);
+    expect(find.textContaining('شراء 10 × 1,000.00'), findsOneWidget);
+    expect(find.textContaining('الصافي 10 × 1,000.00'), findsOneWidget);
     expect(find.textContaining('مردود 0'), findsOneWidget,
         reason: 'لا مردود شراء في هذه الدورة — العمود ظاهر بصفره');
   });

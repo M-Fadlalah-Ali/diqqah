@@ -71,7 +71,7 @@ void main() {
     await tester.tap(find.text('إضافة أصل').last);
     await settle(tester);
     expect(find.text('تأكيد شراء الأصل؟'), findsOneWidget);
-    expect(find.textContaining('بكلفة 100,000,000 وعمر 3 شهراً'),
+    expect(find.textContaining('بكلفة 1,000,000.00 وعمر 3 شهراً'),
         findsOneWidget,
         reason: 'س453: الحوار يسمي الكلفة والعمر والقسط الشهري');
     await tester.tap(find.text('إضافة أصل').last);

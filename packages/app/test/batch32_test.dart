@@ -11,8 +11,8 @@ import 'test_guard.dart';
 /// بند «الإقفال السنوي» بشاشة الفترات، والمعاينة بالنتيجة قبلية
 /// والأخطاء، والتنفيذ بتأكيد صريح ثم ملخص النتيجة.
 ///
-/// الدورة المعروفة (seedKnownCycle): ضخ 500,000 فشراء 100,000 فبيع
-/// آجل 90,000 فقبض 50,000 فعجز 5,000 — النتيجة ربح 25000.
+/// الدورة المعروفة (seedKnownCycle): ضخ 5,000.00 فشراء 1,000.00 فبيع
+/// آجل 900.00 فقبض 500.00 فعجز 50.00 — النتيجة ربح 25000.
 /// نمط القاعدة `inMemorySyncClose` وضخّات محدودة لا pumpAndSettle.
 void main() {
   installTestTimeoutGuard();
@@ -41,8 +41,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
 
-    // المعاينة: النتيجة قبلية ربح 25000 (90,000 − 60,000 تكلفة −
-    // 5,000 عجز) والميزان متوازن ورسالة الفترات المفتوحة ظاهرة.
+    // المعاينة: النتيجة قبلية ربح 25000 (900.00 − 600.00 تكلفة −
+    // 50.00 عجز) والميزان متوازن ورسالة الفترات المفتوحة ظاهرة.
     expect(find.textContaining('النتيجة قبلية'), findsOneWidget);
     expect(find.textContaining('ربح 25000'), findsOneWidget);
     expect(find.textContaining('الميزان متوازن'), findsOneWidget);
@@ -99,7 +99,7 @@ void main() {
       "JOIN accounts a ON a.id = l.account_id WHERE a.code = '331' "
       "AND m.date_text <= '$seededYear-12-31'",
     ).getSingle();
-    // 331 داخل سنة الإقفال: دائن 25,000 (نقل النتيجة) — س-21.
+    // 331 داخل سنة الإقفال: دائن 250.00 (نقل النتيجة) — س-21.
     expect(netRow.data['v'], 25000);
   });
 }

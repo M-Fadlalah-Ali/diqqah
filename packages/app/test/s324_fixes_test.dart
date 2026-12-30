@@ -26,7 +26,7 @@ void main() {
     final boxId = await db.createCashBox(
         name: 'بنك الاتحاد', currencyId: 1, kind: 'bank');
 
-    // سندان بأدوار متباعدة: أكتوبر 60,000 ونوفمبر 50,000.
+    // سندان بأدوار متباعدة: أكتوبر 600.00 ونوفمبر 500.00.
     final capitalId = (await db.customSelect(
       "SELECT id FROM accounts WHERE code = '311'",
     ).getSingle()).data['id'] as int;
@@ -50,8 +50,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    // الرصيد المعروض عند الفتح بتاريخ اليوم الافتراضي: 110,000.
-    expect(find.textContaining('110,000'), findsOneWidget,
+    // الرصيد المعروض عند الفتح بتاريخ اليوم الافتراضي: 1,100.00.
+    expect(find.textContaining('1,100.00'), findsOneWidget,
         reason: 'الرصيد الآني الكامل معلن بشاشته');
 
     // ن-36 (أ): تغيير التاريخ إلى نهاية أكتوبر يعيد الالتقاط بلقطة
@@ -62,7 +62,7 @@ void main() {
         '2026-10-31');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.textContaining('60,000'), findsOneWidget,
+    expect(find.textContaining('600.00'), findsOneWidget,
         reason: 'لقطة نهاية أكتوبر لا تتأثر بسند نوفمبر');
   });
 
@@ -114,15 +114,15 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    // الكشف 75,000 والدفتري 100,000 — إيداع في الطريق 25,000 يفسّره.
+    // الكشف 750.00 والدفتري 1,000.00 — إيداع في الطريق 250.00 يفسّره.
     await tester.enterText(
         find.widgetWithText(TextField, 'رصيد كشف البنك (بوحدة صغرى)'),
         '75000');
     await tester.pump();
-    expect(find.textContaining('عجز: 25,000'), findsOneWidget,
+    expect(find.textContaining('عجز: 250.00'), findsOneWidget,
         reason: 'الفرق الخام قبل البنود');
 
-    // إضافة بند معلق: إيداع في الطريق 25,000 بوصفه الإلزامي.
+    // إضافة بند معلق: إيداع في الطريق 250.00 بوصفه الإلزامي.
     await tester.tap(find.text(S.reconPendingAdd));
     await tester.pump();
     await tester.enterText(
@@ -173,7 +173,7 @@ void main() {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
 
-    // مشهد: بيع دولاري مفتوح 100.00 دولار بسعر 15,000.
+    // مشهد: بيع دولاري مفتوح 100.00 دولار بسعر 150.00.
     final unitId = await db.insertUnit(name: 'قطعة');
     final itemId = await db.insertItem(
         sku: 'IT-1', name: 'صنف الدولار', kind: 'good',
@@ -247,9 +247,9 @@ void main() {
         reason: 'الرقم الواحد المجموع لم يكن له معنى محاسبي');
 
     // والبيع المفتوح بعملته وأساسه بلقطة فاتورته.
-    expect(find.textContaining('10,000'), findsWidgets,
+    expect(find.textContaining('100.00'), findsWidgets,
         reason: '100.00 دولار مستحقاً لك');
-    expect(find.textContaining('150,000,000'), findsWidgets,
+    expect(find.textContaining('1,500,000.00'), findsWidgets,
         reason: 'أساسه بلقطة سعر فاتورته');
   });
 }

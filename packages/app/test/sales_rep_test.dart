@@ -662,7 +662,7 @@ void main() {
     // النتيجة الأول أزاح الزر — درس السرد الكسول: إظهار قبل اللمسة)
     await tester.enterText(
         find.widgetWithText(TextField, 'سقف العهدة بوحدة صغرى (فارغ: بلا سقف)'),
-        '80,000');
+        '800.00');
     await tester.ensureVisible(find.text('حفظ سقف العهدة'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('حفظ سقف العهدة'));
@@ -670,7 +670,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(await db.heldReceiptCustodyCap(), 80000,
         reason: 'إعداد منشأة في القاعدة لا جهاز');
-    expect(find.textContaining('حُفظ السقف: 80,000'), findsOneWidget);
+    expect(find.textContaining('حُفظ السقف: 800.00'), findsOneWidget);
   });
 
   testWidgets(
@@ -693,11 +693,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     // العهدة بلسانها الجديد: العدد والمجموع والأقدم والمتباح
-    expect(find.textContaining('سالم المندوب — 1 تحصيلات بمجموع 60,000'),
+    expect(find.textContaining('سالم المندوب — 1 تحصيلات بمجموع 600.00'),
         findsOneWidget);
     expect(find.textContaining('أقدمها منذ أقل من يوم'), findsOneWidget);
-    expect(find.textContaining('المتباح تحت السقف 40,000'), findsOneWidget,
-        reason: 'السقف 100,000 والعهدة 60,000');
+    expect(find.textContaining('المتباح تحت السقف 400.00'), findsOneWidget,
+        reason: 'السقف 1,000.00 والعهدة 600.00');
   });
 
   testWidgets(
@@ -708,7 +708,7 @@ void main() {
     await seedKnownCycle(db);
     final repId = await db.createManager(
         name: 'سالم المندوب', login: 'salem', passwordHash: 's:h');
-    // عهدة قائمة 60,000 وسقف 80,000 — فالمتباح 20,000
+    // عهدة قائمة 600.00 وسقف 800.00 — فالمتباح 200.00
     await seedHeldReceipt(db, repUserId: repId, repName: 'سالم المندوب');
     await db.setHeldReceiptCustodyCap(80000);
     await db.updateUserRole(
@@ -731,7 +731,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     // لسان المتباح ظاهر قبل الفصل (F-016)
-    expect(find.textContaining('سقف العهدة 80,000 — المتباح لتحصيل جديد 20,000'),
+    expect(find.textContaining('سقف العهدة 800.00 — المتباح لتحصيل جديد 200.00'),
         findsOneWidget);
 
     await tester.tap(find.text('العميل (القبض على ذمم العملاء)'));

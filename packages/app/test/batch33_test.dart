@@ -11,9 +11,9 @@ import 'test_guard.dart';
 /// بندا «قائمة الدخل» و«الميزانية العمومية» بشاشتهما وبأرقام الدورة
 /// المعروفة، والتصدير والطباعة بصفوف العرض ذاتها (F-166).
 ///
-/// الدورة المعروفة (seedKnownCycle): ضخ 500,000 فشراء 100,000 فبيع
-/// آجل 90,000 فقبض 50,000 فعجز 5,000 — النتيجة ربح 25,000 والميزانية
-/// أصول 625,000 = خصوم 100,000 + حقوق 525,000.
+/// الدورة المعروفة (seedKnownCycle): ضخ 5,000.00 فشراء 1,000.00 فبيع
+/// آجل 900.00 فقبض 500.00 فعجز 50.00 — النتيجة ربح 250.00 والميزانية
+/// أصول 6,250.00 = خصوم 1,000.00 + حقوق 5,250.00.
 void main() {
   installTestTimeoutGuard();
   EditableText.debugDeterministicCursor = true;
@@ -25,7 +25,7 @@ void main() {
   }
 
   testWidgets('F-096: قائمة الدخل بمدى سنة البذور تعرض الإيراد والمصروفين '
-      'وصافي الربح 25,000 بالفوتر', (tester) async {
+      'وصافي الربح 250.00 بالفوتر', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
     await seedKnownCycle(db);
@@ -52,7 +52,7 @@ void main() {
 
     expect(find.textContaining('411'), findsOneWidget);
     expect(find.textContaining('صافي النتيجة'), findsOneWidget);
-    expect(find.textContaining('ربح 25,000'), findsOneWidget);
+    expect(find.textContaining('ربح 250.00'), findsOneWidget);
     // الموجة 6 الدفعة 2/ب (س302): زر المشاركة الواحد — الصيغ الثلاث
     // خلف مساره والمدى بخطوة نطاقه (لا زرين مستقلين).
     expect(find.byTooltip('مشاركة'), findsOneWidget,
@@ -64,7 +64,7 @@ void main() {
   });
 
   testWidgets('F-096: الميزانية العمومية إلى نهاية سنة البذور متوازنة '
-      'بأرقام الدورة: أصول 625,000 وخصوم 100,000 وحقوق 525,000',
+      'بأرقام الدورة: أصول 6,250.00 وخصوم 1,000.00 وحقوق 5,250.00',
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
@@ -86,8 +86,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.textContaining('المعادلة متوازنة'), findsOneWidget);
-    expect(find.textContaining('الأصول 625,000'), findsOneWidget);
-    expect(find.textContaining('الخصوم 100,000'), findsOneWidget);
+    expect(find.textContaining('الأصول 6,250.00'), findsOneWidget);
+    expect(find.textContaining('الخصوم 1,000.00'), findsOneWidget);
     // النتيجة الجارية سطراً ظاهراً قبل الإقفال — تحت طية السرد الكسول
     // فسحبٌ هادئ يبنيه أولاً (درس س35/س36 الموثق).
     await tester.drag(find.byType(ListView), const Offset(0, -300));

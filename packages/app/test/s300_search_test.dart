@@ -27,7 +27,7 @@ void main() {
 
   group('س300/D-303: مفاتيح البحث أ و ب بأرشيف الفواتير', () {
     /// بذرة شراء واحدة مرحّلة ببيان وملاحظة سطر ومبلغ معلوم:
-    /// 10 × 10,000 = 100,000 بوحدة صغرى (بطاقة الأرشيف تعرضها).
+    /// 10 × 100.00 = 1,000.00 بوحدة صغرى (بطاقة الأرشيف تعرضها).
     /// بتاريخ اليوم حصراً — «اليوم» افتراض سجل الفواتير (D-261/س245)
     /// فبذرة خارج مداه تختفي من القائمة (درس الجولة 618 الموثق).
     Future<int> seedNoteAndAmount(DiqqahDatabase db) async {
@@ -138,13 +138,13 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('archive_search_open')));
       await settle(tester);
 
-      // المبلغ المعروض 100,000 — فالصيغة «100000» بلا فواصل تصيبه.
+      // المبلغ المعروض 1,000.00 — فالصيغة «100000» بلا فواصل تصيبه.
       await typeAndWait(tester, '100000');
       expect(find.byIcon(Icons.more_vert_outlined), findsOneWidget,
           reason: 'مفتاح المبلغ: أرقام المجموع تصيب بطاقته');
 
       // وبالفواصل كما يُعرض حرفاً — كلاهما طريق واحد بعد التنظيف.
-      await typeAndWait(tester, '100,000');
+      await typeAndWait(tester, '1,000.00');
       expect(find.byIcon(Icons.more_vert_outlined), findsOneWidget,
           reason: 'الكتابة بفواصل العرض تُنظَّف قبل المطابقة');
 

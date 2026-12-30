@@ -53,8 +53,8 @@ void main() {
   }
 
   /// بذرة س303 (عين بذرة س276 بحروفها): شراءان مرحّلان بأسعار مختلفة
-  /// 10×6,000 ثم 30×10,000 — فالوسطي 9,000 وآخر شراء 10,000 وأقصاه
-  /// 10,000 وأدناه 6,000 (وبطاقة الشراء 8,000 احتياطاً لا تُستعمل).
+  /// 10×60.00 ثم 30×100.00 — فالوسطي 90.00 وآخر شراء 100.00 وأقصاه
+  /// 100.00 وأدناه 60.00 (وبطاقة الشراء 80.00 احتياطاً لا تُستعمل).
   Future<Item> seedItem(DiqqahDatabase db) async {
     final year = int.parse((await db
             .customSelect('SELECT name FROM fiscal_years')
@@ -159,7 +159,7 @@ void main() {
     addTearDown(db.close);
     final item = await seedItem(db);
 
-    // الافتراضي المعتمد: الوسطي المشتق حياً من الشراء = 9,000.
+    // الافتراضي المعتمد: الوسطي المشتق حياً من الشراء = 90.00.
     await tester.pumpWidget(
         MaterialApp(home: ItemEditScreen(db: db, existing: item)));
     await settle(tester);
@@ -170,9 +170,9 @@ void main() {
     expect(
         find.descendant(
             of: find.byKey(const ValueKey('item_derived_cost')),
-            matching: find.text('9,000')),
+            matching: find.text('90.00')),
         findsOneWidget,
-        reason: 'الوسطي (10×6,000 + 30×10,000) ÷ 40 = 9,000');
+        reason: 'الوسطي (10×60.00 + 30×100.00) ÷ 40 = 90.00');
     expect(
         find.byKey(const ValueKey('item_derived_cost_mechanism')),
         findsOneWidget);
@@ -204,9 +204,9 @@ void main() {
     expect(
         find.descendant(
             of: find.byKey(const ValueKey('item_derived_cost')),
-            matching: find.text('10,000')),
+            matching: find.text('100.00')),
         findsOneWidget,
-        reason: 'آخر شراء 10,000 بآليته السارية بعد التغيير');
+        reason: 'آخر شراء 100.00 بآليته السارية بعد التغيير');
     expect(find.text(S.derivedCostByMechanism(S.profitBasisLastPurchaseLabel)),
         findsOneWidget,
         reason: 'بآلية آخر شراء السارية');

@@ -163,9 +163,9 @@ void main() {
       expect(find.text('المجموع الحي: 0'), findsOneWidget);
 
       await tester.enterText(
-          find.byKey(const ValueKey('chain_line_0_amount')), '20,000');
+          find.byKey(const ValueKey('chain_line_0_amount')), '200.00');
       await settle(tester);
-      expect(find.text('المجموع الحي: 20,000'), findsOneWidget,
+      expect(find.text('المجموع الحي: 200.00'), findsOneWidget,
           reason: 'المجموع الحي للمطابقة النقدية أثناء الإدخال');
 
       // إضافة سطر ثالث بيد المستخدم (الزر تحت حد التمرير — يُمرَّر إليه).
@@ -177,14 +177,14 @@ void main() {
       await _scrollTo(
           tester, find.byKey(const ValueKey('chain_line_2_amount')));
       await tester.enterText(
-          find.byKey(const ValueKey('chain_line_2_amount')), '5,000');
+          find.byKey(const ValueKey('chain_line_2_amount')), '50.00');
       await settle(tester);
       // عودة لأعلى النموذج — بطاقة المجموع الحي رأس القائمة فتُلمس
       // بعد العودة (لا يجدها البحث وهي خارج العرض).
       await tester.drag(find.byType(Scrollable).first,
           const Offset(0, 900));
       await settle(tester);
-      expect(find.text('المجموع الحي: 25,000'), findsOneWidget);
+      expect(find.text('المجموع الحي: 250.00'), findsOneWidget);
     });
   });
 
@@ -202,7 +202,7 @@ void main() {
 
       // كتابة سطر دون حفظ ثم خروج خاطئ (رجوع دون ترحيل).
       await tester.enterText(
-          find.byKey(const ValueKey('chain_line_0_amount')), '12,000');
+          find.byKey(const ValueKey('chain_line_0_amount')), '120.00');
       await settle(tester);
       await tester.pageBack();
       await settle(tester);
@@ -214,7 +214,7 @@ void main() {
           reason: 'قرر: مسودة عمل محفوظة تلقائياً');
       await tester.tap(find.text('استكمال الجلسة المحفوظة'));
       await settle(tester);
-      expect(find.text('المجموع الحي: 12,000'), findsOneWidget,
+      expect(find.text('المجموع الحي: 120.00'), findsOneWidget,
           reason: 'استكمال الجلسة استعاد الإدخال المحفوظ');
       expect(find.text('المطبَّق بوحدة صغرى'), findsNothing,
           reason: 'لا مطابقات س104 قبل اختيار الطرف للسطر');
@@ -231,7 +231,7 @@ void main() {
       await tester.tap(find.text('إدخال متعدد'));
       await settle(tester);
       await tester.enterText(
-          find.byKey(const ValueKey('chain_line_0_amount')), '9,000');
+          find.byKey(const ValueKey('chain_line_0_amount')), '90.00');
       await settle(tester);
       await tester.pageBack();
       await settle(tester);
@@ -264,13 +264,13 @@ void main() {
           find.byKey(const ValueKey('chain_date')), date);
       await settle(tester);
 
-      // سطران من العميل: 20,000 و30,000.
+      // سطران من العميل: 200.00 و30,000.
       await tester.tap(find.byKey(const ValueKey('chain_line_0_party')));
       await settle(tester);
       await tester.tap(find.textContaining('عميل الأمل').last);
       await settle(tester);
       await tester.enterText(
-          find.byKey(const ValueKey('chain_line_0_amount')), '20,000');
+          find.byKey(const ValueKey('chain_line_0_amount')), '200.00');
       await settle(tester);
 
       await _scrollTo(
@@ -282,7 +282,7 @@ void main() {
       await _scrollTo(
           tester, find.byKey(const ValueKey('chain_line_1_amount')));
       await tester.enterText(
-          find.byKey(const ValueKey('chain_line_1_amount')), '30,000');
+          find.byKey(const ValueKey('chain_line_1_amount')), '300.00');
       await settle(tester);
 
       // الحفظ الصريح يعرض شاشة المراجعة أولاً (قرار (3)).
@@ -291,9 +291,9 @@ void main() {
       await settle(tester);
       expect(find.text('مراجعة السلسلة'), findsOneWidget);
       expect(find.text('العدد: 2'), findsOneWidget);
-      expect(find.text('المجموع: 50,000'), findsOneWidget);
+      expect(find.text('المجموع: 500.00'), findsOneWidget);
       expect(find.textContaining('الصندوق:'), findsOneWidget);
-      expect(find.textContaining('رصيد الصندوق الآن: 545,000'),
+      expect(find.textContaining('رصيد الصندوق الآن: 5,450.00'),
           findsOneWidget,
           reason: 'رصيد الصندوق للمطابقة النقدية قبل الترحيل');
 
@@ -336,12 +336,12 @@ void main() {
       await tester.tap(find.textContaining('عميل الأمل').last);
       await settle(tester);
       await tester.enterText(
-          find.byKey(const ValueKey('chain_line_0_amount')), '20,000');
+          find.byKey(const ValueKey('chain_line_0_amount')), '200.00');
       await settle(tester);
       await _scrollTo(
           tester, find.byKey(const ValueKey('chain_line_1_amount')));
       await tester.enterText(
-          find.byKey(const ValueKey('chain_line_1_amount')), '5,000');
+          find.byKey(const ValueKey('chain_line_1_amount')), '50.00');
       await settle(tester);
 
       await _scrollTo(tester, find.byKey(const ValueKey('chain_save')));
@@ -366,7 +366,7 @@ void main() {
           passwordUpgradeIterations: 60);
       addTearDown(db.close);
       await seedKnownCycle(db);
-      // فاتورة البيع 90,000 قُبض عليها 50,000 — فالمتبقي 40,000.
+      // فاتورة البيع 900.00 قُبض عليها 500.00 — فالمتبقي 400.00.
       final saleId = (await db.customSelect(
         "SELECT id FROM invoices WHERE kind = 'sale'",
       ).getSingle()).data['id'] as int;
@@ -375,7 +375,7 @@ void main() {
       await tester.tap(find.text('إدخال متعدد'));
       await settle(tester);
 
-      // سطران من العميل 20,000 لكل منهما — والاقتراح الآلي لكل سطر بذاته.
+      // سطران من العميل 200.00 لكل منهما — والاقتراح الآلي لكل سطر بذاته.
       for (final i in const [0, 1]) {
         await _scrollTo(tester,
             find.byKey(ValueKey('chain_line_${i}_party')));
@@ -386,7 +386,7 @@ void main() {
         await _scrollTo(tester,
             find.byKey(ValueKey('chain_line_${i}_amount')));
         await tester.enterText(
-            find.byKey(ValueKey('chain_line_${i}_amount')), '20,000');
+            find.byKey(ValueKey('chain_line_${i}_amount')), '200.00');
         await settle(tester);
         await _scrollTo(tester,
             find.byKey(ValueKey('chain_line_${i}_auto')));
@@ -397,7 +397,7 @@ void main() {
             reason: 'سطر س104 ظهر لسطره (قرر: لكل سطر بذاته)');
         await tester.enterText(
             find.byKey(ValueKey('chain_line_${i}_alloc_0_applied')),
-            '20,000');
+            '200.00');
         await settle(tester);
       }
 
@@ -410,7 +410,7 @@ void main() {
       await settle(tester);
       expect(find.textContaining('تم ترحيل السلسلة'), findsOneWidget);
 
-      // الفاتورة تغطيت بالكامل: 50,000 بذرة + 20,000 + 20,000.
+      // الفاتورة تغطيت بالكامل: 500.00 بذرة + 200.00 + 200.00.
       final state = (await db.customSelect(
         'SELECT state FROM invoices WHERE id = $saleId',
       ).getSingle()).data['state'] as String;

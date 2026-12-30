@@ -146,7 +146,7 @@ void main() {
           kind: 'bank',
           bankName: 'الاتحاد');
 
-      // دخل الصندوق البنكي: قبض 50,000 على رأس المال (311).
+      // دخل الصندوق البنكي: قبض 500.00 على رأس المال (311).
       final capitalId = (await db.customSelect(
         "SELECT id FROM accounts WHERE code = '311'",
       ).getSingle()).data['id'] as int;
@@ -161,7 +161,7 @@ void main() {
       final book = await db.bankBoxBookBalanceDocMinor(boxId);
       expect(book, 50000, reason: 'الرصيد الدفتري بعملة الكشف (الأساس)');
 
-      // كشف البنك: 45,000 — الفرق عجز 5,000 يقيد على 57 (بنمط الصندوق).
+      // كشف البنك: 450.00 — الفرق عجز 50.00 يقيد على 57 (بنمط الصندوق).
       final id = await db.createBankReconciliationDraft(
           BankReconciliationDraft(
         dateText: '2026-11-28',
@@ -184,7 +184,7 @@ void main() {
       // بنمط تسوية الصندوق: القيد يوازن الصندوق على رصيد الكشف.
       final after = await db.bankBoxBookBalanceDocMinor(boxId);
       expect(after, 45000,
-          reason: 'العجز 5,000 خرج من الصندوق (57) فرصيده صار كالكشف');
+          reason: 'العجز 50.00 خرج من الصندوق (57) فرصيده صار كالكشف');
 
       // القيد: 57 مدين / الصندوق دائن (بنمط س-17 حرفاً).
       final move = (await db.customSelect(
@@ -274,7 +274,7 @@ void main() {
           kind: 'bank',
           bankName: 'الاتحاد');
 
-      // الدفتري: قبض 60,000 — والكشف: 57,000 — عجز 3,000 على 57.
+      // الدفتري: قبض 600.00 — والكشف: 570.00 — عجز 30.00 على 57.
       final capitalId = (await db.customSelect(
         "SELECT id FROM accounts WHERE code = '311'",
       ).getSingle()).data['id'] as int;
@@ -295,15 +295,15 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.textContaining('الرصيد الدفتري'), findsOneWidget);
-      expect(find.textContaining('60,000'), findsOneWidget,
+      expect(find.textContaining('600.00'), findsOneWidget,
           reason: 'الدفتري معلن بشاشته');
 
       await tester.enterText(
           find.widgetWithText(TextField, 'رصيد كشف البنك (بوحدة صغرى)'),
           '57000');
       await tester.pump();
-      // الفرق المحسوب لحظياً: عجز 3,000 — بلون مساره.
-      expect(find.textContaining('عجز: 3,000'), findsOneWidget);
+      // الفرق المحسوب لحظياً: عجز 30.00 — بلون مساره.
+      expect(find.textContaining('عجز: 30.00'), findsOneWidget);
 
       await tester.enterText(find.widgetWithText(TextField, 'سبب الفرق (إلزامي)'),
           'رسوم حوالات');

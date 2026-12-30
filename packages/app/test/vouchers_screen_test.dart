@@ -13,7 +13,7 @@ import 'test_guard.dart';
 
 /// اختبارات شاشة السندات — دفعة (6-ج) على السيناريوهات المعروضة
 /// س-89..س-92 (06 §1-ط، D-094..D-096 معروض) بأرقام الدورة المعروفة:
-/// ضخ رأس المال 500,000 وقبض 50,000 وفائض؟ لا — قبض الدورة مطابق حرفاً،
+/// ضخ رأس المال 5,000.00 وقبض 500.00 وفائض؟ لا — قبض الدورة مطابق حرفاً،
 /// والرصيد المقدَّم هنا تجربة جديدة بمبلغ غير مطابق (س-12/س5).
 ///
 /// نمط القاعدة `inMemorySyncClose` حصراً وضخّات محدودة لا pumpAndSettle
@@ -50,7 +50,7 @@ void main() {
     expect(find.textContaining('سند قبض 26000001'), findsOneWidget);
     expect(find.textContaining('حساب 311'), findsOneWidget);
 
-    // شاشة التسويات المستقلة — عجز 5,000 بسبب «فرق جرد يومي» (س-17)
+    // شاشة التسويات المستقلة — عجز 50.00 بسبب «فرق جرد يومي» (س-17)
     // (س400/ب-1: كانت تبويباً بالجامع فصارت شاشة مستقلة).
     await tester.pumpWidget(
         MaterialApp(home: CashAdjustmentsScreen(db: db)));
@@ -182,14 +182,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
 
-    // فاتورة البيع المفتوحة ظهرت بمتبقيها 40,000 (قبض الدورة 50,000)
-    expect(find.textContaining('متبقٍ 40,000'), findsOneWidget);
+    // فاتورة البيع المفتوحة ظهرت بمتبقيها 400.00 (قبض الدورة 500.00)
+    expect(find.textContaining('متبقٍ 400.00'), findsOneWidget);
 
     await tester.enterText(
         find.widgetWithText(TextField, 'التاريخ (YYYY-MM-DD)'), '2026-03-15');
     await tester.pump();
 
-    // المبلغ 30,000 ثم المقترح الآلي بالأقدمية يعبئ المطبَّق
+    // المبلغ 300.00 ثم المقترح الآلي بالأقدمية يعبئ المطبَّق
     await tester.enterText(
         find.widgetWithText(TextField, 'المبلغ بوحدة صغرى'), '30000');
     await tester.pump();
@@ -197,13 +197,13 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
-    // الحقل المطبَّق عُبئ بالأقدمية بكامل المقترح 30,000 — مفصولاً
+    // الحقل المطبَّق عُبئ بالأقدمية بكامل المقترح 300.00 — مفصولاً
     // (D-102): التعبئة البرمجية تعرض بالفواصل كالكتابة
     final appliedField = tester.widget<TextField>(
         find.widgetWithText(TextField, 'المطبَّق بوحدة صغرى'));
-    expect(appliedField.controller!.text, '30,000');
+    expect(appliedField.controller!.text, '300.00');
 
-    // حفظ وترحيل — والسند مرحّل والمطبَّق 30,000 يبقى بالفاتورة جزئية
+    // حفظ وترحيل — والسند مرحّل والمطبَّق 300.00 يبقى بالفاتورة جزئية
     await _scrollTo(tester, 'حفظ وترحيل');
     await tester.ensureVisible(find.text('حفظ وترحيل'));
     await tester.pumpAndSettle();
@@ -233,7 +233,7 @@ void main() {
       'SELECT applied_doc_minor FROM voucher_allocations',
     ).get();
     expect(allocations, hasLength(2),
-        reason: 'مطابقة قبض الدورة (50,000) والمقبوض الجديد (30,000)');
+        reason: 'مطابقة قبض الدورة (500.00) والمقبوض الجديد (300.00)');
     final covered = allocations.fold<int>(
         0, (sum, r) => sum + (r.data['applied_doc_minor'] as int));
     expect(covered, 80000);

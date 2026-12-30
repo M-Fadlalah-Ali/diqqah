@@ -36,7 +36,7 @@ void main() {
     expect(src.contains('ingestItemImageInBackground('), isTrue,
         reason: 'الترحيل بنافذة العزل — عقد ن-59');
     // ولا نداء متزامناً للمحرك على خيط الواجهة إطلاقاً (درس س219:
-    // 600,000 تكراراً بالتجزئة كانت تجمّد — وفك 50 ميغابكسل أثقل).
+    // 6,000.00 تكراراً بالتجزئة كانت تجمّد — وفك 50 ميغابكسل أثقل).
     expect(RegExp(r'inspectItemImage\(').hasMatch(src), isFalse,
         reason: 'لا فحص متزامناً على خيط الواجهة — ن-59');
     expect(RegExp(r'ingestItemImage\(').hasMatch(src), isFalse,

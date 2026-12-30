@@ -16,7 +16,7 @@ import 'test_guard.dart';
 /// نمط القاعدة `inMemorySyncClose` حصراً وضخّات محدودة لا pumpAndSettle
 /// في التدفقات الحية (درس س22..س26 الموثق)، وعضو pumpWidget واحد لكل
 /// اختبار (درس الجولة 183)، وأرقام الدورة المعروفة من seedKnownCycle:
-/// ذمة «عميل الأمل» بعد الدورة 40,000 هم يدينون لنا.
+/// ذمة «عميل الأمل» بعد الدورة 400.00 هم يدينون لنا.
 void main() {
   // المهلة الحارسة 120ث قبل أي تسجيل اختبار — dart_test.yaml لا يسري
   // على testWidgets (درس الجولات 124..128 الموثق في test_guard.dart).
@@ -51,8 +51,8 @@ void main() {
     );
   }
 
-  /// تجهيز نموذج بيع آجل: 1×15,000 للعميل المبذور — الحصيلة بعد
-  /// الفاتورة 55,000 على ذمة 40,000 (بأرقام الدورة المعروفة).
+  /// تجهيز نموذج بيع آجل: 1×150.00 للعميل المبذور — الحصيلة بعد
+  /// الفاتورة 550.00 على ذمة 400.00 (بأرقام الدورة المعروفة).
   Future<void> fillCreditSale(WidgetTester tester) async {
     await tester.enterText(
         find.widgetWithText(TextField, 'التاريخ'),
@@ -105,7 +105,7 @@ void main() {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
     await seedKnownCycle(db);
-    // السقف 50,000 والذمة 40,000 — فاتورة 15,000 تجاوز بفائض 5,000
+    // السقف 500.00 والذمة 400.00 — فاتورة 150.00 تجاوز بفائض 50.00
     await setLimit(db, 50000);
 
     await tester.pumpWidget(MaterialApp(
@@ -148,7 +148,7 @@ void main() {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
     await seedKnownCycle(db);
-    // سقف واسع: الحصيلة 55,000 تحته بمراحل فلا تنذر
+    // سقف واسع: الحصيلة 550.00 تحته بمراحل فلا تنذر
     await setLimit(db, 200000);
 
     await tester.pumpWidget(MaterialApp(
@@ -183,7 +183,7 @@ void main() {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
     await seedKnownCycle(db);
-    // الذمة القائمة 40,000 فوق سقف 30,000 — الكشف لا يُفتح صامتاً
+    // الذمة القائمة 400.00 فوق سقف 300.00 — الكشف لا يُفتح صامتاً
     await setLimit(db, 30000);
     final customerId = (await db.customSelect(
       "SELECT id FROM parties WHERE name = 'عميل الأمل'",

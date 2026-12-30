@@ -29,7 +29,7 @@ void main() {
   }
 
   /// بذرة س277 (نمط س276 ذاته): شراءان مرحّلان بأسعار مختلفة فالأسس
-  /// الأربعة مميزة — 10×6,000 ثم 30×10,000.
+  /// الأربعة مميزة — 10×60.00 ثم 30×100.00.
   Future<int> seedBases(DiqqahDatabase db) async {
     final year = int.parse((await db
             .customSelect('SELECT name FROM fiscal_years')
@@ -100,7 +100,7 @@ void main() {
     await settle(tester);
   }
 
-  /// مسار البذرة المشترك: بيع آجل بطرف وصنف وكمية (2 × 20,000).
+  /// مسار البذرة المشترك: بيع آجل بطرف وصنف وكمية (2 × 200.00).
   Future<int> fillCreditSale(WidgetTester tester, DiqqahDatabase db,
       {String qty = '2'}) async {
     final itemId = await seedBases(db);

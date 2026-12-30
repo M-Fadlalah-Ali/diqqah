@@ -279,12 +279,12 @@ void main() {
     await tester.enterText(find.widgetWithText(TextField, 'الكمية'), '2');
     await settle(tester);
 
-    // D-314: المجاميع — سطر الضريبة (2,000) والإجمالي المستحق
-    // (2 × 20,000 + ضريبتها 2,000 = 42,000).
+    // D-314: المجاميع — سطر الضريبة (20.00) والإجمالي المستحق
+    // (2 × 200.00 + ضريبتها 20.00 = 420.00).
     expect(find.text(S.taxLabel), findsOneWidget,
         reason: 'سطر الضريبة بالمجاميع');
     expect(find.textContaining('200.00'), findsWidgets,
-        reason: 'ضريبة 5% على صافي 40,000 = 2,000 — بلسان الإنسان (س459)');
+        reason: 'ضريبة 5% على صافي 400.00 = 20.00 — بلسان الإنسان (س459)');
     expect(find.textContaining('420.00'), findsOneWidget,
         reason: 'الإجمالي المستحق = الصافي + الضريبة — بلسان الإنسان (س459)');
     expect(customerId, greaterThan(0));
@@ -323,14 +323,14 @@ void main() {
     bigView(tester);
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
-    // شراء بلا ضريبة وبيع بضريبة 5% (2,000 على صافي 40,000) —
+    // شراء بلا ضريبة وبيع بضريبة 5% (20.00 على صافي 400.00) —
     // والشراء الصفري خارج الكشف (عرف D-306: الصفر ليس نسبةً).
     await seedItem(db, withTaxedSale: true);
     final stmt = await db.taxStatementReport();
     expect(stmt.rows, hasLength(1),
         reason: 'الشراء بلا ضريبة لا يظهر — الكشف تفصيل النسب');
     expect(stmt.ledgerBalanceMinor, 2000,
-        reason: 'بيع 2 × 20,000 × 5% = 2,000 دائن على 215');
+        reason: 'بيع 2 × 200.00 × 5% = 20.00 دائن على 215');
 
     await tester.pumpWidget(MaterialApp(home: ReportsScreen(db: db)));
     await settle(tester);
@@ -343,10 +343,10 @@ void main() {
     // الدفتر المطابق.
     expect(find.text(S.taxKindSale), findsOneWidget);
     expect(find.text('5%'), findsOneWidget);
-    expect(find.text('40,000'), findsOneWidget,
-        reason: 'الأساس الخاضع: 2 × 20,000');
-    expect(find.textContaining('2,000'), findsWidgets,
-        reason: 'الضريبة 5% على 40,000 = 2,000 بالصف والمركز والرصيد');
+    expect(find.text('400.00'), findsOneWidget,
+        reason: 'الأساس الخاضع: 2 × 200.00');
+    expect(find.textContaining('20.00'), findsWidgets,
+        reason: 'الضريبة 5% على 400.00 = 20.00 بالصف والمركز والرصيد');
     expect(find.textContaining(S.taxStatementLedgerLabel), findsOneWidget,
         reason: 'وسم رصيد الدفتر ببطاقة المركز — نص مركّب فجزئيّ المطابقة');
     // زر المشاركة بمساره الموحد (س302) — الصيغ الثلاث.

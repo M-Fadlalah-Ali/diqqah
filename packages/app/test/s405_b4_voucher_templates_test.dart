@@ -280,7 +280,7 @@ void main() {
       // النموذج المفرد معبأً: الجهة والمبلغ والوصف (خيار صريح خُزن).
       expect(find.textContaining(partyName), findsWidgets,
           reason: 'الطرف الثاني معبأ — بصيغة عرضه المركبة رقمه ورصيده');
-      expect(find.text('3,000'), findsOneWidget,
+      expect(find.text('30.00'), findsOneWidget,
           reason: 'المبلغ المحفوظ صريحاً معبأ');
       // حقل الوصف عميق بالنموذج — يُبنى بتمريره (قائمة كسولة) فيقاس
       // بعده بعرف النماذج الطويلة (س316: widgetWithText).

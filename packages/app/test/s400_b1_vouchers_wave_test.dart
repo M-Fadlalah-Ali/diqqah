@@ -277,7 +277,7 @@ void main() {
       await tester.tap(find.text('المقبوضات'));
       await settle(tester);
 
-      // كل القبض: الطرفي (50,000) وغير الطرفي (رأس المال 500,000) معاً.
+      // كل القبض: الطرفي (500.00) وغير الطرفي (رأس المال 5,000.00) معاً.
       expect(find.byKey(ValueKey('voucher_row_$capitalId')), findsOneWidget,
           reason: 'قبض غير طرفي (حساب مباشر) — كل القبض بلا استثناء');
       expect(
@@ -433,7 +433,7 @@ void main() {
 
       expect(find.byKey(ValueKey('cash_adjustment_row_$adjustmentId')),
           findsOneWidget,
-          reason: 'الشاشة المستقلة تعرض تسوية الدورة (عجز 5,000)');
+          reason: 'الشاشة المستقلة تعرض تسوية الدورة (عجز 50.00)');
       expect(find.text(S.vouchersNewAdjustment), findsOneWidget,
           reason: 'زرها «تسوية جديدة» فقط حالياً — لا إدخال متعدد ولا '
               'قالب (قرار الجولة الرابعة (3))');
@@ -497,8 +497,8 @@ void main() {
       await tester.enterText(
           find.byKey(const ValueKey('journal_date')), date);
 
-      // مثال المالك الحرفي: راتب 4,000 عليه سلفة 500 تُستقطع فالمدفوع
-      // 3,500 — قيد واحد مدين «الرواتب» ودائن «الصندوق» و«ذمم أخرى».
+      // مثال المالك الحرفي: راتب 40.00 عليه سلفة 500 تُستقطع فالمدفوع
+      // 35.00 — قيد واحد مدين «الرواتب» ودائن «الصندوق» و«ذمم أخرى».
       await _fillLine(tester, 0, '541 الرواتب والأجور', debit: '400000');
       await _fillLine(tester, 1, '1111 الصندوق الرئيسي', credit: '350000');
       await tester

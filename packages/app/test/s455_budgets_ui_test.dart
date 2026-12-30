@@ -48,7 +48,7 @@ void main() {
     expect(find.text('تأكيد سطر الموازنة؟'), findsOneWidget);
     expect(find.textContaining('على حساب 541 لسنة'), findsOneWidget,
         reason: 'س455: الحوار يسمي الحساب والسنة');
-    expect(find.textContaining('600,000,000'), findsOneWidget,
+    expect(find.textContaining('6,000,000.00'), findsOneWidget,
         reason: 'س455: الحوار يسمي المبلغ');
     await tester.tap(find.text('إضافة سطر موازنة').last);
     await settle(tester);
@@ -60,7 +60,7 @@ void main() {
     final rows = await db.budgetsOfYear(yearName: '2026');
     expect(rows, hasLength(1));
     expect(rows.single.budgetedMinor, 600000000,
-        reason: 'ستة آلاف ألف ليرة (6,000,000 × 100)');
+        reason: 'ستة آلاف ألف ليرة (60,000.00 × 100)');
     expect(rows.single.actualMinor, 0, reason: 'بلا قيود على 541 بعد');
   });
 

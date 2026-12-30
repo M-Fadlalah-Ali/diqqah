@@ -50,7 +50,7 @@ Future<List<int>> _invoiceIds(DiqqahDatabase db) async {
   return [for (final r in rows) r.data['id'] as int];
 }
 
-/// أمر بيع مسودة بأرقام الدورة — زيت محلي 10 × 40,000 (نمط بذر
+/// أمر بيع مسودة بأرقام الدورة — زيت محلي 10 × 400.00 (نمط بذر
 /// اختبارات سجل الطلبات القائمة حرفاً).
 Future<int> _seedOrderDraft(DiqqahDatabase db) async {
   final yearRows =

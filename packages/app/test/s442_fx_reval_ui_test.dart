@@ -54,7 +54,7 @@ void main() {
       fromBoxId: boxId,
       toBoxId: usdBox,
       amountDocMinor: 150000000,
-      toAmountDocMinor: 10000, // 100.00 دولار بلقطة 15,000
+      toAmountDocMinor: 10000, // 100.00 دولار بلقطة 150.00
       toFxRate: 15000 * fxRateScale,
     ));
     await db.postCashTransfer(t);
@@ -83,12 +83,12 @@ void main() {
     await settle(tester);
 
     // المعاينة: الدولار بآخر سعر 16000 بتاريخه — وصافي ربح التقييم
-    // 10,000,000 دائن 44 (الموضع 100$ × 16,000 مقابل 15,000,000).
+    // 100,000.00 دائن 44 (الموضع 100$ × 160.00 مقابل 150,000.00).
     expect(
         find.textContaining(S.fxRevalRateLine('USD', '16000', '2026-03-12')),
         findsOneWidget,
         reason: 'س442: السعر بتاريخه يُرى قبل الترحيل');
-    expect(find.textContaining(S.fxRevalGainLine('10,000,000')),
+    expect(find.textContaining(S.fxRevalGainLine('100,000.00')),
         findsOneWidget,
         reason: 'س442: صافي الربح يُرى باتجاهه على 44');
 
