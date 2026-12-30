@@ -17,27 +17,7 @@ library;
 import 'package:drift/drift.dart' show Variable;
 
 import '../database.dart';
-
-/// صف سجل التدقيق للعرض — الحمولة مفتوحة لسانها.
-class AuditEventRow {
-  final int id;
-  final int eventAt;
-  final int? userId;
-  final String entityType;
-  final int? entityId;
-  final String action;
-  final String payloadExcerpt;
-
-  const AuditEventRow({
-    required this.id,
-    required this.eventAt,
-    this.userId,
-    required this.entityType,
-    this.entityId,
-    required this.action,
-    required this.payloadExcerpt,
-  });
-}
+import '../model_rows.dart' show AuditEventRow;
 
 /// آخر أحداث التدقيق — الأحدث أولاً (قراءة خالصة فوق الجدول
 /// الإلحاقي) — والحمولات المختومة تُفتح للعرض بقصّها لحدود آمنة.

@@ -1273,3 +1273,25 @@ class BudgetRow {
     required this.actualMinor,
   });
 }
+/// س456 (سجل التدقيق — الوحدة السابعة): صف حدث التدقيق للعرض —
+/// الحمولة مفتوحة لسانها للعرض حصراً.
+class AuditEventRow {
+  final int id;
+  final int eventAt;
+  final int? userId;
+  final String entityType;
+  final int? entityId;
+  final String action;
+  final String payloadExcerpt;
+
+  const AuditEventRow({
+    required this.id,
+    required this.eventAt,
+    this.userId,
+    required this.entityType,
+    this.entityId,
+    required this.action,
+    required this.payloadExcerpt,
+  });
+}
+
