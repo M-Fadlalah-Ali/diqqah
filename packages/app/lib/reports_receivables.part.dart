@@ -203,6 +203,9 @@ class _ReceivablesPayablesViewState extends State<_ReceivablesPayablesView> {
           ];
           return Column(
             children: [
+              // س452 (توسيع العرض الاسترشادي): ذمم الطرف بفاتورة
+              // أجنبية بلقطة أساسها المخزنة — التنويه المشترك.
+              _FxIndicativeNote(db: widget.db),
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
                 child: Row(

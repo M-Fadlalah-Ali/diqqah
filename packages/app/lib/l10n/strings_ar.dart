@@ -151,8 +151,8 @@ abstract final class SAr {
       'رُفض الملف كله (${count} مرفوض) — الصف كله أو لا شيء:\n';
   // س444 (الجواب 8 — البداية المقبولة للعرض الاسترشادي): تنويه
   // الميزان عند وجود مراكز عملة أجنبية.
-  static const String trialBalanceFxIndicative =
-      'أرصمة بعملات أجنبية معروضة بأسعار لقطتها المسجلة — قيم استرشادية '
+  static const String fxBalancesIndicativeNote =
+      'أرصدة بعملات أجنبية معروضة بأسعار لقطتها المسجلة — قيم استرشادية '
       'حتى إعادة التقييم عند الإقفال';
   static const String inDocumentCurrency = 'بعملة المستند';
   static const String inStockShort = 'موجود';

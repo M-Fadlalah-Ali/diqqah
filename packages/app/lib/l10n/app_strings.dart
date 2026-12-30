@@ -139,7 +139,7 @@ abstract final class S {
   static String ratesImportDone(Object? code, Object? count) => _code == 'en' ? SEn.ratesImportDone(code, count) : SAr.ratesImportDone(code, count);
   static String get ratesImportEmpty => _code == 'en' ? SEn.ratesImportEmpty : SAr.ratesImportEmpty;
   static String ratesImportRejects(Object? count) => _code == 'en' ? SEn.ratesImportRejects(count) : SAr.ratesImportRejects(count);
-  static String get trialBalanceFxIndicative => _code == 'en' ? SEn.trialBalanceFxIndicative : SAr.trialBalanceFxIndicative;
+  static String get fxBalancesIndicativeNote => _code == 'en' ? SEn.fxBalancesIndicativeNote : SAr.fxBalancesIndicativeNote;
   static String get inDocumentCurrency => _code == 'en' ? SEn.inDocumentCurrency : SAr.inDocumentCurrency;
   static String get inStockShort => _code == 'en' ? SEn.inStockShort : SAr.inStockShort;
   static String inUnit(Object? p1) => _code == 'en' ? SEn.inUnit(p1) : SAr.inUnit(p1);

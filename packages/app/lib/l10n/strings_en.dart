@@ -141,7 +141,7 @@ abstract final class SEn {
       'Whole file rejected (${count} rejects) — all or nothing:\n';
   // s444 (answer 8 — accepted start of the indicative display): the
   // trial-balance note when foreign-currency positions exist.
-  static const String trialBalanceFxIndicative =
+  static const String fxBalancesIndicativeNote =
       'Foreign-currency balances are shown at their recorded snapshot '
       'rates — indicative values until revaluation at close';
   static const String inDocumentCurrency = 'In document currency';

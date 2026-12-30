@@ -424,6 +424,43 @@ Future<void> _shareReportDoc(
 /// المستقلان (طباعة/PDF وتصدير CSV) دخلا مسار المشاركة كما دخلا
 /// بأرشيف الفواتير بس244/س301 (أيقونة لا نص — والبطاقة بلا أعمدة
 /// دائمة) — وظهر دائماً لا يختفي بالتمرير (بقاء عرف الدفعة 20).
+/// س452 (توسيع العرض الاسترشادي بأمر المالك — الجواب 8 القائم):
+/// تنويه مشترك لكل تقرير يعرض أرصمة بالأساس محملة بعملات أجنبية —
+/// الميزان والميزانية والذمم — يظهر بوجود مراكز عملة أجنبية حقيقية
+/// (صندوق أجنبي أو ذمم مفتوحة بفاتورة أجنبية) لا دائماً: صدق لا
+/// ضجيجاً. أعمار الذمم بعملة مستندها فلا يلزمها — علة صدق موثقة.
+/// (بدايته بس444 بالميزان وحده — وهاهي التوسعة المعتمدة.)
+class _FxIndicativeNote extends StatelessWidget {
+  final DiqqahDatabase db;
+
+  const _FxIndicativeNote({required this.db});
+
+  Future<bool> _hasFxPositions() async {
+    final reports = await db.fxRevaluationPreview();
+    return reports
+        .any((r) => r.boxLines.isNotEmpty || r.partyLines.isNotEmpty);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<bool>(
+      future: _hasFxPositions(),
+      builder: (context, snapshot) {
+        if (snapshot.data != true) {
+          return const SizedBox.shrink();
+        }
+        return Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            S.fxBalancesIndicativeNote,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _ReportShareButton extends StatelessWidget {
   final VoidCallback onShare;
 

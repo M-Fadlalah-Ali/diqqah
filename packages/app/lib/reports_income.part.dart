@@ -600,6 +600,9 @@ class _BalanceSheetViewState extends State<BalanceSheetView> {
                             S.assetsLiabilitiesEquity(formatMinorAmount(sheet.totalAssetsMinor), formatMinorAmount(sheet.totalLiabilitiesMinor), formatMinorAmount(sheet.totalEquityMinor))),
                       ),
                     ),
+                    // س452 (توسيع العرض الاسترشادي): أرصمة الأصول
+                    // والخصوم بعملات أجنبية بلقطتها — التنويه المشترك.
+                    _FxIndicativeNote(db: widget.db),
                     Expanded(
                       child: ListView(
                         // م06 (س205): الهامش التكيفي — العريض يتوسّط.
