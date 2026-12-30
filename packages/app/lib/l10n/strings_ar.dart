@@ -185,7 +185,7 @@ abstract final class SAr {
       'رُحِّل ${n} قسط إهلاك.';
   static const String fixedAssetsPostMonthNone =
       'لا أقساط مستحقة الآن — كل الأصول إما مكتملة الإهلاك أو قسطها القادم مستقبلي.';
-  static const String fixedAssetsDepreciatedOf(Object? posted, Object? total) =>
+  static String fixedAssetsDepreciatedOf(Object? posted, Object? total) =>
       'أقساط مسددة ${posted} من ${total}';
   static const String fixedAssetsFullyDeprecipated = 'اكتمل إهلاكه';
   static String fixedAssetsBoughtOn(Object? date) => 'شُرِيَ في ${date}';
