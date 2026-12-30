@@ -26,6 +26,7 @@ import 'engines/vouchers.dart';
 import 'engines/assets.dart';
 import 'engines/payroll.dart';
 import 'engines/budgets.dart';
+import 'engines/audit.dart';
 
 import 'engines/trade.dart';
 
@@ -6083,6 +6084,11 @@ Future<List<int>> postFxRevaluation() async => ct_postFxRevaluation(this);
 
   Future<List<BudgetRow>> budgetsOfYear({required String yearName}) async =>
       bgBudgetsOfYear(this, yearName: yearName);
+
+  // ═══ س456 (سجل التدقيق — الوحدة السابعة): محرك عارض الأحداث ═══
+
+  Future<List<AuditEventRow>> auditEventsOf({int limit = 100}) async =>
+      auAuditEventsOf(this, limit: limit);
 
 
 /// بذر دفعة السندات (س-61): تفعيل حسابَي فروق العملة الجاهزين معطلين

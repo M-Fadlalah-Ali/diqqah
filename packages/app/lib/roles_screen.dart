@@ -44,6 +44,8 @@ String moduleLabelOf(String key) => switch (key) {
       'payroll' => S.moduleLabelPayroll,
       // س455 (تنفيذ D-222): الموازنات التقديرية.
       'budgets' => S.moduleLabelBudgets,
+      // س456 (سجل التدقيق): عارض سجل الأحداث.
+      'audit' => S.moduleLabelAudit,
       _ => key,
     };
 

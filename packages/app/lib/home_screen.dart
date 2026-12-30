@@ -36,6 +36,7 @@ import 'quotations_screen.dart';
 import 'fixed_assets_screen.dart';
 import 'payroll_screen.dart';
 import 'budgets_screen.dart';
+import 'audit_screen.dart';
 import 'receivables_screen.dart';
 import 'ledger_screen.dart';
 import 'session_guard.dart';
@@ -326,6 +327,10 @@ class _HomeScreenState extends State<HomeScreen> {
     // تلحق الرواتب، افتراضها المدير حصراً.
     ('budgets', S.homeBudgetsNav,
         S.homeBudgetsNavDesc, true),
+    // س456 (سجل التدقيق — موجة الوحدات): بلاطة عارض الأحداث —
+    // بالإدارة والنظام (الرقابة عرف قسمها)، افتراضها المدير حصراً.
+    ('audit', S.homeAuditNav,
+        S.homeAuditNavDesc, true),
     ('parties', S.homePartiesNav, S.homePartiesNavDesc, true),
     ('items', S.homeItemsNav, S.homeItemsNavDesc, true),
     // الوحدات: مدخلها شريط الأصناف والإعدادات — لا بلاطة لها
@@ -404,7 +409,7 @@ class _HomeScreenState extends State<HomeScreen> {
     ('relations', [
       'parties', 'orders', 'quotations', 'delivery', 'followups',
     ]),
-    ('admin', ['roles', 'settings']),
+    ('admin', ['roles', 'settings', 'audit']), // س456: التدقيق بالإدارة والنظام (الرقابة عرف قسمها)
   ];
 
   /// عنوان القسم بمعرّفه — المفضلة أولها ثم المجموعات الخمس (س395؛
@@ -457,6 +462,7 @@ class _HomeScreenState extends State<HomeScreen> {
     'assets': Icons.domain_outlined, // الأصول الثابتة (س453)
     'payroll': Icons.event_repeat_outlined, // الرواتب المتكررة (س454)
     'budgets': Icons.rule_outlined, // الموازنات (س455)
+    'audit': Icons.fact_check_outlined, // سجل التدقيق (س456)
     'receivables': Icons.handshake_outlined, // الذمم (س125)
     'ledger': Icons.menu_book_outlined, // الدفتر المحاسبي (س125)
     'boxes': Icons.account_balance_wallet_outlined,
@@ -1456,6 +1462,7 @@ class _HomeScreenState extends State<HomeScreen> {
         'assets' => FixedAssetsScreen(db: widget.db),
         'payroll' => PayrollScreen(db: widget.db),
         'budgets' => BudgetsScreen(db: widget.db),
+        'audit' => AuditScreen(db: widget.db),
         // س125 (تفعيل الذمم والدفتر): بلاطتاهما تفتحان شاشتيهما
         // الجديدتين بقراءة خالصة فوق البنية المنجزة م1.
         'receivables' => ReceivablesScreen(db: widget.db),

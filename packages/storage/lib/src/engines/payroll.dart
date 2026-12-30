@@ -15,7 +15,7 @@
 library;
 
 import 'package:diqqah_domain/diqqah_domain.dart';
-import 'package:drift/drift.dart' show Variable;
+import 'package:drift/drift.dart' show Value, Variable;
 import 'package:uuid/uuid.dart';
 
 import '../database.dart';
@@ -117,6 +117,26 @@ Future<int> prCreateAccrual(
         now,
         now,
       ],
+    );
+    // حدث الاستحقاق (07 §2.3: لا عملية بلا حدث) — اللقطة خفيفة
+    // بعناصرها الحاكمة (البيان والحساب والشهر والمبلغ والقيد).
+    await db.into(db.events).insert(
+      EventsCompanion.insert(
+        eventAt: DateTime.now().millisecondsSinceEpoch,
+        deviceId: await db.deviceId(),
+        entityType: 'recurring_accrual',
+        entityId: Value(
+            (await db.customSelect('SELECT last_insert_rowid() AS id')
+                    .getSingle())
+                .data['id'] as int),
+        action: 'created',
+        payload: await db.sealLogText(
+            '{"name": "${draft.name.trim()}", '
+            '"account": "${draft.expenseAccountCode.trim()}", '
+            '"month": "${draft.monthText}", '
+            '"amount_minor": ${draft.amountMinor}}'),
+        uuid: const Uuid().v4(),
+      ),
     );
     return moveId;
   });

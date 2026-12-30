@@ -151,6 +151,8 @@ abstract final class SEn {
   static const String homePayrollNavDesc = 'Recurring monthly expense accruals against 213';
   static const String homeBudgetsNav = 'Budgets';
   static const String homeBudgetsNavDesc = 'Annual estimate per account with actual comparison';
+  static const String homeAuditNav = 'Audit log';
+  static const String homeAuditNavDesc = 'Append-only system events with actor and time';
   static const String fixedAssetsTitle = 'Fixed assets & depreciation';
   static const String fixedAssetsIntro =
       'Each asset card with its cost and life — purchase posts a payment '
@@ -233,6 +235,12 @@ abstract final class SEn {
   static const String budgetsErrorAccount = 'Account code between 2 and 6 digits';
   static const String budgetsErrorYear = 'Budget year is four digits';
   static const String budgetsErrorAmount = 'Budget must be positive';
+  static const String auditTitle = 'Audit log';
+  static String auditEventOf(Object? entity, Object? action) =>
+      '$entity — $action';
+  static String auditEntityOf(Object? id) => 'Entity $id';
+  static String auditUserOf(Object? id) => 'User $id';
+  static const String auditEmpty = 'No events yet — the log builds with work.';
   static const String inDocumentCurrency = 'In document currency';
   static const String inStockShort = 'In stock';
   static String inUnit(Object? p1) => 'In ${p1}';
@@ -2540,6 +2548,7 @@ abstract final class SEn {
   static const String moduleLabelAssets = 'Fixed assets & depreciation'; // س453
   static const String moduleLabelPayroll = 'Payroll & recurring accruals'; // س454
   static const String moduleLabelBudgets = 'Budgets'; // س455
+  static const String moduleLabelAudit = 'Audit log'; // س456
   static const String subGateLabelPostOthersInvoices = 'Post others\' draft invoices';
   static const String subGateLabelCreateUsers = 'Create a new user';
   static const String subGateLabelDeactivateUsers = 'Deactivate & reactivate a user';

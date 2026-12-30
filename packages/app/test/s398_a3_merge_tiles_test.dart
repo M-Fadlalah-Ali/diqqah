@@ -82,7 +82,7 @@ void main() {
       final tiles = tester.widgetList<InkWell>(find.descendant(
           of: find.byKey(const Key('home_modules_grid')),
           matching: find.byType(InkWell)));
-      expect(tiles.length, 26); // س455: + بلاطة الموازنات (25 بس454 + الموازنات)
+      expect(tiles.length, 27); // س456: + بلاطة سجل التدقيق (26 بس455 + التدقيق)
 
       // والبلاطة الموحدة تفتح الشاشة الموحدة بقسميها.
       await tester.scrollUntilVisible(
@@ -249,7 +249,7 @@ void main() {
       final gridCards = find.descendant(
           of: find.byKey(const Key('home_modules_grid')),
           matching: find.byType(Card));
-      expect(gridCards, findsNWidgets(26)); // س455: + بلاطة الموازنات
+      expect(gridCards, findsNWidgets(27)); // س456: + بلاطة سجل التدقيق
       expect(tester.getRect(gridCards.first).width, 188);
       expect(find.text('المستخدمون والصلاحيات'), findsOneWidget);
       expect(find.text('الإدارة والنظام'), findsOneWidget);

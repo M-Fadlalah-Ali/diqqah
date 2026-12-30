@@ -146,6 +146,8 @@ abstract final class S {
   static String get homePayrollNavDesc => _code == 'en' ? SEn.homePayrollNavDesc : SAr.homePayrollNavDesc;
   static String get homeBudgetsNav => _code == 'en' ? SEn.homeBudgetsNav : SAr.homeBudgetsNav;
   static String get homeBudgetsNavDesc => _code == 'en' ? SEn.homeBudgetsNavDesc : SAr.homeBudgetsNavDesc;
+  static String get homeAuditNav => _code == 'en' ? SEn.homeAuditNav : SAr.homeAuditNav;
+  static String get homeAuditNavDesc => _code == 'en' ? SEn.homeAuditNavDesc : SAr.homeAuditNavDesc;
   static String get fixedAssetsTitle => _code == 'en' ? SEn.fixedAssetsTitle : SAr.fixedAssetsTitle;
   static String get fixedAssetsIntro => _code == 'en' ? SEn.fixedAssetsIntro : SAr.fixedAssetsIntro;
   static String get fixedAssetsAddAction => _code == 'en' ? SEn.fixedAssetsAddAction : SAr.fixedAssetsAddAction;
@@ -202,6 +204,11 @@ abstract final class S {
   static String get budgetsErrorAccount => _code == 'en' ? SEn.budgetsErrorAccount : SAr.budgetsErrorAccount;
   static String get budgetsErrorYear => _code == 'en' ? SEn.budgetsErrorYear : SAr.budgetsErrorYear;
   static String get budgetsErrorAmount => _code == 'en' ? SEn.budgetsErrorAmount : SAr.budgetsErrorAmount;
+  static String get auditTitle => _code == 'en' ? SEn.auditTitle : SAr.auditTitle;
+  static String auditEventOf(Object? entity, Object? action) => _code == 'en' ? SEn.auditEventOf(entity, action) : SAr.auditEventOf(entity, action);
+  static String auditEntityOf(Object? id) => _code == 'en' ? SEn.auditEntityOf(id) : SAr.auditEntityOf(id);
+  static String auditUserOf(Object? id) => _code == 'en' ? SEn.auditUserOf(id) : SAr.auditUserOf(id);
+  static String get auditEmpty => _code == 'en' ? SEn.auditEmpty : SAr.auditEmpty;
   static String get inDocumentCurrency => _code == 'en' ? SEn.inDocumentCurrency : SAr.inDocumentCurrency;
   static String get inStockShort => _code == 'en' ? SEn.inStockShort : SAr.inStockShort;
   static String inUnit(Object? p1) => _code == 'en' ? SEn.inUnit(p1) : SAr.inUnit(p1);
@@ -2318,6 +2325,7 @@ abstract final class S {
   static String get moduleLabelAssets => _code == 'en' ? SEn.moduleLabelAssets : SAr.moduleLabelAssets; // س453: الوحدة الحادية والعشرون
   static String get moduleLabelPayroll => _code == 'en' ? SEn.moduleLabelPayroll : SAr.moduleLabelPayroll; // س454: الوحدة الثانية والعشرون
   static String get moduleLabelBudgets => _code == 'en' ? SEn.moduleLabelBudgets : SAr.moduleLabelBudgets; // س455: الوحدة الثالثة والعشرون
+  static String get moduleLabelAudit => _code == 'en' ? SEn.moduleLabelAudit : SAr.moduleLabelAudit; // س456: الوحدة الرابعة والعشرون
   static String get subGateLabelPostOthersInvoices => _code == 'en' ? SEn.subGateLabelPostOthersInvoices : SAr.subGateLabelPostOthersInvoices;
   static String get subGateLabelCreateUsers => _code == 'en' ? SEn.subGateLabelCreateUsers : SAr.subGateLabelCreateUsers;
   static String get subGateLabelDeactivateUsers => _code == 'en' ? SEn.subGateLabelDeactivateUsers : SAr.subGateLabelDeactivateUsers;

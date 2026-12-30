@@ -16,7 +16,7 @@
 library;
 
 import 'package:diqqah_domain/diqqah_domain.dart';
-import 'package:drift/drift.dart' show Variable;
+import 'package:drift/drift.dart' show Value, Variable;
 import 'package:uuid/uuid.dart';
 
 import '../database.dart';
@@ -91,9 +91,24 @@ Future<int> faCreateAsset(DiqqahDatabase db, FixedAssetDraft draft) async {
       now,
     ],
   );
-  return (await db.customSelect('SELECT last_insert_rowid() AS id')
+  final assetId = (await db.customSelect('SELECT last_insert_rowid() AS id')
           .getSingle())
       .data['id'] as int;
+  await db.into(db.events).insert(
+    EventsCompanion.insert(
+      eventAt: DateTime.now().millisecondsSinceEpoch,
+      deviceId: await db.deviceId(),
+      entityType: 'fixed_asset',
+      entityId: Value(assetId),
+      action: 'created',
+      payload: await db.sealLogText(
+          '{"name": "${draft.name.trim()}", '
+          '"cost_minor": ${draft.costMinor}, '
+          '"life": ${draft.usefulLifeMonths}}'),
+      uuid: const Uuid().v4(),
+    ),
+  );
+  return assetId;
 }
 
 /// ترحيل قسط إهلاك شهر لأصل — عقد الصرامة الكامل:

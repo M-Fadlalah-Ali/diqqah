@@ -162,6 +162,8 @@ abstract final class SAr {
   static const String homePayrollNavDesc = 'استحقاقات شهرية متكررة على المصروف مقابل 213';
   static const String homeBudgetsNav = 'الموازنات التقديرية';
   static const String homeBudgetsNavDesc = 'تقدير سنوي لكل حساب مع مقارنة فعلي';
+  static const String homeAuditNav = 'سجل التدقيق';
+  static const String homeAuditNavDesc = 'أحداث النظام الإلحاقية بفاعلها وزمنها';
   static const String fixedAssetsTitle = 'الأصول الثابتة والإهلاك';
   static const String fixedAssetsIntro =
       'بطاقة كل أصل بكلفته وعمره — والشراء سند دفع على حساب 121، '
@@ -245,6 +247,12 @@ abstract final class SAr {
   static const String budgetsErrorAccount = 'كود الحساب بين 2 و6 أرقام';
   static const String budgetsErrorYear = 'سنة الموازنة أربع خانات';
   static const String budgetsErrorAmount = 'التقدير موجب';
+  static const String auditTitle = 'سجل التدقيق';
+  static String auditEventOf(Object? entity, Object? action) =>
+      '$entity — $action';
+  static String auditEntityOf(Object? id) => 'الكيان $id';
+  static String auditUserOf(Object? id) => 'المستخدم $id';
+  static const String auditEmpty = 'لا أحداث مسجلة بعد — السجل يبنى بالعمل.';
   static const String inDocumentCurrency = 'بعملة المستند';
   static const String inStockShort = 'موجود';
   static String inUnit(Object? p1) => 'بوحدة ${p1}';
@@ -2553,6 +2561,7 @@ abstract final class SAr {
   static const String moduleLabelAssets = 'الأصول الثابتة والإهلاك'; // س453
   static const String moduleLabelPayroll = 'الرواتب والاستحقاقات المتكررة'; // س454
   static const String moduleLabelBudgets = 'الموازنات التقديرية'; // س455
+  static const String moduleLabelAudit = 'سجل التدقيق'; // س456
   static const String subGateLabelPostOthersInvoices = 'ترحيل مسودات الآخرين (الفواتير)';
   static const String subGateLabelCreateUsers = 'إنشاء مستخدم جديد';
   static const String subGateLabelDeactivateUsers = 'تعطيل مستخدم وفعّله';
