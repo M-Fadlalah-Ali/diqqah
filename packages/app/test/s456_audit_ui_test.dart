@@ -44,10 +44,10 @@ void main() {
     ));
 
     // الشاشة الآن FutureBuilder (عرف fixed_assets/payroll): حالة شاشة
-    // جديدة تعيد القراءة من القاعدة بذاتها — فالحدث يظهر.
+    // جديدة تعيد القراءة من القاعدة بذاتها — pumpAndSettle يستقر
+    // المستقبل بمراحله كافة (الانتظار ثم الوصول ثم البناء).
     await tester.pumpWidget(MaterialApp(home: AuditScreen(db: db)));
-    await settle(tester);
-    await settle(tester);
+    await tester.pumpAndSettle();
 
     // البرهان بالمصدر أولاً: القاعدة تحمل حدث الاستحقاق (شاشة
     // التدقيق تعرض ما بالقاعدة — فبرهان المصدر سابق لبرهان العرض).
