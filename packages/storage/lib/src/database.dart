@@ -8441,7 +8441,10 @@ Future<void> saveCloudArchiveStateText(String text) =>
   Future<List<ItemStockMoveRow>> itemStockMovesReport(int itemId) async => r_itemStockMovesReport(this, itemId);
   Future<List<CashBoxReportRow>> cashBoxesReport() async => r_cashBoxesReport(this);
   Future<List<ReceivablesPayablesRow>> receivablesPayablesReport() async => r_receivablesPayablesReport(this);
-  Future<TaxStatementReport> taxStatementReport() async => r_taxStatementReport(this);
+  /// س457: مدى اختياري لكشف الضريبة (إقرار القيمة المضافة الدوري).
+  Future<TaxStatementReport> taxStatementReport(
+          {String? fromText, String? toText}) async =>
+      r_taxStatementReport(this, fromText: fromText, toText: toText);
   Future<List<InvoiceReturnCandidate>> invoiceReturnCandidatesOf( String originalKindStorageValue) async => r_invoiceReturnCandidatesOf(this, originalKindStorageValue);
   Future<InvoiceReturnSeed?> invoiceReturnSeedOf({ required int originalInvoiceId, required InvoiceKind returnKind, }) async => r_invoiceReturnSeedOf(this, originalInvoiceId: originalInvoiceId, returnKind: returnKind);
   Future<AgingReport> agingReport({ required List<int> thresholds, String? kindStorageValue, }) async => r_agingReport(this, thresholds: thresholds, kindStorageValue: kindStorageValue);

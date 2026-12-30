@@ -1429,7 +1429,18 @@ Future<List<CashAdjustmentListRow>> r_cashAdjustmentsListReport(DiqqahDatabase d
 /// النسبة) بأساسها الخاضع وضريبته باللقطات المخزنة — والرصيد الدفتري للحساب الرئيسي الواحد 215 بجانبه الدائن يعرض
 /// فيطابقه المركز الصافي بنيوياً (كاتباه واحد: الفواتير وحدها تكتبه
 /// فالتطابق ضمان البنية لا حساب جديد).
-Future<TaxStatementReport> r_taxStatementReport(DiqqahDatabase db) async {
+/// س457 (جهوزية القيمة المضافة): المدى الاختياري [fromText..toText] —
+/// إقرار القيمة المضافة شهري أو ربع سنوي فالكشف بمدى فترة الإقرار —
+/// والرصيد الدفتري ل215 يُحسب داخل المدى ذاته من قيوده المرحّلة
+/// (فتطابقه مع المركز الصافي للفترة بنيوي — كاتباه واحد) — وبلا مدى
+/// يبقى سلوك الحالة الراهنة الكاملة حرفاً (لا مساس بالقائم).
+Future<TaxStatementReport> r_taxStatementReport(DiqqahDatabase db,
+    {String? fromText, String? toText}) async {
+  final from = fromText?.trim() ?? '';
+  final to = toText?.trim() ?? '';
+  final dateFilter =
+      (from.isEmpty ? '' : " AND i.invoice_date >= '$from'") +
+          (to.isEmpty ? '' : " AND i.invoice_date <= '$to'");
   final rows = await db.customSelect(
     "SELECT i.kind AS kind, il.tax_rate AS rate100, "
     'COUNT(DISTINCT i.id) AS invoice_count, '
@@ -1437,13 +1448,31 @@ Future<TaxStatementReport> r_taxStatementReport(DiqqahDatabase db) async {
     'SUM(COALESCE(il.tax_base_minor, 0)) AS tax_minor '
     'FROM invoice_lines il JOIN invoices i ON i.id = il.invoice_id '
     "WHERE i.is_deleted = 0 AND i.state IN ('posted', 'paid', 'partially_paid') "
-    'AND il.is_deleted = 0 AND il.tax_rate > 0 '
+    'AND il.is_deleted = 0 AND il.tax_rate > 0' +
+        dateFilter +
+        ' '
     'GROUP BY i.kind, il.tax_rate ORDER BY i.kind, il.tax_rate',
   ).get();
   // 215 «الضريبة المستحقة» من بذر الدليل — الكود هو العقد فيُقرأ
   // حياً (والبذر فاحص الفراغ آمن التكرار على كل مسار ترقية/إنشاء).
   final acc215 = await v_accountIdByCodeTx(db, taxPayableAccountCode);
-  final ledger = await db.accountBalanceOf(acc215);
+  // بلا مدى: الرصيد الكلي القائم حرفاً — وبمدى: رصيد 215 داخل
+  // الفترة من قيوده المرحّلة بعرف الفلترة ذاته (تاريخ القيد =
+  // تاريخ مستنده) — **بدائن موجب** بعرف الحساب الالتزامي (جهة
+  // computeAccountBalance ذاتها: الرصيد بجهة طبيعته).
+  final ledger = (from.isEmpty && to.isEmpty)
+      ? await db.accountBalanceOf(acc215)
+      : -(await db.customSelect(
+              'SELECT COALESCE(SUM(l.debit_minor - l.credit_minor), 0) '
+              'AS bal FROM move_lines l JOIN moves m ON m.id = l.move_id '
+              "WHERE m.state = 'posted' AND l.account_id = ?"
+              ' AND m.date_text >= ? AND m.date_text <= ?',
+              variables: [
+                Variable.withInt(acc215),
+                Variable.withString(from),
+                Variable.withString(to),
+              ],
+            ).getSingle()).data['bal'] as int;
   return TaxStatementReport(
     rows: [
       for (final r in rows)

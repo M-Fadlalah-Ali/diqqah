@@ -7,12 +7,51 @@ part of 'reports_screen.dart';
 /// بأساسها الخاضع وضريبتها بالوحدة الصغرى الأساسية — وبطاقة المركز:
 /// صافي ما تجتمع فيه النسب كلها ورصيد الحساب الرئيسي الواحد
 /// «الضريبة المستحقة» (215) بالدفتر (كاتباه واحد فالتطابق بنيوي لا
-/// حساب جديد) — والمستند بلا خطوة نطاق: تقرير الحالة الراهنة
-/// الكاملة لا مدى ولا فلتر. (س304/D-314/عرف س302.)
-class _TaxStatementView extends StatelessWidget {
+/// حساب جديد). (س304/D-314/عرف س302.)
+///
+/// س457 (جهوزية القيمة المضافة): مدى الفترة (من-إلى) اختياري — فارغه
+/// الحالة الراهنة الكاملة كما كان (لا مساس بالقائم) — وباختيار مدى
+/// يصير الكشف إقرارَ فترته (شهري/ربع سنوي) ورصيد 215 داخلها فيطابقه
+/// المركز بنيوياً — بشريط المدى الفوري الموحد (س235) بلا زر عرض.
+class _TaxStatementView extends StatefulWidget {
   final DiqqahDatabase db;
 
   const _TaxStatementView({required this.db});
+
+  @override
+  State<_TaxStatementView> createState() => _TaxStatementViewState();
+}
+
+class _TaxStatementViewState extends State<_TaxStatementView> {
+  final TextEditingController _from = TextEditingController();
+  final TextEditingController _to = TextEditingController();
+
+  Future<TaxStatementReport>? _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+  }
+
+  @override
+  void dispose() {
+    _from.dispose();
+    _to.dispose();
+    super.dispose();
+  }
+
+  void _reload() {
+    setState(() {
+      _future = dqLogged(
+          widget.db,
+          'report.taxStatement',
+          () => widget.db.taxStatementReport(
+                fromText: _from.text.trim(),
+                toText: _to.text.trim(),
+              ));
+    });
+  }
 
   /// س304: لسان نوع المستند بلغة العرض — الأربعة الأعضاء.
   String _kindLabel(String storage) => switch (storage) {
@@ -28,7 +67,7 @@ class _TaxStatementView extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(S.taxStatementTitle)),
       body: FutureBuilder<TaxStatementReport>(
-        future: db.taxStatementReport(),
+        future: _future,
         builder: (context, snapshot) {
           if (!snapshot.hasData) return _reportWait();
           final report = snapshot.data!;
@@ -69,6 +108,14 @@ class _TaxStatementView extends StatelessWidget {
           ];
           return Column(
             children: [
+              // س457: شريط المدى الفوري الموحد (س235) — الخمسة
+              // وحقلا من/إلى بلا زر عرض (التطبيق الفوري بديبونس قصير)
+              // — والفراغ كل (الحالة الراهنة الكاملة كما كان).
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                child: DiqqahInstantRangeBar(
+                    from: _from, to: _to, onReload: _reload),
+              ),
               _ReportShareButton(
                 onShare: () => _shareReportDoc(
                   context,
