@@ -56,8 +56,9 @@ void main() {
     await tester.tap(find.text('تسجيل استحقاق').last);
     await settle(tester);
 
-    // النتيجة: بطاقة الاستحقاق بالقائمة.
-    expect(find.text('سُجِّل استحقاق شهر'), findsOneWidget);
+    // النتيجة: بطاقة الاستحقاق بالقائمة — والبشارة باسم الشهر كاملاً.
+    expect(find.textContaining('سُجِّل استحقاق شهر'), findsOneWidget,
+        reason: 'س454: بشارة الاستحقاق بعد الحفظ');
     expect(find.text('رواتب الموظفين'), findsOneWidget);
     final rows = await db.recurringAccrualsOf();
     expect(rows, hasLength(1));
