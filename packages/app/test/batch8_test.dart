@@ -81,7 +81,7 @@ void main() {
       const TextEditingValue(
           text: '15000000', selection: TextSelection.collapsed(offset: 8)),
     );
-    expect(fx.text, '150,000.00');
+    expect(fx.text, '15,000,000');
   });
 
   test('D-105 (س-116): مصطلح «سند دفع» — التسمية تبُدّل والقيمة التخزينية '

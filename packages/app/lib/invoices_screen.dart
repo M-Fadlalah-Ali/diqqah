@@ -896,14 +896,21 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
 
   /// D-303 (مفتاح ب): مطابقة المبلغ — الرقم المعروض بالبطاقة بفواصله
   /// يُقارن بالكتابة بلا فواصل، ف«115,000» يصيبها من كتب «115000» أو
-  /// «١١٥٠٠٠» أو «115,000». الفارغ بعد التنظيف لا يطابق شيئاً حصراً
-  /// (لا سطرًا بلا كلمة يظفر بالكل).
+  /// «١١٥٠٠٠» أو «115,000». س464: العرض صار بلسان الإنسان بفاصلة
+  /// عشرية («1,000.00») فانضمت الفاصلة العشرية — لاتينية وعربية (٫) —
+  /// إلى التنظيف بالجانبين فأرقام المبلغ وحدها تُقارن. الفارغ بعد
+  /// التنظيف لا يطابق شيئاً حصراً (لا سطرًا بلا كلمة يظفر بالكل).
   static bool _matchesArchiveAmount(InvoiceListRow row, String normalizedQuery) {
-    final q = normalizedQuery.replaceAll(',', '');
+    final q = normalizedQuery
+        .replaceAll(',', '')
+        .replaceAll('.', '')
+        .replaceAll('٫', '');
     if (q.isEmpty) return false;
-    final digits =
-        normalizeArabicForSearch(formatMinorAmount(row.totalDocMinor))
-            .replaceAll(',', '');
+    final digits = normalizeArabicForSearch(
+            formatMinorAmount(row.totalDocMinor))
+        .replaceAll(',', '')
+        .replaceAll('.', '')
+        .replaceAll('٫', '');
     return digits.contains(q);
   }
 
