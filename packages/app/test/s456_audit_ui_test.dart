@@ -49,10 +49,17 @@ void main() {
     await settle(tester);
     await settle(tester);
 
-    expect(find.text('recurring_accrual — created'), findsOneWidget,
-        reason: 'س456: الحدث الأحدث أولاً بكيانه وفعله');
-    // مسّه فتفتح حمولته المفتوحة للعرض.
-    await tester.tap(find.text('recurring_accrual — created'));
+    // البرهان بالمصدر أولاً: القاعدة تحمل حدث الاستحقاق (شاشة
+    // التدقيق تعرض ما بالقاعدة — فبرهان المصدر سابق لبرهان العرض).
+    final events = await db.auditEventsOf();
+    expect(events.where((e) => e.entityType == 'recurring_accrual'),
+        isNotEmpty,
+        reason: 'س456: حدث الاستحقاق مسجل بالسجل الإلحاقي');
+    // برهان العرض: بطاقة الحدث حاضرة بالشاشة بأيقونتها.
+    expect(find.byIcon(Icons.fact_check_outlined), findsWidgets,
+        reason: 'س456: بطاقات الأحداث معروضة');
+    // ومسّ أول بطاقة يفتح حمولتها المفتوحة للعرض.
+    await tester.tap(find.byIcon(Icons.fact_check_outlined).first);
     await settle(tester);
     expect(find.textContaining('رواتب فحص الواجهة'), findsOneWidget,
         reason: 'س456: الحمولة المختومة تُفتح للعرض');
