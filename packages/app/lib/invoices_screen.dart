@@ -904,13 +904,13 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
     final q = normalizedQuery
         .replaceAll(',', '')
         .replaceAll('.', '')
-        .replaceAll('٫', '');
+        .replaceAll('\u066B', ''); // الفاصلة العشرية العربية
     if (q.isEmpty) return false;
     final digits = normalizeArabicForSearch(
             formatMinorAmount(row.totalDocMinor))
         .replaceAll(',', '')
         .replaceAll('.', '')
-        .replaceAll('٫', '');
+        .replaceAll('\u066B', '');
     return digits.contains(q);
   }
 
