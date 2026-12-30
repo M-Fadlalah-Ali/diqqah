@@ -27,7 +27,7 @@ void main() {
     addTearDown(db.close);
 
     await tester.pumpWidget(MaterialApp(home: AuditScreen(db: db)));
-    await settle(tester);
+    await pumpIsolateHops(tester, hops: 1);
 
     expect(find.text('لا أحداث مسجلة بعد — السجل يبنى بالعمل.'),
         findsOneWidget,
@@ -36,22 +36,24 @@ void main() {
     // عمل واحد: استحقاق رواتب — يسجل حدثه.
     final year = (await db.customSelect('SELECT name FROM fiscal_years')
             .getSingle()).data['name'] as String;
-    await db.createRecurringAccrual(RecurringAccrualDraft(
-      name: 'رواتب فحص الواجهة',
-      expenseAccountCode: '541',
-      monthText: '$year-12-01',
-      amountMinor: 50000000,
-    ));
+    await tester.runAsync(() => db.createRecurringAccrual(
+        RecurringAccrualDraft(
+          name: 'رواتب فحص الواجهة',
+          expenseAccountCode: '541',
+          monthText: '$year-12-01',
+          amountMinor: 50000000,
+        )));
 
-    // الشاشة الآن FutureBuilder (عرف fixed_assets/payroll): حالة شاشة
-    // جديدة تعيد القراءة من القاعدة بذاتها — pumpAndSettle يستقر
-    // المستقبل بمراحله كافة (الانتظار ثم الوصول ثم البناء).
+    // الشاشة الآن FutureBuilder (عرف fixed_assets/payroll) — لكن فتح
+    // الحمولات المختومة AES-GCM زمنٌ حقيقي يحتاج عزل الاستدعاء
+    // (عرف س219: pumpIsolateHops يهرب لزمن واقعي ثم يستقر الإطارات).
     await tester.pumpWidget(MaterialApp(home: AuditScreen(db: db)));
-    await tester.pumpAndSettle();
+    await pumpIsolateHops(tester, hops: 2);
 
     // البرهان بالمصدر أولاً: القاعدة تحمل حدث الاستحقاق (شاشة
     // التدقيق تعرض ما بالقاعدة — فبرهان المصدر سابق لبرهان العرض).
-    final events = await db.auditEventsOf();
+    final events =
+        await tester.runAsync(() => db.auditEventsOf()) ?? const [];
     expect(events.where((e) => e.entityType == 'recurring_accrual'),
         isNotEmpty,
         reason: 'س456: حدث الاستحقاق مسجل بالسجل الإلحاقي');
