@@ -38,6 +38,8 @@ String moduleLabelOf(String key) => switch (key) {
       'followups' => S.moduleLabelFollowups,
       'users' => S.moduleLabelUsers,
       'quotations' => S.moduleLabelQuotations,
+      // س453 (تنفيذ D-220 — عرف س369: لسان الشل لوحدة الموجة الجديدة).
+      'assets' => S.moduleLabelAssets,
       _ => key,
     };
 

@@ -124,6 +124,17 @@ const List<AccountSpec> defaultChartOfAccounts = [
       parentCode: '12',
       isLeaf: true,
       isActive: false),
+  // س453 (تنفيذ D-220 بأمر المالك): مجمع الإهلاك — أخو 121 تحت 12
+  // (عكسي دائن الأصل) — والقسط الشهري مدينه 599. الثلاثة معطلة
+  // وتُفعَّل عند أول أصل (عين عقد 121 بالدليل: «يُفعّل عند أول شراء»).
+  AccountSpec(
+      code: '122',
+      name: 'مجمع إهلاك الأصول الثابتة',
+      type: AccountType.asset,
+      normalSide: NormalSide.credit,
+      parentCode: '12',
+      isLeaf: true,
+      isActive: false),
   AccountSpec(code: '2', name: 'الخصوم', type: AccountType.liability, parentCode: null, isLeaf: false),
   AccountSpec(code: '21', name: 'الخصوم المتداولة', type: AccountType.liability, parentCode: '2', isLeaf: false),
   AccountSpec(code: '211', name: 'الموردون (ذمم دائنة)', type: AccountType.liability, parentCode: '21', isLeaf: true),
@@ -229,6 +240,14 @@ const List<AccountSpec> defaultChartOfAccounts = [
   AccountSpec(code: '596', name: 'خسائر التلف والأضرار', type: AccountType.expense, parentCode: '59', isLeaf: true),
   AccountSpec(code: '597', name: 'مصاريف بنكية', type: AccountType.expense, parentCode: '59', isLeaf: true),
   AccountSpec(code: '598', name: 'مصروفات أخرى متنوعة', type: AccountType.expense, parentCode: '59', isLeaf: true),
+  // س453: مصروف الإهلاك — آخر 59x بلا إزاحة (54 مشغول 541..549).
+  AccountSpec(
+      code: '599',
+      name: 'إهلاك الأصول الثابتة',
+      type: AccountType.expense,
+      parentCode: '59',
+      isLeaf: true,
+      isActive: false),
 ];
 
 /// مواصفة دفتر افتراضي — الدفاتر الخمسة (05 §3.4) تُزرع منذ اليوم الأول

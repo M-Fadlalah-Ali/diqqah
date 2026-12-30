@@ -265,7 +265,7 @@ void main() {
       final tiles = tester.widgetList<InkWell>(find.descendant(
           of: find.byKey(const Key('home_modules_grid')),
           matching: find.byType(InkWell)));
-      expect(tiles.length, 23); // س400 (ب-1): الست الجديدة بعائلة السندات وقيد اليومية
+      expect(tiles.length, 24); // س453: + بلاطة الأصول (23 بس400 + الأصول)
     });
   });
 
@@ -333,7 +333,7 @@ void main() {
       final gridCards = find.descendant(
           of: find.byKey(const Key('home_modules_grid')),
           matching: find.byType(Card));
-      expect(gridCards, findsNWidgets(23)); // س400 (ب-1)
+      expect(gridCards, findsNWidgets(24)); // س453: + بلاطة الأصول
       expect(tester.getRect(gridCards.first).width, 188);
       expect(find.text('المفضلة'), findsOneWidget);
       expect(find.text('الإدارة والنظام'), findsOneWidget);

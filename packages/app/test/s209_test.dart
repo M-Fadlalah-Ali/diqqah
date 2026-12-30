@@ -93,7 +93,7 @@ void main() {
       final gridCards = find.descendant(
           of: find.byKey(const Key('home_modules_grid')),
           matching: find.byType(Card));
-      expect(gridCards, findsNWidgets(23)); // س400 (ب-1): + الست الجديدة
+      expect(gridCards, findsNWidgets(24)); // س453: + بلاطة الأصول الحادية والعشرون
 
       // شبكة أعمدة محسوبة: عمود البطاقة 188 بالضبط (800 - 24 هامشاً
       // - 24 فجوات ثلاثة على الأربعة) وبطاقة النبض 384 بالضبط

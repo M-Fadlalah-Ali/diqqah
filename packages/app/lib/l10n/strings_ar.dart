@@ -154,6 +154,49 @@ abstract final class SAr {
   static const String fxBalancesIndicativeNote =
       'أرصدة بعملات أجنبية معروضة بأسعار لقطتها المسجلة — قيم استرشادية '
       'حتى إعادة التقييم عند الإقفال';
+  // س453 (تنفيذ D-220 — موجة الوحدات بأمر المالك): ألسنة الأصول
+  // الثابتة والإهلاك.
+  static const String homeAssetsNav = 'الأصول الثابتة';
+  static const String homeAssetsNavDesc = 'بطاقات الأصول وأقساط إهلاكها الشهرية';
+  static const String fixedAssetsTitle = 'الأصول الثابتة والإهلاك';
+  static const String fixedAssetsIntro =
+      'بطاقة كل أصل بكلفته وعمره — والشراء سند دفع على حساب 121، '
+      'والإهلاك قسط شهري على 599 بمجمعه 122.';
+  static const String fixedAssetsAddAction = 'إضافة أصل';
+  static const String fixedAssetsNameLabel = 'اسم الأصل';
+  static const String fixedAssetsCostLabel = 'كلفة الأصل (ل.س)';
+  static const String fixedAssetsSalvageLabel = 'قيمة الإنقاذ (اختياري)';
+  static const String fixedAssetsLifeLabel = 'العمر بالأشهر';
+  static const String fixedAssetsBoxLabel = 'صندوق الدفع';
+  static const String fixedAssetsConfirmTitle = 'تأكيد شراء الأصل؟';
+  static String fixedAssetsConfirmBody(Object? name, Object? cost,
+          Object? months, Object? monthly) =>
+      'سيُسجَّل الأصل «${name}» بكلفة ${cost} وعمر ${months} شهراً — شراؤه '
+      'سند دفع من الصندوق على حساب 121، وقسط إهلاكه الشهري ${monthly} '
+      'أول الشهر التالي.';
+  static String fixedAssetsCreatedDone(Object? name) =>
+      'سُجِّل الأصل «${name}» وسُدِّد شراؤه من الصندوق.';
+  static const String fixedAssetsPostMonthAction = 'ترحيل أقساط الإهلاك';
+  static const String fixedAssetsPostMonthConfirmTitle = 'ترحيل أقساط الإهلاك؟';
+  static String fixedAssetsPostMonthConfirmBody(Object? months) =>
+      'سيُرحَّل القسط التالي لكل أصل لم يكتمل إهلاكه — ${months} قسطاً '
+      'بقيد عام (مدين 599 إهلاك / دائن 122 مجمع الإهلاك) بالتسلسل بلا قفز.';
+  static String fixedAssetsPostMonthDone(Object? n) =>
+      'رُحِّل ${n} قسط إهلاك.';
+  static const String fixedAssetsPostMonthNone =
+      'لا أقساط مستحقة الآن — كل الأصول إما مكتملة الإهلاك أو قسطها القادم مستقبلي.';
+  static const String fixedAssetsDepreciatedOf(Object? posted, Object? total) =>
+      'أقساط مسددة ${posted} من ${total}';
+  static const String fixedAssetsFullyDeprecipated = 'اكتمل إهلاكه';
+  static String fixedAssetsBoughtOn(Object? date) => 'شُرِيَ في ${date}';
+  static const String fixedAssetsEmpty = 'لا أصول مسجلة بعد — أضف أول أصل.';
+  static const String fixedAssetsErrorSalvage =
+      'قيمة الإنقاذ لا تصل الكلفة — لا عمر بلا إهلاك';
+  static const String fixedAssetsErrorLife =
+      'العمر بالأشهر بين 1 و600';
+  static const String fixedAssetsErrorName = 'اسم الأصل بين 3 و80 حرفاً';
+  static const String fixedAssetsErrorCost = 'كلفة الأصل موجبة';
+  static const String fixedAssetsErrorDate = 'تاريخ الشراء غير سليم أو مستقبلي';
   static const String inDocumentCurrency = 'بعملة المستند';
   static const String inStockShort = 'موجود';
   static String inUnit(Object? p1) => 'بوحدة ${p1}';
@@ -2459,6 +2502,7 @@ abstract final class SAr {
   static const String moduleLabelFollowups = 'المتابعات';
   static const String moduleLabelUsers = 'المستخدمون';
   static const String moduleLabelQuotations = 'عروض الأسعار';
+  static const String moduleLabelAssets = 'الأصول الثابتة والإهلاك'; // س453
   static const String subGateLabelPostOthersInvoices = 'ترحيل مسودات الآخرين (الفواتير)';
   static const String subGateLabelCreateUsers = 'إنشاء مستخدم جديد';
   static const String subGateLabelDeactivateUsers = 'تعطيل مستخدم وفعّله';

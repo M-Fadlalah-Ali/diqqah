@@ -715,3 +715,41 @@ Future<void> createTierTables(DatabaseConnectionUser db) async {
     await db.customStatement(sql);
   }
 }
+
+/// س453 (تنفيذ D-220 بأمر المالك — موجة الوحدات): جدولا الأصول
+/// الثابتة — بطاقة الأصل (كلفته وإنقاذه وعمره بالأشهر — بالأساس حصراً)
+/// وسجل أقساطه (قسط لكل شهر بقيده — لا قسط مكرر بنية القيد الواحد).
+Future<void> createFixedAssetTables(DatabaseConnectionUser db) async {
+  const statements = <String>[
+    'CREATE TABLE IF NOT EXISTS "fixed_assets" ('
+        '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
+        '"name" TEXT NOT NULL, '
+        '"purchase_date_text" TEXT NOT NULL, '
+        '"cost_minor" INTEGER NOT NULL, '
+        '"salvage_value_minor" INTEGER NOT NULL DEFAULT 0, '
+        '"useful_life_months" INTEGER NOT NULL, '
+        '"purchase_voucher_id" INTEGER NULL REFERENCES vouchers(id), '
+        '"uuid" TEXT NOT NULL, '
+        '"created_at" INTEGER NOT NULL DEFAULT 0, '
+        '"updated_at" INTEGER NOT NULL DEFAULT 0, '
+        '"is_deleted" INTEGER NOT NULL DEFAULT 0)',
+    'CREATE TABLE IF NOT EXISTS "fixed_asset_depreciations" ('
+        '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
+        '"fixed_asset_id" INTEGER NOT NULL REFERENCES fixed_assets(id), '
+        '"dep_month_text" TEXT NOT NULL, '
+        '"amount_minor" INTEGER NOT NULL, '
+        '"move_id" INTEGER NULL REFERENCES moves(id), '
+        '"uuid" TEXT NOT NULL, '
+        '"created_at" INTEGER NOT NULL DEFAULT 0, '
+        '"updated_at" INTEGER NOT NULL DEFAULT 0, '
+        '"is_deleted" INTEGER NOT NULL DEFAULT 0)',
+    'CREATE UNIQUE INDEX IF NOT EXISTS "idx_fixed_asset_dep_unique" ON '
+        '"fixed_asset_depreciations" ("fixed_asset_id", "dep_month_text") '
+        'WHERE "is_deleted" = 0',
+    'CREATE INDEX IF NOT EXISTS "idx_fixed_assets_active" ON '
+        '"fixed_assets" ("is_deleted")',
+  ];
+  for (final sql in statements) {
+    await db.customStatement(sql);
+  }
+}

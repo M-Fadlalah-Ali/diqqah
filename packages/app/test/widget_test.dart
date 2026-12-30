@@ -91,7 +91,7 @@ void main() {
     // والعشرون — وس270 (D-270): ترويسة المفضلة بتلميح التثبيت
     // فالخمس والعشرون.
     expect(find.byKey(const Key('home_modules_grid')), findsOneWidget);
-    expect(find.byType(Tooltip), findsNWidgets(25));
+    expect(find.byType(Tooltip), findsNWidgets(26)); // س453: بلاطة الأصول الحادية والعشرون برحلة التلميح
 
     // F-015: device_id وُلد خلال التهيئة وأصبح في القاعدة
     expect(await db.deviceId(), hasLength(36));
@@ -136,7 +136,7 @@ void main() {
     final tiles = tester.widgetList<InkWell>(find.descendant(
         of: find.byKey(const Key('home_modules_grid')),
         matching: find.byType(InkWell)));
-    expect(tiles.length, 23); // س400 (ب-1): ثلاث وعشرون (سبع عشرة بس399 + الست الجديدة) — المبيعات والمشتريات أولها — س202، والعروض رابعة الشبكة — س246، والبلاطة الموحدة بالإدارة والنظام — س398
+    expect(tiles.length, 24); // س453: أربع وعشرون (23 بس400 + بلاطة الأصول) — المبيعات والمشتريات أولها — س202، والعروض رابعة الشبكة — س246، والبلاطة الموحدة بالإدارة والنظام — س398، والأصول آخر عائلات الوحدات — س453
     final locked = tiles.where((t) => t.onTap == null).length;
     expect(locked, 0,
         reason: 'المبيعات والمشتريات (س202) والأطراف والأصناف والتقارير اليومية (دفعات م1 1..6-ب) '
@@ -148,7 +148,7 @@ void main() {
             'المزامنة غير مفعلة في نسخة b55» (س178) فلا معطلات بعد — '
             'وبطاقة الفواتير سُحبت بدفعة س202 فصارت البلاطتان أول الشبكة');
     final open = tiles.where((t) => t.onTap != null).length;
-    expect(open, 23, // س400 (ب-1): ثلاث وعشرون بلاطة (+ الست الجديدة)
+    expect(open, 24, // س453: أربع وعشرون بلاطة (+ بلاطة الأصول)
         reason: 'المبيعات والمشتريات (س202) والأطراف والأصناف والوحدات والمستودعات '
             'والسندات ومتابعة التسليم والطلبات (س123) والعروض (س246) '
             'والذمم ودليل الحسابات (س125 — س400 ب-1) '

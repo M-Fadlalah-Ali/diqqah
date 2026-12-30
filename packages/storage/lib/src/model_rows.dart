@@ -1182,3 +1182,51 @@ class VoucherAllocationDocument {
 
 // س369: الصيغة المعروضة لرقم السند (م-44/D-071) صارت بلسانها الثنائي
 // عند الشل — voucherDisplayLabelOf في lib/doc_labels.dart.
+
+/// صف أصل ثابت للعرض (س453 — تنفيذ D-220): بطاقة الأصل مع أقساطه
+/// المحسوبة لحظة القراءة — لا حساب جديد بالعرض (قيم مخزنة حصراً).
+class FixedAssetRow {
+  final int id;
+  final String name;
+  final String purchaseDateText;
+  final int costMinor;
+  final int salvageValueMinor;
+  final int usefulLifeMonths;
+  final int? purchaseVoucherId;
+
+  /// الأقساط المسددة وعددها — من سجل الأقساط.
+  final int postedInstallments;
+  final int postedTotalMinor;
+
+  const FixedAssetRow({
+    required this.id,
+    required this.name,
+    required this.purchaseDateText,
+    required this.costMinor,
+    required this.salvageValueMinor,
+    required this.usefulLifeMonths,
+    this.purchaseVoucherId,
+    required this.postedInstallments,
+    required this.postedTotalMinor,
+  });
+
+  /// هل اكتمل إهلاكه؟
+  bool get fullyDepreciated => postedInstallments >= usefulLifeMonths;
+}
+
+/// صف قسط إهلاك مرحّل — لقطة القيد المرحّل حرفاً (نمط لقطات F-140).
+class FixedAssetDepreciationRow {
+  final int id;
+  final int fixedAssetId;
+  final String depMonthText;
+  final int amountMinor;
+  final int? moveId;
+
+  const FixedAssetDepreciationRow({
+    required this.id,
+    required this.fixedAssetId,
+    required this.depMonthText,
+    required this.amountMinor,
+    this.moveId,
+  });
+}

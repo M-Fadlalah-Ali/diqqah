@@ -23,6 +23,7 @@ import 'schema/schema.dart';
 export 'schema/schema.dart';
 
 import 'engines/vouchers.dart';
+import 'engines/assets.dart';
 
 import 'engines/trade.dart';
 
@@ -496,7 +497,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   // 7-11 المؤجل نفّذ).
   // س439: رِجل استقبال التحويل بين عملتين (v57) — وس441 (بند
   // الدولرة الثاني): سجل إعادة التقييم وحاجز الرصيد الموسع (v58).
-  static const int schemaVersionValue = 58;
+  static const int schemaVersionValue = 59;
 
   @override
   int get schemaVersion => schemaVersionValue;
@@ -538,6 +539,10 @@ class DiqqahDatabase extends _$DiqqahDatabase {
           // س441 (بند الدولرة الثاني): سجل إعادة تقييم العملات — من
           // زارعته الواحدة (ومساره المعلن بترحيلة v58 للقديم).
           await createFxRevaluationTable(this);
+          // س453 (تنفيذ D-220): جدولا الأصول الثابتة — تولدان فارغين
+          // حرفاً (عين عرف D-306) وحساباها 122/599 بالبذر من الدليل
+          // (ومسارهما للقديم بترحيلة v59).
+          await createFixedAssetTables(this);
           await createErrorLogTable(this);
           // v44 (الموجة 6 الدفعة 3/ب): جدول نسب الضريبة — يولد فارغاً
           // حرفاً (D-306: بلا بذر ولا افتراضات مسبقة).
@@ -1981,6 +1986,47 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     await createVoucherTriggers(this);
   }
 
+  /// ترحيلة v59 — س453 (تنفيذ D-220 بأمر المالك): جدولا الأصول
+  /// الثابتة والإهلاك خالصان بنمط v15+ — تولدان فارغين حرفاً (عين عرف
+  /// D-306) — وحسابا المجمع (122) والإهلاك (599) يُبذَران فاحصَي
+  /// الفراغ بالكود معطلَين (فعلهما عند أول أصل — عين عقد 121).
+  Future<void> _migrateV59(Migrator m) async {
+    await createFixedAssetTables(this);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final parent12 = await customSelect(
+        "SELECT id FROM accounts WHERE code = '12' AND is_deleted = 0",
+    ).get();
+    final acc122 = await customSelect(
+        "SELECT id FROM accounts WHERE code = '122' AND is_deleted = 0",
+    ).get();
+    if (acc122.isEmpty) {
+      await customStatement(
+        'INSERT INTO accounts (code, name, type, normal_side, parent_id, '
+        'is_leaf, is_active, uuid, created_at, updated_at, is_deleted) '
+        "VALUES ('122', 'مجمع إهلاك الأصول الثابتة', 'asset', 'credit', "
+        '${parent12.isEmpty ? 'NULL' : parent12.first.data['id']}, '
+        '1, 0, ?, ?, ?, 0)',
+        [const Uuid().v4(), now, now],
+      );
+    }
+    final parent59 = await customSelect(
+        "SELECT id FROM accounts WHERE code = '59' AND is_deleted = 0",
+    ).get();
+    final acc599 = await customSelect(
+        "SELECT id FROM accounts WHERE code = '599' AND is_deleted = 0",
+    ).get();
+    if (acc599.isEmpty) {
+      await customStatement(
+        'INSERT INTO accounts (code, name, type, normal_side, parent_id, '
+        'is_leaf, is_active, uuid, created_at, updated_at, is_deleted) '
+        "VALUES ('599', 'إهلاك الأصول الثابتة', 'expense', 'debit', "
+        '${parent59.isEmpty ? 'NULL' : parent59.first.data['id']}, '
+        '1, 0, ?, ?, ?, 0)',
+        [const Uuid().v4(), now, now],
+      );
+    }
+  }
+
   /// جدول الترحيلات — خريطة الفهرس ← الترحيلة المسماة (س228/تحويل
   /// 2026-12-07): الفهرس غائب فلا خطوة — عقد سلسلة if القائمة
   /// نفسها حرفاً، وبلا فهرس مكرر قطعاً (بنية الخريطة ترفضه بنائها).
@@ -2042,6 +2088,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         56: _migrateV56, // س421 (ب): لقطة الصرف للعروض والأوامر
         57: _migrateV57, // س439: رِجل استقبال التحويل بين عملتين
         58: _migrateV58, // س441: سجل إعادة التقييم وحاجز الرصيد الموسع
+        59: _migrateV59, // س453: جدولا الأصول الثابتة وحساباها
       };
 
   /// F-015: `device_id` يتولد مرة واحدة ويعود ثابتاً في كل الاستدعاءات
@@ -5980,6 +6027,28 @@ Future<List<FxRevalCurrencyReport>> fxRevaluationPreview() async =>
 
 // (س446 — 8-ج/ج2): جسده انتقل إلى currency_tax.dart — هذا جسر تفويض بالتوقيع الحرفي.
 Future<List<int>> postFxRevaluation() async => ct_postFxRevaluation(this);
+
+  // ═══ س453 (تنفيذ D-220 — موجة الوحدات): محرك الأصول الثابتة ═══
+  // والإهلاك — جسور تفويض بالتواقيع الحرفية (عرف ج3/ج4/ج5).
+
+  Future<int> createFixedAsset(FixedAssetDraft draft) async =>
+      faCreateAsset(this, draft);
+
+  Future<int> postFixedAssetDepreciationMonth(
+          {required int fixedAssetId, required String monthText}) async =>
+      faPostDepreciationMonth(this,
+          fixedAssetId: fixedAssetId, monthText: monthText);
+
+  Future<int> postFixedAssetNextDepreciations() async =>
+      faPostNextDepreciations(this);
+
+  Future<List<FixedAssetRow>> fixedAssetsOf() async =>
+      faFixedAssetsOf(this);
+
+  Future<List<FixedAssetDepreciationRow>> fixedAssetDepreciationsOf(
+          int fixedAssetId) async =>
+      faFixedAssetDepreciationsOf(this, fixedAssetId);
+
 
 /// بذر دفعة السندات (س-61): تفعيل حسابَي فروق العملة الجاهزين معطلين
 /// (44 أرباحها و55 خسائرها — F-123/D-085 معروضان: تفعيل إعداداً بلا

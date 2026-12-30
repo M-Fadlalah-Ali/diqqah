@@ -144,6 +144,50 @@ abstract final class SEn {
   static const String fxBalancesIndicativeNote =
       'Foreign-currency balances are shown at their recorded snapshot '
       'rates — indicative values until revaluation at close';
+  // s453 (D-220 executed — units wave by owner): fixed-assets strings.
+  static const String homeAssetsNav = 'Fixed assets';
+  static const String homeAssetsNavDesc = 'Asset cards and their monthly depreciation installments';
+  static const String fixedAssetsTitle = 'Fixed assets & depreciation';
+  static const String fixedAssetsIntro =
+      'Each asset card with its cost and life — purchase posts a payment '
+      'voucher on account 121; monthly depreciation debits 599 against '
+      'accumulated 122.';
+  static const String fixedAssetsAddAction = 'Add asset';
+  static const String fixedAssetsNameLabel = 'Asset name';
+  static const String fixedAssetsCostLabel = 'Asset cost (SYP)';
+  static const String fixedAssetsSalvageLabel = 'Salvage value (optional)';
+  static const String fixedAssetsLifeLabel = 'Life in months';
+  static const String fixedAssetsBoxLabel = 'Paying cash box';
+  static const String fixedAssetsConfirmTitle = 'Confirm asset purchase?';
+  static String fixedAssetsConfirmBody(Object? name, Object? cost,
+          Object? months, Object? monthly) =>
+      'Asset "${name}" with cost ${cost} over ${months} months — purchase '
+      'posts a payment voucher from the box on 121, and its monthly '
+      'installment ${monthly} starts next month.';
+  static String fixedAssetsCreatedDone(Object? name) =>
+      'Asset "${name}" recorded and paid from the box.';
+  static const String fixedAssetsPostMonthAction = 'Post depreciation installments';
+  static const String fixedAssetsPostMonthConfirmTitle = 'Post depreciation?';
+  static String fixedAssetsPostMonthConfirmBody(Object? months) =>
+      'Posts the next installment for every unfinished asset — ${months} '
+      'installment(s) as a general journal entry (debit 599 depreciation / '
+      'credit 122 accumulated) strictly in sequence.';
+  static String fixedAssetsPostMonthDone(Object? n) =>
+      'Posted ${n} depreciation installment(s).';
+  static const String fixedAssetsPostMonthNone =
+      'No installments due now — assets are either fully depreciated or their next installment is in the future.';
+  static String fixedAssetsDepreciatedOf(Object? posted, Object? total) =>
+      'Installments paid ${posted} of ${total}';
+  static const String fixedAssetsFullyDeprecipated = 'Fully depreciated';
+  static String fixedAssetsBoughtOn(Object? date) => 'Purchased on ${date}';
+  static const String fixedAssetsEmpty = 'No assets yet — add the first one.';
+  static const String fixedAssetsErrorSalvage =
+      'Salvage value must be below the cost — no life without depreciation';
+  static const String fixedAssetsErrorLife =
+      'Life in months between 1 and 600';
+  static const String fixedAssetsErrorName = 'Asset name between 3 and 80 characters';
+  static const String fixedAssetsErrorCost = 'Asset cost must be positive';
+  static const String fixedAssetsErrorDate = 'Purchase date invalid or in the future';
   static const String inDocumentCurrency = 'In document currency';
   static const String inStockShort = 'In stock';
   static String inUnit(Object? p1) => 'In ${p1}';
@@ -2448,6 +2492,7 @@ abstract final class SEn {
   static const String moduleLabelFollowups = 'Follow-ups';
   static const String moduleLabelUsers = 'Users';
   static const String moduleLabelQuotations = 'Quotations';
+  static const String moduleLabelAssets = 'Fixed assets & depreciation'; // س453
   static const String subGateLabelPostOthersInvoices = 'Post others\' draft invoices';
   static const String subGateLabelCreateUsers = 'Create a new user';
   static const String subGateLabelDeactivateUsers = 'Deactivate & reactivate a user';
