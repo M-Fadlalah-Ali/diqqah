@@ -283,10 +283,10 @@ void main() {
     // (2 × 20,000 + ضريبتها 2,000 = 42,000).
     expect(find.text(S.taxLabel), findsOneWidget,
         reason: 'سطر الضريبة بالمجاميع');
-    expect(find.textContaining('2,000'), findsWidgets,
-        reason: 'ضريبة 5% على صافي 40,000 = 2,000');
-    expect(find.textContaining('42,000'), findsOneWidget,
-        reason: 'الإجمالي المستحق = الصافي + الضريبة');
+    expect(find.textContaining('200.00'), findsWidgets,
+        reason: 'ضريبة 5% على صافي 40,000 = 2,000 — بلسان الإنسان (س459)');
+    expect(find.textContaining('420.00'), findsOneWidget,
+        reason: 'الإجمالي المستحق = الصافي + الضريبة — بلسان الإنسان (س459)');
     expect(customerId, greaterThan(0));
   });
 

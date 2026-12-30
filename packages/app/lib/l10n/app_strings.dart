@@ -379,7 +379,6 @@ abstract final class S {
   static String unitBase(Object? p1) => _code == 'en' ? SEn.unitBase(p1) : SAr.unitBase(p1);
   static String get unitLabel => _code == 'en' ? SEn.unitLabel : SAr.unitLabel;
   static String get unitPriceLabel => _code == 'en' ? SEn.unitPriceLabel : SAr.unitPriceLabel;
-  static String get unitPriceMinorUnit => _code == 'en' ? SEn.unitPriceMinorUnit : SAr.unitPriceMinorUnit;
   static String unitWithFactor(Object? p1, Object? p2) => _code == 'en' ? SEn.unitWithFactor(p1, p2) : SAr.unitWithFactor(p1, p2);
   static String get warehouseForGoods => _code == 'en' ? SEn.warehouseForGoods : SAr.warehouseForGoods;
   static String get addressLabel => _code == 'en' ? SEn.addressLabel : SAr.addressLabel;

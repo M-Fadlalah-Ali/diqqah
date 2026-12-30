@@ -437,7 +437,6 @@ abstract final class SAr {
   static String unitBase(Object? p1) => 'الوحدة: ${p1} (الأساسية)';
   static const String unitLabel = 'الوحدة';
   static const String unitPriceLabel = 'سعر الوحدة';
-  static const String unitPriceMinorUnit = 'سعر الوحدة بوحدة صغرى';
   static String unitWithFactor(Object? p1, Object? p2) => 'الوحدة: ${p1} ×${p2}';
   static const String warehouseForGoods = 'المستودع (للبضاعة — الخدمة بلا مستودع)';
 

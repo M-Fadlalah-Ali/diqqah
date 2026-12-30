@@ -214,12 +214,12 @@ void main() {
     // المرجعي 40,000 هو الافتراضي — لا وسم مصدر بلا اقتراض.
     expect(
         find.widgetWithText(
-            TextField, 'سعر الوحدة بوحدة صغرى'),
+            TextField, 'سعر الوحدة'),
         findsOneWidget);
     final priceField = tester.widget<TextField>(find.widgetWithText(
-        TextField, 'سعر الوحدة بوحدة صغرى'));
-    expect(priceField.controller!.text, '40,000',
-        reason: 'D-287: الافتراضي دوماً سعر البطاقة 40,000');
+        TextField, 'سعر الوحدة'));
+    expect(priceField.controller!.text, '400.00',
+        reason: 'D-287: الافتراضي دوماً سعر البطاقة — بلسان الإنسان (س459)');
     expect(find.textContaining('آخر سعر مع عميل الأمل'), findsNothing,
         reason: 'لا وسم مصدر بلا اقتراض بالخيار');
   });

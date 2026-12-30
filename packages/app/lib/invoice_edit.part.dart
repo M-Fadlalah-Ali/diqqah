@@ -349,7 +349,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       line.qty.text = groupDigits(remainingByItem[itemId]!);
       final p = priceByItem[itemId] ?? 0;
       if (p > 0) {
-        line.price.text = groupDigits(p);
+        setAmountMinor(line.price, p, _docMinorUnits);
         line.priceSource =
             S.orderReferencePrice(seed.order.number);
       }
@@ -432,7 +432,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
           ..unitLevelId = null; // الإدخال بالأساسية كما هو بالتحويل
         line.qty.text = groupDigits(sl.remainingQtyBase);
         if (sl.unitPriceMinor > 0) {
-          line.price.text = groupDigits(sl.unitPriceMinor);
+          setAmountMinor(line.price, sl.unitPriceMinor, _docMinorUnits);
           line.priceSource = S.originReferencePrice;
         }
         // س304 (D-307): المردود يرد ضريبته — بذرة سطره لقطة ضريبة
@@ -754,11 +754,34 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
 
   int _parsed(TextEditingController c) => parseGroupedInt(c.text.trim());
 
+  /// س459 (الفواتير على النواة — الوحدة الثامنة): خانات عملة المستند
+  /// الصغرى لبيت المال — والغائب اثنتان عرف الليرة (عين س380).
+  int get _docMinorUnits {
+    for (final c in _currencies) {
+      if (c.id == _currencyId) return c.minorUnits;
+    }
+    return 2;
+  }
+
+  /// خانات العملة الأساسية الصغرى — لأهلها من الأرقام (رصيد الصندوق
+  /// وأسعار البطاقة وسقف الذمة).
+  int get _baseMinorUnits {
+    for (final c in _currencies) {
+      if (c.id == 1) return c.minorUnits;
+    }
+    return 2;
+  }
+
+  /// قراءة مال بلسان الإنسان ببيت المال (س459) — عين ما هاجرت إليه
+  /// الأوامر والعروض بس380.
+  int _money(TextEditingController c) =>
+      parseMoneyMinor(c.text.trim(), _docMinorUnits);
+
   /// D-298 (س275): المبلغ الثابت من الحقل بالنمط الحالي — null خارجه
   /// (نمط النسبة أو فراغ/صفر فلا خصم: الموجب حصراً هو المعتمد).
   int? _fixedDiscountOrNull() {
     if (_discountMode != _DiscountMode.fixed) return null;
-    final v = _parsed(_discount);
+    final v = _money(_discount);
     return v > 0 ? v : null;
   }
 
@@ -767,7 +790,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   int _linesGrossSumMinor() {
     var sum = 0;
     for (final l in _lines) {
-      sum += _parsed(l.qty) * _parsed(l.price) - _parsed(l.discount);
+      sum += _parsed(l.qty) * _money(l.price) - _money(l.discount);
     }
     return sum;
   }
@@ -783,9 +806,13 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     if (mode == _DiscountMode.fixed) {
       final rate100 = parsePercentRate100(_discount.text);
       final amount = (subtotal * rate100 + 5000) ~/ 10000;
-      _discount.text = amount > 0 ? groupDigits(amount) : '';
+      if (amount > 0) {
+        setAmountMinor(_discount, amount, _docMinorUnits);
+      } else {
+        _discount.clear();
+      }
     } else if (subtotal > 0) {
-      final amount = _parsed(_discount);
+      final amount = _money(_discount);
       if (amount > 0) {
         final rate100 = (amount * 10000 + subtotal ~/ 2) ~/ subtotal;
         _discount.text = _percentText(rate100);
@@ -829,7 +856,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     // المختارة أولاً بأسعارها). (س305/D-308/D-287.)
     if (_kind.isSalesSide && _tierId != null) {
       final minor = _tierPriceOf(item);
-      line.price.text = minor > 0 ? groupDigits(minor) : '';
+      if (minor > 0) {
+        setAmountMinor(line.price, minor, _docMinorUnits);
+      } else {
+        line.price.clear();
+      }
       line.priceSource =
           minor > 0 ? S.linePriceSourceTier(_tierName(_tierId!)) : null;
       return;
@@ -849,7 +880,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
         lastActualPriceMinor: adoptableLast?.priceMinor,
         referencePriceMinor: reference,
         adoptLastPartyPrice: _adoptLastPrice);
-    line.price.text = minor > 0 ? groupDigits(minor) : '';
+    if (minor > 0) {
+      setAmountMinor(line.price, minor, _docMinorUnits);
+    } else {
+      line.price.clear();
+    }
     line.priceSource =
         (_adoptLastPrice && adoptableLast != null && adoptableLast.priceMinor > 0 && minor == adoptableLast.priceMinor)
             ? S.lastPriceWithParty(_partyName(_partyId) ?? S.partyLabel, adoptableLast.docLabel)
@@ -877,7 +912,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       final tierBase = item == null ? 0 : _tierPriceOf(item);
       final minor = derivedLevelPriceMinor(
           basePriceMinor: tierBase, factor: factor);
-      line.price.text = minor > 0 ? groupDigits(minor) : '';
+      if (minor > 0) {
+        setAmountMinor(line.price, minor, _docMinorUnits);
+      } else {
+        line.price.clear();
+      }
       line.priceSource = minor > 0
           ? S.linePriceSourceTier(_tierName(tierId))
           : null;
@@ -892,7 +931,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     final minor = stored != null
         ? (_kind.isSalesSide ? stored.$1 : stored.$2)
         : derivedLevelPriceMinor(basePriceMinor: baseMinor, factor: factor);
-    line.price.text = minor > 0 ? groupDigits(minor) : '';
+    if (minor > 0) {
+      setAmountMinor(line.price, minor, _docMinorUnits);
+    } else {
+      line.price.clear();
+    }
     line.priceSource = stored != null
         ? S.storedPriceOf(_levelNameById[levelId] ?? S.levelLabel)
         : S.derivedFromBase(factor);
@@ -919,7 +962,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   /// (س-120/D-115 وس-10: السعر لوحدة الاختيار) — وبالأساسية مطابق
   /// القائم، ويُعرض لحظياً في بطاقة البند.
   int _lineGrossMinor(_LineUi line) =>
-      _parsed(line.qty) * _parsed(line.price) - _parsed(line.discount);
+      _parsed(line.qty) * _money(line.price) - _money(line.discount);
 
   /// D-294 (س274) وD-296 (س275) وD-300 (س276 — بجواب المالك على
   /// تجربة 0.308 «أعرض أربعة أرقام: حسب التكلفة الوسطي/آخر شراء/أعلى
@@ -966,7 +1009,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       l.isFree ||
       l.itemId != null ||
       _parsed(l.qty) != 0 ||
-      _parsed(l.price) != 0;
+      _money(l.price) != 0;
 
   /// س276 (D-300): أسطر المسودة بترتيبها — الفارغة كلها تدخل (فيرفضها
   /// المدقق برسالته) وذات المحتوى يدخل أسطرها المعبأة فقط — مرآة
@@ -1183,8 +1226,8 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 (l.unitLevelId == null
                     ? 1
                     : _factorOfLevel(l.unitLevelId!)),
-            unitPriceMinor: _parsed(l.price),
-            discountMinor: _parsed(l.discount),
+            unitPriceMinor: _money(l.price),
+            discountMinor: _money(l.discount),
             // س304 (D-307): لقطة ضريبة السطر — وبلا طبقة معرّفة
             // صفر دوماً (خارج يُدقق بالمجال برسالته).
             taxRate:
@@ -1275,7 +1318,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       builder: (ctx) => AlertDialog(
         title:  Text(S.creditLimitExceededTitle),
         content: Text(
-          S.creditLimitExceededBody(w.partyName, formatMinorAmount(w.netAfterMinor), formatMinorAmount(w.limitMinor), formatMinorAmount(w.excessMinor)),
+          S.creditLimitExceededBody(
+              w.partyName,
+              formatMoneyMinor(w.netAfterMinor, _baseMinorUnits),
+              formatMoneyMinor(w.limitMinor, _baseMinorUnits),
+              formatMoneyMinor(w.excessMinor, _baseMinorUnits)),
         ),
         actions: [
           TextButton(
@@ -1597,7 +1644,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                     Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: Text(
-                        S.balanceNow(formatMinorAmount(_boxOf(_boxId)!.balanceBaseMinor), kBaseCurrencySymbol),
+                        S.balanceNow(
+                            formatMoneyMinor(_boxOf(_boxId)!.balanceBaseMinor,
+                                _baseMinorUnits),
+                            kBaseCurrencySymbol),
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),
@@ -1841,7 +1891,8 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                             if (_discountMode == _DiscountMode.rate)
                               const PercentDecimalInputFormatter()
                             else
-                              const ThousandsSeparatorInputFormatter(),
+                              MoneyInputFormatter(
+                                  minorUnits: _docMinorUnits),
                           ],
                           decoration: InputDecoration(
                               labelText: _discountMode == _DiscountMode.rate
@@ -1919,8 +1970,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   String _itemSubtitle(Item it) {
     final minor =
         _kind.isSalesSide ? it.salePriceMinor : it.purchasePriceMinor;
-    final priceText =
-        minor > 0 ? formatMinorAmount(minor) : S.noPriceYet;
+    final priceText = minor > 0
+        ? formatMoneyMinor(minor, _baseMinorUnits)
+        : S.noPriceYet;
     final priceLabel = _kind.isSalesSide ? S.salePriceLabel : S.purchasePriceLabel;
     final avail = _stockAvail[it.id] ?? 0;
     // التجميعي مخزوني برصيد جاهز (F-034) — فالمتاح عنده «الجاهز»
@@ -2106,7 +2158,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                                 // كل ضغطة (مستمعو الحقول أعلاه) — ورمز عملة المستند بجوار
                                 // المبلغ فلا رقم يتيم. (س-120/D-115/س245/D-262.)
                                 S.lineTotal(
-                                    '${formatMinorAmount(_lineGrossMinor(line))}'
+                                    '${formatMoneyMinor(_lineGrossMinor(line), _docMinorUnits)}'
                                     '${_docSymbol.isEmpty ? '' : ' $_docSymbol'}'),
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
@@ -2186,10 +2238,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                       focusNode: line.priceFocus,
                       keyboardType: TextInputType.number,
                       inputFormatters: [
-                        ThousandsSeparatorInputFormatter(),
+                        MoneyInputFormatter(minorUnits: _docMinorUnits),
                       ],
                       decoration: InputDecoration(
-                        labelText: S.unitPriceMinorUnit,
+                        labelText: S.unitPriceLabel,
                         errorText: line.priceError,
                         // وسم مصدر السعر (المُقترض بالخيار أو المختار من قائمة
                         // الأسعار) يُرى لا يُخفى، ويصمت بأول تعديل بشري فالرقم
@@ -2216,7 +2268,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                       focusNode: line.discountFocus,
                       keyboardType: TextInputType.number,
                       inputFormatters: [
-                        ThousandsSeparatorInputFormatter(),
+                        MoneyInputFormatter(minorUnits: _docMinorUnits),
                       ],
                       decoration:  InputDecoration(
                           labelText: S.lineDiscountOptional),
@@ -2319,7 +2371,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       return total;
     }
     final bases = _lineCostBasesMinor(line);
-    final price = _parsed(line.price);
+    final price = _money(line.price);
     final qty = _parsed(line.qty);
     if (bases == null || price <= 0 || qty <= 0) return total;
     final net = _lineGrossMinor(line);
@@ -2367,9 +2419,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       key: ValueKey('profit_basis_$key'),
       margin == null
           ? S.profitByBasisAmountOnly(
-              _basisLabel(key), formatMinorAmount(profit))
+              _basisLabel(key), formatMoneyMinor(profit, _docMinorUnits))
           : S.profitByBasisRow(_basisLabel(key),
-              formatMinorAmount(profit), _percentText(margin)),
+              formatMoneyMinor(profit, _docMinorUnits),
+              _percentText(margin)),
       style: TextStyle(
           color: Theme.of(context).colorScheme.onSurface,
           fontSize: 13,
@@ -2430,7 +2483,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
           onTap: () {
             final p = list[i];
             setState(() {
-              line.price.text = groupDigits(p.priceMinor);
+              setAmountMinor(line.price, p.priceMinor, _docMinorUnits);
               line.priceSource = S.lastPriceWithParty(
                   _partyName(_partyId) ?? S.partyLabel, p.docLabel);
             });
@@ -2445,7 +2498,8 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                         color: secondary,
                         fontSize: 13)),
                 const Text(' · '),
-                Text(formatMinorAmount(list[i].priceMinor),
+                Text(formatMoneyMinor(
+                    list[i].priceMinor, _docMinorUnits),
                     style: TextStyle(
                         color: primary,
                         fontWeight: FontWeight.w600,
@@ -2495,7 +2549,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     for (var i = 0; i < active.length; i++) {
       final line = active[i];
       final qty = _parsed(line.qty);
-      final price = _parsed(line.price);
+      final price = _money(line.price);
       if (qty <= 0 || price <= 0) continue;
       final bases = _lineCostBasesMinor(line);
       if (bases == null) continue;
@@ -2550,7 +2604,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                       children: [
                         Text(S.sumLabel, style: labelStyle),
                         Text(
-                          '${formatMinorAmount(totals.subtotalDocMinor)} $docSymbol',
+                          '${formatMoneyMinor(totals.subtotalDocMinor, _docMinorUnits)} $docSymbol',
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                       ],
@@ -2562,7 +2616,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                       children: [
                         Text(S.discountLabel, style: labelStyle),
                         Text(
-                          '${formatMinorAmount(totals.discountDocMinor)} $docSymbol',
+                          '${formatMoneyMinor(totals.discountDocMinor, _docMinorUnits)} $docSymbol',
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                       ],
@@ -2577,7 +2631,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
               if (totals.taxDocMinor != 0) ...[
                 Text(S.taxLabel, style: labelStyle),
                 Text(
-                  '${formatMinorAmount(totals.taxDocMinor)} $docSymbol',
+                  '${formatMoneyMinor(totals.taxDocMinor, _docMinorUnits)} $docSymbol',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 8),
@@ -2589,7 +2643,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
               // وحده. (س275/س276/D-299/D-302.)
               _invoiceTotalWithProfitReveal(
                 Text(
-                  '${formatMinorAmount(totals.totalDocMinor)} $docSymbol',
+                  '${formatMoneyMinor(totals.totalDocMinor, _docMinorUnits)} $docSymbol',
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 totals,
@@ -2598,7 +2652,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(
-                    S.equalsInBase(formatMinorAmount(totals.totalBaseMinor), kBaseCurrencySymbol),
+                    S.equalsInBase(
+                        formatMoneyMinor(totals.totalBaseMinor, _baseMinorUnits),
+                        kBaseCurrencySymbol),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),

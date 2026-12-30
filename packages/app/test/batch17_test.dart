@@ -159,13 +159,13 @@ void main() {
     // التصنيف بلسان المالك: «نحن صنفنا الفواتير نقدية وذمة»
     expect(find.textContaining('السداد ذمة'), findsOneWidget);
     // والإجمالي برمز العملة لا لفظ «بالأساسية»
-    expect(find.textContaining('الإجمالي 90,000 ل.س'), findsOneWidget);
+    expect(find.textContaining('الإجمالي 900.00 ل.س'), findsOneWidget);
     expect(find.textContaining('بالأساسية'), findsNothing);
-    // والمدفوع والباقي بقراءة المحرك (قُبض 50,000 من 90,000)
-    expect(find.textContaining('المدفوع 50,000'), findsOneWidget);
-    expect(find.textContaining('الباقي 40,000'), findsOneWidget);
+    // والمدفوع والباقي بقراءة المحرك — بلسان الإنسان ببيت المال (س459)
+    expect(find.textContaining('المدفوع 500.00'), findsOneWidget);
+    expect(find.textContaining('الباقي 400.00'), findsOneWidget);
     // وسطر السطر بلسان س50/5 — «المبلغ» لا «صافي السطر»
-    expect(find.text('المبلغ 90,000'), findsOneWidget);
+    expect(find.text('المبلغ 900.00'), findsOneWidget);
     expect(find.textContaining('صافي السطر'), findsNothing);
   });
 

@@ -187,9 +187,10 @@ void main() {
 
     // الافتراضي سعر البطاقة (20,000) — لا اقتراض بلا خيار (D-287).
     final priceField = tester.widget<TextField>(
-        find.widgetWithText(TextField, 'سعر الوحدة بوحدة صغرى'));
-    expect(priceField.controller!.text, '20,000',
-        reason: 'الافتراضي دوماً سعر البطاقة بكلمة المالك');
+        find.widgetWithText(TextField, 'سعر الوحدة'));
+    expect(priceField.controller!.text, '200.00',
+        reason: 'الافتراضي دوماً سعر البطاقة بكلمة المالك — بلسان '
+            'الإنسان ببيت المال (س459)');
 
     // قائمة أسعار الطرف — أسعار البذرة الثلاثة كلها بسقف العرض
     // (D-296/س275: سقف «آخر ثلاثة» عاد ناسخاً فتح D-293).
@@ -207,9 +208,9 @@ void main() {
     await tester.tap(find.byKey(ValueKey('price_history_${itemId}_1')));
     await settle(tester);
     final picked = tester.widget<TextField>(
-        find.widgetWithText(TextField, 'سعر الوحدة بوحدة صغرى'));
-    expect(picked.controller!.text, '12,000',
-        reason: 'الاختيار من القائمة صريح بالنقر');
+        find.widgetWithText(TextField, 'سعر الوحدة'));
+    expect(picked.controller!.text, '120.00',
+        reason: 'الاختيار من القائمة صريح بالنقر — بلسان الإنسان (س459)');
     expect(find.textContaining('آخر سعر مع عميل التاريخ'), findsOneWidget,
         reason: 'لسان المصدر يسمّي مصدر السعر المختار');
   });

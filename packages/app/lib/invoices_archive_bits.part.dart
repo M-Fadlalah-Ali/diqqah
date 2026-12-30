@@ -91,6 +91,10 @@ class _ReturnPickerSheet extends StatefulWidget {
 }
 
 class _ReturnPickerSheetState extends State<_ReturnPickerSheet> {
+  // س459 (الفواتير على النواة): خانات العملات الصغرى — لعرض مجموع
+  // كل مرشح بعملته بلسان الإنسان (تُملأ عند الفتح).
+  final Map<int, int> _minorUnits = {};
+
   String _query = '';
 
   List<InvoiceReturnCandidate> get _visible {
@@ -107,6 +111,20 @@ class _ReturnPickerSheetState extends State<_ReturnPickerSheet> {
             normalizeArabicForSearch(c.itemNames).contains(nq))
           c,
     ];
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMinorUnits();
+  }
+
+  Future<void> _loadMinorUnits() async {
+    final currencies = await widget.db.currenciesOf();
+    if (!mounted) return;
+    setState(() {
+      _minorUnits.addAll({for (final c in currencies) c.id: c.minorUnits});
+    });
   }
 
   @override
@@ -151,8 +169,9 @@ class _ReturnPickerSheetState extends State<_ReturnPickerSheet> {
                               title: Text(
                                   S.invoiceOfNumber(c.id, c.invoiceDate)),
                               subtitle: Text(c.partyName ?? S.noParty),
-                              trailing: Text(
-                                  formatMinorAmount(c.totalDocMinor)),
+                              trailing: Text(formatMoneyMinor(
+                                c.totalDocMinor,
+                                _minorUnits[c.currencyId] ?? 2)),
                               onTap: () =>
                                   Navigator.of(context).pop(c.id),
                             ),

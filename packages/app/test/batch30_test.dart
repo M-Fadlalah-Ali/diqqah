@@ -169,8 +169,8 @@ void main() {
     await _chooseUnit(tester, 'علبة ×12');
 
     // السعر المخزن للمستوى بوسم مصدره (نمط F-146/D-183 بلسان س-10)
-    // — 25,000 أساساً × 12 = 300,000 بوحدة صغرى.
-    expect(find.text('300,000'), findsOneWidget);
+    // — 25,000 أساساً × 12 = 300,000 بوحدة صغرى — بلسان الإنسان 3,000.00.
+    expect(find.text('3,000.00'), findsOneWidget);
     expect(find.text('سعر علبة المخزن'), findsOneWidget);
 
     await tester.enterText(_fieldByLabel('الكمية *'), '2');
@@ -179,8 +179,9 @@ void main() {
 
     // الفرق الحي بonChanged (درس س79): الإجمالي بالمثال الحرفي
     // 2 × 300,000 = 600,000 — لا 24 × 300,000 — والمكافئ 24 قطعة.
-    expect(find.text('إجمالي السطر: 600,000 ل.س'), findsOneWidget,
-        reason: 'س245/D-262: عملة الحركة بجوار إجمالي السطر فلا رقم يتيم');
+    expect(find.text('إجمالي السطر: 6,000.00 ل.س'), findsOneWidget,
+        reason: 'س245/D-262: عملة الحركة بجوار إجمالي السطر فلا رقم يتيم '
+            '— بلسان الإنسان (س459)');
     expect(find.text('المكافئ بالأساسية: 24 قطعة'), findsOneWidget);
 
     // تاريخ داخل فترة البذر المفتوحة — درس س-111/D-108 الموثق.
@@ -241,16 +242,16 @@ void main() {
     await _chooseItem(tester, 'Z-100 زيت محلي');
 
     await _chooseUnit(tester, 'علبة ×12');
-    expect(find.text('300,000'), findsOneWidget);
+    expect(find.text('3,000.00'), findsOneWidget);
 
     await tester.enterText(_fieldByLabel('الكمية *'), '2');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('المكافئ بالأساسية: 24 قطعة'), findsOneWidget);
 
-    // الرجوع للأساسية: سعرها الافتراضي (سعر شراء 25,000) والمكافئ صمت.
+    // الرجوع للأساسية: سعرها الافتراضي (سعر شراء) والمكافئ صمت.
     await _chooseUnit(tester, 'قطعة (الأساسية)');
-    expect(find.text('25,000'), findsOneWidget);
+    expect(find.text('250.00'), findsOneWidget);
     expect(find.textContaining('المكافئ بالأساسية'), findsNothing);
     expect(find.text('الوحدة: قطعة (الأساسية)'), findsOneWidget);
   });

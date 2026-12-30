@@ -121,6 +121,17 @@ Future<Uint8List> buildInvoicePrintoutBytes(
   final kind = InvoiceKind.fromStorage(invoice.kind);
   final isSale = kind == InvoiceKind.sale;
 
+  // س459 (الفواتير على النواة — الوحدة الثامنة): خانتا عملتي المستند
+  // والأساس لبيت المال — تُقرآن هنا مرة فالقسيمة بأسرها بلسان الإنسان
+  // (عين هجرة الأوامر والعروض بس380).
+  final allCurrencies = await db.currenciesOf();
+  var docMinorUnits = 2;
+  var baseMinorUnits = 2;
+  for (final c in allCurrencies) {
+    if (c.id == invoice.currencyId) docMinorUnits = c.minorUnits;
+    if (c.id == 1) baseMinorUnits = c.minorUnits;
+  }
+
   // القالب يقرر ما يظهر بالورقة: أعلام التفضيلات والقياس والاتجاه
   // (مع تجاوز لحظي بنافذة النسختين). ونسخة أمين المستودع قالب
   // كمّي مشتق لا محفوظ: صنف وكمية ومجموع بوحدته بلا أسعار ولا
@@ -180,8 +191,8 @@ Future<Uint8List> buildInvoicePrintoutBytes(
         // س-10 (الدفعة 30): الكمية بوحدة الاختيار — والسعر لوحتها فلا
         // يُعرض بالأساسية رقمٌ لا يلتقي سعرُه (وبالأساسية مطابق القائم).
         '${line.qty}',
-        formatMinorAmount(line.unitPriceMinor),
-        formatMinorAmount(line.lineTotalDocMinor),
+        formatMoneyMinor(line.unitPriceMinor, docMinorUnits),
+        formatMoneyMinor(line.lineTotalDocMinor, docMinorUnits),
         if (showDelivered)
           line.delivered
               ? (isSale ? S.deliveredShort : S.receivedLabel)
@@ -225,7 +236,7 @@ Future<Uint8List> buildInvoicePrintoutBytes(
   }
 
   // س-149/D-139: عملة المستند من جدولها — التفقيط باسمها وصيغها.
-  final currencies = await db.currenciesOf();
+  final currencies = allCurrencies;
   Map<String, dynamic>? currencyFields;
   String baseCode = 'SYP';
   for (final c in currencies) {
@@ -330,11 +341,11 @@ Future<Uint8List> buildInvoicePrintoutBytes(
       if (invoice.taxDocMinor != 0)
         (
           S.taxLabel,
-          '${formatMinorAmount(invoice.taxDocMinor)} $docSuffix',
+          '${formatMoneyMinor(invoice.taxDocMinor, docMinorUnits)} $docSuffix',
         ),
       (
         S.totalLabel,
-        '${formatMinorAmount(invoice.totalDocMinor)} $docSuffix',
+        '${formatMoneyMinor(invoice.totalDocMinor, docMinorUnits)} $docSuffix',
       ),
       // المكافئ بغير عملة الأساس حصراً — بعملة الأساس كان يكرر سطر الإجمالي
       // بلا فائدة («لا بأس»)، وتسميته برمز الأساس لا بلفظ «المكافئ الأساسي».
@@ -342,16 +353,16 @@ Future<Uint8List> buildInvoicePrintoutBytes(
       if (invoice.currencyId != 1)
         (
           S.equivalentIn(baseSymbol),
-          formatMinorAmount(invoice.totalBaseMinor),
+          formatMoneyMinor(invoice.totalBaseMinor, baseMinorUnits),
         ),
       // س-156/D-154: المدفوع والباقي بقراءة المحرك — وبرمز العملة.
       (
         S.paidLabel,
-        '${formatMinorAmount(covered)} $docSuffix',
+        '${formatMoneyMinor(covered, docMinorUnits)} $docSuffix',
       ),
       (
         S.remainingLabel,
-        '${formatMinorAmount(invoice.totalDocMinor - covered)} $docSuffix',
+        '${formatMoneyMinor(invoice.totalDocMinor - covered, docMinorUnits)} $docSuffix',
       ),
     ],
     // التفقيط سطراً مستقلاً بلا تسمية («فقط ... لا غير» يقف وحده) —

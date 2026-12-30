@@ -181,14 +181,14 @@ void main() {
     await tester.enterText(
         find.byKey(const ValueKey('item_search_field')).first, 'زيت');
     await tester.pumpAndSettle();
-    expect(find.textContaining('سعر شراء: 25,000'), findsWidgets);
+    expect(find.textContaining('سعر شراء: 250.00'), findsWidgets);
     await tester.ensureVisible(find.textContaining('زيت محلي').last);
     await tester.pump();
     await tester.tap(find.textContaining('زيت محلي').last);
     await tester.pump(const Duration(milliseconds: 100));
-    await _scrollTo(tester, 'سعر الوحدة بوحدة صغرى');
-    expect(find.text('25,000'), findsWidgets,
-        reason: 'سعر الشراء عُبّئ مفصولاً في حقل سعر الوحدة');
+    await _scrollTo(tester, 'سعر الوحدة');
+    expect(find.text('250.00'), findsWidgets,
+        reason: 'سعر الشراء عُبّئ مفصولاً بلسان الإنسان (س459)');
 
     // تبديل الجهة إلى بيع يعبّئ البند المعبأ آلياً بسعر البيع (س-108)
     // — محوّل س-163/D-161 (دفعة 18): الجهة لا تتبدل بالنموذج بعد العزل
@@ -212,9 +212,9 @@ void main() {
     await tester.pump();
     await tester.tap(find.textContaining('زيت محلي').last);
     await tester.pump(const Duration(milliseconds: 100));
-    await _scrollTo(tester, 'سعر الوحدة بوحدة صغرى');
-    expect(find.text('40,000'), findsWidgets,
-        reason: 'سعر البيع عُبّئ آلياً بنموذج زر البيع المعزول');
+    await _scrollTo(tester, 'سعر الوحدة');
+    expect(find.text('400.00'), findsWidgets,
+        reason: 'سعر البيع عُبّئ آلياً بلسان الإنسان (س459)');
   });
 
   testWidgets('س-106 (D-106): الرصيد الآن للصندوق المختار ظاهر قبل الحفظ',

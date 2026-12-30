@@ -429,7 +429,6 @@ abstract final class SEn {
   static String unitBase(Object? p1) => 'Unit: ${p1} (base)';
   static const String unitLabel = 'Unit';
   static const String unitPriceLabel = 'Unit price';
-  static const String unitPriceMinorUnit = 'Unit price in minor units';
   static String unitWithFactor(Object? p1, Object? p2) => 'Unit: ${p1} ×${p2}';
   static const String warehouseForGoods = 'Warehouse (for goods — services need none)';
 

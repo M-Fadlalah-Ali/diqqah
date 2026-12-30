@@ -95,7 +95,7 @@ void main() {
     await tester.enterText(
         find.widgetWithText(TextField, 'الكمية'), '1');
     await tester.enterText(
-        find.widgetWithText(TextField, 'سعر الوحدة بوحدة صغرى'), '15000');
+        find.widgetWithText(TextField, 'سعر الوحدة'), '150');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
   }

@@ -95,10 +95,10 @@ void main() {
         find.widgetWithText(TextField, 'الكمية').first, '2');
     await tester.pump();
     await tester.enterText(
-        find.widgetWithText(TextField, 'سعر الوحدة بوحدة صغرى').first,
-        '15,000');
+        find.widgetWithText(TextField, 'سعر الوحدة').first,
+        '150');
     await tester.pump();
-    expect(find.textContaining('إجمالي السطر: 30,000'), findsOneWidget);
+    expect(find.textContaining('إجمالي السطر: 300.00'), findsOneWidget);
 
     // الخصم العشري 3.5 — مثال المالك الذي فتح هذه الدفعة
     await _scrollToText(tester, 'خصم الفاتورة بالنسبة');
@@ -219,22 +219,22 @@ void main() {
     await tester.enterText(
         find.widgetWithText(TextField, 'الكمية').first, '2');
     await tester.pump();
-    expect(find.textContaining('إجمالي السطر: 50,000'), findsOneWidget,
-        reason: 'السعر الافتراضي عُبّئ بسعر الجهة 25,000 (س-108/D-107) — '
-            'فـ2 × 25,000 تُرى لحظياً بعد ضغطة الكمية');
+    expect(find.textContaining('إجمالي السطر: 500.00'), findsOneWidget,
+        reason: 'السعر الافتراضي عُبّئ بسعر الجهة (س-108/D-107) — '
+            'فـ2 × 250.00 تُرى لحظياً بلسان الإنسان (س459)');
 
     await tester.enterText(
-        find.widgetWithText(TextField, 'سعر الوحدة بوحدة صغرى').first,
-        '15,000');
+        find.widgetWithText(TextField, 'سعر الوحدة').first,
+        '150');
     await tester.pump();
-    expect(find.textContaining('إجمالي السطر: 30,000'), findsOneWidget);
+    expect(find.textContaining('إجمالي السطر: 300.00'), findsOneWidget);
 
     await tester.enterText(
         find.widgetWithText(TextField, 'خصم السطر').first,
-        '1,000');
+        '10');
     await tester.pump();
-    expect(find.textContaining('إجمالي السطر: 29,000'), findsOneWidget,
-        reason: 'خصم السطر ينقصه لحظياً');
+    expect(find.textContaining('إجمالي السطر: 290.00'), findsOneWidget,
+        reason: 'خصم السطر ينقصه لحظياً (ببيت المال س459)');
   });
 
   testWidgets('س-121 (D-116): «الرصيد الآن» تحت الصندوق بنموذج السند',

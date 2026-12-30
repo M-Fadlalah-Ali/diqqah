@@ -61,6 +61,11 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
   String _docSuffix = '';
   String _baseSymbol = kBaseCurrencySymbol;
 
+  /// س459 (الفواتير على النواة): خانتا عملتي المستند والأساس الصغرى
+  /// لبيت المال — تُملآن بحلقة العملات ذاتها.
+  int _docMinorUnits = 2;
+  int _baseMinorUnits = 2;
+
   /// اقتراح المورد لكل صنف — من آخر شراء مرحّل (قراءة عند التحميل
   /// حصراً؛ من يختار يُخزَّن فلا يعاد الاقتراح فوق اختيار).
   Map<int, int> _supplierSuggestion = {};
@@ -129,9 +134,17 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
       final currencies = await widget.db.currenciesOf();
       String baseCode = 'SYP';
       String docCode = '';
+      int docMinorUnits = 2;
+      int baseMinorUnits = 2;
       for (final c in currencies) {
-        if (c.id == 1) baseCode = c.code;
-        if (invoice != null && c.id == invoice.currencyId) docCode = c.code;
+        if (c.id == 1) {
+          baseCode = c.code;
+          baseMinorUnits = c.minorUnits;
+        }
+        if (invoice != null && c.id == invoice.currencyId) {
+          docCode = c.code;
+          docMinorUnits = c.minorUnits;
+        }
       }
       final docSymbol = currencySymbol(docCode);
       // س-148/D-138: أسماء الوحدات لتجميع عدّاد التسليم «بالواحدة».
@@ -165,6 +178,8 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
         _covered = covered;
         _docSuffix = docSymbol.isEmpty ? S.inDocumentCurrency : docSymbol;
         _baseSymbol = currencySymbol(baseCode);
+        _docMinorUnits = docMinorUnits;
+        _baseMinorUnits = baseMinorUnits;
         _session = session;
         _submission = submission;
         _loaded = true;
@@ -304,8 +319,9 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
           // س304 (D-314): ضريبة المستند بجملته فوق الإجمالي — وبلا
           // ضريبة يخفى فالتصدير كالقائم حرفاً.
           if (invoice.taxDocMinor != 0)
-            (S.taxLabel, formatMinorAmount(invoice.taxDocMinor)),
-          (S.totalLabel, formatMinorAmount(invoice.totalDocMinor)),
+            (S.taxLabel, formatMoneyMinor(invoice.taxDocMinor, _docMinorUnits)),
+          (S.totalLabel,
+              formatMoneyMinor(invoice.totalDocMinor, _docMinorUnits)),
         ],
       ),
     );
@@ -337,8 +353,9 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
         // س304 (D-314): ضريبة المستند بجملته فوق الإجمالي — وبلا
         // ضريبة يخفى فالتصدير كالقائم حرفاً.
         if (invoice.taxDocMinor != 0)
-          (S.taxLabel, formatMinorAmount(invoice.taxDocMinor)),
-        (S.totalLabel, formatMinorAmount(invoice.totalDocMinor)),
+          (S.taxLabel, formatMoneyMinor(invoice.taxDocMinor, _docMinorUnits)),
+        (S.totalLabel,
+            formatMoneyMinor(invoice.totalDocMinor, _docMinorUnits)),
       ],
     );
   }
@@ -366,9 +383,11 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
               ? (levelNameById[l.unitLevelId] ?? '')
               : (unitNameById[l.unitId] ?? ''),
           groupDigits(l.qty),
-          formatMinorAmount(l.unitPriceMinor),
-          l.discountMinor > 0 ? formatMinorAmount(l.discountMinor) : '',
-          formatMinorAmount(l.lineTotalDocMinor),
+          formatMoneyMinor(l.unitPriceMinor, _docMinorUnits),
+          l.discountMinor > 0
+              ? formatMoneyMinor(l.discountMinor, _docMinorUnits)
+              : '',
+          formatMoneyMinor(l.lineTotalDocMinor, _docMinorUnits),
         ],
     ];
   }
@@ -537,9 +556,20 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                 S.dateAndPayment(invoice.invoiceDate, invoice.cashBoxId != null ? S.cashLabel : S.onAccountLabel, invoice.state == 'draft' ? S.draftSuffix : '')),
           ),
           ListTile(
-            title: Text(S.totalWithAmount(formatMinorAmount(invoice.totalDocMinor), _docSuffix)),
+            title: Text(S.totalWithAmount(
+                formatMoneyMinor(invoice.totalDocMinor, _docMinorUnits),
+                _docSuffix)),
             subtitle: Text(
-                S.paidAndRemaining(invoice.currencyId != 1 ? S.equivalentTrailing(_baseSymbol, formatMinorAmount(invoice.totalBaseMinor)) : '', formatMinorAmount(_covered), formatMinorAmount(invoice.totalDocMinor - _covered))),
+                S.paidAndRemaining(
+                    invoice.currencyId != 1
+                        ? S.equivalentTrailing(
+                            _baseSymbol,
+                            formatMoneyMinor(
+                                invoice.totalBaseMinor, _baseMinorUnits))
+                        : '',
+                    formatMoneyMinor(_covered, _docMinorUnits),
+                    formatMoneyMinor(
+                        invoice.totalDocMinor - _covered, _docMinorUnits))),
           ),
           // س304 (الموجة 6 الدفعة 3/ب — D-314): ضريبة المستند بجملته
           // لسان ثانٍ فوق الإجمالي — وبلا ضريبة يخفى فالتفصيل كالقائم.
@@ -547,7 +577,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             ListTile(
               title: Text(S.taxLabel),
               subtitle: Text(
-                  '${formatMinorAmount(invoice.taxDocMinor)} $_docSuffix'),
+                  '${formatMoneyMinor(invoice.taxDocMinor, _docMinorUnits)} $_docSuffix'),
               dense: true,
             ),
           // عدّاد التسليم «مستلم X من Y» بأساسه الافتراضي (الكميات بالواحدة)
@@ -635,7 +665,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
     final item = _itemById[line.itemId];
     final itemName = item?.name ?? S.itemWithNumber(line.itemId);
     final title =
-        '$itemName — ${line.qty} × ${formatMinorAmount(line.unitPriceMinor)}';
+        '$itemName — ${line.qty} × ${formatMoneyMinor(line.unitPriceMinor, _docMinorUnits)}';
     final isSale = _isSale;
     final kind = _invoice == null
         ? InvoiceKind.sale
@@ -650,7 +680,8 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
             ListTile(
               title: Text(title),
               subtitle: Text(
-                  S.amountWith(formatMinorAmount(line.lineTotalDocMinor))),
+                  S.amountWith(formatMoneyMinor(
+                      line.lineTotalDocMinor, _docMinorUnits))),
               // مربع «مستلم» الواحد — غير محدد افتراضاً لكل سطر، والتحديد
               // يحفظ فوراً — وبكل الأنواع. (س-137/D-131/الدفعة 21/F-168.)
               trailing: Checkbox(

@@ -298,8 +298,8 @@ void main() {
         find.widgetWithText(TextField, 'الكمية'));
     expect(qtyField.controller!.text, '4');
     final priceField = tester.widget<TextField>(find.widgetWithText(
-        TextField, 'سعر الوحدة بوحدة صغرى'));
-    expect(priceField.controller!.text, '40,000');
+        TextField, 'سعر الوحدة'));
+    expect(priceField.controller!.text, '400.00');
 
     // التاريخ داخل سنة الدورة كي يمر ترحيلُ المسودات لا — حفظ مسودة
     // كافٍ والتحقق بمرجع الأمر وكميته الأساسية.

@@ -145,8 +145,9 @@ void main() {
     await settle(tester);
     final fixedField = tester.widget<TextField>(
         find.byKey(const ValueKey('discount_field')));
-    expect(fixedField.controller!.text, '4,000',
-        reason: 'النسبة تترجم مبلغها المقيَّد فلا يضيع ما كتب المالك');
+    expect(fixedField.controller!.text, '40.00',
+        reason: 'النسبة تترجم مبلغها المقيَّد فلا يضيع ما كتب المالك — '
+            'ببيت المال (س459)');
     expect(find.text(S.invoiceDiscountAmountHint), findsOneWidget);
 
     // وإياباً: 4,000 من 40,000 = 10% بخانتين عشريتين (10 بلا أذناب).
@@ -173,12 +174,12 @@ void main() {
     // نمط المبلغ مباشرة بلا نسبة مكتوبة — فالحقل فارغ يبقى فارغاً.
     await tester.tap(find.text(S.discountModeAmountLabel));
     await settle(tester);
-    await tester.enterText(find.byKey(const ValueKey('discount_field')), '5000');
+    await tester.enterText(find.byKey(const ValueKey('discount_field')), '50');
     await settle(tester);
     final field = tester.widget<TextField>(
         find.byKey(const ValueKey('discount_field')));
-    expect(field.controller!.text, '5,000',
-        reason: 'المبلغ بفواصل الألوف الحية (D-102)');
+    expect(field.controller!.text, '50.00',
+        reason: 'المبلغ بلسان الإنسان ببيت المال (س459)');
 
     await tester.ensureVisible(find.text(S.saveAsDraft));
     await tester.pumpAndSettle();

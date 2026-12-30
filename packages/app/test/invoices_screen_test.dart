@@ -143,7 +143,7 @@ void main() {
     await tester.enterText(
         find.widgetWithText(TextField, 'الكمية'), '2');
     await tester.enterText(
-        find.widgetWithText(TextField, 'سعر الوحدة بوحدة صغرى'), '15000');
+        find.widgetWithText(TextField, 'سعر الوحدة'), '150');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
@@ -294,12 +294,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     final priceField = find
-        .widgetWithText(TextField, 'سعر الوحدة بوحدة صغرى')
+        .widgetWithText(TextField, 'سعر الوحدة')
         .first;
     final priceText =
         (tester.widget(priceField) as TextField).controller?.text;
-    expect(priceText, '40,000',
+    expect(priceText, '400.00',
         reason: 'ن-69: أول قائمة الطرف دولاري فلا يُلصق «1,050» بسطر '
-            'ليرة — سعر البطاقة هو المبذر');
+            'ليرة — سعر البطاقة هو المبذر (ببيت المال س459)');
   });
 }

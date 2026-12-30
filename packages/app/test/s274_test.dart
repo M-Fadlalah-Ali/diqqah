@@ -245,8 +245,8 @@ void main() {
 
     // الافتراضي سعر البطاقة (20,000) — لا اقتراض بلا خيار (D-287).
     final priceField = tester.widget<TextField>(
-        find.widgetWithText(TextField, 'سعر الوحدة بوحدة صغرى'));
-    expect(priceField.controller!.text, '20,000');
+        find.widgetWithText(TextField, 'سعر الوحدة'));
+    expect(priceField.controller!.text, '200.00');
 
     // سقف «آخر ثلاثة» يعود (D-296/س275 ناسخ فتح D-293 بجواب المالك:
     // «كل التاريخ» كان لاحتساب أسعار الشراء — «وعرض أسعار البيع كلها
@@ -264,9 +264,9 @@ void main() {
     await tester.tap(find.byKey(ValueKey('price_history_${itemId}_2')));
     await settle(tester);
     final picked = tester.widget<TextField>(
-        find.widgetWithText(TextField, 'سعر الوحدة بوحدة صغرى'));
-    expect(picked.controller!.text, '13,000',
-        reason: 'أقدم المعروض الثلاثة حي بالاختيار — الأقدم خارج العرض');
+        find.widgetWithText(TextField, 'سعر الوحدة'));
+    expect(picked.controller!.text, '130.00',
+        reason: 'أقدم المعروض الثلاثة حي بالاختيار — بلسان الإنسان (س459)');
   });
 
   testWidgets('D-294/D-299: الربح التقديري مكتوم يكشفه سحب واحد من '
