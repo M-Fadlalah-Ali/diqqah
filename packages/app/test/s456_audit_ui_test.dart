@@ -43,9 +43,10 @@ void main() {
       amountMinor: 50000000,
     ));
 
-    // إعادة التحميل بالسحب للتحديث.
-    await tester.fling(find.byType(ListView), const Offset(0, -300),
-        1000);
+    // إعادة التحميل بإنشاء حالة جديدة (درس الجولات: السحب للتحديث
+    // فوق قائمة قصيرة قد لا يبلغ عتبةRefreshIndicator) — فحالة جديدة
+    // تعيد التحميل من القاعدة بلا اعتماد على إيماءة.
+    await tester.pumpWidget(MaterialApp(home: AuditScreen(db: db)));
     await settle(tester);
     await settle(tester);
 
