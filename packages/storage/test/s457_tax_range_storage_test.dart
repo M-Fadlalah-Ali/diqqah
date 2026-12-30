@@ -1,5 +1,4 @@
 import 'package:test/test.dart';
-import 'package:drift/drift.dart' show Variable;
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
 

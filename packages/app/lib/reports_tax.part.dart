@@ -119,7 +119,7 @@ class _TaxStatementViewState extends State<_TaxStatementView> {
               _ReportShareButton(
                 onShare: () => _shareReportDoc(
                   context,
-                  db: db,
+                  db: widget.db,
                   title: S.taxStatementTitle,
                   columns: docColumns,
                   rows: docRows,
