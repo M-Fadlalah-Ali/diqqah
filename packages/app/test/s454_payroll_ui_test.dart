@@ -50,11 +50,10 @@ void main() {
     await tester.tap(find.text('تسجيل استحقاق').last);
     await settle(tester);
     expect(find.text('تأكيد تسجيل الاستحقاق؟'), findsOneWidget);
-    expect(
-        find.textContaining('على حساب 541 لشهر')
-            .and(find.textContaining('بمبلغ 500,000,000')),
-        findsOneWidget,
-        reason: 'س454: الحوار يسمي الحساب والشهر والمبلغ');
+    expect(find.textContaining('على حساب 541 لشهر'), findsOneWidget,
+        reason: 'س454: الحوار يسمي الحساب والشهر');
+    expect(find.textContaining('بمبلغ 500,000,000'), findsOneWidget,
+        reason: 'س454: الحوار يسمي المبلغ');
     await tester.tap(find.text('تسجيل استحقاق').last);
     await settle(tester);
 
