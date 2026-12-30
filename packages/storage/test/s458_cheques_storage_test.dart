@@ -9,7 +9,6 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 void main() {
   late DiqqahDatabase db;
   late String year;
-  late int partyId;
   late int bankBoxId;
   late int cashBoxId;
 
@@ -17,7 +16,7 @@ void main() {
     db = DiqqahDatabase.inMemory();
     year = (await db.customSelect('SELECT name FROM fiscal_years')
             .getSingle()).data['name'] as String;
-    partyId = await db.insertParty(
+    await db.insertParty(
         number: 'س458-ع',
         name: 'عميل الشيكات',
         kind: 'customer',

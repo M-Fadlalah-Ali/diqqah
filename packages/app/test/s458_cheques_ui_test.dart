@@ -71,9 +71,9 @@ void main() {
     await tester.tap(find.text('تسجيل شيك').last);
     await settle(tester);
     expect(find.text('تأكيد تسجيل الشيك؟'), findsOneWidget);
-    expect(find.textContaining('458900'), findsOneWidget,
+    expect(find.textContaining('الشيك رقم 458900'), findsOneWidget,
         reason: 'س458: الحوار يسمي الشيك برقمه');
-    expect(find.textContaining('وارد (نتحصله)'), findsOneWidget,
+    expect(find.textContaining('وارد (نتحصله) — بمبلغ'), findsOneWidget,
         reason: 'س458: الحوار يسمي اتجاه الشيك');
     expect(find.textContaining('بمبلغ 25,000,000'), findsOneWidget,
         reason: 'س458: الحوار يسمي المبلغ (250,000 × 100)');
