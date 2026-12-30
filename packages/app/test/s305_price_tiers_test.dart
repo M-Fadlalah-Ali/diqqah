@@ -266,7 +266,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('مفرق 100%').last);
     await settle(tester);
-    expect(tester.widget<TextField>(priceField).controller?.text, '20,000',
+    expect(tester.widget<TextField>(priceField).controller?.text, '200.00',
         reason: 'D-308: التبديل بالترويسة يعيد التسعير — 100% من 20,000');
     expect(find.text(S.linePriceSourceTier('مفرق')), findsOneWidget,
         reason: 'وسم المصدر بعد التبديل: من شريحة «مفرق»');

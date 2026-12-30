@@ -315,19 +315,19 @@ void main() {
         find.descendant(
             of: lineReveal,
             matching: find.text(S.profitByBasisRow(
-                S.profitBasisLastPurchaseLabel, '24,000', '60'))),
+                S.profitBasisLastPurchaseLabel, '240.00', '60'))),
         findsOneWidget);
     expect(
         find.descendant(
             of: lineReveal,
             matching: find.text(S.profitByBasisRow(
-                S.profitBasisHighestPurchaseLabel, '24,000', '60'))),
+                S.profitBasisHighestPurchaseLabel, '240.00', '60'))),
         findsOneWidget);
     expect(
         find.descendant(
             of: lineReveal,
             matching: find.text(S.profitByBasisRow(
-                S.profitBasisLowestPurchaseLabel, '24,000', '60'))),
+                S.profitBasisLowestPurchaseLabel, '240.00', '60'))),
         findsOneWidget);
     expect(tester.widget<Opacity>(lineReveal).opacity, 0.0,
         reason: 'D-299: الربح السطري مكتوم افتراضاً — لا عرض بلا سحبة');

@@ -160,23 +160,23 @@ void main() {
         find.descendant(
             of: lineReveal,
             matching: find.text(S.profitByBasisRow(
-                S.profitBasisLastPurchaseLabel, '20,000', '50'))),
+                S.profitBasisLastPurchaseLabel, '200.00', '50'))),
         findsOneWidget,
-        reason: 'آخر شراء 10,000 — سطر الشراء الأحدث');
+        reason: 'آخر شراء — سطر الشراء الأحدث بلسان الإنسان (س459)');
     expect(
         find.descendant(
             of: lineReveal,
             matching: find.text(S.profitByBasisRow(
-                S.profitBasisHighestPurchaseLabel, '20,000', '50'))),
+                S.profitBasisHighestPurchaseLabel, '200.00', '50'))),
         findsOneWidget,
-        reason: 'أعلى شراء 10,000');
+        reason: 'أعلى شراء بلسان الإنسان (س459)');
     expect(
         find.descendant(
             of: lineReveal,
             matching: find.text(S.profitByBasisRow(
-                S.profitBasisLowestPurchaseLabel, '28,000', '70'))),
+                S.profitBasisLowestPurchaseLabel, '280.00', '70'))),
         findsOneWidget,
-        reason: 'أدنى شراء 6,000');
+        reason: 'أدنى شراء بلسان الإنسان (س459)');
 
     // والسحبة الواحدة من اليمين إلى اليسار على إجمالي السطر تكشفها
     // كشفاً صلباً (D-302) ورفع الإصبع يبقيها مهلة قراءة ثلاثية ثم يخفيها.
@@ -233,14 +233,14 @@ void main() {
         find.descendant(
             of: invoiceReveal,
             matching: find.text(S.profitByBasisRow(
-                S.profitBasisLastPurchaseLabel, '16,000', '44.44'))),
+                S.profitBasisLastPurchaseLabel, '160.00', '44.44'))),
         findsOneWidget);
     // أعلى شراء: 16,000 (44.44٪) كذلك.
     expect(
         find.descendant(
             of: invoiceReveal,
             matching: find.text(S.profitByBasisRow(
-                S.profitBasisHighestPurchaseLabel, '16,000', '44.44'))),
+                S.profitBasisHighestPurchaseLabel, '160.00', '44.44'))),
         findsOneWidget);
     // أدنى شراء: 36,000 − 2×6,000 = 24,000 (66.67٪).
     expect(
