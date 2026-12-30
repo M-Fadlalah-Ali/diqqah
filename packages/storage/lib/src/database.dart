@@ -27,6 +27,7 @@ import 'engines/assets.dart';
 import 'engines/payroll.dart';
 import 'engines/budgets.dart';
 import 'engines/audit.dart';
+import 'engines/banking.dart';
 
 import 'engines/trade.dart';
 
@@ -500,7 +501,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   // 7-11 المؤجل نفّذ).
   // س439: رِجل استقبال التحويل بين عملتين (v57) — وس441 (بند
   // الدولرة الثاني): سجل إعادة التقييم وحاجز الرصيد الموسع (v58).
-  static const int schemaVersionValue = 61; // س455: جدول سطور الموازنة
+  static const int schemaVersionValue = 62; // س458: جدول سجل الشيكات
 
   @override
   int get schemaVersion => schemaVersionValue;
@@ -548,6 +549,9 @@ class DiqqahDatabase extends _$DiqqahDatabase {
           await createFixedAssetTables(this);
           await createRecurringAccrualTables(this); // س454
           await createBudgetTables(this); // س455
+          // س458 (سدّ فجوة D-219 المسمّاة — «ولا سجل شيكات»): جدول
+          // سجل الشيكات — يولد فارغاً حرفاً (عين عرف D-306).
+          await createChequeTables(this);
           await createErrorLogTable(this);
           // v44 (الموجة 6 الدفعة 3/ب): جدول نسب الضريبة — يولد فارغاً
           // حرفاً (D-306: بلا بذر ولا افتراضات مسبقة).
@@ -2045,6 +2049,13 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     await createBudgetTables(this);
   }
 
+  /// س458 (سدّ فجوة D-219 المسمّاة): جدول سجل الشيكات — الجدول وحده
+  /// (سجل متابعة تشغيلي بلا حسابات ولا قيود: «لا حساب جديد بدليل
+  /// الحسابات إلا بقرار لاحق» فالترحيل بسند المستخدم القائم).
+  Future<void> _migrateV62(Migrator m) async {
+    await createChequeTables(this);
+  }
+
   /// جدول الترحيلات — خريطة الفهرس ← الترحيلة المسماة (س228/تحويل
   /// 2026-12-07): الفهرس غائب فلا خطوة — عقد سلسلة if القائمة
   /// نفسها حرفاً، وبلا فهرس مكرر قطعاً (بنية الخريطة ترفضه بنائها).
@@ -2109,6 +2120,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         59: _migrateV59, // س453: جدولا الأصول الثابتة وحساباها
         60: _migrateV60, // س454: جدول الاستحقاقات المتكررة
         61: _migrateV61, // س455: جدول سطور الموازنة
+        62: _migrateV62, // س458: جدول سجل الشيكات
       };
 
   /// F-015: `device_id` يتولد مرة واحدة ويعود ثابتاً في كل الاستدعاءات
@@ -6093,6 +6105,23 @@ Future<List<int>> postFxRevaluation() async => ct_postFxRevaluation(this);
   /// س456: فتح حمولة حدث عند المسّ حصراً (زمن حقيقي مقبول لضغطة).
   Future<String> openAuditEventPayload(AuditEventRow row) async =>
       auOpenEventPayload(this, row);
+
+  // ═══ س458 (سدّ فجوة D-219 المسمّاة): محرك سجل الشيكات ═══
+
+  Future<int> createCheque(ChequeDraft draft) async =>
+      bkCreateCheque(this, draft);
+
+  Future<List<ChequeRow>> chequesOf({String? status}) async =>
+      bkChequesOf(this, status: status);
+
+  /// س458: حسم الشيك — قيد الانتظار → محصّل/مسدد أو مرتجع بتاريخه.
+  Future<void> settleCheque({
+    required int chequeId,
+    required String status,
+    required String dateText,
+  }) async =>
+      bkSettleCheque(this,
+          chequeId: chequeId, status: status, dateText: dateText);
 
 
 /// بذر دفعة السندات (س-61): تفعيل حسابَي فروق العملة الجاهزين معطلين

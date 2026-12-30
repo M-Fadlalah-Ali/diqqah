@@ -253,6 +253,51 @@ abstract final class SAr {
   static String auditEntityOf(Object? id) => 'الكيان $id';
   static String auditUserOf(Object? id) => 'المستخدم $id';
   static const String auditEmpty = 'لا أحداث مسجلة بعد — السجل يبنى بالعمل.';
+  // ═══ س458 (سجل الشيكات — الوحدة الخامسة): لسان الشيكات ═══
+  static const String homeChequesNav = 'سجل الشيكات';
+  static const String homeChequesNavDesc = 'الشيكات الواردة والصادرة باستحقاقها وحسمها';
+  static const String chequesTitle = 'سجل الشيكات';
+  static const String chequesIntro = 'متابعة تشغيلية للشيكات بتاريخي التحرير والاستحقاق وحسمها — بلا قيود: الترحيل المحاسبي بسندك القائم على الحساب الجاري';
+  static const String chequesEmpty = 'لا شيكات مسجلة بعد — أضف أول شيك.';
+  static const String chequesBoxLabel = 'الحساب الجاري';
+  static const String chequesNoBankBoxes = 'لا صندوق جارٍ بنكي بعد — أنشئه من شاشة الصناديق أولاً';
+  static const String chequesPickBoxFirst = 'اختر الحساب الجاري البنكي للشيك';
+  static String chequesRowLine(Object? box, Object? amount, Object? due, Object? status) =>
+      '$box — $amount — يستحق $due ($status)';
+  static const String chequesConfirmTitle = 'تأكيد تسجيل الشيك؟';
+  static const String chequeAddAction = 'تسجيل شيك';
+  static const String chequeNumberLabel = 'رقم الشيك';
+  static const String chequePartyNumberLabel = 'رقم الجهة';
+  static const String chequeIssueDateLabel = 'تاريخ التحرير (YYYY-MM-DD)';
+  static const String chequeDueDateLabel = 'تاريخ الاستحقاق (YYYY-MM-DD)';
+  static const String chequeAmountLabel = 'المبلغ (ل.س)';
+  static const String chequeDirReceived = 'وارد (نتحصله)';
+  static const String chequeDirIssued = 'صادر (نسدده)';
+  static String chequeConfirmBody(Object? number, Object? direction, Object? amount, Object? due) =>
+      'الشيك رقم $number — $direction — بمبلغ $amount بتاريخ استحقاق $due';
+  static String chequeSavedDone(Object? number) =>
+      'سُجِّل الشيك رقم $number';
+  static const String chequesErrorNumber = 'رقم الشيك بين محرفين وأربعين';
+  static const String chequesErrorParty = 'رقم الجهة فارغ أو أطول من أربعين محرفاً';
+  static const String chequesErrorDirection = 'الاتجاه غير معروف — اختر وارداً أو صادراً';
+  static const String chequesErrorDates = 'التاريخان بصيغة YYYY-MM-DD — والاستحقاق لا يسبق التحرير';
+  static const String chequesErrorAmount = 'المبلغ موجب تحت السقف الكبير';
+  static const String chequeStatusPending = 'قيد الانتظار';
+  static const String chequeStatusSettledReceived = 'محصّل';
+  static const String chequeStatusSettledIssued = 'مسدد';
+  static const String chequeStatusReturned = 'مرتجع';
+  static const String chequeStatusWord = 'الحالة';
+  static const String chequeDetailTitle = 'تفاصيل الشيك';
+  static String chequeSettledOn(Object? date) => 'حُسم بتاريخ $date';
+  static const String chequeCollectTodayAction = 'تحصيل اليوم';
+  static const String chequePayTodayAction = 'سداد اليوم';
+  static const String chequeReturnAction = 'إرجاع (مرتجع)';
+  static const String chequeSettleConfirmTitle = 'تأكيد حسم الشيك؟';
+  static String chequeSettleConfirmBody(Object? number, Object? status) =>
+      'الشيك رقم $number → $status اليوم';
+  static const String chequeSettleDoAction = 'حسم';
+  static String chequeSettleDone(Object? number, Object? status) =>
+      'حُسم الشيك رقم $number ($status)';
   static const String inDocumentCurrency = 'بعملة المستند';
   static const String inStockShort = 'موجود';
   static String inUnit(Object? p1) => 'بوحدة ${p1}';

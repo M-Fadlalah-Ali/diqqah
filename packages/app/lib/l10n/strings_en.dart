@@ -241,6 +241,51 @@ abstract final class SEn {
   static String auditEntityOf(Object? id) => 'Entity $id';
   static String auditUserOf(Object? id) => 'User $id';
   static const String auditEmpty = 'No events yet — the log builds with work.';
+  // ═══ س458 (سجل الشيكات — الوحدة الخامسة): لسان الشيكات ═══
+  static const String homeChequesNav = 'Cheque register';
+  static const String homeChequesNavDesc = 'Incoming and outgoing cheques with due dates and settlement';
+  static const String chequesTitle = 'Cheque register';
+  static const String chequesIntro = 'Operational tracking of cheques with issue and due dates and settlement — no ledger entries: posting stays with your existing voucher on the bank account';
+  static const String chequesEmpty = 'No cheques registered yet — add the first one.';
+  static const String chequesBoxLabel = 'Bank account';
+  static const String chequesNoBankBoxes = 'No bank-account box yet — create one from the cash boxes screen first';
+  static const String chequesPickBoxFirst = 'Pick the cheque bank account first';
+  static String chequesRowLine(Object? box, Object? amount, Object? due, Object? status) =>
+      '$box — $amount — due $due ($status)';
+  static const String chequesConfirmTitle = 'Confirm cheque registration?';
+  static const String chequeAddAction = 'Register cheque';
+  static const String chequeNumberLabel = 'Cheque number';
+  static const String chequePartyNumberLabel = 'Party number';
+  static const String chequeIssueDateLabel = 'Issue date (YYYY-MM-DD)';
+  static const String chequeDueDateLabel = 'Due date (YYYY-MM-DD)';
+  static const String chequeAmountLabel = 'Amount (SYP)';
+  static const String chequeDirReceived = 'Incoming (we collect)';
+  static const String chequeDirIssued = 'Outgoing (we pay)';
+  static String chequeConfirmBody(Object? number, Object? direction, Object? amount, Object? due) =>
+      'Cheque $number — $direction — amount $amount due on $due';
+  static String chequeSavedDone(Object? number) =>
+      'Cheque $number registered';
+  static const String chequesErrorNumber = 'Cheque number is between 2 and 40 characters';
+  static const String chequesErrorParty = 'Party number is empty or longer than 40 characters';
+  static const String chequesErrorDirection = 'Unknown direction — pick incoming or outgoing';
+  static const String chequesErrorDates = 'Both dates as YYYY-MM-DD — the due date cannot precede the issue date';
+  static const String chequesErrorAmount = 'The amount is positive within the cap';
+  static const String chequeStatusPending = 'Pending';
+  static const String chequeStatusSettledReceived = 'Collected';
+  static const String chequeStatusSettledIssued = 'Paid';
+  static const String chequeStatusReturned = 'Returned';
+  static const String chequeStatusWord = 'Status';
+  static const String chequeDetailTitle = 'Cheque details';
+  static String chequeSettledOn(Object? date) => 'Settled on $date';
+  static const String chequeCollectTodayAction = 'Collect today';
+  static const String chequePayTodayAction = 'Pay today';
+  static const String chequeReturnAction = 'Return (bounced)';
+  static const String chequeSettleConfirmTitle = 'Confirm cheque settlement?';
+  static String chequeSettleConfirmBody(Object? number, Object? status) =>
+      'Cheque $number → $status today';
+  static const String chequeSettleDoAction = 'Settle';
+  static String chequeSettleDone(Object? number, Object? status) =>
+      'Cheque $number settled ($status)';
   static const String inDocumentCurrency = 'In document currency';
   static const String inStockShort = 'In stock';
   static String inUnit(Object? p1) => 'In ${p1}';

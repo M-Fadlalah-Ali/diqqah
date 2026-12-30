@@ -37,6 +37,7 @@ import 'fixed_assets_screen.dart';
 import 'payroll_screen.dart';
 import 'budgets_screen.dart';
 import 'audit_screen.dart';
+import 'cheques_screen.dart';
 import 'receivables_screen.dart';
 import 'ledger_screen.dart';
 import 'session_guard.dart';
@@ -361,6 +362,9 @@ class _HomeScreenState extends State<HomeScreen> {
     ('receivables', S.homePayablesNav,
         S.homePayablesNavDesc, true),
     ('boxes', S.boxesTitle, S.homeCashboxesNavDesc, true),
+    // س458 (سجل الشيكات — موجة الوحدات): بلاطة الشيكات تلو الصناديق
+    // — بصلاحية الصناديق ذاتها (البنوك فوق الصناديق — س395/D-219).
+    ('cheques', S.homeChequesNav, S.homeChequesNavDesc, true),
     ('ledger', S.ledgerTitle,
         S.homeLedgerNavDesc, true),
     ('currencies', S.currenciesTitle,
@@ -398,7 +402,7 @@ class _HomeScreenState extends State<HomeScreen> {
     ('finance', [
       'sales', 'purchases', 'receipts', 'payments', 'expenses',
       'transfers', 'adjustments', 'vouchers', 'journal', 'boxes',
-      'ledger', 'currencies', 'receivables', 'reports',
+      'cheques', 'ledger', 'currencies', 'receivables', 'reports',
     ]),
     ('inventory', ['items', 'warehouses']),
     // س453: عائلة الأصول الثابتة والإهلاك قسماً خامساً مصغراً —
@@ -466,6 +470,7 @@ class _HomeScreenState extends State<HomeScreen> {
     'receivables': Icons.handshake_outlined, // الذمم (س125)
     'ledger': Icons.menu_book_outlined, // الدفتر المحاسبي (س125)
     'boxes': Icons.account_balance_wallet_outlined,
+    'cheques': Icons.receipt_long_outlined, // سجل الشيكات (س458)
     // أيقونة البلاطة الموحدة «المستخدمون والصلاحيات» تجمع إدارة الشخوص
     // وسلطتهم — وبلاطات الوحدات والمستخدمين والمزامنة لا وجود لها
     // بالرئيسية بعد الدمج. (س397/س398/أ-3 المعدَّلة.)
@@ -1035,6 +1040,8 @@ class _HomeScreenState extends State<HomeScreen> {
         'transfers' ||
         'adjustments' => 'vouchers',
         'journal' => 'ledger',
+        // س458: الشيكات بصلاحية الصناديق ذاتها (البنوك فوقها — س395).
+        'cheques' => 'boxes',
         _ => key,
       };
 
@@ -1468,6 +1475,8 @@ class _HomeScreenState extends State<HomeScreen> {
         'receivables' => ReceivablesScreen(db: widget.db),
         'ledger' => LedgerScreen(db: widget.db),
         'boxes' => BoxesScreen(db: widget.db),
+        // س458: سجل الشيكات — بوابته صلاحية الصناديق (البنوك فوقها).
+        'cheques' => ChequesScreen(db: widget.db),
         // س398 (الدمج): البلاطة الموحدة «المستخدمون والصلاحيات» تفتح
         // الشاشة الموحدة بس397 بقسميها — لحامل أي المفتاحين.
         'roles' => RolesScreen(db: widget.db),

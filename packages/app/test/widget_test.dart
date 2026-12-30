@@ -91,7 +91,7 @@ void main() {
     // والعشرون — وس270 (D-270): ترويسة المفضلة بتلميح التثبيت
     // فالخمس والعشرون.
     expect(find.byKey(const Key('home_modules_grid')), findsOneWidget);
-    expect(find.byType(Tooltip), findsNWidgets(29)); // س456: بلاطة سجل التدقيق برحلة التلميح
+    expect(find.byType(Tooltip), findsNWidgets(30)); // س458: بلاطة سجل الشيكات برحلة التلميح
 
     // F-015: device_id وُلد خلال التهيئة وأصبح في القاعدة
     expect(await db.deviceId(), hasLength(36));
@@ -136,7 +136,7 @@ void main() {
     final tiles = tester.widgetList<InkWell>(find.descendant(
         of: find.byKey(const Key('home_modules_grid')),
         matching: find.byType(InkWell)));
-    expect(tiles.length, 27); // س456: سبع وعشرون (26 بس455 + بلاطة سجل التدقيق) — المبيعات والمشتريات أولها — س202، والعروض رابعة الشبكة — س246، والبلاطة الموحدة بالإدارة والنظام — س398، والأصول فالرواتب فالموازنات فالتدقيق آخر عائلات الوحدات
+    expect(tiles.length, 28); // س458: ثمان وعشرون (27 بس456 + بلاطة سجل الشيكات) — المبيعات والمشتريات أولها — س202، والعروض رابعة الشبكة — س246، والبلاطة الموحدة بالإدارة والنظام — س398، والأصول فالرواتب فالموازنات فالتدقيق آخر عائلات الوحدات
     final locked = tiles.where((t) => t.onTap == null).length;
     expect(locked, 0,
         reason: 'المبيعات والمشتريات (س202) والأطراف والأصناف والتقارير اليومية (دفعات م1 1..6-ب) '

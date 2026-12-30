@@ -1295,3 +1295,46 @@ class AuditEventRow {
   });
 }
 
+
+/// س458 (سجل الشيكات — الوحدة الخامسة): صف شيك للعرض — الحالة
+/// ولسان اتجاهه وحسمه (المحرك صاحب الانتقال والواجهة تصيغ لسانه).
+class ChequeRow {
+  final int id;
+
+  /// رقم الشيك كما هو على الورقة.
+  final String number;
+
+  /// 'received' وارد (نتحصله) أو 'issued' صادر (نسدده).
+  final String direction;
+
+  /// اسم الجهة — لقطة يوم التسجيل (السجل أثر).
+  final String partyName;
+
+  /// الصندوق الجاري البنكي المعني.
+  final int cashBoxId;
+  final String boxName;
+
+  final String issueDateText;
+  final String dueDateText;
+  final int amountMinor;
+
+  /// 'pending' قيد الانتظار — 'settled' محصّل/مسدد — 'returned' مرتجع.
+  final String status;
+
+  /// تاريخ الحسم (محصّل/مسدد/مرتجع) — فارغ ما دام قيد الانتظار.
+  final String? settledDateText;
+
+  const ChequeRow({
+    required this.id,
+    required this.number,
+    required this.direction,
+    required this.partyName,
+    required this.cashBoxId,
+    required this.boxName,
+    required this.issueDateText,
+    required this.dueDateText,
+    required this.amountMinor,
+    required this.status,
+    this.settledDateText,
+  });
+}

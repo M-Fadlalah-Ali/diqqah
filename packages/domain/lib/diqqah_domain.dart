@@ -19,6 +19,7 @@ export 'src/money/rates_csv.dart'; // س444: استيراد أسعار العم�
 export 'src/assets/fixed_assets.dart'; // س453: الأصول الثابتة والإهلاك
 export 'src/payroll/recurring_accruals.dart'; // س454: الرواتب والاستحقاقات المتكررة (D-221)
 export 'src/budgets/budgets.dart'; // س455: الموازنات التقديرية (D-222)
+export 'src/banking/cheques.dart'; // س458: سجل الشيكات (D-219)
 export 'src/money/iso4217_catalog.dart';
 export 'src/money/iso4217_lookup.dart';
 

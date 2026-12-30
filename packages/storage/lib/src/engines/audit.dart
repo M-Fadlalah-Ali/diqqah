@@ -51,16 +51,21 @@ Future<List<AuditEventRow>> auAuditEventsOf(DiqqahDatabase db,
 }
 
 /// فتح حمولة حدث لسانها للعرض — عند المسّ حصراً (زمن حقيقي مقبول
-/// لضغطة مستخدم) — والخام غير القابل للفتح يُعرض كما هو (صدق بيان
+/// لضغطة مستخدم) — والفتح من الجدول بمعرّفه لا من مقطع القائمة
+/// المقصوص (درس س458: الحمولة الأطول من 200 حرف تُقص بالمقطع
+/// فيفشل فكّها) — والخام غير القابل للفتح يُعرض كما هو (صدق بيان
 /// لا سكوت ولا انهيار).
 Future<String> auOpenEventPayload(
     DiqqahDatabase db, AuditEventRow row) async {
   try {
-    final opened = await db.openLogText(row.payloadExcerpt);
-    return opened;
+    final full = await db.customSelect(
+      'SELECT payload FROM events WHERE id = ?',
+      variables: [Variable.withInt(row.id)],
+    ).getSingle();
+    return await db.openLogText(full.data['payload'] as String);
   } catch (_) {
-    // حمولة غير قابلة للفتح (قبل p3 خامّة أو مقصوصة من القائمة) —
-    // بيانها الصادق يُعرض كما هو.
+    // حمولة غير قابلة للفتح (قبل p3 خامّة) — بيانها الصادق يُعرض
+    // كما هو.
     return row.payloadExcerpt;
   }
 }

@@ -799,3 +799,38 @@ Future<void> createBudgetTables(DatabaseConnectionUser db) async {
     await db.customStatement(sql);
   }
 }
+
+/// س458 (سدّ فجوة D-219 المسمّاة — «ولا سجل شيكات»): جدول سجل
+/// الشيكات — رقم الجهة والاتجاه (وارد/صادر) والصندوق الجاري البنكي
+/// وتاريخا التحرير والاستحقاق والمبلغ والحالة (قيد الانتظار
+/// فمحصّل/مسدد أو مرتجع وتاريخ حسمه). لقطة اسم الجهة يوم التسجيل —
+/// السجل يعرض ما سُجّل وإن غابت الجهة لاحقاً (السجل أثر لا عدّاد).
+Future<void> createChequeTables(DatabaseConnectionUser db) async {
+  const statements = <String>[
+    'CREATE TABLE IF NOT EXISTS "cheques" ('
+        '"id" INTEGER PRIMARY KEY AUTOINCREMENT, '
+        '"number" TEXT NOT NULL, '
+        '"direction" TEXT NOT NULL, '
+        '"party_id" INTEGER NOT NULL, '
+        '"party_name" TEXT NOT NULL, '
+        '"cash_box_id" INTEGER NOT NULL, '
+        '"issue_date_text" TEXT NOT NULL, '
+        '"due_date_text" TEXT NOT NULL, '
+        '"amount_minor" INTEGER NOT NULL, '
+        '"status" TEXT NOT NULL DEFAULT \'pending\', '
+        '"settled_date_text" TEXT NULL, '
+        '"uuid" TEXT NOT NULL, '
+        '"created_at" INTEGER NOT NULL DEFAULT 0, '
+        '"updated_at" INTEGER NOT NULL DEFAULT 0, '
+        '"is_deleted" INTEGER NOT NULL DEFAULT 0)',
+    'CREATE INDEX IF NOT EXISTS "idx_cheques_status" ON '
+        '"cheques" ("status") WHERE "is_deleted" = 0',
+    'CREATE INDEX IF NOT EXISTS "idx_cheques_due" ON '
+        '"cheques" ("due_date_text") WHERE "is_deleted" = 0',
+    'CREATE INDEX IF NOT EXISTS "idx_cheques_active" ON '
+        '"cheques" ("is_deleted")',
+  ];
+  for (final sql in statements) {
+    await db.customStatement(sql);
+  }
+}
