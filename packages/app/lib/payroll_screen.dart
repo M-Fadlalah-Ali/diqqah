@@ -82,7 +82,7 @@ class _PayrollScreenState extends State<PayrollScreen> {
     final name = _prName..clear();
     final account = _prAccount..clear();
     final amount = _prAmount..clear();
-    final month = _prMonth..text = todayIsoDate().substring(0, 8) + '01';
+    final month = _prMonth..text = '${todayIsoDate().substring(0, 8)}01';
     String? error;
     final messenger = ScaffoldMessenger.of(context);
     final created = await showDialog<bool>(
