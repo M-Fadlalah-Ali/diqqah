@@ -12,8 +12,8 @@ import 'test_guard.dart';
 /// (F-032/F-033/F-208، D-026/D-187).
 ///
 /// نمط القاعدة `inMemorySyncClose` حصراً وضخّات محدودة لا pumpAndSettle
-/// (درس س22..س26)، والمثال الحرفي للمتطلب موضع اختبار: أساس 10.00
-/// وعلبة عاملها 12 ⇒ العلبة تقرأ 120.00 بلا كتابة (F-208).
+/// (درس س22..س26)، والمثال الحرفي للمتطلب موضع اختبار: أساس 1,000
+/// وعلبة عاملها 12 ⇒ العلبة تقرأ 12,000 بلا كتابة (F-208).
 Finder _fieldByLabel(String label) => find.byWidgetPredicate(
     (w) => w is TextField && (w.decoration?.labelText == label));
 
@@ -46,7 +46,7 @@ Future<DiqqahDatabase> _ground() async {
 }
 
 /// فتح بطاقة صنف جديدة واختيار الوحدة والمجموعة وإدخال أساس البيع
-/// 10.00 — أرضية اختبارات الآلي (D-187).
+/// 1,000 — أرضية اختبارات الآلي (D-187).
 Future<void> _openCardWithGroup(WidgetTester tester, DiqqahDatabase db,
     {String sale = '1000'}) async {
   await tester.pumpWidget(MaterialApp(home: ItemEditScreen(db: db)));
@@ -70,7 +70,7 @@ void main() {
   EditableText.debugDeterministicCursor = true;
 
   testWidgets('بطاقة صنف: الآلي مفعّل افتراضاً والمستويات للقراءة تُشتق '
-      'لحظياً — أساس 10.00 وعلبة 12 ⇒ 120.00 (F-208/D-187)',
+      'لحظياً — أساس 1,000 وعلبة 12 ⇒ 12,000 (F-208/D-187)',
       (tester) async {
     _bigView(tester);
     final db = await _ground();
@@ -80,7 +80,7 @@ void main() {
 
     final sw = tester.widget<SwitchListTile>(find.byType(SwitchListTile));
     expect(sw.value, isTrue, reason: 'D-187: افتراض مربع «آلي» مفعّل');
-    expect(find.text('120.00'), findsOneWidget,
+    expect(find.text('12,000'), findsOneWidget,
         reason: 'المثال الحرفي للمتطلب — بلا كتابة بالمستوى');
     final levelField = tester.widget<TextField>(_fieldByLabel('بيع'));
     expect(levelField.enabled, isFalse,
@@ -88,7 +88,7 @@ void main() {
     // والاشتقاق لحظي: تغيير الأساس يحدّث المشتق فوراً (درس س79).
     await tester.enterText(_fieldByLabel('سعر البيع (ل.س)'), '2000');
     await tester.pump();
-    expect(find.text('240.00'), findsOneWidget);
+    expect(find.text('24,000'), findsOneWidget);
   });
 
   testWidgets('تعطيل الآلي يتاح كل الخانات وإعادة تفعيله تستبدل المستويات '
@@ -109,8 +109,8 @@ void main() {
     // إعادة التفعيل: الاشتقاق يستبدل القيمة اليدوية (أثر معلن).
     await tester.tap(find.byType(SwitchListTile));
     await tester.pump();
-    expect(find.text('120.00'), findsOneWidget);
-    expect(find.text('99.99'), findsNothing);
+    expect(find.text('12,000'), findsOneWidget);
+    expect(find.text('9,999'), findsNothing);
     expect(find.textContaining('تُشتق من الأساس'), findsOneWidget,
         reason: 'الأثر المعلن يُعرض لا يُخفى');
     await _drainSnackbar(tester);
@@ -235,7 +235,7 @@ void main() {
 
     // الآلي: 11.00 × 12 = 132.00 بخطوة واحدة (نسبة الأساس تنتقل بذاتها).
     expect(find.text('132.00'), findsOneWidget);
-    // اليدوي المخالف: 99.99 ≠ 50.00 × 12 ⇒ علم الانكسار بالمعاينة.
+    // اليدوي المخالف: 9,999 ≠ 5,000 × 12 ⇒ علم الانكسار بالمعاينة.
     expect(find.textContaining('انكسار علاقة السعر بالكمية'), findsOneWidget);
     // سطر المستوى السليم نصه الظاهر بلا تحذير، والمنكسر نصه أطول بعلمه.
     expect(find.text('— علبة ×12'), findsOneWidget);
@@ -253,7 +253,7 @@ void main() {
     }, reason: 'الآلي كُتب مشتقاً');
     expect(await db.itemLevelPriceMap(rice), {
       levelId: (10999, 0),
-    }, reason: 'اليدوي ضُرب بالنسبة نفسها بس7 (99.99×1.1=109.98.9)');
+    }, reason: 'اليدوي ضُرب بالنسبة نفسها بس7 (9,999×1.1=10,998.9)');
     final items = await db.select(db.items).get();
     expect(items.singleWhere((i) => i.id == oil).salePriceMinor, 1100);
     expect(items.singleWhere((i) => i.id == rice).salePriceMinor, 5500);

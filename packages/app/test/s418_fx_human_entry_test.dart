@@ -73,7 +73,7 @@ void main() {
     await tester.enterText(fxFieldWidget, '15000.5');
     await tester.pump();
     expect(tester.widget<TextField>(fxFieldWidget).controller!.text,
-        '150.00.5',
+        '15,000.5',
         reason: 'الصيغة العشرية تقبل مع تجميع الآلاف الحي — بست خانات '
             'كشاشة العملات');
   });

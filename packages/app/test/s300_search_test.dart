@@ -138,8 +138,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('archive_search_open')));
       await settle(tester);
 
-      // المبلغ المعروض 1,000.00 — فالصيغة «100000» بلا فواصل تصيبه.
-      await typeAndWait(tester, '100000');
+      // المبلغ المعروض 1,000.00 — فأرقامه بلا فواصل «1000.00» تصيبه.
+      await typeAndWait(tester, '1000.00');
       expect(find.byIcon(Icons.more_vert_outlined), findsOneWidget,
           reason: 'مفتاح المبلغ: أرقام المجموع تصيب بطاقته');
 
@@ -165,8 +165,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('archive_search_open')));
       await settle(tester);
 
-      // ١٠٠٠٠٠ بالهندية = 100000 — توحيد لوحات المفاتيح (D-297).
-      await typeAndWait(tester, '١٠٠٠٠٠');
+      // ١٠٠٠٫٠٠ بالهندية = 1000.00 — توحيد لوحات المفاتيح (D-297).
+      await typeAndWait(tester, '١٠٠٠٫٠٠');
       expect(find.byIcon(Icons.more_vert_outlined), findsOneWidget,
           reason: 'الأرقام الهندية توحَّد لأرقامها قبل المطابقة');
     });

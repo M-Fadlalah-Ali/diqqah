@@ -201,7 +201,7 @@ void main() {
     // (D-102): التعبئة البرمجية تعرض بالفواصل كالكتابة
     final appliedField = tester.widget<TextField>(
         find.widgetWithText(TextField, 'المطبَّق بوحدة صغرى'));
-    expect(appliedField.controller!.text, '300.00');
+    expect(appliedField.controller!.text, '30,000');
 
     // حفظ وترحيل — والسند مرحّل والمطبَّق 300.00 يبقى بالفاتورة جزئية
     await _scrollTo(tester, 'حفظ وترحيل');

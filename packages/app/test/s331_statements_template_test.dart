@@ -161,11 +161,11 @@ void main() {
 
     expect(find.text(S.boxStatementNoEntries), findsNothing,
         reason: 'حركة الضخ حاضرة بالكشف');
-    expect(find.text(S.drillBalanceOf('500,000')), findsOneWidget,
+    expect(find.text(S.drillBalanceOf('5,000.00')), findsOneWidget,
         reason: 'الرصيد الجاري بعد حركة الضخ (س7) — بفواصل الآلاف القائمة');
-    expect(find.text('${S.boxStatementClosingLabel}: 500,000'), findsOneWidget,
+    expect(find.text('${S.boxStatementClosingLabel}: 5,000.00'), findsOneWidget,
         reason: 'الخاتمة رصيد الصندوق بعينه');
-    expect(find.text('${S.boxStatementOpeningBalanceLabel}: 0'), findsOneWidget,
+    expect(find.text('${S.boxStatementOpeningBalanceLabel}: 0.00'), findsOneWidget,
         reason: 'الافتتاحي بصفره الصادق');
   });
 
@@ -249,7 +249,7 @@ void main() {
     expect(find.text(S.warehouseStatementNoEntries), findsOneWidget,
         reason: 'الفراغ رسالة لا صمت');
     expect(
-        find.text('${S.warehouseStatementStockValue}: 0'), findsOneWidget);
+        find.text('${S.warehouseStatementStockValue}: 0.00'), findsOneWidget);
     expect(find.text(S.warehouseStatementItemsWithStock(0)), findsOneWidget);
   });
 }

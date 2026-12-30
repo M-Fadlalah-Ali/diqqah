@@ -39,7 +39,7 @@ void main() {
         find.widgetWithText(TextField, 'كود حساب الهدف'), '541');
     await tester.pump();
     await tester.enterText(
-        find.widgetWithText(TextField, 'التقدير السنوي (ل.س)'), '6000000');
+        find.widgetWithText(TextField, 'تقدير الدورة (ل.س)'), '6000000');
     await tester.pump();
 
     // التأكيد الصادق: يسمي الحساب والسنة والمبلغ.
@@ -77,7 +77,7 @@ void main() {
         find.widgetWithText(TextField, 'كود حساب الهدف'), '5');
     await tester.pump();
     await tester.enterText(
-        find.widgetWithText(TextField, 'التقدير السنوي (ل.س)'), '100000');
+        find.widgetWithText(TextField, 'تقدير الدورة (ل.س)'), '100000');
     await tester.pump();
     await tester.tap(find.text('إضافة سطر موازنة').last);
     await settle(tester);

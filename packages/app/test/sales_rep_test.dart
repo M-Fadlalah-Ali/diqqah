@@ -662,7 +662,7 @@ void main() {
     // النتيجة الأول أزاح الزر — درس السرد الكسول: إظهار قبل اللمسة)
     await tester.enterText(
         find.widgetWithText(TextField, 'سقف العهدة بوحدة صغرى (فارغ: بلا سقف)'),
-        '800.00');
+        '80,000');
     await tester.ensureVisible(find.text('حفظ سقف العهدة'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('حفظ سقف العهدة'));
@@ -670,7 +670,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(await db.heldReceiptCustodyCap(), 80000,
         reason: 'إعداد منشأة في القاعدة لا جهاز');
-    expect(find.textContaining('حُفظ السقف: 800.00'), findsOneWidget);
+    expect(find.textContaining('حُفظ السقف: 80,000'), findsOneWidget);
   });
 
   testWidgets(
@@ -697,7 +697,7 @@ void main() {
         findsOneWidget);
     expect(find.textContaining('أقدمها منذ أقل من يوم'), findsOneWidget);
     expect(find.textContaining('المتباح تحت السقف 400.00'), findsOneWidget,
-        reason: 'السقف 1,000.00 والعهدة 600.00');
+        reason: 'السقف 1,000.00 والعهدة 600.00 — بلسان الإنسان (س464)');
   });
 
   testWidgets(
@@ -708,7 +708,7 @@ void main() {
     await seedKnownCycle(db);
     final repId = await db.createManager(
         name: 'سالم المندوب', login: 'salem', passwordHash: 's:h');
-    // عهدة قائمة 600.00 وسقف 800.00 — فالمتباح 200.00
+    // عهدة قائمة 60,000 وسقف 80,000 — فالمتباح 20,000
     await seedHeldReceipt(db, repUserId: repId, repName: 'سالم المندوب');
     await db.setHeldReceiptCustodyCap(80000);
     await db.updateUserRole(

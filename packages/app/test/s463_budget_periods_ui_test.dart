@@ -50,8 +50,8 @@ void main() {
         home: BudgetsScreen(db: db, key: const ValueKey('bg-463'))));
     await settle(tester);
 
-    // التسمية الموحدة بالعنوان.
-    expect(find.text('التخطيط والموازنات التقديرية'), findsOneWidget,
+    // التسمية الموحدة بالشريط وبطاقة القائمة معاً.
+    expect(find.text('التخطيط والموازنات التقديرية'), findsWidgets,
         reason: 'س463: التسمية الموحدة بأمره');
 
     // الافتراض: السنة الكاملة — سطرها واحد (542).
@@ -61,8 +61,11 @@ void main() {
     // الانتقال إلى الشهر: كانون الثاني — سطر 541 الشهري يظهر.
     await tester.tap(find.text('شهر'));
     await settle(tester);
-    // عنصر الشهر: المنسدل — الافتراض الأول (شهر 1).
-    await tester.tap(find.text('شهر 1'));
+    // عنصر الشهر: المنسدل يفتح أولاً (عرف القوائم المنسدلة) ثم الأول.
+    await tester.tap(find.byType(DropdownButton<int>));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('شهر 1').last);
     await settle(tester);
     expect(find.textContaining('شهر 1'), findsWidgets,
         reason: 'س463: عنصر الدورة الشهرية الأول');
@@ -86,10 +89,13 @@ void main() {
         home: BudgetsScreen(db: db, key: const ValueKey('bg-463b'))));
     await settle(tester);
 
-    // اختيار «ربع» ثم عنصره الرابع.
+    // اختيار «ربع» ثم عنصره الرابع — المنسدل يفتح أولاً.
     await tester.tap(find.text('ربع'));
     await settle(tester);
-    await tester.tap(find.text('الربع 4'));
+    await tester.tap(find.byType(DropdownButton<int>));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('الربع 4').last);
     await settle(tester);
 
     // الإضافة: البيان 541 والمبلغ.

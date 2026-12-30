@@ -160,7 +160,7 @@ void main() {
           findsOneWidget);
       expect(find.byKey(const ValueKey('chain_line_1_amount')),
           findsOneWidget);
-      expect(find.text('المجموع الحي: 0'), findsOneWidget);
+      expect(find.text('المجموع الحي: 0.00'), findsOneWidget);
 
       await tester.enterText(
           find.byKey(const ValueKey('chain_line_0_amount')), '200.00');
@@ -240,7 +240,7 @@ void main() {
       await settle(tester);
       await tester.tap(find.text('حذفها والبدء من جديد'));
       await settle(tester);
-      expect(find.text('المجموع الحي: 0'), findsOneWidget,
+      expect(find.text('المجموع الحي: 0.00'), findsOneWidget,
           reason: 'الحذف عاد النموذج ساذجاً');
     });
   });

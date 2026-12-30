@@ -48,7 +48,7 @@ void main() {
     expect(groupDigits(-2500), '-2,500');
     expect(parseGroupedInt('15,000'), 15000);
     expect(parseGroupedInt(''), 0, reason: 'الفراغ «بلا سعر بعد» (س6)');
-    expect(parseGroupedInt('10,000'), 10000000);
+    expect(parseGroupedInt('10,000'), 10000);
   });
 
   test('س-112 (D-102): الفواصل أثناء الكتابة — formatter حي والمؤشر باقٍ',
@@ -60,17 +60,17 @@ void main() {
       const TextEditingValue(
           text: '15000', selection: TextSelection.collapsed(offset: 5)),
     );
-    expect(written.text, '150.00');
+    expect(written.text, '15,000');
     expect(written.selection.baseOffset, 6,
         reason: 'المؤشر بعد آخر رقم لا في البداية');
     // حذف رقم من الوسط يبقي الفواصل متسقة
     const current = TextEditingValue(
-        text: '150.00', selection: TextSelection.collapsed(offset: 4));
+        text: '15,000', selection: TextSelection.collapsed(offset: 4));
     final deleted = f.formatEditUpdate(
         current,
         const TextEditingValue(
             text: '15,00', selection: TextSelection.collapsed(offset: 3)));
-    expect(deleted.text, '15.00');
+    expect(deleted.text, '1,500');
     // فراغ الحقل يبقى فارغاً لا صفراً
     final emptied = f.formatEditUpdate(
         current, const TextEditingValue(text: ''));
@@ -381,8 +381,8 @@ void main() {
     final amount = find.widgetWithText(TextField, 'المبلغ بوحدة صغرى');
     await tester.enterText(amount, '15000');
     await tester.pump();
-    expect(find.text('150.00'), findsOneWidget,
+    expect(find.text('15,000'), findsOneWidget,
         reason: 'الفواصل تعمل أثناء الكتابة (تنبيه المالك) والمخزن يقرأه '
-            'parseGroupedInt عند الحفظ');
+            'parseGroupedInt عند الحفظ — بعالم وحدات السند الخام');
   });
 }

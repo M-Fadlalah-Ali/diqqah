@@ -325,7 +325,8 @@ void main() {
     // convertToBaseMinor ذاته (fxRateScale=10,000.00) — و«لحظة
     // الكتابة» بعلة الجولة #401 المصلحة: حقل المبلغ بنبض
     // onChanged → setState فالكتابة تعيد البناء فتُرى المعاينة.
-    expect(find.textContaining('تعادل 150.00'), findsOneWidget);
+    expect(find.textContaining('تعادل 15,000'), findsOneWidget,
+        reason: 'عالم وحدات السند الصغرى الخام — مدخلاته لم تهاجر (س464)');
     expect(find.textContaining('ل.س بالأساسية'), findsOneWidget);
   });
 

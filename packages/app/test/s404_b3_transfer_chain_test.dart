@@ -132,7 +132,7 @@ void main() {
           findsOneWidget);
       expect(find.byKey(const ValueKey('tchain_line_1_amount')),
           findsOneWidget);
-      expect(find.text('المجموع الحي: 0'), findsOneWidget);
+      expect(find.text('المجموع الحي: 0.00'), findsOneWidget);
 
       await tester.enterText(
           find.byKey(const ValueKey('tchain_line_0_amount')), '200.00');
