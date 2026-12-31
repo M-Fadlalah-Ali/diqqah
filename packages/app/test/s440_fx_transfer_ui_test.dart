@@ -70,8 +70,10 @@ void main() {
     // فلقطة الاستقبال (3) فالبيان (4) — المرسل بالأساس فلا لقطة له.
     final fields = find.byType(TextField);
     expect(fields, findsNWidgets(5));
-    await tester.enterText(fields.at(1), '1,500,000');
-    await tester.enterText(fields.at(2), '95');
+    // س469: المبلغان بلسان الإنسان (المُرسَل 15,000 والمستقبَل 0.95)
+    // واللقطة كما كانت بلسانها.
+    await tester.enterText(fields.at(1), '15,000');
+    await tester.enterText(fields.at(2), '0.95');
     await tester.enterText(fields.at(3), '15000');
     await settle(tester);
 
@@ -97,7 +99,7 @@ void main() {
     // والمبلغ والبيان) — ولسان المبلغ القائم حرفاً وبلا معاينة فرق.
     expect(find.byType(TextField), findsNWidgets(3),
         reason: 'س440: بعملة واحدة لا حقلي الاستقبال');
-    expect(find.text(S.vouchersAmountMinor), findsOneWidget);
+    expect(find.text(S.vouchersAmountLabel), findsOneWidget);
     expect(find.textContaining('فرق الصرف'), findsNothing);
   });
 }

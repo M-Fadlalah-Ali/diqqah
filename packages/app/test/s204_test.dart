@@ -317,16 +317,16 @@ void main() {
     // لقطة الصرف تعبأت من آخر سعر مسجل (F-121/D-194) — فالعين
     // على المبلغ بعد استقرار التعبئة
     await tester.enterText(
-        find.widgetWithText(TextField, 'المبلغ بوحدة صغرى'), '1000');
+        find.widgetWithText(TextField, 'المبلغ'), '10');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    // 1000 وحدة صغرى دولار × 15 = 150.00 وحدة صغرى ليرة — بالمحرك
-    // convertToBaseMinor ذاته (fxRateScale=10,000.00) — و«لحظة
-    // الكتابة» بعلة الجولة #401 المصلحة: حقل المبلغ بنبض
-    // onChanged → setState فالكتابة تعيد البناء فتُرى المعاينة.
-    expect(find.textContaining('تعادل 15,000'), findsOneWidget,
-        reason: 'عالم وحدات السند الصغرى الخام — مدخلاته لم تهاجر (س464)');
+    // 10.00 دولار × 15 = 150.00 ليرة — بالمحرك convertToBaseMinor ذاته
+    // (fxRateScale=10,000.00) — و«لحظة الكتابة» بعلة الجولة #401
+    // المصلحة: حقل المبلغ بنبض onChanged → setState فالكتابة تعيد
+    // البناء فتُرى المعاينة — وعرضها بلسان الإنسان (س469).
+    expect(find.textContaining('تعادل 150.00'), findsOneWidget,
+        reason: 'س469: معاينة التعادل بلسان الإنسان بحقل المبلغ الموحد');
     expect(find.textContaining('ل.س بالأساسية'), findsOneWidget);
   });
 

@@ -7,13 +7,13 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'adaptive.dart';
-import 'input_formatters.dart';
 import 'date_picker.dart';
 import 'currency_display.dart';
 import 'dq_log.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'l10n/app_strings.dart';
-import 'money_field.dart' show MoneyInputFormatter;
+import 'money_field.dart'
+    show AmountField, MoneyInputFormatter;
 
 /// س404 (ب-3) — بأمر المالك «انتقل إلى تنفيذ ب-3»: شاشة سلسلة
 /// التحويلات — إتاحة السلسلة بالتحويلات [قرر: نعم] (س393: «لا مانع —
@@ -48,6 +48,10 @@ class TransferChainScreen extends StatefulWidget {
   State<TransferChainScreen> createState() => _TransferChainScreenState();
 }
 
+/// س469: خانات عملة سطر سلسلة التحويلات — من صندوق المصدر (رِجل
+/// الإرسال — الحقل الموحد يقرأ بها بلسان الإنسان).
+int transferChainMinorUnits = 2;
+
 /// سطر سلسلة التحويلات — صندوق الاستقبال ومبلغه وبيانه.
 class _TChainLineUi {
   int? toBoxId;
@@ -66,7 +70,8 @@ class _TChainLineUi {
       amount.text.trim().isNotEmpty ||
       narration.text.trim().isNotEmpty;
 
-  int get amountValue => parseGroupedInt(amount.text.trim());
+  int get amountValue =>
+      parseMoneyMinor(amount.text.trim(), transferChainMinorUnits);
 }
 
 class _TransferChainScreenState extends State<TransferChainScreen> {
@@ -95,6 +100,18 @@ class _TransferChainScreenState extends State<TransferChainScreen> {
     super.initState();
     _date.text = todayIsoDate();
     _load();
+  }
+
+  /// س469: خانات عملة الصندوق المصدر الصغرى (للحقل الموحد) — الغائب
+  /// اثنتان عرف الليرة.
+  int get _sourceMinorUnits {
+    final box = _sourceBox;
+    if (box != null) {
+      for (final c in _currencies) {
+        if (c.code == box.currencyCode) return c.minorUnits;
+      }
+    }
+    return 2;
   }
 
   CurrencyRow _currencyOfBox(CashBoxReportRow box) {
@@ -126,6 +143,8 @@ class _TransferChainScreenState extends State<TransferChainScreen> {
     setState(() {
       _boxes = boxes;
       _currencies = currencies;
+      // س469: خانات أسطر السلسلة من صندوق المصدر.
+      transferChainMinorUnits = _sourceMinorUnits;
       _baseMessageCurrency = base;
       _sourceBoxId = _boxes.isEmpty ? null : _boxes.first.boxId;
       _loaded = true;
@@ -500,7 +519,11 @@ class _TransferChainScreenState extends State<TransferChainScreen> {
   /// — والأسطر القائمة لا تُمس (صناديق استقبالها بعملة المصدر الجديد
   /// يفحصها المحرك بفحوصه القائمة).
   Future<void> _onSourceBoxChanged(int? value) async {
-    setState(() => _sourceBoxId = value);
+    setState(() {
+      _sourceBoxId = value;
+      // س469: خانات الأسطر من مصدرها الجديد.
+      transferChainMinorUnits = _sourceMinorUnits;
+    });
     _fx.clear();
     await _prefillFxFromLedger();
     _saveWorkDraft();
@@ -691,17 +714,15 @@ class _TransferChainScreenState extends State<TransferChainScreen> {
               },
             ),
             const SizedBox(height: 8),
-            TextField(
+            AmountField(
               key: ValueKey('tchain_line_${index}_amount'),
               controller: line.amount,
-              keyboardType: TextInputType.number,
-              inputFormatters: [ThousandsSeparatorInputFormatter()],
+              minorUnits: transferChainMinorUnits,
               onChanged: (_) {
                 setState(() {});
                 _saveWorkDraft();
               },
-              decoration:
-                  InputDecoration(labelText: S.vouchersAmountMinor),
+              label: S.vouchersAmountLabel,
             ),
             TextField(
               controller: line.narration,

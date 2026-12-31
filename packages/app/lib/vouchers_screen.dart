@@ -18,7 +18,6 @@ import 'filter_sheet.dart';
 // س223: الحد المتدرج الموحد لقوائم المستندات (المتبقي من د5).
 import 'list_display.dart';
 import 'empty_state.dart';
-import 'input_formatters.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'currency_display.dart';
 import 'hijri_display.dart';
@@ -27,7 +26,8 @@ import 'dq_log.dart';
 import 'date_picker.dart';
 import 'share_flow.dart';
 import 'l10n/app_strings.dart';
-import 'money_field.dart' show MoneyInputFormatter;
+import 'money_field.dart'
+    show AmountField, MoneyInputFormatter, setAmountMinor;
 import 'voucher_chain_screen.dart';
 import 'voucher_templates_screen.dart';
 

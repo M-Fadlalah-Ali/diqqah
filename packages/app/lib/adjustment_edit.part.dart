@@ -84,7 +84,7 @@ class _AdjustmentEditScreenState extends State<AdjustmentEditScreen> {
       dateText: _date.text.trim(),
       cashBoxId: _boxId ?? 0,
       direction: _direction,
-      amountDocMinor: parseGroupedInt(_amount.text.trim()),
+      amountDocMinor: parseMoneyMinor(_amount.text.trim(), 2), // س469
       reason: _reason.text,
     );
   }
@@ -213,12 +213,10 @@ class _AdjustmentEditScreenState extends State<AdjustmentEditScreen> {
                         labelText: S.currenciesDateHint,
                         suffixIcon: calendarPickerSuffix(context, _date)),
                   ),
-                  TextField(
+                  AmountField(
                     controller: _amount,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [ThousandsSeparatorInputFormatter()],
-                    decoration:
-                        InputDecoration(labelText: S.vouchersDifferenceMinor),
+                    minorUnits: 2,
+                    label: S.vouchersDifferenceLabel,
                   ),
                   TextField(
                     controller: _reason,

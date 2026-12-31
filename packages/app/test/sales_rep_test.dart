@@ -458,7 +458,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     await tester.enterText(
-        find.widgetWithText(TextField, 'المبلغ بوحدة صغرى'), '60000');
+        find.widgetWithText(TextField, 'المبلغ'), '600');
     await tester.pump();
 
     await scrollVoucherTo(tester, 'حفظ وإرسال للاعتماد');
@@ -741,7 +741,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     await tester.enterText(
-        find.widgetWithText(TextField, 'المبلغ بوحدة صغرى'), '30000');
+        find.widgetWithText(TextField, 'المبلغ'), '300');
     await tester.pump();
 
     await scrollVoucherTo(tester, 'حفظ وإرسال للاعتماد');

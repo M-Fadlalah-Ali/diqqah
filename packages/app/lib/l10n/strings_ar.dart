@@ -2170,9 +2170,9 @@ abstract final class SAr {
   static const String vouchersAgoTwoDays = 'منذ يومين';
   static const String vouchersAgoUnderDay = 'منذ أقل من يوم';
   static const String vouchersAllStatuses = 'كل الحالات';
-  static const String vouchersAmountMinor = 'المبلغ بوحدة صغرى';
+  static const String vouchersAmountLabel = 'المبلغ';
   static String vouchersAppliedAndSurplus(Object? p1, Object? p2) => 'المطبَّق ${p1} — الفائض (رصيد مقدَّم) ${p2}';
-  static const String vouchersAppliedMinor = 'المطبَّق بوحدة صغرى';
+  static const String vouchersAppliedLabel = 'المطبَّق';
   static const String vouchersApproveAndHand = 'اعتماد وتسليم';
   static String vouchersApproveBody(Object? p1, Object? p2, Object? p3, Object? p4) => '${p1} بمبلغ ${p2} ${p3}.\nالاعتماد يدخل المبلغ صندوق «${p4}» ويُمنح السند رقمه النهائي — ولا رجوع بعده إلا بمستند معاكس.';
   static const String vouchersApproveTitle = 'اعتماد التحصيل وتسليمه للصندوق؟';
@@ -2192,7 +2192,7 @@ abstract final class SAr {
   static String vouchersCustodySlices(Object? p1) => 'شرائح العهدة: ${p1}';
   static const String vouchersDescriptionLabel = 'البيان';
   static const String vouchersDifferenceDirection = 'اتجاه الفرق (عجزاً أو زيادةً — على 57)';
-  static const String vouchersDifferenceMinor = 'قيمة الفرق بوحدة صغرى';
+  static const String vouchersDifferenceLabel = 'قيمة الفرق';
   static const String vouchersDifferenceReason = 'سبب الفرق (إلزامي — يوثق بالمستند)';
   static const String vouchersDirectAccount = 'الحساب المباشر (311 ضخ — 321 مسحوبات — 54x مصروف)';
   static const String vouchersEmptyHint = 'لا سندات بعد — أضف أول سند بزر «سند جديد»';

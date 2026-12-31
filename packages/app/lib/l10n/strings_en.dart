@@ -2150,9 +2150,9 @@ abstract final class SEn {
   static const String vouchersAgoTwoDays = 'two days ago';
   static const String vouchersAgoUnderDay = 'less than a day ago';
   static const String vouchersAllStatuses = 'All statuses';
-  static const String vouchersAmountMinor = 'Amount in minor unit';
+  static const String vouchersAmountLabel = 'Amount';
   static String vouchersAppliedAndSurplus(Object? p1, Object? p2) => 'Applied ${p1} — surplus (advance balance) ${p2}';
-  static const String vouchersAppliedMinor = 'Applied in minor unit';
+  static const String vouchersAppliedLabel = 'Applied';
   static const String vouchersApproveAndHand = 'Approve and hand over';
   static String vouchersApproveBody(Object? p1, Object? p2, Object? p3, Object? p4) => '${p1} with amount ${p2} ${p3}.\nApproval moves the amount into cashbox "${p4}" and grants the voucher its final number — no return afterwards except by a reversing document.';
   static const String vouchersApproveTitle = 'Approve the collection and hand it to the cashbox?';
@@ -2172,7 +2172,7 @@ abstract final class SEn {
   static String vouchersCustodySlices(Object? p1) => 'Custody slices: ${p1}';
   static const String vouchersDescriptionLabel = 'Description';
   static const String vouchersDifferenceDirection = 'Difference direction (shortage or surplus — to 57)';
-  static const String vouchersDifferenceMinor = 'Difference value in minor unit';
+  static const String vouchersDifferenceLabel = 'Difference value';
   static const String vouchersDifferenceReason = 'Difference reason (mandatory — documented with the document)';
   static const String vouchersDirectAccount = 'Direct account (311 deposits — 321 drawings — 54x expenses)';
   static const String vouchersEmptyHint = 'No vouchers yet — add the first one with "New voucher"';

@@ -378,11 +378,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text(todayIsoDate()), findsOneWidget);
 
-    final amount = find.widgetWithText(TextField, 'المبلغ بوحدة صغرى');
-    await tester.enterText(amount, '15000');
+    final amount = find.widgetWithText(TextField, 'المبلغ');
+    await tester.enterText(amount, '150000');
     await tester.pump();
-    expect(find.text('15,000'), findsOneWidget,
-        reason: 'الفواصل تعمل أثناء الكتابة (تنبيه المالك) والمخزن يقرأه '
-            'parseGroupedInt عند الحفظ — بعالم وحدات السند الخام');
+    expect(find.text('150,000'), findsOneWidget,
+        reason: 'س469: الفواصل تعمل أثناء الكتابة (تنبيه المالك) والقراءة '
+            'parseMoneyMinor بلسان الإنسان');
   });
 }

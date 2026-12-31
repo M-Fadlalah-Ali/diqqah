@@ -216,7 +216,7 @@ void main() {
       await settle(tester);
       expect(find.text('المجموع الحي: 120.00'), findsOneWidget,
           reason: 'استكمال الجلسة استعاد الإدخال المحفوظ');
-      expect(find.text('المطبَّق بوحدة صغرى'), findsNothing,
+      expect(find.text('المطبَّق'), findsNothing,
           reason: 'لا مطابقات س104 قبل اختيار الطرف للسطر');
     });
 

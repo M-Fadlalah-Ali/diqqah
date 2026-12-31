@@ -96,7 +96,7 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
       }
       final presetAmount = widget.initialAmountMinor;
       if (presetAmount != null) {
-        _amount.text = groupDigits(presetAmount);
+        setAmountMinor(_amount, presetAmount, _fromMinorUnits); // س469
       }
       _loaded = true;
     });
@@ -143,6 +143,29 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
     return null;
   }
 
+  /// س469: خانات عملة صندوق الإرسال الصغرى (للحقل الموحد) — الغائب
+  /// اثنتان عرف الليرة.
+  int get _fromMinorUnits {
+    final box = _fromBox;
+    if (box != null) {
+      for (final c in _currencies) {
+        if (c.code == box.currencyCode) return c.minorUnits;
+      }
+    }
+    return 2;
+  }
+
+  /// س469: خانات عملة صندوق الاستقبال الصغرى — حين الخلط وحده.
+  int get _toMinorUnits {
+    final box = _toBox;
+    if (box != null) {
+      for (final c in _currencies) {
+        if (c.code == box.currencyCode) return c.minorUnits;
+      }
+    }
+    return 2;
+  }
+
   CurrencyRow _currencyOf(CashBoxReportRow box) {
     for (final c in _currencies) {
       if (c.code == box.currencyCode) return c;
@@ -186,9 +209,10 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
           : (_currencyOf(from).isBase
               ? baseCurrencyFxRate
               : parseMoneyMinor(_fx.text.trim(), fxRateMinorDigits)),
-      amountDocMinor: parseGroupedInt(_amount.text.trim()),
+      amountDocMinor: parseMoneyMinor(_amount.text.trim(), _fromMinorUnits),
       narration: _narration.text.trim().isEmpty ? null : _narration.text.trim(),
-      toAmountDocMinor: cross ? parseGroupedInt(_toAmount.text.trim()) : null,
+      toAmountDocMinor:
+          cross ? parseMoneyMinor(_toAmount.text.trim(), _toMinorUnits) : null,
       toFxRate: !cross
           ? null
           : (toCur == null || toCur.isBase
@@ -205,8 +229,8 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
     final to = _toBox!;
     final fromCur = _currencyOf(from);
     final toCur = _currencyOf(to);
-    final sentDoc = parseGroupedInt(_amount.text.trim());
-    final receivedDoc = parseGroupedInt(_toAmount.text.trim());
+    final sentDoc = parseMoneyMinor(_amount.text.trim(), _fromMinorUnits);
+    final receivedDoc = parseMoneyMinor(_toAmount.text.trim(), _toMinorUnits);
     if (sentDoc <= 0 || receivedDoc <= 0) return null;
     final sentFx = fromCur.isBase
         ? baseCurrencyFxRate
@@ -383,17 +407,18 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
                         labelText: S.currenciesDateHint,
                         suffixIcon: calendarPickerSuffix(context, _date)),
                   ),
-                  TextField(
+                  // س469: حقل الإرسال بالحقل الموحد بلسان الإنسان
+                  // بخانات عملة صندوقه.
+                  AmountField(
                     controller: _amount,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [ThousandsSeparatorInputFormatter()],
+                    minorUnits: _fromMinorUnits,
                     // س440: بعملتين مختلفتين لسان الإرسال بعملة صندوقه —
                     // وبالعملة الواحدة اللسان القائم حرفاً.
                     decoration: InputDecoration(
                         labelText: _crossCurrency
                             ? S.vouchersTransferSentAmountLabel(
                                 _currencyOf(_fromBox!).code)
-                            : S.vouchersAmountMinor),
+                            : S.vouchersAmountLabel),
                     // س440/س204: المعاينة تُقيَّم وقت البناء فنبض «لحظة
                     // الكتابة» بsetState — بنمط الفواتير القائم.
                     onChanged: (_) => setState(() {}),
@@ -414,10 +439,9 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
                   // س440: رِجل الاستقبال — حقلان بلسان عملة صندوق الاستقبال
                   // حصراً حين يختلف عن عملة المرسل.
                   if (_crossCurrency) ...[
-                    TextField(
+                    AmountField(
                       controller: _toAmount,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [ThousandsSeparatorInputFormatter()],
+                      minorUnits: _toMinorUnits,
                       decoration: InputDecoration(
                           labelText: S.vouchersTransferReceivedAmountLabel(
                               _currencyOf(_toBox!).code)),

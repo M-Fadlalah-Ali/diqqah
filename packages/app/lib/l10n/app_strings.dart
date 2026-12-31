@@ -2005,9 +2005,9 @@ abstract final class S {
   static String get vouchersAgoTwoDays => _code == 'en' ? SEn.vouchersAgoTwoDays : SAr.vouchersAgoTwoDays;
   static String get vouchersAgoUnderDay => _code == 'en' ? SEn.vouchersAgoUnderDay : SAr.vouchersAgoUnderDay;
   static String get vouchersAllStatuses => _code == 'en' ? SEn.vouchersAllStatuses : SAr.vouchersAllStatuses;
-  static String get vouchersAmountMinor => _code == 'en' ? SEn.vouchersAmountMinor : SAr.vouchersAmountMinor;
+  static String get vouchersAmountLabel => _code == 'en' ? SEn.vouchersAmountLabel : SAr.vouchersAmountLabel;
   static String vouchersAppliedAndSurplus(Object? p1, Object? p2) => _code == 'en' ? SEn.vouchersAppliedAndSurplus(p1, p2) : SAr.vouchersAppliedAndSurplus(p1, p2);
-  static String get vouchersAppliedMinor => _code == 'en' ? SEn.vouchersAppliedMinor : SAr.vouchersAppliedMinor;
+  static String get vouchersAppliedLabel => _code == 'en' ? SEn.vouchersAppliedLabel : SAr.vouchersAppliedLabel;
   static String get vouchersApproveAndHand => _code == 'en' ? SEn.vouchersApproveAndHand : SAr.vouchersApproveAndHand;
   static String vouchersApproveBody(Object? p1, Object? p2, Object? p3, Object? p4) => _code == 'en' ? SEn.vouchersApproveBody(p1, p2, p3, p4) : SAr.vouchersApproveBody(p1, p2, p3, p4);
   static String get vouchersApproveTitle => _code == 'en' ? SEn.vouchersApproveTitle : SAr.vouchersApproveTitle;
@@ -2026,7 +2026,7 @@ abstract final class S {
   static String vouchersCustodySlices(Object? p1) => _code == 'en' ? SEn.vouchersCustodySlices(p1) : SAr.vouchersCustodySlices(p1);
   static String get vouchersDescriptionLabel => _code == 'en' ? SEn.vouchersDescriptionLabel : SAr.vouchersDescriptionLabel;
   static String get vouchersDifferenceDirection => _code == 'en' ? SEn.vouchersDifferenceDirection : SAr.vouchersDifferenceDirection;
-  static String get vouchersDifferenceMinor => _code == 'en' ? SEn.vouchersDifferenceMinor : SAr.vouchersDifferenceMinor;
+  static String get vouchersDifferenceLabel => _code == 'en' ? SEn.vouchersDifferenceLabel : SAr.vouchersDifferenceLabel;
   static String get vouchersDifferenceReason => _code == 'en' ? SEn.vouchersDifferenceReason : SAr.vouchersDifferenceReason;
   static String get vouchersDirectAccount => _code == 'en' ? SEn.vouchersDirectAccount : SAr.vouchersDirectAccount;
   static String get vouchersEmptyHint => _code == 'en' ? SEn.vouchersEmptyHint : SAr.vouchersEmptyHint;

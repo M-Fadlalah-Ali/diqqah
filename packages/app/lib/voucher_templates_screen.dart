@@ -4,7 +4,7 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'empty_state.dart';
-import 'input_formatters.dart';
+import 'money_field.dart' show AmountField, setAmountMinor;
 import 'dq_log.dart';
 import 'l10n/app_strings.dart';
 import 'reports_screen.dart' show formatMinorAmount;
@@ -407,7 +407,7 @@ class _VoucherTemplateEditScreenState
       final amount = editing.amountDocMinor;
       if (amount != null) {
         _saveAmount = true;
-        _amount.text = groupDigits(amount);
+        setAmountMinor(_amount, amount, 2); // س469
       }
     }
     _load();
@@ -449,7 +449,7 @@ class _VoucherTemplateEditScreenState
       destBoxId: door == VoucherTemplateDoor.transfers ? _destBoxId : null,
       narration: _note.text.trim().isEmpty ? null : _note.text.trim(),
       amountDocMinor:
-          _saveAmount ? parseGroupedInt(_amount.text.trim()) : null,
+          _saveAmount ? parseMoneyMinor(_amount.text.trim(), 2) : null,
     );
     try {
       if (widget.editing == null) {
@@ -645,13 +645,11 @@ class _VoucherTemplateEditScreenState
           if (_saveAmount)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: TextField(
+              child: AmountField(
                 key: const ValueKey('template_amount_field'),
                 controller: _amount,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: false),
-                decoration:
-                    InputDecoration(labelText: S.templateAmountLabel),
+                minorUnits: 2,
+                label: S.templateAmountLabel,
               ),
             ),
           const SizedBox(height: 16),

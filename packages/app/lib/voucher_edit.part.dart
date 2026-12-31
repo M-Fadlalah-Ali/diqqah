@@ -211,7 +211,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
       }
       final presetAmount = widget.initialAmountMinor;
       if (presetAmount != null) {
-        _amount.text = groupDigits(presetAmount);
+        setAmountMinor(_amount, presetAmount, _docMinorUnits);
       }
       _loaded = true;
     });
@@ -374,7 +374,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
     if (_partyId == null || box == null) return;
     // D-102: الحقل مفصول أثناء الكتابة — والقراءة تنزع الفواصل
     // (كسر CI س39: int.tryParse على «30,000» صفر فتوقف المقترح بلا تعبئة)
-    final amount = parseGroupedInt(_amount.text.trim());
+    final amount = parseMoneyMinor(_amount.text.trim(), _docMinorUnits);
     if (amount <= 0) return;
     final currency = _currencyOf(box);
     final proposed = await widget.db.proposeVoucherAllocations(
@@ -391,7 +391,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
       for (final a in _allocations) {
         if (a.invoiceId == p.invoiceId) {
           // مفصولاً (D-102): التعبئة البرمجية تعرض بالفواصل كالكتابة.
-          a.applied.text = groupDigits(p.appliedDocMinor);
+          setAmountMinor(a.applied, p.appliedDocMinor, _docMinorUnits);
         }
       }
     }
@@ -401,12 +401,24 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
   int get _appliedTotal {
     var total = 0;
     for (final a in _allocations) {
-      total += parseGroupedInt(a.applied.text.trim());
+      total += parseMoneyMinor(a.applied.text.trim(), _docMinorUnits);
     }
     return total;
   }
 
-  int get _amountValue => parseGroupedInt(_amount.text.trim());
+  int get _amountValue => parseMoneyMinor(_amount.text.trim(), _docMinorUnits);
+
+  /// س469 (موجة إدخال المال — الحقل الموحد): خانات عملة السند الصغرى
+  /// لبيت المال — الغائب اثنتان عرف الليرة (عين س459 للفواتير).
+  int get _docMinorUnits {
+    final box = _box;
+    if (box != null) {
+      for (final c in _currencies) {
+        if (c.code == box.currencyCode) return c.minorUnits;
+      }
+    }
+    return 2;
+  }
 
   /// لقطة صرف السند — عملة الصندوق الأساسية لقطتها المحايدة (D-082)
   /// وغيرها من الحقل، والفراغ صفر يلتقطه المدقق برسالته.
@@ -464,7 +476,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
             // الحقل مفصول والقراءة تنزع الفواصل — ورسالة المدقق الحرفية
             // («مطبَّق الفاتورة رقم 2 يجب أن يكون أكبر من صفر») تُعاد ببطاقة
             // الرسائل المعادة للنافذة. (D-102/درس جولة CI 114.)
-            parseGroupedInt(a.applied.text.trim()),
+            parseMoneyMinor(a.applied.text.trim(), _docMinorUnits),
             // ن-78 (م10): رقم الفاتورة الظاهر — لسان رسائل المدقق.
             a.invoiceNumber,
           )
@@ -695,16 +707,16 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                         labelText: S.currenciesDateHint,
                         suffixIcon: calendarPickerSuffix(context, _date)),
                   ),
-                  TextField(
+                  // س469: حقل المبلغ بالحقل الموحد — بلسان الإنسان
+                  // بخانات عملة السند (عقد الوثيقة 25).
+                  AmountField(
                     controller: _amount,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [ThousandsSeparatorInputFormatter()],
+                    minorUnits: _docMinorUnits,
                     // المعاينة تُقيّم وقت البناء حصراً فكتابة المتحكّم لا تحدثها —
                     // فنبض «لحظة الكتابة» بonChanged → setState بنمط الفواتير
                     // (وهو يحيي المتبقي عن المطابقات أيضاً). (س204/تصويب #401.)
                     onChanged: (_) => setState(() {}),
-                    decoration:
-                        InputDecoration(labelText: S.vouchersAmountMinor),
+                    label: S.vouchersAmountLabel,
                   ),
                   // المكافئ بالأساسية لحظة الكتابة حين الصندوق بغير الأساسية —
                   // بحساب المجال convertToBaseMinor بلقطة السند المعتمدة (لا حساب
@@ -718,7 +730,7 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                       alignment: AlignmentDirectional.centerStart,
                       child: Text(
                         S.vouchersEqualsInBase(
-                            groupDigits(
+                            formatMinorAmount(
                                 convertToBaseMinor(_amountValue, _fxValue)),
                             kBaseCurrencySymbol),
                         style: Theme.of(context).textTheme.bodySmall,
@@ -776,12 +788,10 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                       ListTile(
                         dense: true,
                         title: Text(a.label),
-                        subtitle: TextField(
+                        subtitle: AmountField(
                           controller: a.applied,
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [ThousandsSeparatorInputFormatter()],
-                          decoration: InputDecoration(
-                              labelText: S.vouchersAppliedMinor),
+                          minorUnits: _docMinorUnits,
+                          label: S.vouchersAppliedLabel,
                         ),
                       ),
                     if (_allocations.isNotEmpty)

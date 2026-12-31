@@ -7,7 +7,6 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'adaptive.dart';
-import 'input_formatters.dart';
 import 'date_picker.dart';
 import 'currency_display.dart';
 import 'hijri_display.dart';
@@ -15,7 +14,8 @@ import 'dq_log.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'session.dart';
 import 'l10n/app_strings.dart';
-import 'money_field.dart' show MoneyInputFormatter;
+import 'money_field.dart'
+    show AmountField, MoneyInputFormatter, setAmountMinor;
 
 /// س403 (ب-2) — بأمر المالك «انتقل إلى تنفيذ ب-2»: شاشة سلسلة السندات —
 /// نموذج الإدخال المتعدد بقرارات الجولات الثلاث (س392/س393):
@@ -84,6 +84,10 @@ class _ChainAllocUi {
 
 /// سطر السلسلة — الطرف الثاني (جهة أو حساب مباشر) ومبلغه وبيانه
 /// ومطابقات س104 الخاصة به وحده.
+/// س469: خانات عملة سطر السلسلة (تملؤها الشاشة من صندوقها — الحقل
+/// الموحد يقرأ بها بلسان الإنسان).
+int chainLineMinorUnits = 2;
+
 class _ChainLineUi {
   int? partyId;
   int? directAccountId;
@@ -107,7 +111,8 @@ class _ChainLineUi {
       amount.text.trim().isNotEmpty ||
       narration.text.trim().isNotEmpty;
 
-  int get amountValue => parseGroupedInt(amount.text.trim());
+  int get amountValue =>
+      parseMoneyMinor(amount.text.trim(), chainLineMinorUnits);
 }
 
 class _VoucherChainScreenState extends State<VoucherChainScreen> {
@@ -141,6 +146,23 @@ class _VoucherChainScreenState extends State<VoucherChainScreen> {
     super.initState();
     _date.text = todayIsoDate();
     _load();
+  }
+
+  /// س469: خانات عملة صندوق السلسلة الصغرى (للحقل الموحد) — الغائب
+  /// اثنتان عرف الليرة.
+  int get _docMinorUnits {
+    final box = _box;
+    if (box != null) {
+      for (final c in _currencies) {
+        if (c.code == box.currencyCode) return c.minorUnits;
+      }
+    }
+    return 2;
+  }
+
+  /// س469: مزامنة خانات سطر السلسلة مع صندوقها (تحميلًا وتبديلاً).
+  void _syncChainLineMinorUnits() {
+    chainLineMinorUnits = _docMinorUnits;
   }
 
   CurrencyRow _currencyOfBox(CashBoxReportRow box) {
@@ -181,6 +203,8 @@ class _VoucherChainScreenState extends State<VoucherChainScreen> {
       _heldGate =
           widget.kind.isReceipt && (session?.holdsReceiptsForApproval ?? false);
       _boxId = _boxes.isEmpty ? null : _boxes.first.boxId;
+      // س469: خانات سطر السلسلة من صندوقها (الحقل الموحد).
+      _syncChainLineMinorUnits();
       _loaded = true;
     });
     await _prefillFxFromLedger();
@@ -227,7 +251,7 @@ class _VoucherChainScreenState extends State<VoucherChainScreen> {
                 'narration': _lines[i].narration.text,
                 'allocs': [
                   for (final a in _lines[i].allocations)
-                    if (parseGroupedInt(a.applied.text.trim()) > 0)
+                    if (parseMoneyMinor(a.applied.text.trim(), chainLineMinorUnits) > 0)
                       <String, Object?>{
                         'invoice': a.invoiceId,
                         'number': a.invoiceNumber,
@@ -431,10 +455,11 @@ class _VoucherChainScreenState extends State<VoucherChainScreen> {
   List<VoucherAllocationDraft> liveAllocationsOf(_ChainLineUi line) {
     return [
       for (final a in line.allocations)
-        if (parseGroupedInt(a.applied.text.trim()) > 0)
+        if (parseMoneyMinor(a.applied.text.trim(), chainLineMinorUnits) > 0)
           VoucherAllocationDraft(
             invoiceId: a.invoiceId,
-            appliedDocMinor: parseGroupedInt(a.applied.text.trim()),
+            appliedDocMinor:
+              parseMoneyMinor(a.applied.text.trim(), chainLineMinorUnits),
             invoiceNumber: a.invoiceNumber,
           ),
     ];
@@ -660,7 +685,7 @@ class _VoucherChainScreenState extends State<VoucherChainScreen> {
     for (final p in proposed) {
       for (final a in line.allocations) {
         if (a.invoiceId == p.invoiceId) {
-          a.applied.text = groupDigits(p.appliedDocMinor);
+          setAmountMinor(a.applied, p.appliedDocMinor, chainLineMinorUnits);
         }
       }
     }
@@ -671,7 +696,11 @@ class _VoucherChainScreenState extends State<VoucherChainScreen> {
   /// تغيير الصندوق المشترك يملأ لقطته ويعيد بناء مطابقات الأسطر كلها
   /// (عملة الصندوق جزء عقد فواتير الطرف المفتوحة).
   Future<void> _onBoxChanged(int? value) async {
-    setState(() => _boxId = value);
+    setState(() {
+      _boxId = value;
+      // س469: خانات سطر السلسلة من صندوقها الجديد.
+      _syncChainLineMinorUnits();
+    });
     _fx.clear();
     await _prefillFxFromLedger();
     for (final line in _lines) {
@@ -902,17 +931,15 @@ class _VoucherChainScreenState extends State<VoucherChainScreen> {
                 },
               ),
             const SizedBox(height: 8),
-            TextField(
+            AmountField(
               key: ValueKey('chain_line_${index}_amount'),
               controller: line.amount,
-              keyboardType: TextInputType.number,
-              inputFormatters: [ThousandsSeparatorInputFormatter()],
+              minorUnits: chainLineMinorUnits,
               onChanged: (_) {
                 setState(() {});
                 _saveWorkDraft();
               },
-              decoration:
-                  InputDecoration(labelText: S.vouchersAmountMinor),
+              label: S.vouchersAmountLabel,
             ),
             TextField(
               controller: line.narration,
@@ -940,15 +967,13 @@ class _VoucherChainScreenState extends State<VoucherChainScreen> {
                 ListTile(
                   dense: true,
                   title: Text(line.allocations[j].label),
-                  subtitle: TextField(
+                  subtitle: AmountField(
                     key: ValueKey(
                         'chain_line_${index}_alloc_${j}_applied'),
                     controller: line.allocations[j].applied,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [ThousandsSeparatorInputFormatter()],
+                    minorUnits: chainLineMinorUnits,
                     onChanged: (_) => _saveWorkDraft(),
-                    decoration: InputDecoration(
-                        labelText: S.vouchersAppliedMinor),
+                    label: S.vouchersAppliedLabel,
                   ),
                 ),
             ],

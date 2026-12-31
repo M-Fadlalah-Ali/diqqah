@@ -83,7 +83,7 @@ void main() {
     await tester.enterText(
         find.widgetWithText(TextField, 'التاريخ (YYYY-MM-DD)'), '2026-03-15');
     await tester.enterText(
-        find.widgetWithText(TextField, 'قيمة الفرق بوحدة صغرى'), '5000');
+        find.widgetWithText(TextField, 'قيمة الفرق'), '50');
     await tester.pump();
 
     // السبب متروك فارغاً عمداً
@@ -126,7 +126,7 @@ void main() {
     await tester.enterText(
         find.widgetWithText(TextField, 'التاريخ (YYYY-MM-DD)'), '2026-03-15');
     await tester.enterText(
-        find.widgetWithText(TextField, 'المبلغ بوحدة صغرى'), '10000');
+        find.widgetWithText(TextField, 'المبلغ'), '100');
     await tester.pump();
 
     await _scrollTo(tester, 'حفظ وترحيل');
@@ -191,7 +191,7 @@ void main() {
 
     // المبلغ 300.00 ثم المقترح الآلي بالأقدمية يعبئ المطبَّق
     await tester.enterText(
-        find.widgetWithText(TextField, 'المبلغ بوحدة صغرى'), '30000');
+        find.widgetWithText(TextField, 'المبلغ'), '300');
     await tester.pump();
     await tester.tap(find.text('اقتراح المطابقة آلياً بالأقدمية'));
     await tester.pump();
@@ -200,8 +200,8 @@ void main() {
     // الحقل المطبَّق عُبئ بالأقدمية بكامل المقترح 300.00 — مفصولاً
     // (D-102): التعبئة البرمجية تعرض بالفواصل كالكتابة
     final appliedField = tester.widget<TextField>(
-        find.widgetWithText(TextField, 'المطبَّق بوحدة صغرى'));
-    expect(appliedField.controller!.text, '30,000');
+        find.widgetWithText(TextField, 'المطبَّق'));
+    expect(appliedField.controller!.text, '300.00');
 
     // حفظ وترحيل — والسند مرحّل والمطبَّق 300.00 يبقى بالفاتورة جزئية
     await _scrollTo(tester, 'حفظ وترحيل');

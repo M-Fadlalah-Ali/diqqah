@@ -155,7 +155,11 @@ void setAmountMinor(
 class AmountField extends StatefulWidget {
   final TextEditingController controller;
   final int minorUnits;
-  final String label;
+
+  /// التسمية المختصرة — أو [decoration] كاملة لمن يريد لاحقة أو مفتاحاً
+  /// (س469: التعامل التبادلي مع أي حقل مال قائم).
+  final String? label;
+  final InputDecoration? decoration;
   final ValueChanged<String>? onChanged;
   final FocusNode? focusNode;
 
@@ -163,7 +167,8 @@ class AmountField extends StatefulWidget {
     super.key,
     required this.controller,
     required this.minorUnits,
-    required this.label,
+    this.label,
+    this.decoration,
     this.onChanged,
     this.focusNode,
   });
@@ -241,10 +246,9 @@ class _AmountFieldState extends State<AmountField> {
         decimal: widget.minorUnits > 0,
       ),
       inputFormatters: [MoneyInputFormatter(minorUnits: widget.minorUnits)],
-      decoration: InputDecoration(
-        labelText: widget.label,
-        errorText: _capError,
-      ),
+      decoration: (widget.decoration ??
+              InputDecoration(labelText: widget.label))
+          .copyWith(errorText: _capError),
       onChanged: _handleChanged,
     );
   }
