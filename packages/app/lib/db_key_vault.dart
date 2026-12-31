@@ -6,6 +6,18 @@ import 'package:diqqah_storage/diqqah_storage.dart'
     show DatabaseKeyVault, dbKeyFromHex, dbKeyHexOf, generateDbKey;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import 'l10n/app_strings.dart';
+
+/// س478 (KV-1): مفتاح القاعدة ضاع من خزنة الجهاز وقاعدة مشفرة قائمة
+/// على القرص — لا توليد صامت لمفتاح جديد فوق بيانات مقفلة إلى الأبد.
+/// يرمي بصوت عالٍ إلى شاشة خطأ الافتتاح برسالة تقول ماذا يفعل صاحبها
+/// (استعادة آخر نسخة — يفكها رمز الاسترداد المطبوع — أو الدعم) بدل
+/// «قاعدة جديدة» تبتلع المشهد.
+class VaultKeyLostException implements Exception {
+  @override
+  String toString() => S.vaultKeyLost;
+}
+
 /// خزنة مفتاح القاعدة على الجهاز — F-150/D-210 P0-ب (س148).
 ///
 /// المفتاح العشوائي 256-bit يولَّد مرة واحدة عند أول فتح ويُحفظ في خزنة
@@ -18,34 +30,51 @@ class SecureStorageKeyVault implements DatabaseKeyVault {
   /// مفتاح التخزين داخل الخزنة — لاحقة .v1 تُهيئ جيلاً للمفتاح.
   final String _storageKey;
 
-  final FlutterSecureStorage _storage;
+  /// س478: القناة الموحدة فوق flutter_secure_storage (نمط
+  /// SecureSecretsBox القائم) — حقن الاختبارات صندوق ذاكرة.
+  final SecureSecretsBox _box;
+
+  /// س478 (KV-1): هل قاعدة قائمة مشفرة على القرص؟ — يقرر الافتتاح
+  /// (main) ويمرره هنا: قراءة فارغة مع «صحيح» = مفتاح ضائع لا أول
+  /// تشغيل. الغائب (سلوك الإرث والاختبارات الضيقة) = التوليد كما كان.
+  final bool Function()? databaseExists;
 
   /// خزنة مفتاح القاعدة — المفتاح `diqqah.db.key.v1` (P0-ب س148).
-  SecureStorageKeyVault([FlutterSecureStorage? storage])
-      : this._(storage, 'diqqah.db.key.v1');
+  SecureStorageKeyVault([SecureSecretsBox? box, this.databaseExists])
+      : _storageKey = 'diqqah.db.key.v1',
+        _box = box ?? SecureSecretsBoxImpl();
 
   /// خزنة مفتاح الملفات المصاحبة (صور الأصناف) — P1-ب (س149/D-210):
   /// KEK مستقل بمفتاح تخزين خاص `diqqah.images.key.v1` — مفاتيح
   /// منفصلة للقاعدة والصور فاستقلال أثر كل طبقة وتدوير مستقبلي
   /// منفصل، وبذات افتراضات الخزنة المنصوية.
-  SecureStorageKeyVault.forImages([FlutterSecureStorage? storage])
-      : this._(storage, 'diqqah.images.key.v1');
-
-  SecureStorageKeyVault._(FlutterSecureStorage? storage, this._storageKey)
-      : _storage = storage ?? const FlutterSecureStorage();
+  ///
+  /// س478 (KV-1 — الحد الموثق): ضياع مفتاح الصور لا يوقف الافتتاح
+  /// (عقد س-123: صورة فاسدة لا تفسد البطاقة) فالتوليد هنا يبقى —
+  /// الصور المشفرة القديمة تعرض نائبها ولا جديد يُقفل. الحارس
+  /// [databaseExists] للقاعدة حصراً.
+  SecureStorageKeyVault.forImages([SecureSecretsBox? box])
+      : _storageKey = 'diqqah.images.key.v1',
+        _box = box ?? SecureSecretsBoxImpl(),
+        databaseExists = null;
 
   @override
   Future<Uint8List> loadOrCreateKey() async {
-    final existing = await _storage.read(key: _storageKey);
+    final existing = await _box.read(_storageKey);
     if (existing != null) {
       // مفتاح قائم بالخزنة — يُعاد كما هو في كل فتح (ثبات القاعدة)،
       // وبأي صيغة شاذة رفض صوت عالٍ (dbKeyFromHex) فلا مفتاح مشوه.
       return dbKeyFromHex(existing);
     }
+    // س478 (KV-1): القراءة الفارغة مع قاعدة مشفرة قائمة = المفتاح
+    // ضاع — لا يولَّد جديد فوقها أبداً (كان يبتلعها صمتاً).
+    if (databaseExists?.call() == true) {
+      throw VaultKeyLostException();
+    }
     // أول تشغيل: توليد عشوائي آمن وحفظ فوري في الخزنة قبل أي مساس
     // بالقاعدة — فشل الحفظ يفشل الافتتاح بدل تشفير بمفتاح لا يعاد.
     final key = generateDbKey();
-    await _storage.write(key: _storageKey, value: dbKeyHexOf(key));
+    await _box.write(_storageKey, dbKeyHexOf(key));
     return key;
   }
 }
@@ -130,9 +159,33 @@ class VaultBackupKeys {
   static const String _recoveryKey = 'diqqah.backup.recovery.v1';
   static const String _revealedKey = 'diqqah.backup.recovery.shown.v1';
 
+  /// س478 (KV-2): النسخة المشتركة بلا حقن — كل نداء الإنتاج (الافتتاح
+  /// ومركز النسخ والإعدادات) يمر بها فلا يتنافس اثنان على التوليد.
+  static VaultBackupKeys? _shared;
+
   final SecureSecretsBox _box;
-  VaultBackupKeys({SecureSecretsBox? box})
-      : _box = box ?? SecureSecretsBoxImpl();
+
+  /// س478 (KV-2): الرحلة الجارية — النداءات المتزامنة تنتظر المستقبل
+  /// ذاته فتولَّد المواد مرة واحدة لا مرة لكل مستدعٍ (كان يمكن أن يولي
+  /// كلٌّ جذراً ورمزاً مختلفين فيكتب آخرهما فوق أولهما فلا يفتح ما عُرض
+  /// على صاحب الجهاز). **وتُنسى الرحلة بانتهائها نجاحاً أو فشلاً:**
+  /// الناجحة تخلف نتيجتها [ _cachedKeys] والفاشلة لا تخلف شيئاً —
+  /// فلا يُنتظر مستقبلٌ من منطقة زمنية ماتت (درس س478: الاختبارات
+  /// الزائفة تسمم مذكرة المستقبلات فيعلق من بعدها إلى الأبد).
+  Future<BackupVaultKeys>? _inFlight;
+
+  /// س478 (KV-2): النتيجة بعد النجاح — قيمٌ لا مستقبلات، فالعبور بين
+  /// الأزمنة آمن.
+  BackupVaultKeys? _cachedKeys;
+
+  VaultBackupKeys._(this._box);
+
+  /// س478 (KV-2): المصنع — بلا حقن نسخة العمل الواحدة للعملية كلها،
+  /// وبالحقن (الاختبارات) نسخة مستقلة بعزلها القائم.
+  factory VaultBackupKeys({SecureSecretsBox? box}) {
+    if (box != null) return VaultBackupKeys._(box);
+    return _shared ??= VaultBackupKeys._(SecureSecretsBoxImpl());
+  }
 
   /// المواد القائمة — null إن غاب أحد السرّين أو نقص (مواد نصفية لا
   /// تُعاد: النسخ تُكتب v4 بالجذر والرمز معاً أو تنخفض v2 موثقة).
@@ -149,14 +202,29 @@ class VaultBackupKeys {
   /// (256-bit بنمط مفتاح القاعدة ذاته) والرمز (بنمط v3 حرفاً) وحفظهما
   /// فوراً قبل أي نسخة تُكتب بهما؛ والقائمان يُعادان كما هما (آمن
   /// التكرار — الجذر ثابت فالنسخ تُقرأ عبر الإقلاعات).
-  Future<BackupVaultKeys> loadOrCreate() async {
-    final existing = await load();
-    if (existing != null) return existing;
-    final root = generateDbKey();
-    final recovery = BackupCipher.generateRecoveryCode();
-    await _box.write(_rootKey, dbKeyHexOf(root));
-    await _box.write(_recoveryKey, recovery);
-    return BackupVaultKeys(rootKey: root, recoveryCode: recovery);
+  Future<BackupVaultKeys> loadOrCreate() {
+    final cached = _cachedKeys;
+    if (cached != null) return Future.value(cached);
+    return _inFlight ??= _doCreateAndMemo();
+  }
+
+  Future<BackupVaultKeys> _doCreateAndMemo() async {
+    try {
+      final existing = await load();
+      if (existing != null) {
+        _cachedKeys = existing;
+        return existing;
+      }
+      final root = generateDbKey();
+      final recovery = BackupCipher.generateRecoveryCode();
+      await _box.write(_rootKey, dbKeyHexOf(root));
+      await _box.write(_recoveryKey, recovery);
+      final keys = BackupVaultKeys(rootKey: root, recoveryCode: recovery);
+      _cachedKeys = keys;
+      return keys;
+    } finally {
+      _inFlight = null;
+    }
   }
 
   /// هل طُبع الرمز مرة واحدة عند أول تشغيل؟ — الراية بالخزنة ذاتها
@@ -185,21 +253,52 @@ class LogRootVault {
   /// BackupSecretsStore/VaultBackupKeys عينه).
   static const String _rootKey = 'diqqah.log.root.v1';
 
+  /// س478 (KV-2): النسخة المشتركة بلا حقن — عين VaultBackupKeys
+  /// (الافتتاح ومركز النسخ على العملية كلها).
+  static LogRootVault? _shared;
+
   final SecureSecretsBox _box;
-  LogRootVault({SecureSecretsBox? box})
-      : _box = box ?? SecureSecretsBoxImpl();
+
+  /// س478 (KV-2): الرحلة الجارية — عين VaultBackupKeys (تُنسى
+  /// بانتهائها فلا يُنتظر مستقبل من منطقة ميتة — درس س478).
+  Future<List<int>>? _inFlight;
+
+  /// س478 (KV-2): النتيجة بعد النجاح — قيم لا مستقبلات.
+  List<int>? _cachedRoot;
+
+  LogRootVault._(this._box);
+
+  /// س478 (KV-2): المصنع — بلا حقن نسخة العمل الواحدة، وبالحقن نسخة
+  /// مستقلة للاختبارات.
+  factory LogRootVault({SecureSecretsBox? box}) {
+    if (box != null) return LogRootVault._(box);
+    return _shared ??= LogRootVault._(SecureSecretsBoxImpl());
+  }
 
   /// الجذر الحاضر أو المولَّد — أول تشغيل يولد ويكتب فوراً قبل أي
   /// ختم (فشل الكتابة يرمي بصوت عالٍ فلا جذر بلا خزنة — نمط س148)،
   /// والقائم يُعاد كما هو (آمن التكرار).
-  Future<List<int>> loadOrCreate() async {
-    final existing = await _box.read(_rootKey);
-    if (existing != null && existing.isNotEmpty) {
-      return dbKeyFromHex(existing);
+  Future<List<int>> loadOrCreate() {
+    final cached = _cachedRoot;
+    if (cached != null) return Future.value(cached);
+    return _inFlight ??= _doCreateAndMemo();
+  }
+
+  Future<List<int>> _doCreateAndMemo() async {
+    try {
+      final existing = await _box.read(_rootKey);
+      if (existing != null && existing.isNotEmpty) {
+        final root = dbKeyFromHex(existing);
+        _cachedRoot = root;
+        return root;
+      }
+      final root = generateDbKey();
+      await _box.write(_rootKey, dbKeyHexOf(root));
+      _cachedRoot = root;
+      return root;
+    } finally {
+      _inFlight = null;
     }
-    final root = generateDbKey();
-    await _box.write(_rootKey, dbKeyHexOf(root));
-    return root;
   }
 }
 

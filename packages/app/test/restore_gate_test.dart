@@ -78,6 +78,18 @@ void main() {
     final gate = await db.restoreGate();
     expect(gate!.locked, isTrue);
     expect(gate.attempts, 5);
+    expect(gate.lockedAt, isNotNull,
+        reason: 'س477: أول دخول للقفل يختم لحظته');
+
+    // س477 (RS-2): «إعادة المحاولة لاحقاً» داخل مهلة التهدئة لا تفتح
+    // القفل — رسالة الباقي منها، والبوابة باقية مقفلة بعداداتها.
+    await tester.tap(find.text('إعادة المحاولة لاحقاً'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.textContaining('القفل مؤقت'), findsOneWidget);
+    final still = await db.restoreGate();
+    expect(still!.locked, isTrue);
+    expect(still.attempts, 5);
   });
 
   testWidgets('النجاح: ملخص مصفّى بشارة سلامة وحدثا تدقيق ومفتاح ممسوح',
@@ -108,6 +120,18 @@ void main() {
 
     await tester.tap(find.text('متابعة'));
     await tester.pump(const Duration(milliseconds: 200));
+
+    // س477 (RS-4/د): حدث «عرض الملخص» والتسليح والمسح صارت بعد إغلاق
+    // الحوار (العرض حدث فعلاً قبل تسجيله) — استطلاع بنوافذ واقعية
+    // حتى تمسح البوابة (نمط الملف الموثوق ذاته — درس #443).
+    var cleared = false;
+    for (var i = 0; i < 60 && !cleared; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+      cleared = await db.restoreGate() == null;
+    }
+    expect(cleared, isTrue, reason: 'البوابة لم تُمسح بعد إغلاق الملخص');
 
     // §5-7/§6: حدثا التدقيق كلاهما، والبوابة ممسوحة، والجلسة للمدير.
     expect(await db.restoreGate(), isNull);

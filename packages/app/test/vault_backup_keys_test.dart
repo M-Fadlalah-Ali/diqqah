@@ -114,6 +114,62 @@ void main() {
     expect(await LogRootVault(box: _MemoryBox()).loadOrCreate(),
         hasLength(32));
   });
+
+  test('س478 (KV-2): المصنع بلا حقن نسخة واحدة مشتركة لكل العملية', () {
+    expect(VaultBackupKeys(), same(VaultBackupKeys()),
+        reason: 'الافتتاح ومركز النسخ والإعدادات على نسخة واحدة فلا '
+            'سباق توليد بينهم');
+    expect(LogRootVault(), same(LogRootVault()));
+    // والمحقون (الاختبارات) نسخ مستقلة بعزلها القائم.
+    expect(VaultBackupKeys(box: _MemoryBox()),
+        isNot(same(VaultBackupKeys(box: _MemoryBox()))));
+  });
+
+  test('س478 (KV-2): نداءان متزامنان على نسخة واحدة → جذر واحد '
+      'مكتوب مرة واحدة', () async {
+    final box = _SlowBox(_MemoryBox());
+    final store = VaultBackupKeys(box: box);
+    final a = store.loadOrCreate();
+    final b = store.loadOrCreate();
+    expect((await a).rootKey, equals((await b).rootKey));
+    expect(box.writeCount('diqqah.backup.root.v1'), 1,
+        reason: 'الاحتجاز يمنع توليدَين متزامنين لجذرين مختلفين');
+    expect(box.writeCount('diqqah.backup.recovery.v1'), 1);
+  });
+
+  test('س478 (KV-2): جذر السجلات كذلك — نداءان متزامنان جذر واحد', () async {
+    final box = _SlowBox(_MemoryBox());
+    final store = LogRootVault(box: box);
+    final a = store.loadOrCreate();
+    final b = store.loadOrCreate();
+    expect(await a, equals(await b));
+    expect(box.writeCount('diqqah.log.root.v1'), 1);
+  });
+
+  test('س478 (KV-1): قراءة فارغة مع قاعدة قائمة مشفرة → مفتاح ضائع '
+      'بصوت عالٍ لا توليد صامت', () async {
+    final box = _MemoryBox();
+    final vault = SecureStorageKeyVault(box, () => true);
+    await expectLater(
+        vault.loadOrCreateKey(), throwsA(isA<VaultKeyLostException>()));
+    // الخزنة لم تُكتب شيئاً — لا مفتاح جديد فوق القاعدة القائمة.
+    expect(await box.read('diqqah.db.key.v1'), isNull);
+  });
+
+  test('س478 (KV-1): لا قاعدة (أول تشغيل حقيقي) → التوليد يعمل',
+      () async {
+    final box = _MemoryBox();
+    final vault = SecureStorageKeyVault(box, () => false);
+    expect(await vault.loadOrCreateKey(), hasLength(32));
+    expect(await box.read('diqqah.db.key.v1'), isNotNull);
+  });
+
+  test('س478 (KV-1): بلا فاحص (مسار الإرث والحقن الضيق) → كما كان',
+      () async {
+    final box = _MemoryBox();
+    final vault = SecureStorageKeyVault(box);
+    expect(await vault.loadOrCreateKey(), hasLength(32));
+  });
 }
 
 /// صندوق يرمي دائماً — محاكاة خزنة الجهاز الفاشلة.
@@ -136,4 +192,33 @@ Future<List<int>?> _failingLiveLogRootOrNull(SecureSecretsBox box) async {
   } catch (_) {
     return null;
   }
+}
+
+/// صندوق بطيء يعدّ كتاباته — محاكاة خزنة بطيئة تحت نداءين متزامنين
+/// (سباق KV-2 القائم قبل س478).
+class _SlowBox implements SecureSecretsBox {
+  final _MemoryBox _inner;
+  final Map<String, int> _writes = {};
+  _SlowBox(this._inner);
+
+  @override
+  Future<String?> read(String key) async {
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    return _inner.read(key);
+  }
+
+  @override
+  Future<void> write(String key, String value) async {
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    _writes[key] = (_writes[key] ?? 0) + 1;
+    return _inner.write(key, value);
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    return _inner.delete(key);
+  }
+
+  int writeCount(String key) => _writes[key] ?? 0;
 }

@@ -1,5 +1,5 @@
 import 'dart:async' show unawaited;
-import 'dart:io' show Directory;
+import 'dart:io' show Directory, File;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
@@ -268,6 +268,21 @@ class _AppGateState extends State<AppGate> {
     _resolve();
   }
 
+  /// س478 (KV-1): فاحص ضياع مفتاح القاعدة — هل على القرص قاعدة
+  /// مشفرة قائمة؟ قاعدة نص صريح (هجرة الإرث حديثاً أو لقطة نصية)
+  /// تحتاج المفتاح المولَّد فتفتح طريق التوليد، والغائب أو الصغير
+  /// أولُ تشغيل حقيقي. الفحص بالترويسة القائمة من التخزين
+  /// (fileIsPlaintextSqlite — بيانات وصفية رخيقة لا فتح ملف).
+  static bool _existingEncryptedDb(String dbPath) {
+    try {
+      final f = File(dbPath);
+      if (!f.existsSync() || f.lengthSync() < 100) return false;
+      return !fileIsPlaintextSqlite(dbPath);
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> _resolve() async {
     // D-197: كل خطوة افتتاح محاطة حرساً — درس العلة الميدانية
     // (تحديث b24→b26 فشلَ ولو أظهر دورة أبدية بلا كلمة): أي رمي
@@ -323,8 +338,12 @@ class _AppGateState extends State<AppGate> {
         // النص الصريح للمثبتين فوق حزم سابقة عند أول فتح (لقطة preenc
         // ثم VACUUM INTO ثم rekey ثم إعادة تسمية — فشل آمن بأي خطوة).
         db = DiqqahDatabase(
-            filePath: dbPath,
-            keyVault: SecureStorageKeyVault(),
+            // س478 (KV-1): فاحص الضياع — قراءة الخزنة الفارغة مع قاعدة
+            // مشفرة قائمة على القرص مفتاحٌ ضائع لا «أول تشغيل»، فترمي
+            // الخزنة برسالتها إلى شاشة الخطأ بدل توليد صامت فوق بيانات
+            // مقفلة إلى الأبد.
+            keyVault: SecureStorageKeyVault(
+                null, () => _existingEncryptedDb(dbPath)),
             logRootKey: liveLogRoot);
         // د-197: تسخين الاتصال هنا حصراً كي يقع تحميل المفتاح والترحيل
         // والتشفير تحت حرس هذه المرحلة بلا استثناء صامت لاحق.

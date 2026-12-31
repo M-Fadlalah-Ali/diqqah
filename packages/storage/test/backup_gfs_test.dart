@@ -328,8 +328,32 @@ void main() {
       expect((await db.restoreGate())!.locked, isTrue);
       // البوابة المقفلة لا تزيد محاولات أكثر (كل زيادة لا أثر).
       expect(await db.bumpRestoreGateAttempts(), 6);
-      await db.resetRestoreGateAttempts();
-      final after = await db.restoreGate();
+      // س477 (RS-2): داخل مهلة التهدئة لا فتح ولا تصفير — القفل باقٍ
+      // والختمة (lockedAt) محفوظة لا تُجدَّد بالزيادة العديمة الأثر.
+      expect(await db.resetRestoreGateAttempts(), isFalse);
+      var after = await db.restoreGate();
+      expect(after!.locked, isTrue);
+      expect(after.attempts, 6);
+      expect(after.lockedAt, isNotNull);
+      // س477: بوابات الجيل القديم (بلا ختمة) تُقاس على زمن الاستعادة —
+      // استعادة قديمة = مهلة منقضية فيفتح القفل ويُصفَّر.
+      await db.customStatement(
+          "UPDATE app_meta SET value = ? WHERE key = 'restore.gate'", [
+        '{"at":"2020-01-01T00:00:00.000Z","source":"b.dqk","attempts":6,'
+            '"locked":true}'
+      ]);
+      expect(await db.resetRestoreGateAttempts(), isTrue);
+      after = await db.restoreGate();
+      expect(after!.locked, isFalse);
+      expect(after.attempts, 0);
+      // س477: والختمة المتقادمة كذلك (جيل س477 بعد انقضاء المهلة).
+      await db.customStatement(
+          "UPDATE app_meta SET value = ? WHERE key = 'restore.gate'", [
+        '{"at":"2026-11-13T08:00:00.000Z","source":"b.dqk","attempts":6,'
+            '"locked":true,"lockedAt":"2026-11-13T08:00:00.000Z"}'
+      ]);
+      expect(await db.resetRestoreGateAttempts(), isTrue);
+      after = await db.restoreGate();
       expect(after!.locked, isFalse);
       expect(after.attempts, 0);
       await db.clearRestoreGate();

@@ -222,7 +222,7 @@ class _BackupSectionState extends State<BackupSection> {
     BackupVaultKeys? keys;
     try {
       keys = await _vaultStore.loadOrCreate();
-    } catch (_) {
+    } catch (e) {
       keys = null;
     }
     if (!mounted) return;

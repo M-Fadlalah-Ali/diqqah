@@ -18,6 +18,7 @@ import 'package:path/path.dart' as p;
 
 import 'backup_center.dart';
 import 'db_key_vault.dart';
+import 'hijri_display.dart' show displayDate;
 import 'item_images.dart';
 import 'session.dart';
 import 'dq_log.dart';
@@ -41,18 +42,41 @@ Future<bool> runRestoreFlow(
   String? password,
 }) async {
   final messenger = ScaffoldMessenger.of(context);
+  // س477 (RS-4/هـ — د): وقائع النسخة المختارة من الملف نفسه (تاريخ
+  // تعديل وحجم) — يقرأها الحوار قبل السؤال فيرى صاحب القرار ماذا
+  // يستبدل لا اسم ملف وحده. قراءة وصفية متزامنة رخيصة (نمط الكتالوج
+  // القائم) فلا يؤخر الحوار إطاراً — والفشل يسقط السطر (وقائع كمال لا
+  // شرط استعادة).
+  String? factsLine;
+  try {
+    final stat = FileStat.statSync(backupPath);
+    final kb = (stat.size / 1024).round();
+    factsLine = S.restoreConfirmFacts(
+        displayDate(stat.modified.toIso8601String().substring(0, 10)),
+        S.sizeKb(kb));
+  } catch (_) {}
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (_) => AlertDialog(
+    builder: (dialogContext) => AlertDialog(
       title:       Text(S.restoreConfirmTitle),
-      content: Text(
-          S.restoreConfirmBody(p.basename(backupPath))),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(S.restoreConfirmBody(p.basename(backupPath))),
+          if (factsLine != null) ...[
+            const SizedBox(height: 8),
+            Text(factsLine,
+                style: const TextStyle(fontSize: 12)),
+          ],
+        ],
+      ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () => Navigator.pop(dialogContext, false),
             child:       Text(S.storageBackOut)),
         FilledButton(
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () => Navigator.pop(dialogContext, true),
             child:       Text(S.restoreAction)),
       ],
     ),
@@ -203,23 +227,44 @@ Future<bool> runRestoreFlow(
       candidate.dispose();
     }
   } on CorruptBackupException catch (e) {
+    // س477 (RS-1): فشل الاستعادة لا يوقف النسخ الدورية — المجدول
+    // أُوقف فوق (§8-5) فكل فرع فاشل يعيده فوراً — إلا قاعدةً غلقتها
+    // applyRestore في منتصف الاستبدال (جسّ النبض أدناه يكشفها فلا
+    // يُستأنف مجدولٌ فوق ميتة).
+    if (await _dbAlive(db)) BackupCenter.instance?.resume();
     if (context.mounted) {
       messenger.showSnackBar(SnackBar(content: Text('$e${dqTag(e)}')));
     }
     return false;
   } on BackupNewerSchemaException catch (e) {
+    if (await _dbAlive(db)) BackupCenter.instance?.resume();
     if (context.mounted) {
       messenger.showSnackBar(SnackBar(content: Text('$e${dqTag(e)}')));
     }
     return false;
   } catch (e) {
+    if (await _dbAlive(db)) BackupCenter.instance?.resume();
     if (context.mounted) {
       messenger.showSnackBar(
           SnackBar(content: Text(S.restoreFailed(e, dqTag(e)))));
     }
     return false;
   } finally {
-    // المجدول يعود مع الإقلاع الجديد — إيقافٌ صريح أعلاه فيبدأ من جديد.
+    // س477 (RS-1): نجاح الاستعادة وحده يترك الإيقاف دائماً — القاعدة
+    // القديمة غُلقت والمركز أُطفئ فوقه فالعودة بإقلاع جديد حصراً.
+  }
+}
+
+/// س477 (RS-1): جسّ نبض القاعدة — استعلام «SELECT 1» رخيص يكشف الميتة
+/// (المغلقة بيد applyRestore ترمي StateError حارسةً) فلا يُستأنف مجدول
+/// فوقها. drift لا يكشف الميتة بموصل عام (isOpen يبقى صادقاً بعد الغلق)
+/// فالجسّ العملي الصادق هذا هو الطريق.
+Future<bool> _dbAlive(DiqqahDatabase db) async {
+  try {
+    await db.customSelect('SELECT 1').get();
+    return true;
+  } catch (_) {
+    return false;
   }
 }
 
@@ -452,30 +497,9 @@ class _RestoreGateScreenState extends State<RestoreGateScreen> {
         'integrity': integrity,
       },
     );
-    final shownFields = [
-      'last_document',
-      'users_count',
-      'invoices_count',
-      'integrity_badge',
-      if (canSeeDetails) 'details_full',
-    ];
-    await widget.db.recordSystemEvent(
-      'restore_summary_shown',
-      userId: user.id,
-      payload: {'fields': shownFields},
-    );
-    // د-3 (§25.7، س136): تسليح نافذة التراجع بعد أحداث التدقيق — خط
-    // الأساس يسبق أول كتابة حقيقية فأول حدث بعده يغلق النافذة (الحارس
-    // سجل الأحداث). بلا لقطة مزروعة لا نافذة ولا زر — بصدق.
+    // د-3 (§25.7، س136): لقطة التراجع تُقرأ هنا — التسليح بعد إغلاق
+    // الملخص (س477/د أعلاه) لا قبله.
     final snap = gate?.snapshot ?? '';
-    if (snap.isNotEmpty) {
-      try {
-        await widget.db.armRollbackWindow(snapshotFileName: snap);
-      } catch (_) {
-        // فشل التسليح لا يمنع الاجتياز — النافذة رفاهية حماية لا شرط عمل.
-      }
-    }
-    await widget.db.clearRestoreGate();
     if (!mounted) return;
     setState(() => _busy = false);
     await showDialog<void>(
@@ -489,12 +513,34 @@ class _RestoreGateScreenState extends State<RestoreGateScreen> {
             gate == null || gate.source.isEmpty ? null : p.basename(gate.source),
         deviceName: deviceName,
         canSeeDetails: canSeeDetails,
-        onDone: () {
-          Navigator.pop(context);
-          widget.onCleared();
-        },
+        onDone: () => Navigator.pop(context),
       ),
     );
+    // س477 (RS-4/د): حدث «عرض الملخص» يُسجَّل بعد عرضه فعلاً — كان
+    // يُكتب قبل الحوار فيثبت عرضاً لم يحدث لو قُتل التطبيق فوقه. وترتيب
+    // الحدث قبل تسليح نافذة التراجع محفوظ حرفاً (أول كتابة بعد خط
+    // الأساس تغلق النافذة — الحارس سجل الأحداث).
+    final shownFields = [
+      'last_document',
+      'users_count',
+      'invoices_count',
+      'integrity_badge',
+      if (canSeeDetails) 'details_full',
+    ];
+    await widget.db.recordSystemEvent(
+      'restore_summary_shown',
+      userId: user.id,
+      payload: {'fields': shownFields},
+    );
+    if (snap.isNotEmpty) {
+      try {
+        await widget.db.armRollbackWindow(snapshotFileName: snap);
+      } catch (_) {
+        // فشل التسليح لا يمنع الاجتياز — النافذة رفاهية حماية لا شرط عمل.
+      }
+    }
+    await widget.db.clearRestoreGate();
+    widget.onCleared();
   }
 
   Future<void> _reloadGate() async {
@@ -504,8 +550,25 @@ class _RestoreGateScreenState extends State<RestoreGateScreen> {
   }
 
   Future<void> _retryLater() async {
-    await widget.db.resetRestoreGateAttempts();
+    // س477 (RS-2): «لاحقاً» صارت لاحقاً فعلاً — فتح القفل بمهلة تهدئة
+    // (kRestoreGateCooldown) لا بتصفير آنيّ بلا مصادقة يجعل سقف
+    // المحاولات الخمس شكلياً. داخل المهلة يبقى القفل ويُعرض الباقي
+    // منها؛ وبعدها يفتح ويُصفَّر العداد.
+    final opened = await widget.db.resetRestoreGateAttempts();
     _password.clear();
+    if (!mounted) return;
+    if (!opened) {
+      final gate = _gate;
+      final since = gate?.lockedAt ?? gate?.at;
+      final remain = since == null
+          ? kRestoreGateCooldown
+          : kRestoreGateCooldown - DateTime.now().difference(since);
+      final minutes = remain.isNegative
+          ? 0
+          : remain.inMinutes + (remain.inSeconds % 60 == 0 ? 0 : 1);
+      setState(() => _notice = S.restoreRetryCooldown(minutes));
+      return;
+    }
     await _reloadGate();
     if (mounted) {
       setState(() => _notice = null);
@@ -672,6 +735,11 @@ class _RestoreGateScreenState extends State<RestoreGateScreen> {
 
 /// ملخص ما بعد الاستعادة (§6) — سطر واحد مبسّط، مصفّى بالصلاحيات،
 /// بشارة سلامة للجميع وزر تفاصيل لصاحب التقارير.
+///
+/// س477 (RS-4/أ): البشارة ثلاث حالات لا اثنتين — «سليمة» خضراء، و«غير
+/// سليمة» حمراء (فحص أراد نصاً غير ok: تلف حقيقي)، و«غير مؤكدة» رمادية
+/// (تعذر تشغيل الفحص نفسه) — فما كان «مجهول» واحداً يخفي التلف عن
+/// صاحب القرار. ونتيجة الفحص الخام تُعرض لصاحب التقارير تحتها.
 class _RestoreSummaryDialog extends StatelessWidget {
   final RestoreSummaryFacts facts;
   final String integrity;
@@ -694,11 +762,19 @@ class _RestoreSummaryDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final badgeColor = integrity == 'ok'
-        ? diqqahLanesOf(context).positive.fg
-        : cs.error;
-    final badgeLabel =
-        integrity == 'ok' ? S.restoreDbIntegrityOk : S.restoreDbIntegrityUnknown;
+    final checked = integrity != 'unknown';
+    final corrupt = checked && integrity != 'ok';
+    final badgeColor = corrupt
+        ? cs.error
+        : (integrity == 'ok' ? diqqahLanesOf(context).positive.fg : cs.outline);
+    final badgeLabel = corrupt
+        ? S.restoreDbIntegrityCorrupt
+        : (integrity == 'ok'
+            ? S.restoreDbIntegrityOk
+            : S.restoreDbIntegrityUnknown);
+    final metaDate = backupAt == null
+        ? S.restoreNoMetaDate
+        : displayDate(backupAt!.toIso8601String().substring(0, 10));
     return AlertDialog(
       title:       Text(S.restoreSucceeded),
       content: Column(
@@ -712,6 +788,11 @@ class _RestoreSummaryDialog extends StatelessWidget {
               Expanded(child: Text(badgeLabel)),
             ],
           ),
+          if (corrupt && canSeeDetails) ...[
+            const SizedBox(height: 4),
+            Text(S.restoreIntegrityDetail(integrity),
+                style: const TextStyle(fontSize: 12)),
+          ],
           const SizedBox(height: 12),
           Text(
             S.restoreSnapshotStats(facts.lastDocumentDateText ?? S.restoreNoDocuments, facts.usersCount, facts.invoicesCount),
@@ -719,7 +800,7 @@ class _RestoreSummaryDialog extends StatelessWidget {
           if (canSeeDetails) ...[
             const Divider(),
             Text(
-              S.restoreSnapshotMeta(backupAt?.toIso8601String() ?? S.vouchersUnknownParty, sourceName ?? S.vouchersUnknownParty, deviceName ?? S.restoreUnnamed, DiqqahDatabase.schemaVersionValue),
+              S.restoreSnapshotMeta(metaDate, sourceName ?? S.restoreNoMetaDate, deviceName ?? S.restoreUnnamed, DiqqahDatabase.schemaVersionValue),
             ),
           ],
         ],

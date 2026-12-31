@@ -3389,6 +3389,9 @@ class DiqqahDatabase extends _$DiqqahDatabase {
         source: '${map['source']}',
         attempts: (map['attempts'] as num?)?.toInt() ?? 0,
         locked: map['locked'] == true,
+        // س477 (RS-2): لحظة القفل — الغائب (جيل قديم) يرجع لزمن
+        // الاستعادة في [resetRestoreGateAttempts] (أقصى جهد صادق).
+        lockedAt: DateTime.tryParse('${map['lockedAt'] ?? ''}'),
         snapshot:
             map['snapshot'] == null ? null : '${map['snapshot']}',
       );
@@ -3403,6 +3406,9 @@ class DiqqahDatabase extends _$DiqqahDatabase {
       'source': state.source,
       'attempts': state.attempts,
       'locked': state.locked,
+      // س477 (RS-2): لحظة القفل تسافر مع الحالة — والمفتاح إضافي
+      // فالبوابات القديمة (بلا لحظة) تُقرأ lockedAt=null.
+      if (state.lockedAt != null) 'lockedAt': state.lockedAt!.toIso8601String(),
       if (state.snapshot != null) 'snapshot': state.snapshot,
     });
     final existing = await (select(appMeta)
@@ -3418,6 +3424,9 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   }
 
   /// محاولة دخول فاشلة — يعيد العدد الجديد، وعند الخامسة يقفل (§5-5).
+  /// س477 (RS-2): أول دخول للقفل يختم لحظته [RestoreGateState.lockedAt]
+  /// — مرجع مهلة التهدئة — وما دام مقفلاً تبقى ختمته (لا تجديد بكل
+  /// زيادة عديمة الأثر).
   Future<int> bumpRestoreGateAttempts() async {
     final gate = await restoreGate();
     if (gate == null) return 0;
@@ -3427,22 +3436,40 @@ class DiqqahDatabase extends _$DiqqahDatabase {
       source: gate.source,
       attempts: attempts,
       locked: attempts >= 5 || gate.locked,
+      lockedAt: (attempts >= 5 && !gate.locked)
+          ? DateTime.now()
+          : gate.lockedAt,
       snapshot: gate.snapshot,
     ));
     return attempts;
   }
 
   /// إعادة المحاولة لاحقاً (§5-5) — تفتح القفل وترجّع المحاولات صفراً.
-  Future<void> resetRestoreGateAttempts() async {
+  ///
+  /// س477 (RS-2): فتح القفل صار بمهلة تهدئة [kRestoreGateCooldown] —
+  /// داخلها لا فتح ولا تصفير (false والقفل باقٍ)، وبعدها يفتح ويصفّر
+  /// (true). بوابات الجيل القديم بلا ختمة تقفل تُقاس على زمن الاستعادة
+  /// (at) مرجعاً أقصى جهد — ونداء البوابة غير المقفلة يفتح حصراً
+  /// (التهدئة للقفل لا للعدّ).
+  Future<bool> resetRestoreGateAttempts() async {
     final gate = await restoreGate();
-    if (gate == null) return;
+    if (gate == null) return false;
+    if (gate.locked) {
+      final since = gate.lockedAt ?? gate.at;
+      if (since != null &&
+          DateTime.now().difference(since) < kRestoreGateCooldown) {
+        return false;
+      }
+    }
     await _writeRestoreGate(RestoreGateState(
       at: gate.at,
       source: gate.source,
       attempts: 0,
       locked: false,
+      lockedAt: null,
       snapshot: gate.snapshot,
     ));
+    return true;
   }
 
   /// اجتياز البوابة — يمسح المفتاح كله فلا إقلاع قادم يسأل ثانية.
@@ -8621,6 +8648,11 @@ class RestoreGateState {
   final int attempts;
   final bool locked;
 
+  /// س477 (RS-2): لحظة دخول القفل — مرجع مهلة التهدئة التي يشترطها
+  /// فتح القفل بـ[resetRestoreGateAttempts]. الفارغ (بوابات الجيل القديم
+  /// قبل س477) يرجع لزمن الاستعادة [at] مرجعاً أقصى جهد.
+  final DateTime? lockedAt;
+
   /// د-3 (§25.7، س136): اسم ملف لقطة ما قبل الاستعادة التي أنشأتها
   /// applyRestore لهذه الاستعادة — عينها التي تثبتها نافذة التراجع
   /// وتستعيدها بمر المسار ذاته. الفارغ (بوابات الجيل القديم) = لا زر.
@@ -8631,9 +8663,16 @@ class RestoreGateState {
     required this.source,
     required this.attempts,
     required this.locked,
+    this.lockedAt,
     this.snapshot,
   });
 }
+
+/// س477 (RS-2 — بكلمة المالك «حاول لاحقاً» صارت تعني لاحقاً فعلاً):
+/// مهلة تهدئة قفل بوابة الاستعادة — لا يُفتح القفل ولا يُصفَّر العداد
+/// قبلها، فما كان سقفاً شكلياً صار سقفاً حقيقياً: خمس محاولات ثم
+/// انتظار، فخمس ثم انتظار (نمط قفل الهاتف المألوف).
+const Duration kRestoreGateCooldown = Duration(minutes: 30);
 
 /// حقائق ملخص ما بعد الاستعادة (تكليف §6) — تشغيلية غير حساسة:
 /// سطر واحد يكشف الاستعادة الخطأ فوراً بلا كشف مالي.
