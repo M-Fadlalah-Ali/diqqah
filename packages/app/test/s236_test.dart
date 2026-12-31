@@ -10,6 +10,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_app/bank_recon_screen.dart';
 import 'package:diqqah_app/boxes_screen.dart';
 
+import 'seed_cycle.dart';
 import 'test_guard.dart';
 
 void main() {
@@ -140,6 +141,8 @@ void main() {
         () async {
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
+      // س484: تواريخ السند والتسوية الثابتة (2026) فتجمَّد سنتها أولاً.
+      await freezeFiscalYear(db);
       final boxId = await db.createCashBox(
           name: 'بنك الاتحاد',
           currencyId: 1,
@@ -268,6 +271,8 @@ void main() {
         (tester) async {
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
+      // س484: تواريخ السند الثابتة (2026) فتجمَّد سنتها أولاً.
+      await freezeFiscalYear(db);
       final boxId = await db.createCashBox(
           name: 'بنك الاتحاد',
           currencyId: 1,
@@ -298,6 +303,11 @@ void main() {
       expect(find.textContaining('600.00'), findsOneWidget,
           reason: 'الدفتري معلن بشاشته');
 
+      // س484: تاريخ التسوية داخل السنة المجمّدة (2026) — افتراض الشاشة
+      // «اليوم» (2027) لا فترة حاضنة له بعد التجميد فالترحيل يُرفض.
+      await tester.enterText(
+          find.widgetWithText(TextField, 'التاريخ (YYYY-MM-DD)'), '2026-11-28');
+      await tester.pump();
       await tester.enterText(
           find.widgetWithText(TextField, 'رصيد كشف البنك'), '570');
       await tester.pump();

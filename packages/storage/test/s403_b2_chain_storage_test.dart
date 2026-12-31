@@ -3,6 +3,8 @@ import 'package:drift/drift.dart' show Variable;
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
 
+import 'frozen_year.dart';
+
 /// اختبارات س403 (ب-2 — بأمر المالك «انتقل إلى تنفيذ ب-2»): ترحيل سلسلة
 /// السندات بالمحرك — كل سطر سند تام بفحوصه الكاملة، والحفظ الذرّ (كله
 /// أو لا شيء بالترحيل)، وفحص رصيد الصندوق على المجموع مرة واحدة
@@ -11,8 +13,11 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 void main() {
   late DiqqahDatabase db;
 
-  setUp(() {
+  setUp(() async {
     db = DiqqahDatabase.inMemory();
+    // س484: تواريخ الأرضية الثابتة (2026-03-15) فتُضاف سنتها بفتراتها
+    // بجوار سنة الساعة (درس رأس السنة).
+    await ensureFrozenYear(db);
   });
 
   tearDown(() async {

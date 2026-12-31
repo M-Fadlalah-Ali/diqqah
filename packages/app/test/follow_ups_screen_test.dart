@@ -147,7 +147,9 @@ void main() {
       await tester.enterText(field, '2026-13-99');
       await tester.pump();
       expect(find.textContaining('(DQ-1026)'), findsOneWidget);
-      await tester.enterText(field, '2026-01-01');
+      // س484 (درس انقلاب السنة): التاريخ الصالح برأس سنة الساعة —
+      // القاعدة تفتح فترات سنة الساعة لا سنة ثابتة.
+      await tester.enterText(field, '${DateTime.now().year}-01-01');
       await tester.pump();
       expect(find.textContaining('(DQ-1026)'), findsNothing);
     });

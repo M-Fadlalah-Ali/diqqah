@@ -9,6 +9,8 @@ import 'package:drift/drift.dart' show Variable;
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
+import 'frozen_year.dart';
+
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
@@ -19,6 +21,10 @@ void main() {
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp('diqqah_m9_test_');
     db = DiqqahDatabase(filePath: p.join(tempDir.path, 'diqqah.db'));
+    // س484: تواريخ الشراء والجلسة الثابتة (مارس 2026) فتُضاف سنتها
+    // بفتراتها بجوار سنة الساعة — وقيد التسوية بتاريخ اليوم ففترته
+    // بسنة الساعة باقية (درس رأس السنة).
+    await ensureFrozenYear(db);
     await db.insertUnit(name: 'قطعة');
   });
 

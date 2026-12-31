@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:diqqah_domain/diqqah_domain.dart'
+    show formatDocumentNumber;
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_app/settings_screen.dart';
 
 import 'settings_sheets_helper.dart';
+import 'seed_cycle.dart';
 import 'test_guard.dart';
 
 /// اختبارات دفعة (19) — صيغة الترقيم الجديدة D-169 (س56 بلفظ المالك
@@ -41,6 +44,9 @@ void main() {
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    // س484 (درس انقلاب السنة): سنة الدورة المجمدة 2026 — معاينة الترقيم
+    // بأرقامها الثابتة (26000001) لا بساعة الصندوق.
+    await freezeFiscalYear(db);
     final managerId =
         await db.createManager(name: 'المالك', login: 'owner', passwordHash: 's:h');
     // س386/SE-1: الترقيم سياسة حساسة بيد المدير — فجلسته أرضية الاختبار.
@@ -61,7 +67,10 @@ void main() {
     await scrollTo(tester, 'ترقيم المستندات');
     expect(find.text('ترقيم المستندات'), findsOneWidget);
     // الافتراضي 6 نافذ والمعاينة به (رقم 1 من سنة اليوم بعرض 6)
-    expect(find.textContaining('معاينة: «فاتورة بيع 26000001»'),
+    final previewYear = DateTime.now().year;
+    expect(
+        find.textContaining(
+            'معاينة: «فاتورة بيع ${formatDocumentNumber(previewYear, 1, counterWidth: 6)}»'),
         findsOneWidget);
 
     // ═══ الحالة الأولى: الرفض — قبل وجود أي إشعار في الحياة ═══
@@ -91,8 +100,11 @@ void main() {
         find.widgetWithText(TextField, 'عدد خانات العدّاد بعد السنة (3–8)'),
         '5');
     await tester.pump();
-    expect(find.textContaining('فاتورة بيع 2600001'), findsOneWidget,
-        reason: 'المعاينة الحية بمثال المالك «2600001»');
+    expect(
+        find.textContaining(
+            'فاتورة بيع ${formatDocumentNumber(DateTime.now().year, 1, counterWidth: 5)}'),
+        findsOneWidget,
+        reason: 'المعاينة الحية بمثال المالك بعرض 5 لسنة اليوم');
     await tester.ensureVisible(find.text('حفظ عدد خانات العدّاد'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('حفظ عدد خانات العدّاد'));

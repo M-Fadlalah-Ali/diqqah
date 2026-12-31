@@ -2529,7 +2529,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     if (lock != null) {
       await PasswordHasher.equalizingWorkInBackground(
           iterations: passwordUpgradeIterations);
-      throw StateError(
+      throw GateLoginLockedException(
           'الدخول مقفل مؤقتاً بعد محاولات فاشلة — أعد المحاولة بعد '
           '${loginLockoutMinutesText(lock)}');
     }
@@ -2563,7 +2563,6 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     required String login,
     required String password,
   }) async {
-    const generic = 'بيانات الدخول غير صحيحة';
     final user = await (select(appUsers)
           ..where((t) => t.login.lower().equals(login.trim().toLowerCase())))
         .getSingleOrNull();
@@ -2581,7 +2580,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
       // آلياً عند أول دخول ناجح بعقد verifyUserPassword).
       await PasswordHasher.equalizingWorkInBackground(
           iterations: passwordUpgradeIterations);
-      throw StateError(generic);
+      throw GateWrongCredentialsException();
     }
     // س227 — الفحص قبل التحقق (قفل المحاولات المتدرج بموازنة توقيت
     // س219): القفل الوحيد الذي يخرق الرسالة الموحدة س216 — فهو لا
@@ -2591,7 +2590,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     if (lock != null) {
       await PasswordHasher.equalizingWorkInBackground(
           iterations: passwordUpgradeIterations);
-      throw StateError(
+      throw GateLoginLockedException(
           'الدخول مقفل مؤقتاً بعد محاولات فاشلة — أعد المحاولة بعد '
           '${loginLockoutMinutesText(lock)}');
     }
@@ -2600,7 +2599,7 @@ class DiqqahDatabase extends _$DiqqahDatabase {
       // س227 — الفشل يرفع عداد القفل المتدرج (المجهول أعلاه بلا
       // عداد فلا قفل بحساب وهمي) والرسالة الموحدة س216 باقية حرفاً.
       await bumpFailedLoginAttempts(user.id);
-      throw StateError(generic);
+      throw GateWrongCredentialsException();
     }
     await resetFailedLoginAttempts(verified.id);
     await setCurrentUserId(verified.id);
@@ -8638,6 +8637,22 @@ class PriceTierRow {
 
 // صفوف قوائم المستندات السبعة (دفعة 6-ج) — انتقلت حرفاً إلى
 // doc_list_rows.dart بس449 (8-ج/ج5 — آخر الدفعات الخمس).
+/// س481 (DG-2 من مراجعة 0.311): قفل الدخول المتدرج مطبوعٌ — كان
+/// يُكشف بمطابقة نص عربي بين حزمتين فتعديل كلمة يقلب الرسالة إلى
+/// «بيانات غير صحيحة» فيجهل المستخدم قفله. يبقى ابن StateError
+/// (رسالته ونصوصه القائمة) فكل ماسك StateError يعمل كما كان —
+/// والواعي بالنوع يمسكه بنوعه.
+class GateLoginLockedException extends StateError {
+  GateLoginLockedException(super.message);
+}
+
+/// س481 (DG-1): الرفض الموحد المطبوع — الواجهة تميزه عن الخطأ التقني
+/// (كان كل استثناء يظهر «بيانات غير صحيحة» فيظن صاحب كلمة صحيحة أنه
+/// أخطأ فيها ويكرر حتى القفل).
+class GateWrongCredentialsException extends StateError {
+  GateWrongCredentialsException() : super('بيانات الدخول غير صحيحة');
+}
+
 /// حالة بوابة الاستعادة (تكليف 2026-11-13 §5/ق-ن1-أ) — يزرعها
 /// applyRestore بمفتاح app_meta 'restore.gate' وتستهلكها بوابة الإقلاع:
 /// دخول إلزامي بمدير نشط من النسخة المستعادة، 5 محاولات ثم قفل

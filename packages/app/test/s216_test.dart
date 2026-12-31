@@ -125,7 +125,10 @@ void main() {
     expect(find.byKey(const ValueKey('gate_login_field')), findsOneWidget);
     expect(await db.sessionLocked(), isTrue);
 
-    // واسم مجهول برسالة العام ذاته بلا تفرقة
+    // واسم مجهول برسالة العام ذاته بلا تفرقة — والكلمة أُعيدت بعد
+    // الفشل (س481/DG-6: الكلمة تُفرَّغ فوق خطئها فتُكتب من جديد).
+    await tester.enterText(
+        find.widgetWithText(TextField, 'كلمة المرور'), 'wrong-pass');
     await tester.enterText(
         find.widgetWithText(TextField, 'اسم الدخول'), 'ghost');
     await tester.pump();

@@ -152,6 +152,9 @@ void main() {
       _bigView(tester);
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
+      // س484: بذرة الدورة مؤرخة ماضية (2026) فلا تغيب عن القائمة التي
+      // لا ترى ما بعد اليوم (درس رأس السنة).
+      await freezeFiscalYear(db);
       await seedKnownCycle(db);
 
       await tester.pumpWidget(

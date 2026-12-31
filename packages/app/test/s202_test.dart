@@ -70,7 +70,8 @@ void main() {
         'والشراء غائب والمنسدل بجهته من أول لحظة', (tester) async {
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
-      await seedKnownCycle(db);
+      await freezeFiscalYear(db);
+    await seedKnownCycle(db);
 
       await tester.pumpWidget(MaterialApp(
           home: InvoicesScreen(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
+import 'form_feedback.dart' show confirmImmediatePost;
 import 'adaptive.dart';
 import 'money_field.dart' show AmountField;
 import 'date_picker.dart';
@@ -134,6 +135,11 @@ class _JournalEntryScreenState extends State<JournalEntryScreen> {
     );
     if (errors.isNotEmpty) {
       setState(() => _error = describeMoveValidationError(errors.first));
+      return;
+    }
+    // س482 (DC-2): تأكيد قبل الترحيل الفوري.
+    if (!await confirmImmediatePost(
+        context, S.journalEntryTitle)) {
       return;
     }
     setState(() {

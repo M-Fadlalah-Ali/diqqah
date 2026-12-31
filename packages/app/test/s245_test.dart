@@ -35,7 +35,8 @@ void main() {
         (tester) async {
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
-      await seedKnownCycle(db);
+      await freezeFiscalYear(db);
+    await seedKnownCycle(db);
 
       // القائمة الكاملة — بذرة الدورة مؤرخة خارج اليوم فالافتراض
       // الصريح null (عقد الاختبارات القائمة).
@@ -152,7 +153,8 @@ void main() {
         (tester) async {
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
-      await seedKnownCycle(db);
+      await freezeFiscalYear(db);
+    await seedKnownCycle(db);
       final unitRow = await db.customSelect(
           'SELECT id FROM units ORDER BY id LIMIT 1').getSingle();
       final itemRow = await db.customSelect(

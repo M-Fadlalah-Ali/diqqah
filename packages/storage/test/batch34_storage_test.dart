@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:drift/drift.dart' show Variable;
 import 'package:test/test.dart';
 
+import 'frozen_year.dart';
+
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
@@ -20,6 +22,9 @@ void main() {
 
   setUp(() async {
     db = DiqqahDatabase.inMemory();
+    // س484: تواريخ الملف الثابتة (2026-11) فتُضاف سنتها بفتراتها بجوار
+    // سنة الساعة (درس رأس السنة).
+    await ensureFrozenYear(db);
   });
 
   tearDown(() => db.close);
@@ -213,9 +218,15 @@ void main() {
         throwsA(anything),
         reason: 'الصفر بلا معنى صرفي',
       );
+      // س484: «المستقبل» النسبي لا رقم سنة ثابت — الغد دائماً (كان
+      // 2027-01-01 فلما صار اليوم انكشف الثبات — درس رأس السنة).
+      final tomorrow = DateTime.now()
+          .add(const Duration(days: 1))
+          .toIso8601String()
+          .substring(0, 10);
       await expectLater(
         () => db.exchangeRateRecord(
-            currencyId: eurId, date: '2027-01-01', rateToBase: 16000000000),
+            currencyId: eurId, date: tomorrow, rateToBase: 16000000000),
         throwsA(anything),
         reason: 'لا سعر مستقبلي (D-194: الحد الصادق)',
       );

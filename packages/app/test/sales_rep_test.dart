@@ -139,6 +139,7 @@ void main() {
       'بلا رقم وبحدث هوية المنشئ باسمه', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     await sessionAsRole(db,
         name: 'سالم المندوب', login: 'salem', roleName: 'مندوب');
@@ -211,6 +212,7 @@ void main() {
       'بالمحرك ذاته فتنال رقمها وتغادر المسودات', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     final repId = await db.createManager(
         name: 'سالم المندوب', login: 'salem', passwordHash: 's:h');
@@ -256,6 +258,7 @@ void main() {
       'وبلا لسان معلقة (البائع يبيع فوراً بكلمة المالك)', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     await sessionAsRole(db,
         name: 'فهد البائع', login: 'fahad', roleName: 'بائع');
@@ -282,6 +285,7 @@ void main() {
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     final repId = await db.createManager(
         name: 'سالم المندوب', login: 'salem', passwordHash: 's:h');
@@ -314,6 +318,7 @@ void main() {
       'افتراضاً والتفعيل يكتب القاعدة فيسري على كل مستخدميها', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     // س386/SE-1: حجز المسودات سياسة حساسة بيد المدير — فجلسته أرضية
     // الاختبار.
@@ -352,6 +357,7 @@ void main() {
       'البيع — حجز المسودة حاضر بالعرض لا مخفي (F-016)', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     final repId = await db.createManager(
         name: 'سالم المندوب', login: 'salem', passwordHash: 's:h');
@@ -426,6 +432,7 @@ void main() {
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     await sessionAsRole(db,
         name: 'سالم المندوب', login: 'salem', roleName: 'مندوب');
@@ -442,6 +449,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
+    // س484: تاريخ داخل السنة المجمّدة (2026) — افتراض النموذج «اليوم»
+    // (2027) لا فترة حاضنة له بعد التجميد فالتقديم يُرفض.
+    await tester.enterText(
+        find.widgetWithText(TextField, 'التاريخ (YYYY-MM-DD)'), '2026-03-15');
+    await tester.pump();
 
     // بوابة لا تُعرض: منسدلا النوع والجهة غائبان — القبض الطرفي فرض مسبق
     expect(find.text('نوع السند'), findsNothing);
@@ -499,6 +511,7 @@ void main() {
       'ويدخل الصندوق ويخلو العهدة', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     final repId = await db.createManager(
         name: 'سالم المندوب', login: 'salem', passwordHash: 's:h');
@@ -547,6 +560,7 @@ void main() {
       'والعهدة تخرج — وحالة السند rejected لا محذوفة', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     final repId = await db.createManager(
         name: 'سالم المندوب', login: 'salem', passwordHash: 's:h');
@@ -590,6 +604,7 @@ void main() {
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     await sessionAsRole(db,
         name: 'فهد البائع', login: 'fahad', roleName: 'بائع');
@@ -618,6 +633,7 @@ void main() {
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     // س386/SE-1: سقف العهدة سياسة حساسة بيد المدير — فجلسته أرضية
     // الاختبار (كان بلا جلسة فيمر عرف الجهاز الواحد وبقي كذلك عند
@@ -678,6 +694,7 @@ void main() {
       'التقديم و«المتباح تحت السقف» من الإعداد المعتمد', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     final repId = await db.createManager(
         name: 'سالم المندوب', login: 'salem', passwordHash: 's:h');
@@ -705,6 +722,7 @@ void main() {
       'السقف يُرفض بالمحرك برسالته الصادقة لا سكوت واجهة', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     final repId = await db.createManager(
         name: 'سالم المندوب', login: 'salem', passwordHash: 's:h');
@@ -729,6 +747,10 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
+    // س484: تاريخ داخل السنة المجمّدة (2026) — عين درس س104.
+    await tester.enterText(
+        find.widgetWithText(TextField, 'التاريخ (YYYY-MM-DD)'), '2026-03-15');
+    await tester.pump();
 
     // لسان المتباح ظاهر قبل الفصل (F-016)
     expect(find.textContaining('سقف العهدة 800.00 — المتباح لتحصيل جديد 200.00'),
@@ -771,6 +793,7 @@ void main() {
       'وheldReceiptCustodyEntries بطابع كل تحصيل', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     final repA = await db.createManager(
         name: 'عامر', login: 'amer', passwordHash: 's:h');
@@ -803,6 +826,7 @@ void main() {
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     final repId = await db.createManager(
         name: 'سالم المندوب', login: 'salem', passwordHash: 's:h');

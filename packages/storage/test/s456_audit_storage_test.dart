@@ -1,4 +1,6 @@
 import 'package:test/test.dart';
+
+import 'frozen_year.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
 
@@ -8,8 +10,12 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 void main() {
   late DiqqahDatabase db;
 
-  setUp(() {
+  setUp(() async {
     db = DiqqahDatabase.inMemory();
+    // س484: شراء الأصل وشهر الاستحقاق بتاريخين ثابتين (يناير/كانون
+    // الأول) لا يقعان مستقبلاً في أوائل السنة فتُضاف سنة 2026 بفتراتها
+    // وتصير أرضية الملف (درس رأس السنة).
+    await ensureFrozenYear(db);
   });
 
   tearDown(() async {
@@ -22,8 +28,7 @@ void main() {
     expect(await db.auditEventsOf(), isEmpty);
 
     // عملٌ بالوحدات الجديدة: أصل فاستحقاق — فكلٌّ يسجل حدثه.
-    final year = (await db.customSelect('SELECT name FROM fiscal_years')
-            .getSingle()).data['name'] as String;
+    final year = '2026'; // س484: سنة الأرضية الثابتة المضافة بالعُدة.
     final boxId = (await db.customSelect(
             'SELECT id FROM cash_boxes ORDER BY id LIMIT 1')
         .getSingle()).data['id'] as int;

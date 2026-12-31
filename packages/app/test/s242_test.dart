@@ -66,6 +66,8 @@ void main() {
         'والأفعال الثلاثة خلفه', (tester) async {
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
+      // س484: رقم البذرة المتوقع (26000001) بسنة 2026 فتجمَّد أولاً.
+      await freezeFiscalYear(db);
       await seedKnownCycle(db);
 
       // س245 (D-261): القائمة الكاملة — بذرة الدورة مؤرخة خارج اليوم

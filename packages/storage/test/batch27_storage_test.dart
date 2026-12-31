@@ -1,4 +1,6 @@
 import 'package:test/test.dart';
+
+import 'frozen_year.dart';
 // النمط الموثق: الاستيراد بلا بادئة — `sqlite3` هنا كائن عام توفره
 // الحزمة (نمط database_test) لا بادئة مكتبة.
 import 'package:sqlite3/sqlite3.dart';
@@ -23,6 +25,9 @@ void main() {
 
   setUp(() async {
     db = DiqqahDatabase.inMemory();
+    // س484: تاريخ الفاتورة الثابت (2026-03-15) فتُضاف سنتها بفتراتها
+    // بجوار سنة الساعة (درس رأس السنة).
+    await ensureFrozenYear(db);
     unitId = await db.insertUnit(name: 'قطعة');
   });
 

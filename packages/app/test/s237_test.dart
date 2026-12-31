@@ -90,6 +90,8 @@ void main() {
         () async {
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
+      // س484: تاريخ الفاتورة الثابت (2026-03-15) فتجمَّد سنتها أولاً.
+      await freezeFiscalYear(db);
       await seedKnownCycle(db);
       final box = (await db.cashBoxesReport()).first;
       final wh = (await db.warehousesOf()).first;
@@ -122,6 +124,8 @@ void main() {
     test('تقرير حركة البيع يجمع الحرة تحت «أصناف حرة»', () async {
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
+      // س484: تاريخ الفاتورة الثابت (2026-03-15) فتجمَّد سنتها أولاً.
+      await freezeFiscalYear(db);
       await seedKnownCycle(db);
       final box = (await db.cashBoxesReport()).first;
       final wh = (await db.warehousesOf()).first;

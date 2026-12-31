@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:sqlite3/sqlite3.dart' as sqlite3;
 import 'package:test/test.dart';
+
+import 'frozen_year.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
 
@@ -261,6 +263,9 @@ void main() {
     final db = newDb();
     addTearDown(db.close);
     await db.setCurrentUserId(null);
+    // س484: تاريخ الفاتورة الثابت (2026-12-26) فتُضاف سنتها بفتراتها
+    // (درس رأس السنة) — الترحيل الحر آخر الاختبار يحتاجها.
+    await ensureFrozenYear(db);
     // أرضية الفاتورة الصالحة (بلا أسطر ترفضها المدققات).
     final customerId = await db.insertParty(
         number: '0061', name: 'عميل المنع', kind: 'customer',

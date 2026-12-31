@@ -84,8 +84,15 @@ void main() {
 
     // المعاينة: الدولار بآخر سعر 16000 بتاريخه — وصافي ربح التقييم
     // 100,000.00 دائن 44 (الموضع 100$ × 160.00 مقابل 150,000.00).
+    // س484: سنة القاعدة ديناميكية (بذر التأسيس بساعة اليوم) فتاريخ
+    // السعر في العبارة كذلك — لا رقم سنة ثابت بعد اليوم.
+    final rateYear = (await db
+            .customSelect('SELECT name FROM fiscal_years')
+            .getSingle())
+        .data['name'] as String;
+    final rateDate = '$rateYear-03-12';
     expect(
-        find.textContaining(S.fxRevalRateLine('USD', '16000', '2026-03-12')),
+        find.textContaining(S.fxRevalRateLine('USD', '16000', rateDate)),
         findsOneWidget,
         reason: 'س442: السعر بتاريخه يُرى قبل الترحيل');
     expect(find.textContaining(S.fxRevalGainLine('100,000.00')),

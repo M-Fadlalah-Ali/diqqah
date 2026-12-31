@@ -360,6 +360,45 @@ void main() {
       expect(await db.restoreGate(), isNull);
     });
 
+    test('س479 (GE-1): الاستعادة الطارئة — معطوبٌ يُستبدل وبوابة بلا لقطة', () async {
+      final target = p.join(tempDir.path, 'diqqah-backup-emergency.diqqah');
+      await backupTo(db, target);
+      // بيانات تُرى بعد الاستعادة: مدير.
+      await db.createManager(
+          name: 'المالك', login: 'owner', passwordHash: 'salt:hash');
+      await backupTo(db, target);
+      final candidate = await prepareRestore(
+        target,
+        appSchemaVersion: DiqqahDatabase.schemaVersionValue,
+      );
+      await db.close();
+      // العطب: بايتات عشوائية فوق ملف القاعدة الحي.
+      await File(dbPath).writeAsBytes(List.filled(64, 0x5A), flush: true);
+      await applyEmergencyRestore(
+        candidate: candidate,
+        currentDbPath: dbPath,
+        sourcePath: target,
+      );
+      candidate.dispose();
+      // أثر جنائي: الملف المعطوب حُفظ جانباً باسمه المميز.
+      expect(
+        Directory(tempDir.path)
+            .listSync()
+            .map((e) => p.basename(e.path))
+            .any((n) => n.startsWith('diqqah-broken-')),
+        isTrue,
+      );
+      // الإقلاع التالي يفتح القاعدة المستعادة — بوابتها مزروعة بلا
+      // لقطة (لا زر تراجع في الطوارئ) وصاحبها داخل.
+      db = DiqqahDatabase(filePath: dbPath);
+      final gate = await db.restoreGate();
+      expect(gate, isNotNull);
+      expect(gate!.source, target);
+      expect(gate.snapshot, isNull);
+      expect((await db.select(db.appUsers).get()).length, 1,
+          reason: 'بيانات النسخة حاضرة بعد الاستعادة الطارئة');
+    });
+
     test('recordSystemEvent يكتب حدثاً بنمط الأحداث القائم', () async {
       await db.recordSystemEvent('restore_performed',
           userId: 7, payload: {'source': 'x.dqk', 'result': 'success'});

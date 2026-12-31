@@ -76,3 +76,29 @@ void revealFirstInvalid(Iterable<GlobalKey<State<StatefulWidget>>> keys) {
     return;
   }
 }
+
+/// س482 (DC-2 من مراجعة 0.311): تأكيد قبل الترحيل الفوري — الشاشات التي
+/// كان زرها الواحد ينشئ المسودة ويرحّلها في النقرة ذاتها (التحويل بين
+/// الصناديق وتسويتها والقيد اليدوي والتجميع): الترحيل يمس الدفتر
+/// والمخزون فوراً ولا رجوع بعده، فنقرة واحدة بلا تأكيد كانت تقع سهواً
+/// على عملٍ لا يُسترجع. «رجوع للتعديل» يترك النموذج كما هو بلا أثر.
+Future<bool> confirmImmediatePost(BuildContext context, String label) async {
+  final proceed = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(S.postImmediateTitle),
+      content: Text(S.postImmediateBody(label)),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: Text(S.backToEdit),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(ctx).pop(true),
+          child: Text(S.postNowAction),
+        ),
+      ],
+    ),
+  );
+  return proceed == true;
+}

@@ -522,6 +522,10 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('journal_save')));
       await settle(tester);
+      // س482 (DC-2): تأكيد الترحيل الفوري — «ترحيل المستند؟» ثم
+      // «ترحيل الآن» (كانت الضغطة الواحدة ترحّل القيد بلا سؤال).
+      await tester.tap(find.text('ترحيل الآن'));
+      await settle(tester);
       await settle(tester);
 
       // رسالة النجاح بلسان عربي صادق.

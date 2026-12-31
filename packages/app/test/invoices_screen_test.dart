@@ -38,6 +38,7 @@ void main() {
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
 
     await tester.pumpWidget(
@@ -62,6 +63,7 @@ void main() {
       'والمستند لا يُكتب', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
 
     await tester.pumpWidget(MaterialApp(
@@ -109,6 +111,7 @@ void main() {
       'في القاعدة بأرقامه المعروفة', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
 
     await tester.pumpWidget(MaterialApp(
@@ -173,6 +176,7 @@ void main() {
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
 
     await tester.pumpWidget(MaterialApp(
@@ -209,7 +213,9 @@ void main() {
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
-    final year = await seedKnownCycle(db);
+    await freezeFiscalYear(db);
+    await seedKnownCycle(db);
+    final year = '2026';
     // تفعيل الخيار مباشرة بالقاعدة — تفعيل واجهة الإعدادات بكلمة
     // المالك (D-287) وليس شأن هذا الاختبار.
     await db.setAdoptLastPartyPrice(true);

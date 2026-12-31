@@ -70,7 +70,8 @@ void main() {
     bankBoxId = await db.createCashBox(
         name: 'البنكي', currencyId: 1, kind: 'bank', bankName: 'بنك دِقَّة');
     await db.exchangeRateRecord(
-        currencyId: usdId, date: '$yearName-01-05', rateToBase: 15000000000);
+        // س484: أول السنة لا يقع مستقبلاً بأي شهر (درس رأس السنة).
+        currencyId: usdId, date: '$yearName-01-01', rateToBase: 15000000000);
   });
 
   tearDown(() => db.close());

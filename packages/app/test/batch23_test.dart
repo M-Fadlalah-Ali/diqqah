@@ -101,6 +101,7 @@ void main() {
       'والحقل غير المستهدف لا يُمس', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     await setCategory(db, 'زيوت');
 
@@ -153,6 +154,7 @@ void main() {
       'المتغيرين حصراً', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     await setCategory(db, 'زيوت');
     // صنف خدمة بلا سعر (س6: الصفر مشروع) بالتصنيف ذاته.
@@ -198,6 +200,7 @@ void main() {
       'بوسم مصدر يُرى لا يُخفى', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
 
     await tester.pumpWidget(MaterialApp(
@@ -228,9 +231,14 @@ void main() {
       'تبقى يدوية كاملة', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    // س484: بذرة الدورة بالسنة الماضية (مارسها) فتقع خارج نافذة
+    // التسعين بحق (النافذة قرار D-183: الاقتراح من النشاط القريب لا
+    // الأثرياء) — ثم سنة اليوم بفتراتها لبيع «اليوم» (درس رأس السنة:
+    // التجميد الواحد لا يحتضن السنتين معاً).
+    final todayYear = DateTime.now().year;
+    await freezeFiscalYear(db, year: todayYear - 1);
     await seedKnownCycle(db);
-    // تداول اليوم داخل نافذة التسعين — بذرة الدورة بتاريخ مارس خارجها
-    // بحق (النافذة قرار D-183: الاقتراح من النشاط القريب لا الأثرياء).
+    await extendFiscalYear(db, year: todayYear);
     final unitId = (await db.customSelect(
       'SELECT id FROM units ORDER BY id LIMIT 1',
     ).getSingle()).data['id'] as int;

@@ -271,6 +271,12 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
           ]);
       return;
     }
+    // س482 (DC-2): تأكيد قبل الترحيل الفوري — لا نقرة واحدة على عمل
+    // لا يُسترجع.
+    if (!await confirmImmediatePost(
+        context, S.immediatePostTransferLabel)) {
+      return;
+    }
     setState(() {
       _busy = true;
       _errors = null;

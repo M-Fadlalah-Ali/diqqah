@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:sqlite3/sqlite3.dart' as sqlite3;
 import 'package:test/test.dart';
+
+import 'frozen_year.dart';
 import 'package:drift/drift.dart' show Variable;
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
@@ -40,7 +42,11 @@ void main() {
         ]));
   }
 
-  Future<(int, int, int)> seed(DiqqahDatabase db) async {
+  Future<(int, int, int)> seed(
+      DiqqahDatabase db) async {
+    // س484: تواريخ الملف الثابتة (2026-12-26) فتُضاف سنتها بفتراتها
+    // بجوار سنة الساعة (درس رأس السنة).
+    await ensureFrozenYear(db);
     await db.setCurrentUserId(null);
     final customerId = await db.insertParty(
         number: '0081', name: 'عميل ج-3', kind: 'customer',
@@ -156,6 +162,9 @@ void main() {
     final db = newDb();
     addTearDown(db.close);
     await db.setCurrentUserId(null);
+    // س484: حركة النقل بتاريخ ثابت (2026-12-26) فتُضاف سنتها بفتراتها
+    // (درس رأس السنة) — هذا الاختبار بلا عُدة البذر أعلاه.
+    await ensureFrozenYear(db);
     final w1 = await db.warehouseCreate(name: 'حلب');
     final w2 = await db.warehouseCreate(name: 'المعرض');
     final managerId = await db.createManager(

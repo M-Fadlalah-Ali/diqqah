@@ -5,6 +5,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'print_service.dart';
 // س327 (مسار التجربة الموحد): شريط المستند الموحد لشاشات التفاصيل.
+import 'form_feedback.dart' show confirmImmediatePost;
 import 'doc_bar.dart';
 import 'doc_labels.dart';
 import 'adaptive.dart';

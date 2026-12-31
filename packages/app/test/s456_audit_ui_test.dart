@@ -40,7 +40,9 @@ void main() {
         RecurringAccrualDraft(
           name: 'رواتب فحص الواجهة',
           expenseAccountCode: '541',
-          monthText: '$year-12-01',
+          // س484: شهر الاستحقاق لا يقع مستقبلاً بعد اليوم — أول سنة
+          // القاعدة حاضر بأي شهر من شهور السنة (درس رأس السنة).
+          monthText: '$year-01-01',
           amountMinor: 50000000,
         )));
 

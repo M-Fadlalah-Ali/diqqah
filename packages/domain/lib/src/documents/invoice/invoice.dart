@@ -147,6 +147,11 @@ class InvoiceReturnSeedLine {
 class InvoiceReturnSeed {
   final int originalId;
 
+  /// س483 (IS-9): رقم المستند الأصلي المعروض — كان معرّف القاعدة
+  /// الداخلي يُعرض للبائع فيقرأ رقماً لا يعرفه. الفارغ (أصل بلا رقم
+  /// محفوظ) يرجع للمعرّف عرفاً صادقاً.
+  final String originalNumber;
+
   /// نوع الأصل كما قرأ القاعدة — ولسان الورقة منه.
   final InvoiceKind originalKind;
   final int? partyId;
@@ -157,6 +162,7 @@ class InvoiceReturnSeed {
 
   const InvoiceReturnSeed({
     required this.originalId,
+    this.originalNumber = '',
     required this.originalKind,
     this.partyId,
     this.partyName,

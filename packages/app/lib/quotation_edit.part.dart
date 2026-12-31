@@ -600,9 +600,13 @@ class _QuotationEditScreenState extends State<QuotationEditScreen> {
     } catch (e) {
       await dqLog(widget.db, e, context: 'quotation.save');
       if (!mounted) return;
+      // س482 (QS-1): فشل الحفظ لم يعد صامتاً — كان يُسجَّل ويُعاد الزر
+      // بلا رسالة فتضيع العمل كلها بلا خبر.
       setState(() {
         _busy = false;
       });
+      showSaveErrorsBar(
+          context, [S.quotationsSaveFailed(e, dqTag(e))]);
     }
   }
 

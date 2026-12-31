@@ -41,10 +41,12 @@ void main() {
     expect(find.text('الأطراف'), findsNothing);
 
     final fields = find.byType(TextField);
-    expect(fields, findsNWidgets(3));
+    // س480 (FR-2): أربعة حقول — الاسم واسم الدخول والكلمة وتأكيدها.
+    expect(fields, findsNWidgets(4));
     await tester.enterText(fields.at(0), 'المالك');
     await tester.enterText(fields.at(1), 'owner');
     await tester.enterText(fields.at(2), 'secret123');
+    await tester.enterText(fields.at(3), 'secret123');
 
     await tester.tap(find.text('إنشاء المدير'));
     // س219: التجزئة الخلفية بعزل منفصل — نافذة واقعية للتسليم ثم ضخّات
@@ -95,6 +97,40 @@ void main() {
 
     // F-015: device_id وُلد خلال التهيئة وأصبح في القاعدة
     expect(await db.deviceId(), hasLength(36));
+  });
+
+  testWidgets('س480 (FR-1..3): التأكيد المخالف يمنع الإنشاء — والفراغ يوسم '
+      'حقلَه — وزر استعادة النسخة حاضر مع المسار', (tester) async {
+    final db = DiqqahDatabase.inMemory();
+    addTearDown(db.close);
+
+    await tester.pumpWidget(
+        DiqqahApp(db: db, dbPath: 'gate_test.db', hasherIterations: 2));
+    await tester.pumpAndSettle();
+
+    // FR-1: مخرج أصحاب النسخ من أول تشغيل.
+    expect(find.text('استعادة نسخة احتياطية'), findsOneWidget);
+
+    // FR-3: كل فراغ يوسم حقلَه لا جملة واحدة للجميع.
+    await tester.tap(find.text('إنشاء المدير'));
+    await tester.pump();
+    final fields = find.byType(TextField);
+    expect(fields, findsNWidgets(4));
+    for (var i = 0; i < 4; i++) {
+      final err = tester.widget<TextField>(fields.at(i)).decoration?.errorText;
+      expect(err, isNotNull, reason: 'الحقل $i بلا وسم فراغه');
+    }
+
+    // FR-2: التأكيد المخالف يمنع الإنشاء برسالة التطابق.
+    await tester.enterText(fields.at(0), 'المالك');
+    await tester.enterText(fields.at(1), 'owner');
+    await tester.enterText(fields.at(2), 'secret123');
+    await tester.enterText(fields.at(3), 'غيرها');
+    await tester.tap(find.text('إنشاء المدير'));
+    await tester.pump();
+    expect(find.text('التأكيد لا يطابق الكلمة الجديدة'), findsOneWidget);
+    // ولا مدير وُلد — الشاشة كما هي.
+    expect(find.text('سير أول استخدام'), findsNothing);
   });
 
   testWidgets('س240/D-244: قاعدة فيها مدير — البوابة قبل الهيكلية لا '

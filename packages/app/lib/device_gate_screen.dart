@@ -12,7 +12,6 @@ import 'dq_log.dart';
 import 'l10n/app_strings.dart' show S;
 import 'l10n/language_prefs.dart'
     show applyUiLanguage, resolveUiLanguageFromDb;
-import 'l10n/strings_ar.dart' show SAr;
 
 /// بوابة الجهاز — س212 (دفعة 2 من خطة الجلسة والمستخدمين، D-215) بنقض
 /// س216 لأحد قرارَي U-005 بأمر المالك («ما السبب في إبقائك على قائمة
@@ -209,23 +208,37 @@ class _DeviceGateScreenState extends State<DeviceGateScreen>
   Future<void> _reload() async {
     final db = widget.db;
     if (db == null) return;
-    final all = await db.select(db.appUsers).get();
-    final resumableId = await db.currentUserId();
-    AppUser? resumable;
-    for (final u in all) {
-      if (u.id == resumableId &&
-          u.isActive &&
-          !u.isDeleted) {
-        resumable = u;
-      }
+    // س481 (DG-5): صف المستأنف وحده يُحمَّل لا كتالوج المستخدمين
+    // بتجزئاته كله (كان يسحب الجميع للذاكرة بلا حاجة) — والحساب
+    // بتعداد لا بحمل الصفوف — وكل فشل يظهر برسالة لا نموذجاً بلا
+    // حالة.
+    try {
+      final resumableId = await db.currentUserId();
+      final resumable = resumableId == null
+          ? null
+          : (await (db.select(db.appUsers)
+                ..where((t) => t.id.equals(resumableId))
+                ..where((t) => t.isActive.equals(true))
+                ..where((t) => t.isDeleted.equals(false)))
+              .getSingleOrNull());
+      // س481 (DG-5): تعداد بالخام — بلا حمل صفوف التجزئة أصلاً.
+      final hasActive =
+          ((await db.customSelect('SELECT COUNT(*) AS n FROM app_users '
+                      'WHERE is_active = 1 AND is_deleted = 0')
+                  .getSingle())
+              .data['n'] as int) >
+          0;
+      if (!mounted) return;
+      setState(() {
+        _hasActiveUsers = hasActive;
+        _resumable = resumable;
+        _error = null;
+      });
+    } catch (e) {
+      await dqLog(db, e, context: 'gate.reload');
+      if (!mounted) return;
+      setState(() => _error = S.gateTechnicalError(e, dqTag(e)));
     }
-    final hasActive = all.any((u) => u.isActive && !u.isDeleted);
-    if (!mounted) return;
-    setState(() {
-      _hasActiveUsers = hasActive;
-      _resumable = resumable;
-      _error = null;
-    });
   }
 
   /// س238 (D-241/3): مبدّل البوابة — يكتب لغة هذا الجهاز المعتمدة
@@ -289,23 +302,38 @@ class _DeviceGateScreenState extends State<DeviceGateScreen>
       await _applyUserLanguage(user.id);
       if (!mounted) return;
       widget.onUnlocked();
-    } catch (e) {
-      // س216: الفشل العام حصراً — «بيانات الدخول غير صحيحة» بلا تفرقة
-      // (اسم مجهول/معطل/كلمة خاطئة) فلا معلومات تسريب من شاشة الدخول،
-      // والتفصيل الحقيقي بسجل الأخطاء المحلي بيد صاحب الجهاز (dqLog
-      // بعقد أقصى جهد لا يفشل المسار).
-      // س227 (المرحلة صفر د3): استثناء واحد يخرق العامة بقرار المالك
-      // الموثق — قفل المحاولات المتدرج يعلم صاحب الحال مدة انتظاره
-      // (DQ-1027) بلسان رسالته الحرفي من التخزين، وما سواه عام.
+    } on GateLoginLockedException catch (e) {
+      // س481 (DG-2): القفل مطبوع النوع — لا مطابقة نص عربي بين حزمتين
+      // (كان تعديل كلمة يقلب الرسالة إلى «بيانات غير صحيحة» فيجهل
+      // صاحب الحال قفله ويزيد المحاولة).
       if (!mounted) return;
       await dqLog(db, e, context: 'gate.unlock');
-      final lockout = e is StateError &&
-          // س238: مطابقة عقد بيانات لا نص واجهة — رسالة القفل من التخزين
-          // عربية دوماً فتُقابل بالفهرس العربي (SAr) لا بالوكيل.
-          e.message.startsWith(SAr.gateLockedTemporarily);
       setState(() {
         _busy = false;
-        _error = lockout ? e.message : S.gateWrongCredentials;
+        _error = e.message;
+      });
+    } on GateWrongCredentialsException {
+      // س216: الرفض الموحد حصراً — بلا تفرقة (اسم مجهول/معطل/كلمة
+      // خاطئة) فلا معلومات تسريب من شاشة الدخول، والتفصيل الحقيقي
+      // بسجل الأخطاء المحلي بيد صاحب الجهاز.
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        // س481 (DG-6): الكلمة تُفرَّغ بعد الفشل — لا تبقى على الشاشة
+        // فوق خطئها.
+        _password.clear();
+        _error = S.gateWrongCredentials;
+      });
+    } catch (e) {
+      // س481 (DG-1): الفني لا يتنكر بلسان «بيانات خاطئة» — عطل محرك
+      // التجزئة أو خطأ نظام يظهر ب اسمه ورمزه فلا يظن صاحب كلمةٍ
+      // صحيحة أنه أخطأ فيها ويكرر حتى القفل.
+      if (!mounted) return;
+      await dqLog(db, e, context: 'gate.unlock');
+      setState(() {
+        _busy = false;
+        _password.clear();
+        _error = S.gateTechnicalError(e, dqTag(e));
       });
     }
   }
@@ -369,88 +397,19 @@ class _DeviceGateScreenState extends State<DeviceGateScreen>
     AppUser user, {
     required String verifiedCurrent,
   }) {
-    final next = TextEditingController();
-    final confirm = TextEditingController();
-    String? error;
-    Future<void> submit(
-        BuildContext dialogContext, StateSetter setDialogState) async {
-      if (next.text.isEmpty) {
-        setDialogState(() => error = S.newPasswordRequired);
-        return;
-      }
-      if (next.text != confirm.text) {
-        setDialogState(() => error = S.passwordConfirmMismatch);
-        return;
-      }
-      try {
-        final salt = PasswordHasher.newSalt();
-        // س219: التجزئة بعزل الخلفية — لا تجميد واجهة بالحوار الإلزامي
-        // (عقد قابلية الإرسال س218 بالمدار ذاته: الإغلاق قيم بسيطة حصراً).
-        final hash = await PasswordHasher.hashInBackground(
-            next.text, salt,
-            iterations: widget.hasherIterations);
-        await widget.db!.changeOwnPassword(
-          userId: user.id,
-          currentPassword: verifiedCurrent,
-          newPasswordHash: PasswordHasher.formatStored(
-              salt, hash, widget.hasherIterations),
-        );
-        if (dialogContext.mounted) Navigator.of(dialogContext).pop(true);
-      } catch (e) {
-        await dqLog(widget.db!, e, context: 'gate.password');
-        setDialogState(() => error = '$e${dqTag(e)}');
-      }
-    }
-
+    // س481 (DG-4): الحوار صار عنصراً حياً يملك متحكماته ([_ForcedPasswordDialog])
+    // — يلفها عند موته (كانت تُترك) لا بمستقبل يسبق انتهاء انتقالة الخروج
+    // (علّة اللف الزائد: استخدام بعد التلف أثناء انسحاب الحوار).
     return showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => PopScope(
         canPop: false,
-        child: StatefulBuilder(
-          builder: (dialogContext, setDialogState) => AlertDialog(
-            title: Text(S.gateMustChangeTitle),
-            content: SizedBox(
-              width: 420,
-              child: ListView(
-                shrinkWrap: true,
-                children: [
-                  Text(S.gateMustChangeBody),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: next,
-                    obscureText: true,
-                    decoration:  InputDecoration(
-                      labelText: S.newPasswordField,
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: confirm,
-                    obscureText: true,
-                    decoration:  InputDecoration(
-                      labelText: S.confirmPasswordField,
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  if (error != null) ...[
-                    const SizedBox(height: 8),
-                    Text(error!,
-                        style: TextStyle(
-                            color:
-                                Theme.of(dialogContext).colorScheme.error)),
-                  ],
-                ],
-              ),
-            ),
-            actions: [
-              FilledButton(
-                onPressed: () => submit(dialogContext, setDialogState),
-                child: Text(S.saveNewPassword),
-              ),
-            ],
-          ),
+        child: _ForcedPasswordDialog(
+          user: user,
+          verifiedCurrent: verifiedCurrent,
+          db: widget.db!,
+          hasherIterations: widget.hasherIterations,
         ),
       ),
     );
@@ -645,7 +604,10 @@ class _DeviceGateScreenState extends State<DeviceGateScreen>
             TextField(
               key: const ValueKey('gate_login_field'),
               controller: _login,
-              enabled: !_busy,
+              // س481 (DG-6): الحقل يبقى فعّالاً أثناء الانشغال (كان
+              // يُعطَّل فيضيع التركيز بعد كل محاولة فاشلة ويضطر
+              // المستخدم للنقر ثانية) — والإرسال وحده محروس ب_busy.
+              autofocus: true,
               autocorrect: false,
               enableSuggestions: false,
               onSubmitted: (_) => _busy ? null : _unlock(),
@@ -659,7 +621,6 @@ class _DeviceGateScreenState extends State<DeviceGateScreen>
               key: const ValueKey('gate_password_field'),
               controller: _password,
               obscureText: true,
-              enabled: !_busy,
               onSubmitted: (_) => _busy ? null : _unlock(),
               decoration:  InputDecoration(
                 labelText: S.gatePasswordLabel,
@@ -712,6 +673,132 @@ class _DeviceGateScreenState extends State<DeviceGateScreen>
           ],
         ),
       ),
+    );
+  }
+}
+
+/// س481 (DG-4): حوار إلزام تغيير الكلمة — عنصر حي يملك متحكماته
+/// فيلفها عند موته حصراً (كانت تُترك أوفراً لكل إلزام، واللف بمستقبل
+/// الحوار يسبق انتهاء انتقالة خروجه فيستخدم بعد التلف). وبحارس
+/// انشغاله (نقرتان كانتا تطلقان تجزئتين والثانية تنادي حالة فوق
+/// حوار مغلق) وبتركيز أولي وEnter للإرسال — بنمط الحوار الإلزامي
+/// الموثق س211: بلا حقل حالي (كلمة البوابة هي الحالية) وبلا إلغاء.
+class _ForcedPasswordDialog extends StatefulWidget {
+  final AppUser user;
+  final String verifiedCurrent;
+  final DiqqahDatabase db;
+  final int hasherIterations;
+
+  const _ForcedPasswordDialog({
+    required this.user,
+    required this.verifiedCurrent,
+    required this.db,
+    required this.hasherIterations,
+  });
+
+  @override
+  State<_ForcedPasswordDialog> createState() => _ForcedPasswordDialogState();
+}
+
+class _ForcedPasswordDialogState extends State<_ForcedPasswordDialog> {
+  final _next = TextEditingController();
+  final _confirm = TextEditingController();
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _next.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_busy) return;
+    if (_next.text.isEmpty) {
+      setState(() => _error = S.newPasswordRequired);
+      return;
+    }
+    if (_next.text != _confirm.text) {
+      setState(() => _error = S.passwordConfirmMismatch);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final salt = PasswordHasher.newSalt();
+      // س219: التجزئة بعزل الخلفية — لا تجميد واجهة بالحوار الإلزامي
+      // (عقد قابلية الإرسال س218 بالمدار ذاته: الإغلاق قيم بسيطة حصراً).
+      final hash = await PasswordHasher.hashInBackground(_next.text, salt,
+          iterations: widget.hasherIterations);
+      await widget.db.changeOwnPassword(
+        userId: widget.user.id,
+        currentPassword: widget.verifiedCurrent,
+        newPasswordHash: PasswordHasher.formatStored(
+            salt, hash, widget.hasherIterations),
+      );
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      await dqLog(widget.db, e, context: 'gate.password');
+      if (mounted) {
+        setState(() => _error = '$e${dqTag(e)}');
+      }
+    } finally {
+      // الحارس يتحرر والنجاح والفشل معاً — والحوار المغلق فوق حالة ميتة
+      // لا يُنادى (mounted حارس).
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(S.gateMustChangeTitle),
+      content: SizedBox(
+        width: 420,
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Text(S.gateMustChangeBody),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _next,
+              autofocus: true,
+              obscureText: true,
+              textInputAction: TextInputAction.next,
+              decoration:  InputDecoration(
+                labelText: S.newPasswordField,
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _confirm,
+              obscureText: true,
+              onSubmitted: (_) => _submit(),
+              decoration:  InputDecoration(
+                labelText: S.confirmPasswordField,
+                border: OutlineInputBorder(),
+              ),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 8),
+              Text(_error!,
+                  style: TextStyle(
+                      color: Theme.of(context).colorScheme.error)),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        FilledButton(
+          // الإرسال وحده محروس — والزر لا يتعطل (الحارس كافٍ).
+          onPressed: _submit,
+          child: Text(S.saveNewPassword),
+        ),
+      ],
     );
   }
 }

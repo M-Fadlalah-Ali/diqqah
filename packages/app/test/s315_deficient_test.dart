@@ -48,7 +48,8 @@ void main() {
         (tester) async {
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
-      await seedKnownCycle(db);
+      await freezeFiscalYear(db);
+    await seedKnownCycle(db);
 
       await tester.pumpWidget(MaterialApp(home: VouchersScreen(db: db)));
       await settle(tester);
@@ -98,7 +99,8 @@ void main() {
         'خطوة نطاق فالوجهة مباشرة', (tester) async {
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
-      await seedKnownCycle(db);
+      await freezeFiscalYear(db);
+    await seedKnownCycle(db);
 
       await tester.pumpWidget(MaterialApp(home: VouchersScreen(db: db)));
       await settle(tester);
@@ -133,7 +135,8 @@ void main() {
         'بفلترها وحدّها المتدرج الجديد', (tester) async {
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
-      await seedKnownCycle(db);
+      await freezeFiscalYear(db);
+    await seedKnownCycle(db);
 
       await tester.pumpWidget(MaterialApp(home: DeliveryScreen(db: db)));
       await settle(tester);
@@ -168,6 +171,8 @@ void main() {
         'سجل الصندوق مستندٌ واحد نطاقه ذاته', (tester) async {
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
+      // س484: تواريخ السند والتسوية الثابتة (2026) فتجمَّد سنتها أولاً.
+      await freezeFiscalYear(db);
       final boxId = await db.createCashBox(
           name: 'بنك الاتحاد', currencyId: 1, kind: 'bank',
           bankName: 'الاتحاد');

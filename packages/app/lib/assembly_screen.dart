@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' show Variable;
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
+import 'form_feedback.dart' show confirmImmediatePost;
 import 'adaptive.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 // س330: نافذة تفاصيل التجميع الموحدة — نقرة صف «آخر التجميعات»
@@ -144,6 +145,11 @@ class _AssemblyScreenState extends State<AssemblyScreen> {
   }
 
   Future<void> _post() async {
+    // س482 (DC-2): تأكيد قبل الترحيل الفوري — التجميع يمس المخزون.
+    if (!await confirmImmediatePost(context, S.assemblyTitle)) {
+      return;
+    }
+
     if (_busy ||
         _warehouseId == null ||
         _bundleItemId == null ||

@@ -72,6 +72,7 @@ void main() {
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose(passwordUpgradeIterations: 60);
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     await createManagerWithPassword(db);
 

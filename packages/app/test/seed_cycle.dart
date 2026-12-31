@@ -11,11 +11,63 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 ///
 /// ملاحظة بيئة اختبارات الواجهة: بلا استيراد drift هنا — القيم بالبحث
 /// بـcustomSelect بلا متغيرات فتنظف حزمة الواجهة من اعتماد مباشر.
-Future<int> seedKnownCycle(DiqqahDatabase db) async {
+
+/// س484 (درس انقلاب السنة 2026→2027): سنة مالية ثابتة 2026 بفتراتها
+/// الشهرية المفتوحة — اختبارات الدورة ذات التواريخ الثابتة (2026-03-15)
+/// والأرقام المعروفة (2026/000001) لا تتبع ساعة الصندوق بعد اليوم.
+/// تُستدعى قبل أي بذر يعتمد فترات مفتوحة أو أرقاماً سنوية.
+Future<void> _insertFiscalYear(DiqqahDatabase db, int year) async {
+  await db.customStatement(
+      "INSERT INTO fiscal_years (name, start_date_text, end_date_text, "
+      "state, uuid, created_at, updated_at) VALUES "
+      "('$year', '$year-01-01', '$year-12-31', 'open', 'fy-$year', 0, 0)");
+  final id = (await db.customSelect(
+          "SELECT id FROM fiscal_years WHERE name = '$year'")
+      .getSingle()).data['id'] as int;
+  const monthEnds = [
+    '01-31', '02-28', '03-31', '04-30', '05-31', '06-30',
+    '07-31', '08-31', '09-30', '10-31', '11-30', '12-31',
+  ];
+  for (var m = 0; m < 12; m++) {
+    final mm = (m + 1).toString().padLeft(2, '0');
+    await db.customStatement(
+        "INSERT INTO periods (fiscal_year_id, start_date_text, end_date_text, "
+        "state, uuid, created_at, updated_at) VALUES "
+        "($id, '$year-$mm-01', '$year-${monthEnds[m]}', 'open', 'p-$year-$mm', 0, 0)");
+  }
+}
+
+Future<void> freezeFiscalYear(DiqqahDatabase db, {int year = 2026}) async {
+  await db.customStatement('DELETE FROM periods');
+  await db.customStatement('DELETE FROM fiscal_years');
+  await _insertFiscalYear(db, year);
+}
+
+/// س484: سنة إضافية بجوار الموجودة — بذرٌ بسنة ماضية (خارج نافذة
+/// التسعين) وعملٌ «باليوم» بسنة الساعة يحتاج فترتيهما معاً (باتش23
+/// F-146) — تُدعى بعد البذر لا قبله (seedKnownCycle يقرأ سنة وحيدة).
+Future<void> extendFiscalYear(DiqqahDatabase db, {required int year}) async {
+  final n = (await db.customSelect(
+          "SELECT COUNT(*) AS n FROM fiscal_years WHERE name = '$year'")
+      .getSingle()).data['n'] as int;
+  if (n > 0) return;
+  await _insertFiscalYear(db, year);
+}
+
+Future<int> seedKnownCycle(DiqqahDatabase db,
+    {int? year, String? dateMd}) async {
+  // س484: لا تجميد داخلياً — من بذره بتواريخ ثابتة (2026) فليجمّد صراحة
+  // بfreezeFiscalYear قبله، ومن بذره بسنة الساعة فليتركه للافتراضي.
+  // و[dateMd] (شهر-يوم) لمن يحتاج بذرة اليوم نفسه فلا تقع مستقبلاً
+  // بأوائل السنة (درس رأس السنة: 03-15 مستقبل في يناير).
+  if (year != null) {
+    await freezeFiscalYear(db, year: year);
+  }
   final yearRows =
       await db.customSelect('SELECT name FROM fiscal_years').get();
-  final year = int.parse(yearRows.single.data['name'] as String);
-  final date = '$year-03-15';
+  final y = int.parse(yearRows.single.data['name'] as String);
+  assert(year == null || y == year);
+  final date = '$y-${dateMd ?? '03-15'}';
   final unitId = await db.insertUnit(name: 'قطعة');
   final oilId = await db.insertItem(
       sku: 'Z-100',
@@ -104,5 +156,5 @@ Future<int> seedKnownCycle(DiqqahDatabase db) async {
   ));
   await db.postCashAdjustment(adjustmentId);
 
-  return year;
+  return y;
 }

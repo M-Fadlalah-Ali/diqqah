@@ -227,6 +227,11 @@ class AppGate extends StatefulWidget {
 class _AppGateState extends State<AppGate> {
   DiqqahDatabase? _db;
   String? _dbPath;
+
+  /// س479 (GE-1): مسار آخر محاولة افتتاح — يُثبَّت فور معرفته ليصل
+  /// شاشة الخطأ (وجهة الاستعادة الطارئة) ولو فشل الافتتاح قبل
+  /// تعيين [_dbPath].
+  String? _attemptedDbPath;
   bool? _hasAnyUser;
 
   /// ق-ن1-أ (تكليف 2026-11-13 §5): بوابة معلقة بعد استعادة — يقرأها
@@ -307,6 +312,10 @@ class _AppGateState extends State<AppGate> {
         // الجيل السابق «heseb.db» عند أول فتح بعد التسمية (D-053).
         final dir = await getApplicationSupportDirectory();
         dbPath = p.join(dir.path, 'diqqah.db');
+        // س479 (GE-1): مسار المحاولة يُثبَّت فور معرفته — فشلٌ بعده
+        // يعرض شاشة الخطأ ومعها وجهة الاستعادة الطارئة الصحيحة
+        // (كان المسار يضيع مع فشل الحل فتعود الشاشة بلا مخرج).
+        _attemptedDbPath = dbPath;
         stage = S.splashStageLegacyAdopt;
         _splashStage.value = stage;
         await adoptLegacyHesebDatabase(dbPath);
@@ -519,6 +528,21 @@ class _AppGateState extends State<AppGate> {
     _resolve();
   }
 
+  /// س479 (GE-1): بعد استعادة طارئة ناجحة من شاشة الخطأ — الخطأ
+  /// يُمسح والحل يعود من أوله على النسخة المستعادة (زر «أعد المحاولة»
+  /// نفسه يدخل عبرها فلا فرق بين الطريقين بعد نجاح الاستبدال).
+  void _onEmergencyRestored() {
+    setState(() {
+      _error = null;
+      _db = null;
+      _dbPath = null;
+      _hasAnyUser = null;
+      _restoreGatePending = false;
+      _sessionLocked = false;
+    });
+    _resolve();
+  }
+
   /// س212 (D-215): وجه أفعال الثلاثة (القفل والتبديل والخروج) —
   /// الرئيسية نادت بالغلق بعد كتابة الراية بالقاعدة فتُعرض بوابة
   /// الجهاز فوراً، وبوابةُ الجهاز نادت بالفتح بعد إزالتها فتعود
@@ -533,7 +557,13 @@ class _AppGateState extends State<AppGate> {
     // الإعادة والمشاركة، والتفاصيل في gate_error_screen.dart.
     final error = _error;
     if (error != null) {
-      return GateErrorScreen(message: error, onRetry: _resolve);
+      return GateErrorScreen(
+        message: error,
+        onRetry: _resolve,
+        // س479 (GE-1): مخرج الطوارئ — استعادة ملفية حين لا تفتح القاعدة.
+        dbPath: _dbPath ?? _attemptedDbPath ?? widget.dbPath,
+        onFileRestored: _onEmergencyRestored,
+      );
     }
     final hasAnyUser = _hasAnyUser;
     if (hasAnyUser == null) {
@@ -554,8 +584,12 @@ class _AppGateState extends State<AppGate> {
     if (!hasAnyUser) {
       return FirstRunScreen(
         db: db,
+        dbPath: dbPath,
         hasherIterations: widget.hasherIterations,
         onSetupDone: () => setState(() => _hasAnyUser = true),
+        // س480 (FR-1): استعادة من أول تشغيل تعيد بناء الجذر على
+        // القاعدة المستعادة (بوابة مديرها).
+        onRestored: _onRestored,
       );
     }
     if (_restoreGatePending) {

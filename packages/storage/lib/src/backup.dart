@@ -548,6 +548,94 @@ Future<String> applyRestore({
   return snapshotPath;
 }
 
+/// س479 (GE-1): الاستعادة الملفية للطوارئ — حين تعجز القاعدة عن الفتح
+/// أصلاً (مفتاح ضائع أو ملف تالف أو ترقية فاشلة) فلا كائن [db] يعمل
+/// عليه [applyRestore]، ويبقى صاحب البيانات محبوساً خارج شاشة الخطأ.
+/// هذه الدالة تُطبق النسخة المفهومة (candidate من [prepareRestore])
+/// على مسار الملف مباشرة بلا قاعدة مفتوحة:
+///
+/// - لا لقطة رجوع (القاعدة الحالية معطوبة أصلاً — الرجوع إليها لا
+///   معنى له)؛ تُحفظ نسخة احتياطية من الملف المعطوب باسم مميز
+///   `diqqah-broken-…` جانباً كأثر جنائي لا كطريق رجوع.
+/// - بوابة الاستعادة تُزرع (بلا لقطة: لا زر تراجع في وضع الطوارئ) —
+///   فيمر الإقلاع الجديد بمدخل مدير من النسخة المستعادة كالعادة.
+/// - معرّف الجهاز المزروع بapplyRestore (D-054) يُترك لقيمة النسخة:
+///   القاعدة الحالية لا تُقرأ (معطوبة أو مقفلة) فلا جهة للقراءة
+///   منها — الإقلاع التالي يقرأ قيمة النسخة وهي تحمل هوية مصدرها
+///   حتى أول مزامنة قادمة تعتمدها (أقصى جهد موثق).
+/// - سجلات الأحداث والأخطاء تُعاد ختمها بجذر هذا الجهاز عين مسار
+///   [applyRestore] (_resealLogRoots) فتُقرأ هنا كما تُقرأ هناك.
+/// - الصور: بنسخة النسخة أو بالفراغ (تصريح الطوارئ سبق أن أخبر بها).
+Future<void> applyEmergencyRestore({
+  required RestoreCandidate candidate,
+  required String currentDbPath,
+  String? sourcePath,
+  List<int>? liveLogRootKey,
+  ImageFileCipher? imagesCipher,
+  Directory? imagesDir,
+}) async {
+  // أثر جنائي: الملف المعطوب يُحفظ جانباً قبل الاستبدال (أقصى جهد —
+  // قد لا يُقرأ أصلاً).
+  try {
+    final broken = File(currentDbPath);
+    if (await broken.exists()) {
+      String two(int n) => n.toString().padLeft(2, '0');
+      final now = DateTime.now();
+      final stamp = '${now.year}${two(now.month)}${two(now.day)}'
+          '-${two(now.hour)}${two(now.minute)}${two(now.second)}';
+      await broken.copy(p.join(p.dirname(currentDbPath),
+          'diqqah-broken-$stamp.db'));
+    }
+  } catch (_) {}
+  // ن-04: المسرح قبل الحذف — البديل يُنسخ أولاً ثم يُحذف الحي ويُسمّى
+  // البديل باسمه بإعادة تسمية ذرية داخل المجلد نفسه.
+  final staged = File('$currentDbPath.restoring');
+  await File(candidate.plainPath).copy(staged.path);
+  for (final suffix in ['', '-wal', '-shm']) {
+    final f = File('$currentDbPath$suffix');
+    if (await f.exists()) await f.delete();
+  }
+  await staged.rename(currentDbPath);
+
+  final raw = sqlite3.open(currentDbPath);
+  try {
+    final hasMeta = raw.select(
+      "SELECT 1 FROM sqlite_master WHERE type='table' AND name='app_meta'",
+    ).isNotEmpty;
+    if (hasMeta) {
+      raw.prepare("DELETE FROM app_meta WHERE key = 'current_user_id'")
+          .execute();
+      final gate = jsonEncode(<String, Object?>{
+        'at': DateTime.now().toUtc().toIso8601String(),
+        'source': sourcePath ?? '',
+        'attempts': 0,
+        'locked': false,
+        'snapshot': null,
+      });
+      final stmt = raw.prepare(
+        "INSERT INTO app_meta (key, value) VALUES ('restore.gate', ?) "
+        'ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+      );
+      stmt.execute([gate]);
+      stmt.dispose();
+    }
+    await _resealLogRoots(raw,
+        sourceLogRoot: candidate.logRootKey,
+        targetLogRoot: liveLogRootKey);
+  } finally {
+    raw.dispose();
+  }
+
+  // س-130: استبدال مجلد الصور — بنسخة الطوارئ أو بالفراغ المصُرَّح به.
+  if (imagesDir != null) {
+    await replaceImagesDir(
+      imagesDir,
+      candidate.hasImages ? candidate.imagesFiles : const [],
+      cipher: imagesCipher,
+    );
+  }
+}
+
 /// س230 (د11 الجزء الثاني): ملح سجلات النسخة من القاعدة الخام
 /// (app_meta — المفتاح نفسه p3LogSaltMetaKey) — null إن غاب الجدول
 /// أو المفتاح أو القيمة (ما قبل v28 بلا سجلات مختومة أصلاً).

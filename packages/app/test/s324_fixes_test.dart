@@ -18,11 +18,16 @@ import 'package:diqqah_app/bank_recon_screen.dart';
 import 'package:diqqah_app/reports_screen.dart';
 import 'package:diqqah_app/l10n/app_strings.dart';
 
+import 'seed_cycle.dart';
+
 void main() {
   testWidgets('ن-36 (أ): تغيير تاريخ الكشف يعيد التقاط الرصيد بلقطته',
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    // س484 (درس انقلاب السنة): سنة الدورة المجمدة 2026 — الأدوار بتواريخها
+    // الثابتة (10-05 و11-20) لا فترة لها بسنة الساعة.
+    await freezeFiscalYear(db);
     final boxId = await db.createCashBox(
         name: 'بنك الاتحاد', currencyId: 1, kind: 'bank');
 
@@ -70,6 +75,9 @@ void main() {
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    // س484 (درس انقلاب السنة): سنة الدورة المجمدة 2026 — الأدوار بتواريخها
+    // الثابتة (10-05 و11-20) لا فترة لها بسنة الساعة.
+    await freezeFiscalYear(db);
     final eurId = await db.currenciesAdd(
         code: 'EUR', name: 'يورو', minorUnits: 2);
     final boxId = await db.createCashBox(
@@ -93,6 +101,9 @@ void main() {
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    // س484 (درس انقلاب السنة): سنة الدورة المجمدة 2026 — الأدوار بتواريخها
+    // الثابتة (10-05 و11-20) لا فترة لها بسنة الساعة.
+    await freezeFiscalYear(db);
     final boxId = await db.createCashBox(
         name: 'بنك الاتحاد', currencyId: 1, kind: 'bank');
 
@@ -113,6 +124,12 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: BankReconScreen(db: db, box: bank)));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
+    // س484: تاريخ التسوية داخل سنة الدورة المجمدة — الافتراضي اليوم
+    // بالساعة ولا فترة مفتوحة له بعد التجميد (والحقل أعلى الشاشة
+    // قبل أن يهدمه السرد الكسول بالنزول — درس س35/س36).
+    await tester.enterText(
+        find.widgetWithText(TextField, 'التاريخ (YYYY-MM-DD)'), '2026-11-30');
+    await tester.pump();
 
     // الكشف 750.00 والدفتري 1,000.00 — إيداع في الطريق 250.00 يفسّره.
     await tester.enterText(
@@ -172,6 +189,9 @@ void main() {
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    // س484 (درس انقلاب السنة): سنة الدورة المجمدة 2026 — الأدوار بتواريخها
+    // الثابتة (10-05 و11-20) لا فترة لها بسنة الساعة.
+    await freezeFiscalYear(db);
 
     // مشهد: بيع دولاري مفتوح 100.00 دولار بسعر 150.00.
     final unitId = await db.insertUnit(name: 'قطعة');

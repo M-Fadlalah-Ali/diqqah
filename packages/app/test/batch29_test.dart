@@ -149,6 +149,14 @@ void main() {
     await _scrollTo(tester, 'ترحيل التجميع');
     await tester.tap(find.widgetWithText(FilledButton, 'ترحيل التجميع'));
     await tester.pump();
+    // س482 (DC-2): تأكيد الترحيل الفوري إن ظهر (المعطّل لا يفتح تأكيداً
+    // — والضخة أول الشرط فالحوار مبني عند فحصه).
+    final confirmPost = find.text('ترحيل الآن');
+    if (confirmPost.evaluate().isNotEmpty) {
+      await tester.tap(confirmPost);
+      await tester.pump();
+    }
+    await tester.pump();
     // المضخة تحت مدة الإخطار (5 ثوانٍ) كيبقى ظاهراً للعين الزائفة
     // (نمط batch24..28) — ولا pumpAndSettle أبداً (درس س22..س26).
     await tester.pump(const Duration(milliseconds: 300));
@@ -231,6 +239,14 @@ void main() {
     expect(button.onPressed, isNull,
         reason: 'الزر معطل بوجود خطأ المعاينة — ما يُرى هو ما سينفذ');
     await tester.tap(find.widgetWithText(FilledButton, 'ترحيل التجميع'));
+    await tester.pump();
+    // س482 (DC-2): تأكيد الترحيل الفوري إن ظهر (المعطّل لا يفتح تأكيداً
+    // — والضخة أول الشرط فالحوار مبني عند فحصه).
+    final confirmPost = find.text('ترحيل الآن');
+    if (confirmPost.evaluate().isNotEmpty) {
+      await tester.tap(confirmPost);
+      await tester.pump();
+    }
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
 
@@ -333,6 +349,14 @@ void main() {
 
     await _scrollTo(tester, 'ترحيل التجميع');
     await tester.tap(find.widgetWithText(FilledButton, 'ترحيل التجميع'));
+    await tester.pump();
+    // س482 (DC-2): تأكيد الترحيل الفوري إن ظهر (المعطّل لا يفتح تأكيداً
+    // — والضخة أول الشرط فالحوار مبني عند فحصه).
+    final confirmPost = find.text('ترحيل الآن');
+    if (confirmPost.evaluate().isNotEmpty) {
+      await tester.tap(confirmPost);
+      await tester.pump();
+    }
     await tester.pump();
     await tester.pump(const Duration(seconds: 5));
     await tester.pump(const Duration(milliseconds: 400));

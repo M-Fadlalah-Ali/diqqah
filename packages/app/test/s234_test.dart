@@ -14,6 +14,8 @@ import 'package:diqqah_app/invoices_screen.dart';
 
 import 'test_guard.dart';
 
+import 'seed_cycle.dart';
+
 void main() {
   installTestTimeoutGuard();
   EditableText.debugDeterministicCursor = true;
@@ -176,7 +178,11 @@ void main() {
         'والمختار يتلون — والتحرير اليدوي يفرغ التلوين', (tester) async {
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
-      await seedPurchase(db, iso(DateTime.now()));
+      // س484 (درس انقلاب السنة): سنة 2026 مجمدة بفتراتها — بذرة اليوم
+      // بالساعة وبذرة «الشهر السابق» (ديسمبر 2026 عند رأس السنة) معاً
+      // داخل فترة مفتوحة.
+      await freezeFiscalYear(db);
+      await seedPurchase(db, '2026-11-15');
       final lastMonthRange =
           diqqahRangeShortcutDates(DiqqahRangePreset.lastMonth);
       await seedPurchase(db, lastMonthRange.$1);

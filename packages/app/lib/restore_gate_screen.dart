@@ -128,7 +128,7 @@ Future<bool> runRestoreFlow(
       if (password != null && password.isNotEmpty) rethrow;
       // نسخة جهاز آخر (v4/v5 أو مقفلة v3/v6) — طلب الرمز/الكلمة بحوار
       // واحد ثم إعادة المحاولة بها حصراً لا فوق أسرار الخزنة.
-      final typed = await _promptRestoreSecret(context);
+      final typed = await promptRestoreSecret(context);
       if (typed == null || typed.isEmpty) rethrow;
       candidate = await prepareRestore(
         backupPath,
@@ -268,12 +268,156 @@ Future<bool> _dbAlive(DiqqahDatabase db) async {
   }
 }
 
+/// س479 (GE-1): الاستعادة الطارئة على مستوى الملف — من شاشة فشل
+/// الافتتاح حين لا تفتح القاعدة أصلاً (مفتاح ضاع أو ملف تالف أو ترقية
+/// فاشلة) فلا كائن قاعدة يعمل عليه المسار المشترك [runRestoreFlow].
+/// المنتقي ثم التأكيد بوقائع النسخة وتصريح صورها، فالفك والتحقق
+/// (prepareRestore عينه — سر جهاز آخر يُطلب بحواره) ثم التطبيق
+/// الملفي [applyEmergencyRestore] — فإعادة المحاولة تفتح البرنامج
+/// على النسخة المستعادة ويدخل صاحبها ببوابة مديرها كالعادة.
+Future<bool> fileLevelRestoreFlow(
+  BuildContext context, {
+  required String dbPath,
+  required void Function() onRestored,
+}) async {
+  final messenger = ScaffoldMessenger.of(context);
+  String? path;
+  try {
+    final result = await FilePicker.platform.pickFiles();
+    path = result?.paths.single;
+  } catch (e) {
+    if (context.mounted) {
+      messenger.showSnackBar(
+          SnackBar(content: Text(S.restorePickerFailed(e, dqTag(e)))));
+    }
+    return false;
+  }
+  if (path == null || path.isEmpty || !context.mounted) return false;
+  final backupPath = path;
+  // وقائع النسخة من الملف نفسه (نمط حوار التأكيد المشترك س477).
+  String? factsLine;
+  try {
+    final stat = FileStat.statSync(path);
+    final kb = (stat.size / 1024).round();
+    factsLine = S.restoreConfirmFacts(
+        displayDate(stat.modified.toIso8601String().substring(0, 10)),
+        S.sizeKb(kb));
+  } catch (_) {}
+  final currentImages = Directory(imagesDirFor(dbPath));
+  final currentHasFiles = currentImages.existsSync() &&
+      currentImages.listSync(recursive: true).any((e) => e is File);
+  // أسرار هذا الجهاز أولاً (نسخه تُفك صامتاً) — وسر جهاز آخر يُطلب
+  // بحواره الواحد عند الحاجة (عين المسار المشترك).
+  BackupLock? stored;
+  try {
+    stored = await BackupSecretsStore().loadLock();
+  } catch (_) {}
+  BackupVaultKeys? storedVault;
+  try {
+    storedVault = await VaultBackupKeys().load();
+  } catch (_) {}
+  final liveLogRoot = await loadLiveLogRootOrNull();
+  RestoreCandidate candidate;
+  try {
+    candidate = await prepareRestore(
+      path,
+      password: stored?.password,
+      recoveryCode: stored?.recoveryCode,
+      vaultRootKey: storedVault?.rootKey,
+      localLogRootKey: liveLogRoot,
+      appSchemaVersion: DiqqahDatabase.schemaVersionValue,
+    );
+  } on BackupCipherException {
+    final typed = await promptRestoreSecret(context);
+    if (typed == null || typed.isEmpty) return false;
+    candidate = await prepareRestore(
+      path,
+      password: typed,
+      recoveryCode: typed,
+      vaultRootKey: storedVault?.rootKey,
+      localLogRootKey: liveLogRoot,
+      appSchemaVersion: DiqqahDatabase.schemaVersionValue,
+    );
+  }
+  // تأكيد واحد جامع: جسم الطوارئ + الوقائع + تصريح الصور.
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(S.emergencyRestoreTitle),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(S.emergencyRestoreConfirmBody(p.basename(backupPath))),
+          if (factsLine != null) ...[
+            const SizedBox(height: 8),
+            Text(factsLine, style: const TextStyle(fontSize: 12)),
+          ],
+          const SizedBox(height: 8),
+          Text(candidate.hasImages
+              ? S.restoreIncludesImages(candidate.imagesFiles.length)
+              : S.restoreNoImages),
+          if (!candidate.hasImages && currentHasFiles) ...[
+            const SizedBox(height: 8),
+            Text(S.restoreImagesWillEmpty),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(S.storageBackOut)),
+        FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(S.restoreAction)),
+      ],
+    ),
+  );
+  if (confirmed != true) {
+    candidate.dispose();
+    return false; // إلغاء آمن — لم يُمسّ شيئاً
+  }
+  try {
+    await applyEmergencyRestore(
+      candidate: candidate,
+      currentDbPath: dbPath,
+      sourcePath: backupPath,
+      liveLogRootKey: liveLogRoot,
+      imagesCipher: ItemImagesStore.cipher,
+      imagesDir: Directory(imagesDirFor(dbPath)),
+    );
+  } catch (e) {
+    if (context.mounted) {
+      messenger.showSnackBar(
+          SnackBar(content: Text(S.restoreFailed(e, dqTag(e)))));
+    }
+    return false;
+  } finally {
+    candidate.dispose();
+  }
+  if (!context.mounted) return true;
+  await showDialog<void>(
+    context: context,
+    builder: (_) => AlertDialog(
+      title: Text(S.emergencyRestoreDoneTitle),
+      content: Text(S.emergencyRestoreDoneBody),
+      actions: [
+        FilledButton(
+            onPressed: () => Navigator.pop(context), child: Text(S.storageProceed)),
+      ],
+    ),
+  );
+  onRestored();
+  return true;
+}
+
 /// د11 (س229/D-225 الجزء الأول وس230 للثاني): حوار طلب سر فك نسخة من
 /// جهاز آخر — نسخة الخزنة (v4/v5) من غير هذا الجهاز أو مقفلة (v3/v6)
 /// بلا أسرار محلية: حقل واحد يقبل رمز الاسترداد أو كلمة المرور
 /// (كلتاهما تُجرّبان بوسم GCM حاكم بprepareRestore) — والإلغاء يرمي
-/// الأصل فتظهر رسالته الصريحة لا صمتاً ولا أثراً.
-Future<String?> _promptRestoreSecret(BuildContext context) {
+/// الأصل فتظهر رسالته الصريحة لا صمتاً ولا أثراً. س479: صار عاماً
+/// (تستدعيه الاستعادة الطارئة من شاشة الخطأ كذلك).
+Future<String?> promptRestoreSecret(BuildContext context) {
   final controller = TextEditingController();
   return showDialog<String>(
     context: context,

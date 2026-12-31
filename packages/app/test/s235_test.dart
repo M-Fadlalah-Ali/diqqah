@@ -29,7 +29,11 @@ void main() {
         'فوراً فيظهر دخل الأرضية المعروفة', (tester) async {
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
-      await seedKnownCycle(db);
+      // س484 (درس رأس السنة): بذرة اليوم بسنة الساعة — «هذا العام» يشملها
+      // في كل يوم من السنة (03-15 الافتراضية مستقبلة في يناير).
+      await seedKnownCycle(db,
+          year: DateTime.now().year,
+          dateMd: DateTime.now().toIso8601String().substring(5, 10));
 
       await tester.pumpWidget(MaterialApp(home: IncomeStatementView(db: db)));
       await settle(tester);

@@ -3,6 +3,8 @@ import 'package:drift/drift.dart' show Variable;
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
 
+import 'frozen_year.dart';
+
 /// اختبارات س453 (تنفيذ D-220 — موجة الوحدات بأمر المالك): محرك
 /// الأصول الثابتة — ترحيلة v59 بجدوليها وحسابيها، والشراء سند دفع
 /// على 121 يفعّل الحسابات الثلاثة، والقسط الشهري قيد عام 599/122
@@ -10,17 +12,22 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 void main() {
   late DiqqahDatabase db;
 
-  setUp(() {
+  setUp(() async {
     db = DiqqahDatabase.inMemory();
+    // س484: شراء الأصل بتاريخ ثابت (منتصف يناير) لا يقع مستقبلاً في
+    // أوائل السنة فتُضاف سنة 2026 بفتراتها بجوار سنة الساعة.
+    await ensureFrozenYear(db);
   });
 
   tearDown(() async {
     await db.close();
   });
 
-  Future<String> inYear(String md) async =>
-      '${(await db.customSelect('SELECT name FROM fiscal_years')
-              .getSingle()).data['name'] as String}-$md';
+  Future<String> inYear(String md) async {
+    // س484: سنة الأرضية الثابتة (2026) — بفتراتها المضافة بالعُدة أعلاه
+    // (درس رأس السنة: لا شراء مستقبلياً بعد اليوم).
+    return '2026-$md';
+  }
 
   Future<int> baseBoxId() async => (await db.customSelect(
         'SELECT id FROM cash_boxes ORDER BY id LIMIT 1',

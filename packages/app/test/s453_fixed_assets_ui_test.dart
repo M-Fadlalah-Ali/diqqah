@@ -6,6 +6,7 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 
 import 'package:diqqah_app/fixed_assets_screen.dart';
 
+import 'seed_cycle.dart';
 import 'test_guard.dart';
 
 /// استقرار الضخّات — نمط س414 القائم.
@@ -119,6 +120,9 @@ void main() {
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    // س484: شراء الأصل بتاريخ ثابت (منتصف يناير) لا يقع مستقبلاً في
+    // أوائل السنة فتجمَّد سنة 2026 بفتراتها أولاً (درس رأس السنة).
+    await freezeFiscalYear(db);
     await fundBox(db, 5000000000);
     final year = (await db.customSelect('SELECT name FROM fiscal_years')
             .getSingle()).data['name'] as String;

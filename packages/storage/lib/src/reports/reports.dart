@@ -499,6 +499,7 @@ Future<InvoiceReturnSeed?> r_invoiceReturnSeedOf(DiqqahDatabase db, {
   if (expected == null) return null;
   final origRows = await db.customSelect(
     'SELECT i.id AS id, i.kind AS kind, i.state AS state, '
+    'i.number AS number, '
     'i.party_id AS party_id, p.name AS party_name, '
     'i.warehouse_id AS warehouse_id, i.currency_id AS currency_id '
     'FROM invoices i LEFT JOIN parties p ON p.id = i.party_id '
@@ -515,9 +516,19 @@ Future<InvoiceReturnSeed?> r_invoiceReturnSeedOf(DiqqahDatabase db, {
       await t_returnedQtyByItemTx(db, originalInvoiceId, returnKind.storageValue);
   // أول سعر سطر لكل صنف بترتيب أسطر الأصل — والصنف بسطرين يأخذ
   // سعر أوله (الجمع كميةً بكمية الأصل أعلاه).
+  // س483 (IS-1): السعر يُعاد بلسان الوحدة الأساسية — كان سعر السطر
+  // (بلسان مستواه: الكرتونة) يُبذر مع كمية بالأساسية فيتضاعف المردود
+  // بعامل المستوى (كرتونة 12 بسعرها مع 12 وحدة أساس = 12 ضعفاً).
+  // الأسعار المشتقة بالمستويات تولد من الأساس بعاملها فالقسمة تعيده
+  // أساساً — ويدوي الشاذ يُقرَّب أنصافاً (أقل من وحدة صغرى واحدة).
   final priceRows = await db.customSelect(
-    'SELECT item_id, unit_price_minor, tax_rate FROM invoice_lines '
-    'WHERE invoice_id = ?1 ORDER BY id',
+    'SELECT l.item_id AS item_id, l.unit_price_minor AS unit_price_minor, '
+    'l.tax_rate AS tax_rate, '
+    'CASE WHEN l.unit_level_id IS NULL THEN 1 '
+    'ELSE COALESCE(ugl.factor, 1) END AS factor '
+    'FROM invoice_lines l '
+    'LEFT JOIN unit_group_levels ugl ON ugl.id = l.unit_level_id '
+    'WHERE l.invoice_id = ?1 ORDER BY l.id',
     variables: [Variable.withInt(originalInvoiceId)],
   ).get();
   final priceByItem = <int, int>{};
@@ -527,7 +538,10 @@ Future<InvoiceReturnSeed?> r_invoiceReturnSeedOf(DiqqahDatabase db, {
   for (final r in priceRows) {
     final itemId = r.data['item_id'] as int;
     if (!priceByItem.containsKey(itemId)) {
-      priceByItem[itemId] = r.data['unit_price_minor'] as int;
+      final price = r.data['unit_price_minor'] as int;
+      final factor = r.data['factor'] as int;
+      priceByItem[itemId] =
+          factor > 1 ? (price + factor ~/ 2) ~/ factor : price;
       taxByItem[itemId] = r.data['tax_rate'] as int;
     }
   }
@@ -555,6 +569,7 @@ Future<InvoiceReturnSeed?> r_invoiceReturnSeedOf(DiqqahDatabase db, {
   }
   return InvoiceReturnSeed(
     originalId: originalInvoiceId,
+    originalNumber: (orig['number'] as String?) ?? '',
     originalKind: origKind,
     partyId: orig['party_id'] as int?,
     partyName: orig['party_name'] as String?,

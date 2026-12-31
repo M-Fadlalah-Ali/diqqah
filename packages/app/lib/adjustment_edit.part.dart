@@ -99,6 +99,11 @@ class _AdjustmentEditScreenState extends State<AdjustmentEditScreen> {
           ]);
       return;
     }
+    // س482 (DC-2): تأكيد قبل الترحيل الفوري.
+    if (!await confirmImmediatePost(
+        context, S.immediatePostAdjustmentLabel)) {
+      return;
+    }
     setState(() {
       _busy = true;
       _errors = null;

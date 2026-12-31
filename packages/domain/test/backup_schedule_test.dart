@@ -207,20 +207,25 @@ void main() {
     });
 
     test('اليومية: حد بداية اليوم المحلي لا ساعة الإغلاق', () {
+      // س484: حدود اللحاق مشتقة من منتصف اليوم المحلي بمنطقة الجهاز
+      // نفسها لا من إزاحة ثابتة مفترضة — فالثابتة انكشبت بتغير مناطق
+      // الصناديق (درس رأس السنة بجليده).
+      final dayStartUtc = DateTime(2026, 11, 13).toUtc();
       // آخر يومية أمس 23:59 محلياً والآن اليوم 00:05 → مستحقة.
       final due = dueAutoKinds(
-          nowUtc: DateTime.utc(2026, 11, 12, 21, 5),
+          nowUtc: dayStartUtc.add(const Duration(minutes: 5)),
           nowLocal: DateTime(2026, 11, 13, 0, 5),
           lastSuccess: {
-            BackupScheduleKind.daily: DateTime.utc(2026, 11, 12, 20, 59),
+            BackupScheduleKind.daily:
+                dayStartUtc.subtract(const Duration(minutes: 1)),
           });
       expect(due, contains(BackupScheduleKind.daily));
       // آخر يومية اليوم ذاته 01:00 والآن 12:00 → غير مستحقة.
       final notDue = dueAutoKinds(
-          nowUtc: DateTime.utc(2026, 11, 13, 9),
+          nowUtc: dayStartUtc.add(const Duration(hours: 12)),
           nowLocal: DateTime(2026, 11, 13, 12),
           lastSuccess: {
-            BackupScheduleKind.daily: DateTime.utc(2026, 11, 13, 1),
+            BackupScheduleKind.daily: dayStartUtc.add(const Duration(hours: 1)),
           });
       expect(notDue.contains(BackupScheduleKind.daily), isFalse);
     });
@@ -246,11 +251,15 @@ void main() {
     });
 
     test('الشهرية: حد أول الشهر المحلي', () {
+      // س484: الحد من أول الشهر المحلي بمنطقة الجهاز نفسها (عين درس
+      // اليومية أعلاه — لا إزاحة ثابتة).
+      final monthStartUtc = DateTime(2026, 11, 1).toUtc();
       final due = dueAutoKinds(
-          nowUtc: DateTime.utc(2026, 11, 1, 6),
+          nowUtc: monthStartUtc.add(const Duration(hours: 8)),
           nowLocal: DateTime(2026, 11, 1, 8),
           lastSuccess: {
-            BackupScheduleKind.monthly: DateTime.utc(2026, 10, 31, 20),
+            BackupScheduleKind.monthly:
+                monthStartUtc.subtract(const Duration(hours: 4)),
           });
       expect(due, contains(BackupScheduleKind.monthly));
     });

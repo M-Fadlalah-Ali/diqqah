@@ -28,6 +28,7 @@ class PeriodsScreen extends StatefulWidget {
 }
 
 class _PeriodsScreenState extends State<PeriodsScreen> {
+
   late Future<List<PeriodInfo>> _future;
 
   /// نشرة أعلى القائمة بعد كل نجاح — رسالة ثابتة لا مؤقتات خفية (درس
@@ -397,6 +398,9 @@ class YearCloseScreen extends StatefulWidget {
 }
 
 class _YearCloseScreenState extends State<YearCloseScreen> {
+  /// س482 (PE-3): حارس انشغال الإقفال السنوي — نقرتان كانتا تطلقان نسختين
+  /// حدثيتين ومحاولتي إقفال معاً.
+  bool _busy = false;
   late Future<YearClosePreview> _future;
   bool _confirmed = false;
   String? _notice;
@@ -432,6 +436,18 @@ class _YearCloseScreenState extends State<YearCloseScreen> {
   }
 
   Future<void> _executeClose() async {
+    // س482 (PE-3): حارس الانشغال — نقرتان كانتا تطلقان نسختين حدثيتين
+    // ومحاولتي إقفال معاً.
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await _doExecuteClose();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _doExecuteClose() async {
     // تكليف 2026-11-13 §2: نسخة حدثية (بيانات+مرفقات، آخر 5) قبل
     // الإقفال — شبكة الأمان ضد عطل إقفال يظهر لاحقاً؛ ثم سنوية دائمة
     // (بيانات+مرفقات) بعد نجاحه — أرشيف السنة المقفلة، مع رسالة تنبيه

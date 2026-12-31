@@ -39,6 +39,7 @@ void main() {
       'وقائمة التسويات تعرض عجز الدورة بسببها الموثق', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
 
     await tester.pumpWidget(MaterialApp(home: VouchersScreen(db: db)));
@@ -66,6 +67,7 @@ void main() {
       'الحرفية لا صياغة واجهة موازية (درس س2)', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
 
     // س400/ب-1: شاشة التسويات المستقلة (كانت تبويباً بالجامع).
@@ -107,6 +109,7 @@ void main() {
       'المتبادلتين — وصندوقَي الدورة أساسيان بعيّنتهما', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     // صندوق ثانٍ بالعملة الأساسية — التحويل بين عملتين مؤجل (D-087)
     await db.createCashBox(name: 'صندوق الفرع', currencyId: 1);
@@ -135,6 +138,11 @@ void main() {
     await tester.tap(find.text('حفظ وترحيل'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
+    // س482 (DC-2): تأكيد الترحيل الفوري — حوار «ترحيل المستند؟» ثم
+    // «ترحيل الآن» (كانت النقرة الواحدة ترحّل بلا سؤال).
+    await tester.tap(find.text('ترحيل الآن'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
 
     final rows = await db.customSelect(
@@ -159,6 +167,7 @@ void main() {
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
 
     await tester.pumpWidget(MaterialApp(home: VouchersScreen(db: db)));

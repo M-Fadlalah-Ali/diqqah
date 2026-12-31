@@ -30,7 +30,8 @@ void main() {
         await db.customSelect('SELECT name FROM fiscal_years').get();
     final year = int.parse(yearRows.single.data['name'] as String);
     await db.exchangeRateRecord(
-        currencyId: usdId, date: '$year-03-01', rateToBase: 15000000000);
+        // س484: أول السنة لا يقع مستقبلاً بأي شهر (درس رأس السنة).
+        currencyId: usdId, date: '$year-01-01', rateToBase: 15000000000);
 
     await tester
         .pumpWidget(MaterialApp(home: VoucherEditScreen(db: db)));
@@ -87,7 +88,8 @@ void main() {
     final year = int.parse(yearRows.single.data['name'] as String);
     // 15000.5 ليرة لكل دولار — عشري مقصود لتشهد الصيغة الإنسانية.
     await db.exchangeRateRecord(
-        currencyId: 2, date: '$year-03-01', rateToBase: 15000500000);
+        // س484: أول السنة لا يقع مستقبلاً بأي شهر (درس رأس السنة).
+        currencyId: 2, date: '$year-01-01', rateToBase: 15000500000);
 
     await tester
         .pumpWidget(MaterialApp(home: InvoiceEditScreen(db: db)));

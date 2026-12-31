@@ -96,6 +96,7 @@ void main() {
       'وفلتر الاتجاه يعزل الأوامر', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     await _seedSaleDraft(db);
     final purchaseId = await _seedPurchaseDraft(db);
@@ -131,6 +132,7 @@ void main() {
       '(أمر بيع يطلب زبوناً) والكمية بمكافئها', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
 
     await tester.pumpWidget(MaterialApp(
@@ -204,6 +206,7 @@ void main() {
       'والأمر المؤكد يعرض خلاصة وفائه وزر تحويله', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     final orderId = await _seedSaleDraft(db);
 
@@ -266,6 +269,7 @@ void main() {
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     // الكمية 4 = رصيد المستودع المتاح بعد دورة البذرة (اشترى 10 وباع
     // 6) — فاتورة التحويل مسودة تحرسها منع السالب F-042 كغيرها.

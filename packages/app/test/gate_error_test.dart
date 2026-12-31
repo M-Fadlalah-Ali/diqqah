@@ -16,6 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'package:diqqah_app/main.dart';
+import 'package:diqqah_app/gate_error_screen.dart';
 
 /// قناة مسار بيئة الإنتاج — محاكاتها ترمي عين ما ترميه المنصة الغائبة
 /// فحرس المرحلة الأولى يمسكه حتماً بلا اعتماد على تسليم المحرك.
@@ -110,6 +111,34 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
     // شاشة أول التشغيل (F-014) — البوابة حسمت: لا مستخدمين فتهيئة.
     expect(find.text('أول تشغيل'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'س479 (GE-1): زر الاستعادة الطارئة حاضر مع مسار القاعدة — وغائب '
+      'بدونه (حقن الاختبارات بلا مسار)', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: GateErrorScreen(
+        message: 'خطأ افتتاح',
+        onRetry: () {},
+        dbPath: 'broken.db',
+        onFileRestored: () {},
+      ),
+    ));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('gate_error_restore')), findsOneWidget);
+    expect(find.text('استعادة نسخة احتياطية'), findsOneWidget);
+    // س479 (GE-2): الأزرار الثلاثة بنمط البوابات — رئيسي مملوء وثانوي
+    // محدد ومشاركة نصية.
+    expect(find.byType(FilledButton), findsOneWidget);
+    expect(find.byType(OutlinedButton), findsOneWidget);
+
+    // وبدون مسار لا زر — مسار الحقن الضيق كما كان.
+    await tester.pumpWidget(MaterialApp(
+      home: GateErrorScreen(message: 'خطأ', onRetry: () {}),
+    ));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('gate_error_restore')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

@@ -252,6 +252,9 @@ void main() {
       'الثابتة يعمل بلسانها', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    // س484: تداول البذرة (مارس) لا يقع مستقبلاً بعد اليوم فتجمَّد سنتها
+    // أولاً — اقتراح الطرف بالواجهة لا يرى تداولاً مستقبلياً.
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
 
     await tester.pumpWidget(MaterialApp(

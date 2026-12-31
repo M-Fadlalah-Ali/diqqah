@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import 'package:diqqah_domain/diqqah_domain.dart';
@@ -5,6 +6,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'adaptive.dart';
 import 'dq_log.dart';
 import 'l10n/app_strings.dart';
+import 'restore_gate_screen.dart' show runRestoreFlow;
 
 /// شاشة أول تشغيل — إنشاء المستخدم الأول (مدير) إلزامياً (F-014، س-01).
 ///
@@ -15,16 +17,31 @@ import 'l10n/app_strings.dart';
 /// «سير أول استخدام» الموجَّه — أربع خطوات قبل أول بيع بالنظام الأول
 /// فيها النسخة الاحتياطية الأولى (طقس §0/4: النسخة بيد المالك تلزم
 /// قبل أول استخدام فعلي) — ثم «ابدأ الاستخدام» يفتح الهيكلية.
+///
+/// س480 (FR-1..3 من مراجعة 0.311): كلمة المدير الأول صارت بتأكيدٍ وحقل
+/// خطأ لكل فراغ (FR-2)، والاسم يمر بالتنقية واسم الدخول بتطبيع الحالة
+/// وEnter يرسل (FR-3)، ومعها مخرج «استعادة نسخة احتياطية» لمن قاعدته
+/// بنسخته لا بالتأسيس (FR-1) — كان الطريق مقحوراً خلف إنشاء مدير مؤقت
+/// ثم الإعدادات.
 class FirstRunScreen extends StatefulWidget {
   final DiqqahDatabase db;
   final int hasherIterations;
   final VoidCallback onSetupDone;
+
+  /// س480 (FR-1): مسار القاعدة — وجهة الاستعادة من أول تشغيل.
+  final String? dbPath;
+
+  /// س480 (FR-1): بعد استعادة ناجحة — إعادة بناء الجذر على القاعدة
+  /// المستعادة (بوابة مديرها).
+  final VoidCallback? onRestored;
 
   const FirstRunScreen({
     super.key,
     required this.db,
     required this.onSetupDone,
     this.hasherIterations = PasswordHasher.secureIterations,
+    this.dbPath,
+    this.onRestored,
   });
 
   @override
@@ -35,8 +52,15 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
   final _name = TextEditingController();
   final _login = TextEditingController();
   final _password = TextEditingController();
+  final _passwordConfirm = TextEditingController();
 
   String? _error;
+
+  /// س480 (FR-3): خطأ كل حقل بموضعه — لا جملة واحدة للجميع.
+  String? _nameError;
+  String? _loginError;
+  String? _passwordError;
+  String? _confirmError;
   bool _busy = false;
 
   /// س116: هل أُنشئ المدير؟ — صادقةً تُعرض بطاقة السير الموجَّه
@@ -48,20 +72,36 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
     _name.dispose();
     _login.dispose();
     _password.dispose();
+    _passwordConfirm.dispose();
     super.dispose();
   }
 
   Future<void> _create() async {
-    final name = _name.text.trim();
-    final login = _login.text.trim();
+    // س480 (FR-3): الاسم بالتنقية واسم الدخول بتطبيع الحالة (الصغير
+    // حالياً — عرف أسماء الدخول بمفتاحه الموحد فلا «Ahmed» و«ahmed»
+    // مستخدمان) — وكل فراغ يوسم حقلَه لا جملة واحدة للجميع.
+    final name = sanitizeFreeName(_name.text.trim());
+    final login = _login.text.trim().toLowerCase();
     final password = _password.text;
+    final confirm = _passwordConfirm.text;
 
-    // س-01: الإدخال الاسم وكلمة المرور بدور «مدير» — لا حقول فارغة
-    // (حد أدنى بلا قياس مبتكرَع غيره في التوثيق).
-    if (name.isEmpty || login.isEmpty || password.isEmpty) {
-      setState(() => _error = S.firstRunFieldsRequired);
+    var valid = true;
+    setState(() {
+      _nameError = name.isEmpty ? S.firstRunNameField : null;
+      _loginError = login.isEmpty ? S.usersLoginName : null;
+      // س-01: الحد الأدنى الوجود — بلا قياس مبتكرَع غيره في التوثيق.
+      _passwordError = password.isEmpty ? S.firstRunPasswordField : null;
+      _confirmError = confirm.isEmpty ? S.firstRunConfirmField : null;
+      _error = null;
+      valid = !(name.isEmpty || login.isEmpty || password.isEmpty);
+    });
+    // س480 (FR-2): التأكيد — خطأ طباعة واحد في أول تشغيل كان ينتج مديراً
+    // بكلمة لا يعرفها أحد.
+    if (password.isNotEmpty && confirm != password) {
+      setState(() => _confirmError = S.passwordConfirmMismatch);
       return;
     }
+    if (!valid) return;
 
     setState(() {
       _busy = true;
@@ -98,6 +138,40 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
             S.firstRunManagerFailed(dqTag(e));
       });
     }
+  }
+
+  /// س480 (FR-1): استعادة نسخة احتياطية من أول تشغيل — من قاعدته بنسخته
+  /// لا بالتأسيس: منتقي الملف ثم المسار المشترك ذاته (تأكيده المزدوج
+  /// وتصريح صوره وزرع بوابته) — فإعادة البناء بيد الجذر على القاعدة
+  /// المستعادة (onRestored).
+  Future<void> _restoreFromBackup() async {
+    if (_busy) return;
+    final dbPath = widget.dbPath;
+    if (dbPath == null || widget.onRestored == null) return;
+    String? path;
+    try {
+      final result = await FilePicker.platform.pickFiles();
+      path = result?.paths.single;
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(S.restorePickerFailed(e, dqTag(e)))));
+      }
+      return;
+    }
+    if (path == null || path.isEmpty || !mounted) return;
+    setState(() => _busy = true);
+    await runRestoreFlow(
+      context,
+      db: widget.db,
+      dbPath: dbPath,
+      backupPath: path,
+      onRestored: () => widget.onRestored!.call(),
+    );
+    if (!mounted) return;
+    // الفشل أو الإلغاء يعيد النموذج كما كان (المسار المشترك أعلن سببه)
+    // — والنجاح أعاد بناء الجذر فوقنا فلا حالة تُضبط على ميت.
+    setState(() => _busy = false);
   }
 
   /// س116: بطاقة خطوة من سير أول استخدام — العنوان والشرح بلسان واحد.
@@ -183,6 +257,7 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
     if (_created) {
       return _buildGuide();
     }
+    final canRestore = widget.dbPath != null && widget.onRestored != null;
     return Scaffold(
       appBar: AppBar(title:       Text(S.firstRunFirstRun)),
       body: Center(
@@ -205,16 +280,21 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
               const SizedBox(height: 24),
               TextField(
                 controller: _name,
+                autofocus: true,
+                textInputAction: TextInputAction.next,
                 decoration:       InputDecoration(
                   labelText: S.firstRunNameField,
+                  errorText: _nameError,
                   border: OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: _login,
+                textInputAction: TextInputAction.next,
                 decoration:       InputDecoration(
                   labelText: S.usersLoginName,
+                  errorText: _loginError,
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -222,8 +302,23 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
               TextField(
                 controller: _password,
                 obscureText: true,
+                textInputAction: TextInputAction.next,
                 decoration:       InputDecoration(
                   labelText: S.firstRunPasswordField,
+                  errorText: _passwordError,
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              // س480 (FR-2): تأكيد كلمة المدير الأول — خطأ طباعة واحد
+              // كان ينتج مديراً بكلمة لا يعرفها أحد.
+              TextField(
+                controller: _passwordConfirm,
+                obscureText: true,
+                onSubmitted: (_) => _create(),
+                decoration:       InputDecoration(
+                  labelText: S.firstRunConfirmField,
+                  errorText: _confirmError,
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -242,6 +337,22 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
                       onPressed: _create,
                       child:       Text(S.firstRunCreateManager),
                     ),
+              if (canRestore) ...[
+                const SizedBox(height: 8),
+                // س480 (FR-1): مخرج أصحاب النسخ من أول تشغيل — كان
+                // مقحوراً خلف مدير مؤقت ثم الإعدادات.
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : _restoreFromBackup,
+                  icon: const Icon(Icons.restore),
+                  label:       Text(S.firstRunRestoreAction),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  S.firstRunRestoreHint,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ],
             ],
           ),
         ),

@@ -101,12 +101,12 @@ void main() {
       expect(src.contains('l10n/strings_ar.dart'), isFalse,
           reason: '$f: البيانات لا تُستورد مباشرة — المدخل وحده');
     }
-    // س238: بوابة الجهاز استثناء موثق وحيداً — تقرأ SAr مباشرة لمطابقة
-    // رسالة قفل المحاولات العربية القادمة من التخزين (مطابقة عقد
-    // بيانات لا نص واجهة — الرسالة عربية حتى مسح د-2) — وكل نصوصها
-    // الظاهرة بS الوكيل.
+    // س481 (DG-2): استثناء بوابة الجهاز سقط — القفل صار مطبوع النوع
+    // (GateLoginLockedException من التخزين) فلا مطابقة نص عربي بين
+    // الحزمتين — فكل نصوص الشاشة الظاهرة بS الوكيل حصراً اليوم.
     final gate = File('lib/device_gate_screen.dart').readAsStringSync();
     expect(gate.contains("import 'l10n/app_strings.dart' show S;"), isTrue);
-    expect(gate.contains("import 'l10n/strings_ar.dart' show SAr;"), isTrue);
+    expect(gate.contains('l10n/strings_ar.dart'), isFalse,
+        reason: 'س481: سقط استثناء SAr — القفل مطبوع النوع لا نصاً');
   });
 }

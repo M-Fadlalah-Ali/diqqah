@@ -397,6 +397,27 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
   Future<void> _approve() async {
     final invoice = _invoice;
     if (invoice == null) return;
+    // س482 (IS-5): تنبيه حد الائتمان عند الترحيل من التفاصيل كالمحرر
+    // حرفاً — كان يتجاوزه صامتاً.
+    if (invoice.kind == InvoiceKind.sale.name &&
+        invoice.partyId != null &&
+        invoice.cashBoxId == null) {
+      final info = await creditLimitExcessOfInvoice(widget.db,
+          partyId: invoice.partyId,
+          invoiceTotalBaseMinor: invoice.totalBaseMinor);
+      if (!mounted) return;
+      if (info != null) {
+        var baseUnits = 2;
+        for (final c in await widget.db.currenciesOf()) {
+          if (c.isBase) baseUnits = c.minorUnits;
+        }
+        if (!mounted) return;
+        if (!await confirmCreditLimitExcess(context,
+            info: info, baseMinorUnits: baseUnits)) {
+          return; // «رجوع» — لا ترحيل بلا قرار صريح
+        }
+      }
+    }
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
     try {

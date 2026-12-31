@@ -62,6 +62,7 @@ void main() {
       'فوراً — بلا زر عرض', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
 
     await tester.pumpWidget(MaterialApp(home: VouchersScreen(db: db)));
@@ -106,6 +107,7 @@ void main() {
       'السنة إلى اليوم ويطبق فوراً', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
 
     await tester.pumpWidget(
@@ -141,6 +143,7 @@ void main() {
       '«اليوم» يملأ الحقلين بيوم واحد ويطبق فوراً', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
 
     await tester.pumpWidget(MaterialApp(home: ReportsScreen(db: db)));
@@ -234,7 +237,8 @@ void main() {
     // سعر اليوم الواحد (F-121: اليوم بلا سجل ثانٍ)
     await db.exchangeRateRecord(
         currencyId: usdId,
-        date: '$year-03-01',
+        // س484: أول السنة لا يقع مستقبلاً بأي شهر (درس رأس السنة).
+        date: '$year-01-01',
         rateToBase: 15000000);
 
     await tester
@@ -270,6 +274,7 @@ void main() {
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     final usdId = (await db.customSelect(
             "SELECT id FROM currencies WHERE code = 'USD'")
@@ -282,7 +287,8 @@ void main() {
     final year = int.parse(yearRows.single.data['name'] as String);
     await db.exchangeRateRecord(
         currencyId: usdId,
-        date: '$year-03-01',
+        // س484: أول السنة لا يقع مستقبلاً بأي شهر (درس رأس السنة).
+        date: '$year-01-01',
         rateToBase: 15000000);
 
     await tester

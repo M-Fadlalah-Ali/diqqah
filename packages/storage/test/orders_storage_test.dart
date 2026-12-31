@@ -7,13 +7,19 @@ import 'package:drift/drift.dart' show Variable;
 import 'package:sqlite3/sqlite3.dart';
 import 'package:test/test.dart';
 
+import 'frozen_year.dart';
+
 void main() {
   /// بذر مصغر: وحدة وصنف وزبون ومورد وسنة مفتوحة.
   Future<(DiqqahDatabase, int, int, int, int, int, int)> seed() async {
     final db = DiqqahDatabase.inMemorySyncClose();
     await db.deviceId();
+    // س484: التواريخ والأرقام الثابتة (2026-03-15 و26000001) فتُضاف سنة
+    // 2026 بفتراتها بجوار سنة الساعة وتُقرأ هي (درس رأس السنة).
+    await ensureFrozenYear(db);
     final year = int.parse(
-        (await db.customSelect('SELECT name FROM fiscal_years').get())
+        (await db.customSelect("SELECT name FROM fiscal_years "
+                "WHERE name = '2026'").get())
             .first
             .data['name'] as String);
     final unitId = await db.insertUnit(name: 'قطعة');

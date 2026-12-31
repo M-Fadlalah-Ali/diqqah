@@ -90,7 +90,10 @@ void main() {
     });
 
     test('نجاح قبل بداية اليوم المحلي الجاري: مستحق', () {
-      final yesterday = DateTime.utc(2026, 11, 18, 23, 59);
+      // س484: «قبل اليوم المحلي» بمنطقة الجهاز نفسها لا بإزاحة ثابتة
+      // مفترضة (درس رأس السنة بجليده).
+      final yesterday =
+          DateTime(2026, 11, 19).toUtc().subtract(const Duration(minutes: 1));
       expect(
         cloudArchiveDue(
             nowUtc: base,

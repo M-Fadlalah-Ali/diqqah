@@ -303,8 +303,10 @@ void main() {
       await settle(tester);
       expect(find.textContaining('تم ترحيل السلسلة'), findsOneWidget,
           reason: 'رسالة النجاح بنطاق الأرقام');
-      expect(find.textContaining('من 26'), findsOneWidget);
-      expect(find.textContaining('إلى 26'), findsOneWidget);
+      // س484: بادئة السنة الظاهرة بسنة الساعة (كانت «26» ثابتة).
+      final yy = (DateTime.now().year % 100).toString();
+      expect(find.textContaining('من $yy'), findsOneWidget);
+      expect(find.textContaining('إلى $yy'), findsOneWidget);
 
       // الدفاتر: سندان مرحّلان جديدان بتاريخهما الواحد فوق سند البذرة.
       final rows = await db.customSelect(

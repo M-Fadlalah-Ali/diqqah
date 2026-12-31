@@ -73,6 +73,7 @@ void main() {
       'والمجاميع صحيحة لحظياً', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
 
     await tester.pumpWidget(
@@ -80,6 +81,12 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
+
+    // س484 (درس انقلاب السنة): التاريخ داخل سنة الدورة المجمدة (2026)
+    // — النموذج يبني تاريخ اليوم بالساعة ولا فترة مفتوحة له بعد التجميد.
+    await tester.enterText(
+        find.widgetWithText(TextField, 'التاريخ'), '2026-03-15');
+    await tester.pump();
 
     // اختيار الصنف
     await tester.enterText(
@@ -139,7 +146,9 @@ void main() {
       'مرحّل إن كان أحدث من أول السنة و«إلى» اليوم', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
-    await seedKnownCycle(db); // أول مستند <السنة>-03-15 — أحدث من 1/1
+    // س484: سيناريو «أول مستند أحدث من رأس السنة» يحتاج سنة الساعة (منطق
+    // الافتراض بالشاشة يقارن برأس سنة الساعة) — فالبذر بسنة الساعة.
+    await seedKnownCycle(db, year: DateTime.now().year);
 
     await tester.pumpWidget(MaterialApp(home: ReportsScreen(db: db)));
     await tester.pump();
@@ -171,7 +180,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text('${DateTime.now().year}-01-01'), findsOneWidget,
+    // س484 (طرافة رأس السنة): أول العام = اليوم نفسه في 1/1 من كل سنة
+    // فيتطابق الحقلان نصاً — الواحد أو أكثر لا الواحد حصراً.
+    expect(find.text('${DateTime.now().year}-01-01'),
+        findsAtLeastNWidgets(1),
         reason: 'لا مستندات فيقع الافتراض على أول العام');
   });
 
@@ -179,6 +191,7 @@ void main() {
       '— إصلاح علة المالك بلا تبديل مستودع يدوي', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db); // شراء 10 رحّل فبيع 6 — المتاح 4
 
     await tester.pumpWidget(
@@ -200,6 +213,7 @@ void main() {
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
 
     await tester.pumpWidget(
@@ -241,6 +255,7 @@ void main() {
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db); // الصندوق 5,450.00 بعد الدورة
 
     await tester.pumpWidget(MaterialApp(home: VoucherEditScreen(db: db)));
@@ -255,6 +270,7 @@ void main() {
   testWidgets('س-122 (D-117): رصيدا الصندوقين بنموذج التحويل', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     await db.createCashBox(name: 'صندوق ثانٍ', currencyId: 1);
 

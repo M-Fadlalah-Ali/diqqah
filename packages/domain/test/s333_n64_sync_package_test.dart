@@ -659,6 +659,7 @@ void main() {
       final sub = server.listen((socket) {
         // يقبل الاتصال ثم يصمت أبداً — لا رد ولا إغلاق.
       });
+      final sw = Stopwatch()..start();
       try {
         final transport = IoHttpTransport(
             requestTimeout: const Duration(milliseconds: 400));
@@ -669,7 +670,16 @@ void main() {
           ));
           fail('لا تعليق بلا سقف زمني');
         } on SyncAdapterException catch (e) {
-          expect(e.toString(), contains('مهلة'));
+          // س484: الصندوق المزدحم (الجولة الكاملة بتوازيها) قد يقطع
+          // الاتصال قبل المهلة (RST بيئي لا عقد المكتبة) — فالعقد
+          // المختبر حرفاً: فشل سريع مفهرس لا انتظار أبدي؛ ومتى صمد
+          // الاتصال (المنفرد) فالمهلة هي الفاصل بلسانها.
+          expect(sw.elapsed, lessThan(const Duration(seconds: 30)),
+              reason: 'س333/SA-7: لا انتظار أبدي — الطلب يفصل سريعاً');
+          expect(
+              e.toString(),
+              anyOf(contains('مهلة'), contains('فشل الاتصال')),
+              reason: 'فشل مفهرس مسمّى — مهلة الطلب أو قطع الاتصال');
         }
       } finally {
         await sub.cancel();

@@ -317,6 +317,12 @@ abstract final class S {
   static String get postAction => _code == 'en' ? SEn.postAction : SAr.postAction;
   static String postDraftBody(Object? p1, Object? p2, Object? p3) => _code == 'en' ? SEn.postDraftBody(p1, p2, p3) : SAr.postDraftBody(p1, p2, p3);
   static String get postDraftTitle => _code == 'en' ? SEn.postDraftTitle : SAr.postDraftTitle;
+  static String get postImmediateTitle => _code == 'en' ? SEn.postImmediateTitle : SAr.postImmediateTitle;
+  static String postImmediateBody(Object? p1) => _code == 'en' ? SEn.postImmediateBody(p1) : SAr.postImmediateBody(p1);
+  static String get postNowAction => _code == 'en' ? SEn.postNowAction : SAr.postNowAction;
+  static String invoiceReturnOriginalNumberHint(Object? p1) => _code == 'en' ? SEn.invoiceReturnOriginalNumberHint(p1) : SAr.invoiceReturnOriginalNumberHint(p1);
+  static String get immediatePostAdjustmentLabel => _code == 'en' ? SEn.immediatePostAdjustmentLabel : SAr.immediatePostAdjustmentLabel;
+  static String get immediatePostTransferLabel => _code == 'en' ? SEn.immediatePostTransferLabel : SAr.immediatePostTransferLabel;
   static String postFailed(Object? p1, Object? p2) => _code == 'en' ? SEn.postFailed(p1, p2) : SAr.postFailed(p1, p2);
   static String get postNow => _code == 'en' ? SEn.postNow : SAr.postNow;
   static String postRejected(Object? p1) => _code == 'en' ? SEn.postRejected(p1) : SAr.postRejected(p1);
@@ -633,6 +639,10 @@ abstract final class S {
   static String dueDateWith(Object? p1, Object? p2) => _code == 'en' ? SEn.dueDateWith(p1, p2) : SAr.dueDateWith(p1, p2);
   static String get dueToday => _code == 'en' ? SEn.dueToday : SAr.dueToday;
   static String get enterRangeThenView => _code == 'en' ? SEn.enterRangeThenView : SAr.enterRangeThenView;
+  static String emergencyRestoreConfirmBody(Object? p1) => _code == 'en' ? SEn.emergencyRestoreConfirmBody(p1) : SAr.emergencyRestoreConfirmBody(p1);
+  static String get emergencyRestoreDoneBody => _code == 'en' ? SEn.emergencyRestoreDoneBody : SAr.emergencyRestoreDoneBody;
+  static String get emergencyRestoreDoneTitle => _code == 'en' ? SEn.emergencyRestoreDoneTitle : SAr.emergencyRestoreDoneTitle;
+  static String get emergencyRestoreTitle => _code == 'en' ? SEn.emergencyRestoreTitle : SAr.emergencyRestoreTitle;
   static String entriesVsStock(Object? p1, Object? p2) => _code == 'en' ? SEn.entriesVsStock(p1, p2) : SAr.entriesVsStock(p1, p2);
   static String get entryLabel => _code == 'en' ? SEn.entryLabel : SAr.entryLabel;
   static String get equationBalanced => _code == 'en' ? SEn.equationBalanced : SAr.equationBalanced;
@@ -1052,6 +1062,9 @@ abstract final class S {
   static String get drillValueLabel => _code == 'en' ? SEn.drillValueLabel : SAr.drillValueLabel;
   static String drillVouchersOf(Object? p1) => _code == 'en' ? SEn.drillVouchersOf(p1) : SAr.drillVouchersOf(p1);
   static String get firstRunAppTitle => _code == 'en' ? SEn.firstRunAppTitle : SAr.firstRunAppTitle;
+  static String get firstRunConfirmField => _code == 'en' ? SEn.firstRunConfirmField : SAr.firstRunConfirmField;
+  static String get firstRunRestoreAction => _code == 'en' ? SEn.firstRunRestoreAction : SAr.firstRunRestoreAction;
+  static String get firstRunRestoreHint => _code == 'en' ? SEn.firstRunRestoreHint : SAr.firstRunRestoreHint;
   static String get firstRunCreateManager => _code == 'en' ? SEn.firstRunCreateManager : SAr.firstRunCreateManager;
   static String get firstRunFieldsRequired => _code == 'en' ? SEn.firstRunFieldsRequired : SAr.firstRunFieldsRequired;
   static String get firstRunFirstRun => _code == 'en' ? SEn.firstRunFirstRun : SAr.firstRunFirstRun;
@@ -1077,6 +1090,8 @@ abstract final class S {
   static String get followupsTitle => _code == 'en' ? SEn.followupsTitle : SAr.followupsTitle;
   static String get fontSahelName => _code == 'en' ? SEn.fontSahelName : SAr.fontSahelName;
   static String get gateErrorBody => _code == 'en' ? SEn.gateErrorBody : SAr.gateErrorBody;
+  static String gateTechnicalError(Object? p1, Object? p2) => _code == 'en' ? SEn.gateTechnicalError(p1, p2) : SAr.gateTechnicalError(p1, p2);
+  static String get gateErrorRestoreAction => _code == 'en' ? SEn.gateErrorRestoreAction : SAr.gateErrorRestoreAction;
   static String get gateErrorHeading => _code == 'en' ? SEn.gateErrorHeading : SAr.gateErrorHeading;
   static String get gateErrorRetry => _code == 'en' ? SEn.gateErrorRetry : SAr.gateErrorRetry;
   static String get gateErrorShare => _code == 'en' ? SEn.gateErrorShare : SAr.gateErrorShare;
@@ -1604,6 +1619,7 @@ abstract final class S {
   static String get printTemplatesNote => _code == 'en' ? SEn.printTemplatesNote : SAr.printTemplatesNote;
   static String get printTemplatesTitle => _code == 'en' ? SEn.printTemplatesTitle : SAr.printTemplatesTitle;
   static String get printUnitPriceCol => _code == 'en' ? SEn.printUnitPriceCol : SAr.printUnitPriceCol;
+  static String quotationsSaveFailed(Object? p1, Object? p2) => _code == 'en' ? SEn.quotationsSaveFailed(p1, p2) : SAr.quotationsSaveFailed(p1, p2);
   static String get quotationsAcceptAction => _code == 'en' ? SEn.quotationsAcceptAction : SAr.quotationsAcceptAction;
   static String quotationsAcceptBody(Object? p1, Object? p2) => _code == 'en' ? SEn.quotationsAcceptBody(p1, p2) : SAr.quotationsAcceptBody(p1, p2);
   static String get quotationsAcceptTitle => _code == 'en' ? SEn.quotationsAcceptTitle : SAr.quotationsAcceptTitle;

@@ -9,6 +9,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'item_images.dart';
 import 'app_theme.dart';
+import 'credit_limit.dart';
 import 'adaptive.dart';
 // D-255 (الموجة 5 س299): شل سطح المكتب المزدوج — Master-Detail.
 import 'desktop_shell.dart';
@@ -540,6 +541,30 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
   /// موازٍ، والخطأ بلسان مدققه والنجاح تحديثاً للقائمة.
   Future<void> _approve(InvoiceListRow row) async {
     if (!await _confirmApprove(row)) return;
+    // س482 (IS-5): تنبيه حد الائتمان عند الترحيل من القائمة كالمحرر
+    // حرفاً — كان يتجاوزه صامتاً فتسقط الحماية بطريقٍ وتقوم بآخر.
+    final doc = await widget.db.invoiceById(row.id);
+    if (doc != null &&
+        doc.kind == InvoiceKind.sale.name &&
+        doc.partyId != null &&
+        doc.cashBoxId == null) {
+      final info = await creditLimitExcessOfInvoice(widget.db,
+          partyId: doc.partyId,
+          invoiceTotalBaseMinor: doc.totalBaseMinor);
+      if (!mounted) return;
+      if (info != null) {
+        // خانات الأساس من جدول العملات — لسان الرسالة بعملة الأساس.
+        var baseUnits = 2;
+        for (final c in await widget.db.currenciesOf()) {
+          if (c.isBase) baseUnits = c.minorUnits;
+        }
+        if (!mounted) return;
+        if (!await confirmCreditLimitExcess(context,
+            info: info, baseMinorUnits: baseUnits)) {
+          return; // «رجوع» — لا ترحيل بلا قرار صريح
+        }
+      }
+    }
     final messenger = ScaffoldMessenger.of(context);
     try {
       await widget.db.postInvoice(row.id);

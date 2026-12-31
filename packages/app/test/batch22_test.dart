@@ -104,6 +104,8 @@ void main() {
       'و«حفظ على أي حال» يُكمل لأن التنبيه لا منع', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    // س484: تاريخ النموذج الثابت (2026-03-15) فتجمَّد سنتها أولاً.
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     // السقف 500.00 والذمة 400.00 — فاتورة 150.00 تجاوز بفائض 50.00
     await setLimit(db, 50000);
@@ -147,6 +149,8 @@ void main() {
   testWidgets('F-164: تحت السقف لا رسالة — الحفظ مباشر بلا حوار', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    // س484: تاريخ النموذج الثابت (2026-03-15) فتجمَّد سنتها أولاً.
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     // سقف واسع: الحصيلة 550.00 تحته بمراحل فلا تنذر
     await setLimit(db, 200000);

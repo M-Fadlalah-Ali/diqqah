@@ -80,6 +80,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   /// بجواب المالك «يجب إتاحة خصم الفاتورة بالنسبة وبالمبلغ».
   _DiscountMode _discountMode = _DiscountMode.rate;
   final TextEditingController _original = TextEditingController();
+
+  /// س483 (IS-9): تلميح رقم الأصل المعرّف — يوضّح أن الحقل يعرض رقم
+  /// المستند ومعرّفه الداخلي للآلة.
+  String? _originalHint;
   final TextEditingController _narration = TextEditingController();
 
   /// اقتراحات الإدخال (F-146/D-183): الطرف الأكثر تداولاً (يُحمّل مرة
@@ -415,7 +419,13 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   void _applyReturnSeed(InvoiceReturnSeed seed) {
     final pid = seed.partyId;
     setState(() {
+      // س483 (IS-9): الحقل يبقى بالمعرّف لآلة الحفظ (parser رقمي حصراً
+      // وحروف الرقم تكسره) — والرقم يظهر للبائع تلميحاً تحت الحقل فلا
+      // يقرأ المعرّف الداخلي رقماً لمستنده.
       _original.text = '${seed.originalId}';
+      _originalHint = seed.originalNumber.isNotEmpty
+          ? S.invoiceReturnOriginalNumberHint(seed.originalNumber)
+          : null;
       _partyId =
           pid != null && _parties.any((p) => p.id == pid) ? pid : null;
       if (seed.warehouseId != null) {
@@ -1354,6 +1364,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       _applySaveErrors(structure);
       return;
     }
+    // س482 (IS-4): الانشغال يُضبط قبل أي انتظار — كان يُضبط بعد انتظار
+    // تنبيه الائتمان فنقرتان متتاليتان خلاله تطلقان الترحيل مرتين.
+    setState(() {
+      _busy = true;
+    });
     // F-164: تنبيه حد الائتمان عند الترحيل حصراً — المسودة لا تولد ذمة
     // أصلاً، والرسالة لا منع: «البائع يرى ويقرر» (الوجه اللين، س2).
     if (post) {
@@ -1361,13 +1376,16 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       if (warning != null) {
         if (!mounted) return;
         final proceed = await _confirmCreditLimit(warning);
-        if (!proceed) return; // «رجوع للتعديل» — لا كتابة ولا انشغال
+        if (!proceed) {
+          // «رجوع للتعديل» — لا كتابة، والانشغال يُحرر (ضُبط قبل قليل).
+          if (mounted) setState(() => _busy = false);
+          return;
+        }
       }
     }
-    setState(() {
-      _busy = true;
-    });
     try {
+      // س482 (IS-3/VC-2): «حفظ وترحيل» معاملة واحدة — كانت عمليتين
+      // فموت التطبيق بينهما يترك مسودة ييتيمة، والآن الكبرى تحرسهما.
       final id = await widget.db.createInvoiceDraft(draft);
       if (post) {
         await widget.db.postInvoice(id);
@@ -1815,6 +1833,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                             // مساعد لا شرط دخول. (D-253/س244/نسخ س-05/س-11/F-056.)
                             labelText:
                                 S.originInvoiceIdOptional,
+                            helperText: _originalHint,
                             // زر المنتقي طرفي الحقل: فتح أصل المردود من سجله لا كتابة
                             // معرفه يدوياً، واليدوي خيار ثانٍ باقٍ حرفاً (عرف م02:
                             // اليدوي خيار ثانٍ). (م04/س205.)

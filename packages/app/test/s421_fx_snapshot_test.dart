@@ -35,6 +35,9 @@ void main() {
       'بلسان الإنسان — وبالأساسية لا حقل', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    // س484: تجميد السنة (2026) — تواريخ البذرة والعرض والسعر الثابتة لا
+    // تقع مستقبلاً بأوائل السنة (درس رأس السنة).
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     final usd = await usdOf(db);
     final year = await yearOf(db);
@@ -80,6 +83,9 @@ void main() {
       'بالعملة نفسها المعرروضة', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    // س484: تجميد السنة (2026) — تواريخ البذرة والعرض والسعر الثابتة لا
+    // تقع مستقبلاً بأوائل السنة (درس رأس السنة).
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     final usd = await usdOf(db);
     final year = await yearOf(db);
@@ -121,6 +127,9 @@ void main() {
       'من عرضه — لا من الجدول الأحدث', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    // س484: تجميد السنة (2026) — تواريخ البذرة والعرض والسعر الثابتة لا
+    // تقع مستقبلاً بأوائل السنة (درس رأس السنة).
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     final usd = await usdOf(db);
     final year = await yearOf(db);

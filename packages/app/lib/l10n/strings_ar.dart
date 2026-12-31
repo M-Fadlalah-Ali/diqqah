@@ -373,6 +373,12 @@ abstract final class SAr {
   static const String postAction = 'ترحيل';
   static String postDraftBody(Object? p1, Object? p2, Object? p3) => '${p1} بمبلغ ${p2} ${p3}.\nالترحيل يُرحّل الفاتورة: تمس المخزون والدفتر والذمة وتُمنح رقمها النهائي — ولا رجوع بعده إلا بمردود.';
   static const String postDraftTitle = 'ترحيل المسودة؟';
+  static const String postImmediateTitle = 'ترحيل المستند؟';
+  static String postImmediateBody(Object? p1) => '${p1}.\nالترحيل يمس الدفتر والمخزون فوراً ويمنح رقمه النهائي — ولا رجوع بعده إلا بعملية معاكسة.';
+  static const String postNowAction = 'ترحيل الآن';
+  static String invoiceReturnOriginalNumberHint(Object? p1) => 'الفاتورة الأصل رقم ${p1} — الحقل أعلاه معرّفها الداخلي (للآلة)';
+  static const String immediatePostAdjustmentLabel = 'تسوية الصندوق (عجز أو زيادة)';
+  static const String immediatePostTransferLabel = 'تحويل بين الصناديق';
   static String postFailed(Object? p1, Object? p2) => 'تعذر الترحيل — ${p1}${p2}';
   static const String postNow = 'ترحيل الآن';
   static String postRejected(Object? p1) => 'رفض الترحيل: ${p1}';
@@ -701,6 +707,10 @@ abstract final class SAr {
   static String dueDateWith(Object? p1, Object? p2) => 'الاستحقاق: ${p1} · ${p2}';
   static const String dueToday = 'استحقاق اليوم';
   static const String enterRangeThenView = 'أدخل المدى ثم اضغط «عرض»';
+  static String emergencyRestoreConfirmBody(Object? p1) => 'سيُستبدل ملف القاعدة المعطوب كاملاً بنسخة ${p1}.\nلا تراجع تلقائياً بعد الطوارئ — الملف المعطوب يُحفظ جانباً، ودخول البرنامج بعد الإقلاع بمدير من النسخة المستعادة.';
+  static const String emergencyRestoreDoneBody = 'استُبدل ملف القاعدة بالنسخة المستعادة. اضغط «إعادة المحاولة» ليفتح البرنامج عليها — ثم ادخل بمدير من النسخة نفسها.';
+  static const String emergencyRestoreDoneTitle = 'اكتملت الاستعادة الطارئة';
+  static const String emergencyRestoreTitle = 'استعادة طارئة';
   static String entriesVsStock(Object? p1, Object? p2) => 'القيود: ${p1} · المخزون: ${p2}';
   static const String entryLabel = 'القيد';
   static const String equationBalanced = 'المعادلة متوازنة ✓ — الأصول تساوي الخصوم وحقوق الملكية';
@@ -1174,6 +1184,9 @@ abstract final class SAr {
   static const String drillValueLabel = 'القيمة';
   static String drillVouchersOf(Object? p1) => 'سندات ${p1}';
   static const String firstRunAppTitle = 'دِقَّة — أول تشغيل';
+  static const String firstRunConfirmField = 'تأكيد كلمة المرور';
+  static const String firstRunRestoreAction = 'استعادة نسخة احتياطية';
+  static const String firstRunRestoreHint = 'قاعدتك على نسخة احتياطية؟ استعدها من هنا بدل التأسيس من جديد';
   static const String firstRunCreateManager = 'إنشاء المدير';
   static const String firstRunFieldsRequired = 'الحقول الثلاثة إلزامية — لا فراغات';
   static const String firstRunFirstRun = 'أول تشغيل';
@@ -1199,6 +1212,8 @@ abstract final class SAr {
   static const String followupsTitle = 'المتابعات';
   static const String fontSahelName = 'ساحل';
   static const String gateErrorBody = 'فشلٌ في خطوة من خطوات الافتتاح — رسالته الحقيقية أدناه كاملة. لا تحذف التطبيق إطلاقاً: بياناتك محفوظة بملف القاعدة، وإعادة المحاولة آمنة دائماً.';
+  static String gateTechnicalError(Object? p1, Object? p2) => 'خطأ تقني عند الدخول — ليست بيانات دخول خاطئة: ${p1}${p2}';
+  static const String gateErrorRestoreAction = 'استعادة نسخة احتياطية';
   static const String gateErrorHeading = 'تعذر افتتاح التطبيق';
   static const String gateErrorRetry = 'إعادة المحاولة';
   static const String gateErrorShare = 'مشاركة الخطأ';
@@ -1755,6 +1770,7 @@ abstract final class SAr {
   static const String printTemplatesTitle = 'قوالب طباعة الفواتير';
   static const String printUnitPriceCol = 'سعر الوحدة';
   // ═══ س246 — عروض الأسعار بيعاً وشراءً (docs/21 — الوحدة كاملة) ═══
+  static String quotationsSaveFailed(Object? p1, Object? p2) => 'تعذر حفظ العرض — ${p1}${p2}';
   static const String quotationsAcceptAction = 'قبول العرض';
   static String quotationsAcceptBody(Object? p1, Object? p2) => 'قبول «${p1}» من ${p2}.\nالاتفاق مسجَّل — يبقى العرض وثيقة الحقيقة الحية تنتظر لحظة إنشاء الطلب التي تختارها أنت.';
   static const String quotationsAcceptTitle = 'قبول العرض؟';

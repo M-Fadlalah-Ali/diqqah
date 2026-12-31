@@ -10,6 +10,11 @@
 /// ولا صلاحيات (share_plus القائمة) — فلقطة المالك للشاشة أو نصها
 /// المُشارك يحمل ما كان سطرُ logcat يحمله حرفياً.
 ///
+/// س479 (GE-1): لم تعد طريقاً مسدوداً — زر «استعادة نسخة احتياطية»
+/// يستعيد على مستوى الملف (fileLevelRestoreFlow) فلا يحبس فشلُ القاعدة
+/// صاحبَ البيانات عن نسخه: منتقي الملف ثم التأكيد بوقائعه ثم التطبيق،
+/// فإعادة المحاولة بعدها تفتح البرنامج على النسخة المستعادة.
+///
 /// التوجيه الأمني مثبت بالشاشة ذاتها: لا حذف للطبيق — بيانات القاعدة
 /// بملفها والإعادة آمنة دائماً (الترحيلات آمنة التكرار، ولقطة الأمان
 /// preup* تحفظ الأصل النقي — D-197).
@@ -21,8 +26,10 @@ import 'package:share_plus/share_plus.dart';
 
 import 'adaptive.dart';
 import 'l10n/app_strings.dart';
+import 'restore_gate_screen.dart' show fileLevelRestoreFlow;
 
-/// شاشة فشل الافتتاح — رسالة حقيقية وزرّا إعادة ومشاركة.
+/// شاشة فشل الافتتاح — رسالة حقيقية وزرّا إعادة ومشاركة، وثالث
+/// الاستعادة الطارئة (س479).
 class GateErrorScreen extends StatelessWidget {
   /// نص الفشل كاملاً: المرحلة التي رمت ثم الاستثناء الحقيقي.
   final String message;
@@ -30,19 +37,43 @@ class GateErrorScreen extends StatelessWidget {
   /// إعادة محاولة الافتتاح من البداية (الترحيلات آمنة التكرار).
   final VoidCallback onRetry;
 
+  /// س479 (GE-1): مسار ملف القاعدة المعطوبة — وجهة الاستعادة الطارئة.
+  /// الفارغ = الزر لا يُعرض (حقن الاختبارات بلا مسار حقيقي).
+  final String? dbPath;
+
+  /// س479 (GE-1): بعد استعادة طارئة ناجحة — مسح الخطأ وإعادة المحاولة
+  /// على النسخة المستعادة (يد الجذر لا محاولة فوق ملف ميت).
+  final void Function()? onFileRestored;
+
   const GateErrorScreen({
     super.key,
     required this.message,
     required this.onRetry,
+    this.dbPath,
+    this.onFileRestored,
   });
 
   Future<void> _share() async {
     // نص حصراً — بلا ملفات ولا صلاحيات، والقناة القائمة share_plus.
-    await Share.share(S.gateErrorTitle(message));
+    // س479 (GE-2): العنوان التمييزي ثم جسم الرسالة الحقيقي كاملاً
+    // (كان يمر بدالة تسميتها المضللة فتقتطع) — والمرسل المفيد كله هنا.
+    await Share.share('${S.gateErrorHeading}\n\n$message');
+  }
+
+  Future<void> _restore(BuildContext context) async {
+    final path = dbPath;
+    final restored = onFileRestored;
+    if (path == null || restored == null) return;
+    await fileLevelRestoreFlow(
+      context,
+      dbPath: path,
+      onRestored: restored,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final canRestore = dbPath != null && onFileRestored != null;
     return Scaffold(
       key: const ValueKey('gate_error_screen'),
       body: DiqqahAdaptiveCenter(child: SafeArea(
@@ -85,18 +116,27 @@ class GateErrorScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 24),
-              ElevatedButton.icon(
+              FilledButton.icon(
                 key: const ValueKey('gate_retry'),
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh),
-                label:       Text(S.gateErrorRetry),
+                label: Text(S.gateErrorRetry),
               ),
               const SizedBox(height: 12),
-              OutlinedButton.icon(
+              if (canRestore) ...[
+                OutlinedButton.icon(
+                  key: const ValueKey('gate_error_restore'),
+                  onPressed: () => _restore(context),
+                  icon: const Icon(Icons.restore),
+                  label: Text(S.gateErrorRestoreAction),
+                ),
+                const SizedBox(height: 12),
+              ],
+              TextButton.icon(
                 key: const ValueKey('gate_share'),
                 onPressed: _share,
                 icon: const Icon(Icons.share),
-                label:       Text(S.gateErrorShare),
+                label: Text(S.gateErrorShare),
               ),
               const SizedBox(height: 16),
             ],

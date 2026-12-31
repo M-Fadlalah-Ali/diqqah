@@ -1,4 +1,6 @@
 import 'package:test/test.dart';
+
+import 'frozen_year.dart';
 import 'package:drift/drift.dart' show Variable;
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
@@ -13,9 +15,10 @@ void main() {
 
   setUp(() async {
     db = DiqqahDatabase.inMemory();
-    year = (await db.customSelect('SELECT name FROM fiscal_years')
-            .getSingle())
-        .data['name'] as String;
+    // س484: أشهر الاستحقاق لا تقع مستقبلاً في أوائل السنة فتُضاف سنة
+    // 2026 بفتراتها وتصير سنة الملف كله (درس رأس السنة).
+    await ensureFrozenYear(db);
+    year = '2026';
   });
 
   tearDown(() async {

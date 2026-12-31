@@ -103,6 +103,9 @@ void main() {
       'والميزانية والذمم كذلك (الوIDGET المشترك)', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    // س484: عُدة الفروق بتواريخها الثابتة (مارس) فتجمَّد سنتها أولاً —
+    // لا سعر مستقبلاً بعد اليوم (درس رأس السنة).
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     await seedUsdPosition(db);
 
@@ -128,6 +131,9 @@ void main() {
       'مبكراً بلا بيانات)', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    // س484: عُدة الفروق بتواريخها الثابتة (مارس) فتجمَّد سنتها أولاً —
+    // لا سعر مستقبلاً بعد اليوم (درس رأس السنة).
+    await freezeFiscalYear(db);
     await seedKnownCycle(db);
     await seedUsdPosition(db);
 

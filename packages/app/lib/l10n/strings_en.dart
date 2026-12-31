@@ -359,6 +359,12 @@ abstract final class SEn {
   static const String postAction = 'Post';
   static String postDraftBody(Object? p1, Object? p2, Object? p3) => '${p1} for ${p2} ${p3}.\nPosting finalizes the invoice: stock, ledger and payables are affected and the final number is granted — there is no going back except by a return.';
   static const String postDraftTitle = 'Post the draft?';
+  static const String postImmediateTitle = 'Post the document?';
+  static String postImmediateBody(Object? p1) => '${p1}.\nPosting touches the ledger and stock immediately and grants the final number — there is no going back except with a reversing entry.';
+  static const String postNowAction = 'Post now';
+  static String invoiceReturnOriginalNumberHint(Object? p1) => 'The original invoice number is ${p1} — the field above holds its internal id (for the machine)';
+  static const String immediatePostAdjustmentLabel = 'cash box adjustment (shortage or surplus)';
+  static const String immediatePostTransferLabel = 'transfer between cash boxes';
   static String postFailed(Object? p1, Object? p2) => 'Could not post — ${p1}${p2}';
   static const String postNow = 'Post now';
   static String postRejected(Object? p1) => 'Post rejected: ${p1}';
@@ -690,6 +696,10 @@ abstract final class SEn {
   static String dueDateWith(Object? p1, Object? p2) => 'Due: ${p1} · ${p2}';
   static const String dueToday = 'Due today';
   static const String enterRangeThenView = 'Enter the range then tap "View"';
+  static String emergencyRestoreConfirmBody(Object? p1) => 'The broken database file will be fully replaced with snapshot ${p1}.\nThere is no automatic rollback after an emergency restore — the broken file is kept aside, and the app will require a manager login from the restored snapshot.';
+  static const String emergencyRestoreDoneBody = 'The database file was replaced with the restored snapshot. Press Retry to start the app on it — then log in with a manager from that snapshot.';
+  static const String emergencyRestoreDoneTitle = 'Emergency restore complete';
+  static const String emergencyRestoreTitle = 'Emergency restore';
   static String entriesVsStock(Object? p1, Object? p2) => 'Entries: ${p1} · Stock: ${p2}';
   static const String entryLabel = 'Entry';
   static const String equationBalanced = 'Equation balanced ✓ — assets equal liabilities plus equity';
@@ -1158,6 +1168,9 @@ abstract final class SEn {
   static const String drillValueLabel = 'Value';
   static String drillVouchersOf(Object? p1) => 'Vouchers of ${p1}';
   static const String firstRunAppTitle = 'Diqqah — first run';
+  static const String firstRunConfirmField = 'Confirm password';
+  static const String firstRunRestoreAction = 'Restore a backup';
+  static const String firstRunRestoreHint = 'Your data is in a backup? Restore it here instead of starting fresh';
   static const String firstRunCreateManager = 'Create the manager';
   static const String firstRunFieldsRequired = 'The three fields are mandatory — no emptiness';
   static const String firstRunFirstRun = 'First run';
@@ -1183,6 +1196,8 @@ abstract final class SEn {
   static const String followupsTitle = 'Follow-ups';
   static const String fontSahelName = 'Sahel';
   static const String gateErrorBody = 'A startup step failed — its real message is below in full. Never delete the app: your data is kept in the database file, and retrying is always safe.';
+  static String gateTechnicalError(Object? p1, Object? p2) => 'Technical error at sign-in — not wrong credentials: ${p1}${p2}';
+  static const String gateErrorRestoreAction = 'Restore a backup';
   static const String gateErrorHeading = 'The app failed to start';
   static const String gateErrorRetry = 'Retry';
   static const String gateErrorShare = 'Share the error';
@@ -1736,6 +1751,7 @@ abstract final class SEn {
   static const String printTemplatesTitle = 'Invoice print templates';
   static const String printUnitPriceCol = 'Unit price';
   // ═══ س246 — عروض الأسعار بيعاً وشراءً (docs/21 — الوحدة كاملة) ═══
+  static String quotationsSaveFailed(Object? p1, Object? p2) => 'Failed to save the quotation — ${p1}${p2}';
   static const String quotationsAcceptAction = 'Accept quotation';
   static String quotationsAcceptBody(Object? p1, Object? p2) => 'Accepting «${p1}» from ${p2}.\nThe agreement is recorded — the quotation stays the live document awaiting the order you choose to create.';
   static const String quotationsAcceptTitle = 'Accept quotation?';

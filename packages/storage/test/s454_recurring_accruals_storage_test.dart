@@ -1,4 +1,6 @@
 import 'package:test/test.dart';
+
+import 'frozen_year.dart';
 import 'package:drift/drift.dart' show Variable;
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
@@ -9,17 +11,21 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 void main() {
   late DiqqahDatabase db;
 
-  setUp(() {
+  setUp(() async {
     db = DiqqahDatabase.inMemory();
+    // س484: شهر الاستحقاق لا يقع مستقبلاً في أوائل السنة فتُضاف سنة 2026
+    // بفتراتها وتصير أرضية الملف (درس رأس السنة).
+    await ensureFrozenYear(db);
   });
 
   tearDown(() async {
     await db.close();
   });
 
-  Future<String> inYear(String md) async =>
-      '${(await db.customSelect('SELECT name FROM fiscal_years')
-              .getSingle()).data['name'] as String}-$md';
+  Future<String> inYear(String md) async {
+    // س484: سنة الأرضية الثابتة (2026) المضافة بالعُدة أعلاه.
+    return '2026-$md';
+  }
 
   Future<int> accountActiveByCode(String code) async => (await db.customSelect(
         'SELECT is_active AS a FROM accounts WHERE code = ?',

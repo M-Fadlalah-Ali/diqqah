@@ -6,6 +6,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_app/budgets_screen.dart';
 
 import 'test_guard.dart';
+import 'seed_cycle.dart';
 
 /// استقرار الضخّات — نمط س414 القائم.
 Future<void> settle(WidgetTester tester) async {
@@ -25,6 +26,9 @@ void main() {
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    // س484 (درس انقلاب السنة): سنة 2026 مجمدة — سطر الموازنة بحوارها
+    // على سنتها الثابتة لا سنة الساعة.
+    await freezeFiscalYear(db);
 
     await tester.pumpWidget(MaterialApp(home: BudgetsScreen(db: db)));
     await settle(tester);
@@ -57,7 +61,10 @@ void main() {
     // سالب بتقدير كامل.
     expect(find.textContaining('سُجِّل سطر موازنة 541'), findsOneWidget);
     expect(find.text('الرواتب والأجور (541)'), findsOneWidget);
-    final rows = await db.budgetsOfYear(yearName: '2026');
+    // س484: سطر الموازنة يُخزَّن باسم سنة الساعة (لسان الشاشة من
+    // اليوم نفسه) — لا سنة ثابتة.
+    final rows = await db.budgetsOfYear(
+        yearName: DateTime.now().year.toString());
     expect(rows, hasLength(1));
     expect(rows.single.budgetedMinor, 600000000,
         reason: 'ستة آلاف ألف ليرة (60,000.00 × 100)');
@@ -68,6 +75,9 @@ void main() {
       (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
+    // س484 (درس انقلاب السنة): سنة 2026 مجمدة — سطر الموازنة بحوارها
+    // على سنتها الثابتة لا سنة الساعة.
+    await freezeFiscalYear(db);
 
     await tester.pumpWidget(MaterialApp(home: BudgetsScreen(db: db)));
     await settle(tester);
