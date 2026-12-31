@@ -26,8 +26,7 @@ import 'dq_log.dart';
 import 'date_picker.dart';
 import 'share_flow.dart';
 import 'l10n/app_strings.dart';
-import 'money_field.dart'
-    show AmountField, MoneyInputFormatter, setAmountMinor;
+import 'money_field.dart' show AmountField, setAmountMinor;
 import 'voucher_chain_screen.dart';
 import 'voucher_templates_screen.dart';
 

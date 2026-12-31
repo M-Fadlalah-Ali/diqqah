@@ -525,8 +525,8 @@ abstract final class SAr {
   static const String currentUser = 'المستخدم الحالي';
   static const String custodyCapCleared = 'حُفظ — بلا سقف عهدة (السلوك القائم بلا حدّ)';
   static const String custodyCapInvalid = 'قيمة غير صالحة — أدخل عدداً صحيحاً بوحدة صغرى من العملة الأساسية أو اتركه فارغاً لإلغاء السقف';
-  static const String custodyCapLabel = 'سقف العهدة بوحدة صغرى (فارغ: بلا سقف)';
-  static String custodyCapSaved(Object? p1) => 'حُفظ السقف: ${p1} بوحدة صغرى — تجاوزه يمنع تحصيلاً جديداً حتى تسليم المعلَّق';
+  static const String custodyCapLabel = 'سقف العهدة بالليرة (فارغ: بلا سقف)';
+  static String custodyCapSaved(Object? p1) => 'حُفظ السقف: ${p1} — تجاوزه يمنع تحصيلاً جديداً حتى تسليم المعلَّق';
   static const String dataImportTitle = 'استيراد البيانات';
   // ── س2 (موجة م8-1): فحص سلامة البيانات القائم عند الطلب ──
   static const String dataIntegrityTitle = 'فحص سلامة البيانات';
@@ -870,7 +870,7 @@ abstract final class SAr {
   static const String reconLog = 'سجل التسويات البنكية';
   static const String reconNoDifference = 'لا فرق — الصندوقان متطابقان';
   static const String reconReasonLabel = 'سبب الفرق (إلزامي)';
-  static const String statementBalanceLabel = 'رصيد كشف البنك (بوحدة صغرى)';
+  static const String statementBalanceLabel = 'رصيد كشف البنك';
   // ن-36 (س324 — ج): بنود التسوية المعلقة — ما دفترناه ولم يظهر
   // بالكشف بعد فما فسّرته البنود لا يُقيد على 57.
   static const String reconPendingTitle = 'بنود معلقة تفسّر الفرق الزمني';
@@ -878,7 +878,7 @@ abstract final class SAr {
   static const String reconPendingDeposit = 'إيداع في الطريق';
   static const String reconPendingOutstanding = 'شيك/سحب معلق';
   static const String reconPendingLabelHint = 'وصف البند';
-  static const String reconPendingAmountLabel = 'مبلغ البند (بوحدة صغرى)';
+  static const String reconPendingAmountLabel = 'مبلغ البند';
   static const String reconPendingAdd = 'إضافة بند معلق';
   static const String reconPendingRemove = 'حذف البند';
   static String reconPendingCount(Object? n) => 'بنود معلقة: ${n}';

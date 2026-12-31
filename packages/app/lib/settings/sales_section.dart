@@ -10,7 +10,8 @@ import 'package:flutter/material.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
-import '../input_formatters.dart';
+import '../money_field.dart' show AmountField, setAmountMinor;
+import '../reports_screen.dart' show formatMinorAmount;
 import '../cost_mechanism_display.dart';
 import '../l10n/app_strings.dart';
 
@@ -109,7 +110,7 @@ class _SalesSectionState extends State<SalesSection> {
     final cap = await widget.db.heldReceiptCustodyCap();
     if (!mounted) return;
     setState(() {
-      _custodyCapController.text = cap > 0 ? groupDigits(cap) : '';
+      setAmountMinor(_custodyCapController, cap, 2); // س472
       _custodyCapResult = null;
     });
   }
@@ -123,7 +124,7 @@ class _SalesSectionState extends State<SalesSection> {
   /// عربي بلا كتابة (وحرز التخزين ثانٍ بالسالب — نمط العدّاد D-169).
   Future<void> _saveCustodyCap() async {
     final text = _custodyCapController.text.trim();
-    final cap = text.isEmpty ? 0 : parseGroupedInt(text, fallback: -1);
+    final cap = text.isEmpty ? 0 : parseMoneyMinor(text, 2, fallback: -1);
     if (cap < 0) {
       setState(() => _custodyCapResult =
           S.custodyCapInvalid);
@@ -134,9 +135,9 @@ class _SalesSectionState extends State<SalesSection> {
       await widget.db.setHeldReceiptCustodyCap(cap);
       if (!mounted) return;
       setState(() {
-        _custodyCapController.text = cap > 0 ? groupDigits(cap) : '';
+        setAmountMinor(_custodyCapController, cap, 2); // س472
         _custodyCapResult = cap > 0
-            ? S.custodyCapSaved(groupDigits(cap))
+            ? S.custodyCapSaved(formatMinorAmount(cap))
             : S.custodyCapCleared;
       });
     } finally {
@@ -321,11 +322,10 @@ class _SalesSectionState extends State<SalesSection> {
                 ),
                 // د2 (س309): الشرح الثابت حُذف — لا شرح داخل الواجهة.
                 const SizedBox(height: 8),
-                TextField(
+                AmountField(
                   controller: _custodyCapController,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: const [ThousandsSeparatorInputFormatter()],
-                  readOnly: !widget.isManager,
+                  enabled: widget.isManager,
+                  minorUnits: 2,
                   decoration:  InputDecoration(
                     labelText: S.custodyCapLabel,
                     border: OutlineInputBorder(),

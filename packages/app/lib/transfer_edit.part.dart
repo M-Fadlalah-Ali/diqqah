@@ -424,13 +424,10 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
                     onChanged: (_) => setState(() {}),
                   ),
                   if (_fromBox != null && !_currencyOf(_fromBox!).isBase)
-                    TextField(
+                    AmountField(
+                      // س473: الحقل الموحد ذاته.
                       controller: _fx,
-                      keyboardType: TextInputType.number,
-                      // س418: إدخال إنساني عشري كشاشة العملات ذاتها.
-                      inputFormatters: [
-                        MoneyInputFormatter(minorUnits: fxRateMinorDigits)
-                      ],
+                      minorUnits: fxRateMinorDigits,
                       decoration: InputDecoration(
                           labelText: S.vouchersRateSnapshotHint),
                       // س440/س204: يغذي معاينة الفرق فنبض معها.
@@ -449,12 +446,9 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
                       onChanged: (_) => setState(() {}),
                     ),
                     if (!_currencyOf(_toBox!).isBase)
-                      TextField(
+                      AmountField(
                         controller: _toFx,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          MoneyInputFormatter(minorUnits: fxRateMinorDigits)
-                        ],
+                        minorUnits: fxRateMinorDigits,
                         decoration: InputDecoration(
                             labelText: S.vouchersTransferToRateHint(
                                 _currencyOf(_toBox!).code)),

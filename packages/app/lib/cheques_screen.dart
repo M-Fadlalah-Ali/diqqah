@@ -6,6 +6,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'app_theme.dart' show diqqahLanesOf;
 import 'dq_log.dart';
 import 'l10n/app_strings.dart';
+import 'money_field.dart' show AmountField;
 import 'reports_screen.dart' show formatMinorAmount;
 
 /// شاشة سجل الشيكات (س458 — سدّ فجوة D-219 المسمّاة): الشيكات
@@ -193,9 +194,9 @@ class _ChequesScreenState extends State<ChequesScreen> {
                   onChanged: (_) => setDialog(() {}),
                 ),
                 const SizedBox(height: 8),
-                TextField(
+                AmountField(
                   controller: amount,
-                  keyboardType: TextInputType.number,
+                  minorUnits: 2,
                   decoration: InputDecoration(
                       labelText: S.chequeAmountLabel),
                   onChanged: (_) => setDialog(() {}),

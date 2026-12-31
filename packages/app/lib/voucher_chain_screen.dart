@@ -14,8 +14,7 @@ import 'dq_log.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'session.dart';
 import 'l10n/app_strings.dart';
-import 'money_field.dart'
-    show AmountField, MoneyInputFormatter, setAmountMinor;
+import 'money_field.dart' show AmountField, setAmountMinor;
 
 /// س403 (ب-2) — بأمر المالك «انتقل إلى تنفيذ ب-2»: شاشة سلسلة السندات —
 /// نموذج الإدخال المتعدد بقرارات الجولات الثلاث (س392/س393):
@@ -811,13 +810,10 @@ class _VoucherChainScreenState extends State<VoucherChainScreen> {
                       suffixIcon: calendarPickerSuffix(context, _date)),
                 ),
                 if (box != null && !_currencyOfBox(box).isBase)
-                  TextField(
+                  // س473: الحقل الموحد ذاته.
+                  AmountField(
                     controller: _fx,
-                    keyboardType: TextInputType.number,
-                    // س418: إدخال إنساني عشري كشاشة العملات ذاتها.
-                    inputFormatters: [
-                      MoneyInputFormatter(minorUnits: fxRateMinorDigits)
-                    ],
+                    minorUnits: fxRateMinorDigits,
                     onChanged: (_) => _saveWorkDraft(),
                     decoration: InputDecoration(
                         labelText: S.vouchersRateSnapshotHint),

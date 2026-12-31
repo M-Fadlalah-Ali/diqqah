@@ -6,6 +6,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'app_theme.dart' show diqqahLanesOf;
 import 'dq_log.dart';
 import 'l10n/app_strings.dart';
+import 'money_field.dart' show AmountField;
 import 'reports_screen.dart' show formatMinorAmount;
 
 /// شاشة الموازنات التقديرية (س455 — تنفيذ D-222 بقالبه الخفيف): سطر
@@ -123,9 +124,9 @@ class _BudgetsScreenState extends State<BudgetsScreen> {
                   onChanged: (_) => setDialog(() {}),
                 ),
                 const SizedBox(height: 8),
-                TextField(
+                AmountField(
                   controller: amount,
-                  keyboardType: TextInputType.number,
+                  minorUnits: 2,
                   decoration: InputDecoration(
                       labelText: S.budgetsAmountLabel),
                   onChanged: (_) => setDialog(() {}),

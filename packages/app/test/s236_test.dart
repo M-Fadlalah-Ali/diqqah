@@ -299,8 +299,7 @@ void main() {
           reason: 'الدفتري معلن بشاشته');
 
       await tester.enterText(
-          find.widgetWithText(TextField, 'رصيد كشف البنك (بوحدة صغرى)'),
-          '57000');
+          find.widgetWithText(TextField, 'رصيد كشف البنك'), '570');
       await tester.pump();
       // الفرق المحسوب لحظياً: عجز 30.00 — بلون مساره.
       expect(find.textContaining('عجز: 30.00'), findsOneWidget);

@@ -59,6 +59,11 @@ jobs:
       # (engine_arabic_baseline_s369.json) — والكتالوج المولَّد معذور
       # بيانات. الرحيل ينزل بالخط بذات الدفعة فلا ارتداد.
       - run: python3 scripts/no_engine_arabic_s369.py
+      # س474 (خاتمة موجة إدخال المال): حارس مدخلات المال — كل قراءة
+      # مال من حقل تجتاز بيت المال (parseMoneyMinor)؛ وparseGroupedInt
+      # وint.tryParse لعوالم الكميات والأيام والعدّادات حصراً — فأي
+      # نداء خام على اسم مالٍ (amount/price/cost/…) يُرفض هنا.
+      - run: python3 scripts/money_input_guard_s474.py
 
   domain:
     name: المجال النقي — بلا Flutter ولا Drift (F-010)

@@ -44,7 +44,8 @@ import 'swipe_reveal.dart';
 import 'items_screen.dart' show ItemEditScreen;
 import 'parties_screen.dart' show PartyEditScreen;
 import 'l10n/app_strings.dart';
-import 'money_field.dart' show MoneyInputFormatter, setAmountMinor;
+import 'money_field.dart'
+    show AmountField, MoneyInputFormatter, setAmountMinor;
 
 // الأجزاء أدناه تكمل هذه المكتبة (نقل حرفي — الخطوة 8-ب):
 // كل جزء وحدة متماسكة، والفصل تنظيمي فقط فالخصوصية والمفاتيح كما هي.

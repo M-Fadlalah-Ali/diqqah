@@ -5,7 +5,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'adaptive.dart';
 import 'context_menu.dart';
 import 'dq_log.dart';
-import 'input_formatters.dart' show groupDigits, parseGroupedInt;
+import 'money_field.dart' show AmountField, setAmountMinor;
 import 'l10n/app_strings.dart';
 import 'permission_audit_screen.dart';
 import 'session.dart';
@@ -259,11 +259,12 @@ class _RolesScreenState extends State<RolesScreen> {
     // س409 (ج-2): الوحدات المفتوحة الأفعال بالحوار (سهم §10).
     final expanded = <String>{};
     // س410 (ج-3): سقف الاعتماد — الفارغ بلا سقف والقيمة رقم صغرى صادق
-    // (نمط قراءة حد الائتمان — parseGroupedInt).
-    final limitController = TextEditingController(
-        text: role?.approvalLimitMinor == null
-            ? ''
-            : groupDigits(role!.approvalLimitMinor!));
+    // س410 (ج-3): سقف الاعتماد — س472: بلسان الإنسان.
+    // س472: بلسان الإنسان بالحقل الموحد (الأساس بخانتين).
+    final limitController = TextEditingController();
+    if (role?.approvalLimitMinor != null) {
+      setAmountMinor(limitController, role!.approvalLimitMinor!, 2);
+    }
     // س408 (ج-1 — س3: علم «قراءة فقط» من الحوار ذاته — يُضبط للنمطي
     // والجديد والقائم سواء فتصنع «مراجع مخزون» بيدك بضغطة زر).
     var readOnly = role?.isReadOnly ?? false;
@@ -299,10 +300,10 @@ class _RolesScreenState extends State<RolesScreen> {
                 ),
                 // س410 (ج-3 — كتالوق §11-2): سقف اعتماد الدور — فارغ بلا
                 // سقف والصفر صانع-مدقق صرف (نمط حد الائتمان بالأطراف).
-                TextField(
+                AmountField(
                   key: const ValueKey('role_approval_limit_field'),
                   controller: limitController,
-                  keyboardType: TextInputType.number,
+                  minorUnits: 2,
                   decoration: InputDecoration(
                     labelText: S.rolesApprovalLimitLabel,
                     helperText: S.rolesApprovalLimitHint,
@@ -436,7 +437,7 @@ class _RolesScreenState extends State<RolesScreen> {
       int? parsedLimit() {
         final text = limitController.text.trim();
         if (text.isEmpty) return null;
-        return parseGroupedInt(text, fallback: -1);
+        return parseMoneyMinor(text, 2, fallback: -1);
       }
       if (role == null) {
         await widget.db.createRole(

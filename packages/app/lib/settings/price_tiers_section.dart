@@ -18,6 +18,7 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 import '../input_formatters.dart';
+import '../money_field.dart' show AmountField, setAmountMinor;
 import '../l10n/app_strings.dart';
 
 /// س305: لسان شريحة للعرض — «جملة 90%» و«خاص 110%» (فوق المئة
@@ -124,10 +125,10 @@ class _PriceTiersSectionState extends State<PriceTiersSection> {
     final name = TextEditingController(text: editing?.name ?? '');
     final rate = TextEditingController(
         text: editing == null ? '' : formatPercentRate(editing.rate100));
-    final step = TextEditingController(
-        text: editing == null || editing.roundStepMinor <= 0
-            ? ''
-            : groupDigits(editing.roundStepMinor));
+    final step = TextEditingController();
+    if (editing != null && editing.roundStepMinor > 0) {
+      setAmountMinor(step, editing.roundStepMinor, 2); // س472
+    }
     var roundMode = editing?.roundMode ?? 0;
     final saved = await showDialog<bool>(
       context: context,
@@ -155,10 +156,9 @@ class _PriceTiersSectionState extends State<PriceTiersSection> {
               const SizedBox(height: 8),
               // د4 (س312): حقل حر للتقريب — الخطوة بوحدات الصغرى للعملة
               // (عين لسان حقول الأسعار) والفراغ بلا خطوة.
-              TextField(
+              AmountField(
                 controller: step,
-                keyboardType: TextInputType.number,
-                inputFormatters: [const ThousandsSeparatorInputFormatter()],
+                minorUnits: 2,
                 decoration: InputDecoration(
                   labelText: S.priceTierRoundStepLabel,
                 ),
@@ -209,7 +209,7 @@ class _PriceTiersSectionState extends State<PriceTiersSection> {
     final rate100 = parsePercentRate100(rate.text);
     final stepText = step.text.trim();
     final roundStepMinor =
-        stepText.isEmpty ? 0 : parseGroupedInt(stepText, fallback: 0);
+        stepText.isEmpty ? 0 : parseMoneyMinor(stepText, 2, fallback: 0);
     try {
       if (editing == null) {
         await widget.db.tiersAdd(

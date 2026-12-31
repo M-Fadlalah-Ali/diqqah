@@ -25,12 +25,16 @@ import 'dq_log.dart';
 import 'date_picker.dart';
 import 'empty_state.dart';
 import 'hijri_display.dart';
-import 'input_formatters.dart';
+import 'money_field.dart' show AmountField;
 import 'list_display.dart';
 import 'print_service.dart';
 import 'share_flow.dart';
 import 'l10n/app_strings.dart';
 import 'reports_screen.dart' show formatMinorAmount;
+
+/// س472: خانات عملة الصندوق للمطابقة (الحقل الموحد يقرأ بها بلسان
+/// الإنسان) — الغائب اثنتان عرف الليرة.
+int bankReconMinorUnits = 2;
 
 /// بند معلق قيد التحرير — متحكمات نصه تُدار وتُتلف مع الشاشة.
 class _PendingItemInput {
@@ -43,10 +47,11 @@ class _PendingItemInput {
     amount.dispose();
   }
 
-  /// البند بنموذج المجال — وصفه ومقداره الموجب (الفراغ صفر يرفضه
+/// البند بنموذج المجال — وصفه ومقداره الموجب (الفراغ صفر يرفضه
   /// مدقق البنية عند الحفظ لا الصمت هنا).
   BankReconPendingItem? toDomainItem() {
-    final amountMinor = parseGroupedInt(amount.text.trim(), fallback: -1);
+    final amountMinor =
+        parseMoneyMinor(amount.text.trim(), bankReconMinorUnits, fallback: -1);
     if (amountMinor <= 0) return null;
     return BankReconPendingItem(
       kind: kind,
@@ -114,9 +119,13 @@ class _BankReconScreenState extends State<BankReconScreen> {
   Future<void> _load() async {
     // ن-36 (س324 — ب): لقطة مقياس الصندوق — الأساس لعملته وآخر سعر
     // مسجل لعملته الأجنبية (لا يُسمّى الرصيد الأساسي بعملة الصندوق).
+    // س472: خانات عملة الصندوق تُضبط هنا للحقل الموحد.
     final currency = (await widget.db.currenciesOf())
         .where((c) => c.id == widget.box.currencyId)
         .firstOrNull;
+    if (currency != null) {
+      bankReconMinorUnits = currency.minorUnits;
+    }
     int? fxRate;
     var rateMissing = false;
     if (currency != null && !currency.isBase) {
@@ -172,7 +181,8 @@ class _BankReconScreenState extends State<BankReconScreen> {
   }
 
   /// رصيد الكشف المدخل بوحدة صغرى (المجمّع بفواصل الآلاف).
-  int get _statementMinor => parseGroupedInt(_statement.text.trim());
+  int get _statementMinor =>
+      parseMoneyMinor(_statement.text.trim(), bankReconMinorUnits);
 
   /// الفرق الخام لحظياً — الكشف ناقص الدفتري قبل البنود (للعرض).
   int? get _rawDifferenceDocMinor =>
@@ -184,7 +194,8 @@ class _BankReconScreenState extends State<BankReconScreen> {
     if (raw == null) return null;
     var delta = 0;
     for (final row in _pendingRows) {
-      final amountMinor = parseGroupedInt(row.amount.text.trim(), fallback: 0);
+      final amountMinor = parseMoneyMinor(
+          row.amount.text.trim(), bankReconMinorUnits, fallback: 0);
       delta += row.kind == BankReconPendingKind.depositInTransit
           ? amountMinor
           : -amountMinor;
@@ -461,10 +472,9 @@ class _BankReconScreenState extends State<BankReconScreen> {
                       suffixIcon: calendarPickerSuffix(context, _date)),
                 ),
                 const SizedBox(height: 8),
-                TextField(
+                AmountField(
                   controller: _statement,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [ThousandsSeparatorInputFormatter()],
+                  minorUnits: bankReconMinorUnits,
                   decoration:  InputDecoration(
                       labelText: S.statementBalanceLabel),
                 ),
@@ -640,10 +650,9 @@ class _BankReconScreenState extends State<BankReconScreen> {
                   labelText: S.reconPendingLabelHint),
             ),
             const SizedBox(height: 4),
-            TextField(
+            AmountField(
               controller: row.amount,
-              keyboardType: TextInputType.number,
-              inputFormatters: [ThousandsSeparatorInputFormatter()],
+              minorUnits: bankReconMinorUnits,
               decoration:  InputDecoration(
                   labelText: S.reconPendingAmountLabel),
               onChanged: (_) {

@@ -63,7 +63,7 @@ void main() {
     await tester.tap(find.text(S.moduleLabelInvoices).last);
     await settle(tester);
     final field = find.byKey(const ValueKey('role_approval_limit_field'));
-    await tester.enterText(field, '100000');
+    await tester.enterText(field, '1,000');
     await settle(tester);
     await tester.tap(find.text(S.rolesCreateAction));
     await settle(tester);

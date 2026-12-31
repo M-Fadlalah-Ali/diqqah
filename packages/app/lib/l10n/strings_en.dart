@@ -514,8 +514,8 @@ abstract final class SEn {
   static const String currentUser = 'Current user';
   static const String custodyCapCleared = 'Saved — no custody cap (current behavior, no limit)';
   static const String custodyCapInvalid = 'Invalid value — enter a whole number in minor units of the base currency, or leave it empty to clear the cap';
-  static const String custodyCapLabel = 'Custody cap in minor units (empty: no cap)';
-  static String custodyCapSaved(Object? p1) => 'Cap saved: ${p1} in minor units — exceeding it blocks new collections until the pending is handed over';
+  static const String custodyCapLabel = 'Custody cap in SYP (empty: no cap)';
+  static String custodyCapSaved(Object? p1) => 'Cap saved: ${p1} — exceeding it blocks new collections until the pending is handed over';
   static const String dataImportTitle = 'Data import';
   // ── س2 (موجة م8-1): on-demand data integrity check ──
   static const String dataIntegrityTitle = 'Data integrity check';
@@ -858,13 +858,13 @@ abstract final class SEn {
   static const String reconLog = 'Bank reconciliations log';
   static const String reconNoDifference = 'No difference — the two balances match';
   static const String reconReasonLabel = 'Difference reason (required)';
-  static const String statementBalanceLabel = 'Bank statement balance (in minor units)';
+  static const String statementBalanceLabel = 'Bank statement balance';
   static const String reconPendingTitle = 'Pending items explaining the timing gap';
   static const String reconPendingKindLabel = 'Type';
   static const String reconPendingDeposit = 'Deposit in transit';
   static const String reconPendingOutstanding = 'Outstanding check/withdrawal';
   static const String reconPendingLabelHint = 'Item description';
-  static const String reconPendingAmountLabel = 'Item amount (in minor units)';
+  static const String reconPendingAmountLabel = 'Item amount';
   static const String reconPendingAdd = 'Add a pending item';
   static const String reconPendingRemove = 'Remove the item';
   static String reconPendingCount(Object? n) => 'Pending items: ${n}';

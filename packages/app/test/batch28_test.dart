@@ -126,7 +126,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(_fieldByLabel('تكلفة الخدمة (اختياري)'), findsOneWidget);
     await tester.enterText(_fieldByLabel('الكمية لكل وحدة').last, '1');
-    await tester.enterText(_fieldByLabel('تكلفة الخدمة (اختياري)'), '500');
+    await tester.enterText(_fieldByLabel('تكلفة الخدمة (اختياري)'), '5');
     await tester.pump();
 
     await tester.tap(find.text('حفظ'));

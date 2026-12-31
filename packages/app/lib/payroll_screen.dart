@@ -6,6 +6,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'app_theme.dart' show diqqahLanesOf;
 import 'dq_log.dart';
 import 'l10n/app_strings.dart';
+import 'money_field.dart' show AmountField;
 import 'reports_screen.dart' show formatMinorAmount;
 
 /// شاشة الرواتب والاستحقاقات المتكررة (س454 — تنفيذ D-221 بالقالب
@@ -109,9 +110,9 @@ class _PayrollScreenState extends State<PayrollScreen> {
                   onChanged: (_) => setDialog(() {}),
                 ),
                 const SizedBox(height: 8),
-                TextField(
+                AmountField(
                   controller: amount,
-                  keyboardType: TextInputType.number,
+                  minorUnits: 2,
                   decoration: InputDecoration(
                       labelText: S.payrollAmountLabel),
                   onChanged: (_) => setDialog(() {}),

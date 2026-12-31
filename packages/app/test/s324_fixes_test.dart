@@ -116,8 +116,8 @@ void main() {
 
     // الكشف 750.00 والدفتري 1,000.00 — إيداع في الطريق 250.00 يفسّره.
     await tester.enterText(
-        find.widgetWithText(TextField, 'رصيد كشف البنك (بوحدة صغرى)'),
-        '75000');
+        find.widgetWithText(TextField, 'رصيد كشف البنك'),
+        '750');
     await tester.pump();
     expect(find.textContaining('عجز: 250.00'), findsOneWidget,
         reason: 'الفرق الخام قبل البنود');
@@ -129,8 +129,8 @@ void main() {
         find.widgetWithText(TextField, 'وصف البند'),
         'إيداع 25-11 لم يظهر بالكشف بعد');
     await tester.enterText(
-        find.widgetWithText(TextField, 'مبلغ البند (بوحدة صغرى)'),
-        '25000');
+        find.widgetWithText(TextField, 'مبلغ البند'),
+        '250');
     await tester.pump();
 
     // الفرق المتبقي بعد البنود صفر — لا شيء يُقيد على 57 (العنوان أسفل

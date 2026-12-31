@@ -161,6 +161,7 @@ class AmountField extends StatefulWidget {
   final String? label;
   final InputDecoration? decoration;
   final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
   final FocusNode? focusNode;
   final bool? enabled;
 
@@ -171,6 +172,7 @@ class AmountField extends StatefulWidget {
     this.label,
     this.decoration,
     this.onChanged,
+    this.onSubmitted,
     this.focusNode,
     this.enabled,
   });
@@ -253,6 +255,7 @@ class _AmountFieldState extends State<AmountField> {
               InputDecoration(labelText: widget.label))
           .copyWith(errorText: _capError),
       onChanged: _handleChanged,
+      onSubmitted: widget.onSubmitted,
     );
   }
 }

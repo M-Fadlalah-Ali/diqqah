@@ -1782,16 +1782,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                   children: [
                     if (showFx)
                       Expanded(
-                        child: TextField(
+                        child: AmountField(
                           key: _fxKey,
                           controller: _fxRate,
-                          keyboardType: TextInputType.number,
-                          // س418: إدخال إنساني عشري بست خانات (15000.5)
-                          // كشاشة العملات — لا المكبَّر بفواصل.
-                          inputFormatters: [
-                            MoneyInputFormatter(
-                                minorUnits: fxRateMinorDigits)
-                          ],
+                          minorUnits: fxRateMinorDigits,
                           decoration:  InputDecoration(
                               // س443: التقادم (ثلاثة أيام — الجواب 5) يُبنَّه
                               // تحت الحقل — helperText حي بهذا الحال وحده.
@@ -2234,13 +2228,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 Expanded(
                   child: KeyboardAddLine(
                     onAdd: _addLineFocused,
-                    child: TextField(
+                    child: AmountField(
                       controller: line.price,
                       focusNode: line.priceFocus,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [
-                        MoneyInputFormatter(minorUnits: _docMinorUnits),
-                      ],
+                      minorUnits: _docMinorUnits,
                       decoration: InputDecoration(
                         labelText: S.unitPriceLabel,
                         errorText: line.priceError,
@@ -2264,13 +2255,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 Expanded(
                   child: KeyboardAddLine(
                     onAdd: _addLineFocused,
-                    child: TextField(
+                    child: AmountField(
                       controller: line.discount,
                       focusNode: line.discountFocus,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [
-                        MoneyInputFormatter(minorUnits: _docMinorUnits),
-                      ],
+                      minorUnits: _docMinorUnits,
                       decoration:  InputDecoration(
                           labelText: S.lineDiscountOptional),
                       onSubmitted: (_) {

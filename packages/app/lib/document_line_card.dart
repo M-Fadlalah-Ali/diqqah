@@ -38,7 +38,7 @@ import 'form_feedback.dart' show requiredLabel;
 import 'input_formatters.dart' show ThousandsSeparatorInputFormatter, parseGroupedInt;
 import 'item_search_field.dart' show ItemSearchField, ItemSearchIndex;
 import 'l10n/app_strings.dart';
-import 'money_field.dart' show MoneyInputFormatter;
+import 'money_field.dart' show AmountField;
 
 /// واجهة سطر المحرر — تُحققها نموذجات الشاشات (الأوامر والعروض اليوم)
 /// بحقولها العامة عينها فلا نسخ شيفرة بين المحررات. الحقول القابلة
@@ -242,12 +242,10 @@ class DocumentLineCard extends StatelessWidget {
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: TextField(
+              // س473: الحقل الموحد ذاته.
+              child: AmountField(
                 controller: line.price,
-                keyboardType: TextInputType.number,
-                inputFormatters: [
-                  MoneyInputFormatter(minorUnits: currencyMinorUnits)
-                ],
+                minorUnits: currencyMinorUnits,
                 decoration: InputDecoration(
                     labelText: S.ordersRefPriceOptional),
                 onChanged: (_) => onChanged(),

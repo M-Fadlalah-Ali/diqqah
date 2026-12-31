@@ -11,14 +11,13 @@ import 'empty_state.dart';
 // يعرضه ذاته فلا نسختين (عرف F-166).
 import 'statement_views.dart' show PartyStatementBody;
 import 'form_guard.dart';
-import 'input_formatters.dart';
+import 'money_field.dart' show AmountField, setAmountMinor;
 import 'list_display.dart';
 import 'context_menu.dart';
 import 'dq_log.dart' show dqLog;
 import 'user_rows.dart'
     show fetchUserListRows;
 import 'session.dart';
-import 'reports_screen.dart' show formatMinorAmount;
 import 'l10n/app_strings.dart';
 
 /// شاشة الأطراف (F-020/F-021 — دفعة م1 الأولى، س-29..س-35).
@@ -488,10 +487,9 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
       _name.text = party.name;
       _phone.text = party.phone ?? '';
       _address.text = party.address ?? '';
-      // مفصولاً (D-102): الحد مبلغ فتُعرض فوائله أثناء الكتابة.
-      _credit.text = party.creditLimitBaseMinor == null
-          ? ''
-          : groupDigits(party.creditLimitBaseMinor!);
+      // س472: حد الائتمان بلسان الإنسان (الأساس بخانتين).
+      setAmountMinor(_credit, party.creditLimitBaseMinor ?? 0, 2);
+
       _termDays.text =
           party.paymentTermDays != null ? '${party.paymentTermDays}' : '';
       _kind = PartyKind.fromStorage(party.kind);
@@ -571,7 +569,7 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
   int? _parseCreditLimit() {
     final text = _credit.text.trim();
     if (text.isEmpty) return null;
-    return parseGroupedInt(text, fallback: -1);
+    return parseMoneyMinor(text, 2, fallback: -1);
   }
 
   /// قراءة مدة السداد: الفراغ بلا مدة (null) والحرس الموجب بالتخزين
@@ -829,17 +827,14 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
             ),
             if (_kind != PartyKind.supplier) ...[
               const SizedBox(height: 12),
-              TextFormField(
+              // س472: الحقل الموحد بلسان الإنسان — فسقطت معاينة
+              // الترجمة (كانت تُترجم خام الإدخال).
+              AmountField(
                 controller: _credit,
-                keyboardType: TextInputType.number,
-                inputFormatters: [ThousandsSeparatorInputFormatter()],
+                minorUnits: 2,
                 onChanged: (_) => setState(() {}), // المعاينة اللحظية (D-102)
                 decoration: InputDecoration(
                   labelText: S.partiesCreditLimitOptional,
-                  suffixText: parseGroupedInt(_credit.text) > 0
-                      ? S.itemsEqualsInBase(
-                          formatMinorAmount(parseGroupedInt(_credit.text)))
-                      : null,
                 ),
               ),
               const SizedBox(height: 12),

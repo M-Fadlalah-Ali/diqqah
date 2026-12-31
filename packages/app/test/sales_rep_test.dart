@@ -649,7 +649,7 @@ void main() {
     // والحفظ على الفراغ «بلا سقف» بلا كتابة — وحرس parseGrouped ثانٍ
     // بالشيفرة لمن يملك المحرك دون اللوازم (دفاعان لا واحد)
     await tester.enterText(
-        find.widgetWithText(TextField, 'سقف العهدة بوحدة صغرى (فارغ: بلا سقف)'),
+        find.widgetWithText(TextField, 'سقف العهدة بالليرة (فارغ: بلا سقف)'),
         'ألف');
     await tester.tap(find.text('حفظ سقف العهدة'));
     await tester.pump();
@@ -661,8 +661,8 @@ void main() {
     // القيمة السليمة مفصولة الفواصل — تُكتب بوحداتها الصغرى (ونص
     // النتيجة الأول أزاح الزر — درس السرد الكسول: إظهار قبل اللمسة)
     await tester.enterText(
-        find.widgetWithText(TextField, 'سقف العهدة بوحدة صغرى (فارغ: بلا سقف)'),
-        '80,000');
+        find.widgetWithText(TextField, 'سقف العهدة بالليرة (فارغ: بلا سقف)'),
+        '800');
     await tester.ensureVisible(find.text('حفظ سقف العهدة'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('حفظ سقف العهدة'));
@@ -670,7 +670,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(await db.heldReceiptCustodyCap(), 80000,
         reason: 'إعداد منشأة في القاعدة لا جهاز');
-    expect(find.textContaining('حُفظ السقف: 80,000'), findsOneWidget);
+    expect(find.textContaining('حُفظ السقف: 800.00'), findsOneWidget);
   });
 
   testWidgets(

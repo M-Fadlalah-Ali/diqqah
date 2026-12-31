@@ -11,7 +11,7 @@ import 'adaptive.dart';
 import 'app_theme.dart' show diqqahLanesOf;
 // parseMoneyMinor وdisplayRateToBase وfxRateScaleConst من المجال
 // أعلاه — وMoneyInputFormatter من بيت المبالغ الموحد (م-0-1).
-import 'money_field.dart' show MoneyInputFormatter;
+import 'money_field.dart' show AmountField;
 import 'dq_log.dart';
 import 'date_picker.dart';
 import 'device_status.dart' show defaultImportDirectory;
@@ -698,15 +698,11 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
                           ),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: TextField(
+                            // س473: الحقل الموحد ذاته (ست خانات عشرية —
+                            // س383 — م-0-4/CR-1).
+                            child: AmountField(
                               controller: _rateValue,
-                              keyboardType: TextInputType.number,
-                              // س383 — م-0-4/CR-1: ست خانات عشرية —
-                              // مقياس المكبَّر 10^6 كامل الجائز.
-                              inputFormatters: [
-                                MoneyInputFormatter(
-                                    minorUnits: _fxRateMinorDigits)
-                              ],
+                              minorUnits: _fxRateMinorDigits,
                               decoration:       InputDecoration(
                                   labelText: S.currenciesRateLabel),
                               // س383: إعادة البناء بالكتابة — تنعش

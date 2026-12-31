@@ -746,14 +746,10 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
                       ),
                     ),
                   if (box != null && !_currencyOf(box).isBase)
-                    TextField(
+                    AmountField(
+                      // س473: الحقل الموحد ذاته (لسان س418 القائم).
                       controller: _fx,
-                      keyboardType: TextInputType.number,
-                      // س418: إدخال إنساني عشري بست خانات (15000.5)
-                      // كشاشة العملات — لا المكبَّر بفواصل.
-                      inputFormatters: [
-                        MoneyInputFormatter(minorUnits: fxRateMinorDigits)
-                      ],
+                      minorUnits: fxRateMinorDigits,
                       // ونفس النبض للقطة الصرف — يديةً كانت أو معبأة آلياً —
                       // فالمعاينة تقرأها وقت البناء (درس الجولة #401).
                       onChanged: (_) => setState(() {}),

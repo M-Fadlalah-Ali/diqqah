@@ -12,8 +12,7 @@ import 'currency_display.dart';
 import 'dq_log.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'l10n/app_strings.dart';
-import 'money_field.dart'
-    show AmountField, MoneyInputFormatter;
+import 'money_field.dart' show AmountField;
 
 /// س404 (ب-3) — بأمر المالك «انتقل إلى تنفيذ ب-3»: شاشة سلسلة
 /// التحويلات — إتاحة السلسلة بالتحويلات [قرر: نعم] (س393: «لا مانع —
@@ -613,13 +612,10 @@ class _TransferChainScreenState extends State<TransferChainScreen> {
                       suffixIcon: calendarPickerSuffix(context, _date)),
                 ),
                 if (box != null && !_currencyOfBox(box).isBase)
-                  TextField(
+                  // س473: الحقل الموحد ذاته.
+                  AmountField(
                     controller: _fx,
-                    keyboardType: TextInputType.number,
-                    // س418: إدخال إنساني عشري كشاشة العملات ذاتها.
-                    inputFormatters: [
-                      MoneyInputFormatter(minorUnits: fxRateMinorDigits)
-                    ],
+                    minorUnits: fxRateMinorDigits,
                     onChanged: (_) => _saveWorkDraft(),
                     decoration: InputDecoration(
                         labelText: S.vouchersRateSnapshotHint),

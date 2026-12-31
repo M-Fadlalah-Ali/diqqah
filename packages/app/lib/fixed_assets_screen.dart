@@ -7,6 +7,7 @@ import 'app_theme.dart' show diqqahLanesOf;
 import 'dq_log.dart';
 import 'date_picker.dart';
 import 'l10n/app_strings.dart';
+import 'money_field.dart' show AmountField;
 import 'reports_screen.dart' show formatMinorAmount;
 
 /// شاشة الأصول الثابتة والإهلاك (س453 — تنفيذ D-220 بأمر المالك):
@@ -121,17 +122,17 @@ class _FixedAssetsScreenState extends State<FixedAssetsScreen> {
                   onChanged: (_) => setDialog(() {}),
                 ),
                 const SizedBox(height: 8),
-                TextField(
+                AmountField(
                   controller: cost,
-                  keyboardType: TextInputType.number,
+                  minorUnits: 2,
                   decoration: InputDecoration(
                       labelText: S.fixedAssetsCostLabel),
                   onChanged: (_) => setDialog(() {}),
                 ),
                 const SizedBox(height: 8),
-                TextField(
+                AmountField(
                   controller: salvage,
-                  keyboardType: TextInputType.number,
+                  minorUnits: 2,
                   decoration: InputDecoration(
                       labelText: S.fixedAssetsSalvageLabel),
                   onChanged: (_) => setDialog(() {}),

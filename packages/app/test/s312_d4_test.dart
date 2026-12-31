@@ -183,8 +183,9 @@ void main() {
         find.widgetWithText(TextField, S.priceTierNameLabel), 'جملة');
     await tester.enterText(
         find.widgetWithText(TextField, S.priceTierRateLabel), '90');
+    // س472: الخطوة بلسان الإنسان (5.00 = 500 وحدة صغرى).
     await tester.enterText(
-        find.widgetWithText(TextField, S.priceTierRoundStepLabel), '500');
+        find.widgetWithText(TextField, S.priceTierRoundStepLabel), '5');
     // اتجاه التقريب المختار: أقرب.
     await tester.tap(find.text(S.priceTierRoundModeNone));
     await tester.pump();

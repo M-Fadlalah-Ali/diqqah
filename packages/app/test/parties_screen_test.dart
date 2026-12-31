@@ -277,7 +277,7 @@ void main() {
     await tester.enterText(find.widgetWithText(TextFormField, 'الاسم *'),
         'شركة الرحمة');
     await tester.enterText(
-        find.widgetWithText(TextFormField, 'حد الائتمان (اختياري)'), '5000');
+        find.widgetWithText(TextField, 'حد الائتمان (اختياري)'), '50');
     await tester.tap(find.text('حفظ'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
