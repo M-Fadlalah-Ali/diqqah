@@ -48,7 +48,7 @@ Future<DiqqahDatabase> _ground() async {
 /// فتح بطاقة صنف جديدة واختيار الوحدة والمجموعة وإدخال أساس البيع
 /// 1,000 — أرضية اختبارات الآلي (D-187).
 Future<void> _openCardWithGroup(WidgetTester tester, DiqqahDatabase db,
-    {String sale = '1000'}) async {
+    {String sale = '10'}) async {
   await tester.pumpWidget(MaterialApp(home: ItemEditScreen(db: db)));
   await tester.pump();
   await tester.enterText(_fieldByLabel('كود الصنف (الأساس)'), 'Z-100');
@@ -80,15 +80,15 @@ void main() {
 
     final sw = tester.widget<SwitchListTile>(find.byType(SwitchListTile));
     expect(sw.value, isTrue, reason: 'D-187: افتراض مربع «آلي» مفعّل');
-    expect(find.text('12,000'), findsOneWidget,
-        reason: 'المثال الحرفي للمتطلب — بلا كتابة بالمستوى');
+    expect(find.text('120.00'), findsOneWidget,
+        reason: 'س471: المشتق بلسان الإنسان (10.00 × 12 = 120.00) — بلا كتابة بالمستوى');
     final levelField = tester.widget<TextField>(_fieldByLabel('بيع'));
     expect(levelField.enabled, isFalse,
         reason: 'آلياً: الوحدة الصغرى للكتابة والمستويات للقراءة');
     // والاشتقاق لحظي: تغيير الأساس يحدّث المشتق فوراً (درس س79).
-    await tester.enterText(_fieldByLabel('سعر البيع (ل.س)'), '2000');
+    await tester.enterText(_fieldByLabel('سعر البيع (ل.س)'), '20');
     await tester.pump();
-    expect(find.text('24,000'), findsOneWidget);
+    expect(find.text('240.00'), findsOneWidget);
   });
 
   testWidgets('تعطيل الآلي يتاح كل الخانات وإعادة تفعيله تستبدل المستويات '
@@ -103,14 +103,14 @@ void main() {
     await tester.tap(find.byType(SwitchListTile));
     await tester.pump();
     expect(tester.widget<TextField>(_fieldByLabel('بيع')).enabled, isTrue);
-    await tester.enterText(_fieldByLabel('بيع'), '9999');
+    await tester.enterText(_fieldByLabel('بيع'), '99.99');
     await tester.pump();
 
     // إعادة التفعيل: الاشتقاق يستبدل القيمة اليدوية (أثر معلن).
     await tester.tap(find.byType(SwitchListTile));
     await tester.pump();
-    expect(find.text('12,000'), findsOneWidget);
-    expect(find.text('9,999'), findsNothing);
+    expect(find.text('120.00'), findsOneWidget);
+    expect(find.text('99.99'), findsNothing);
     expect(find.textContaining('تُشتق من الأساس'), findsOneWidget,
         reason: 'الأثر المعلن يُعرض لا يُخفى');
     await _drainSnackbar(tester);

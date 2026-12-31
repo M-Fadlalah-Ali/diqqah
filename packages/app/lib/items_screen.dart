@@ -9,6 +9,7 @@ import 'desktop_shell.dart';
 // س330: جسم حركة المادة القائم — وجه «حركة الصنف» أعلى البطاقة يعرضه
 // ذاته فلا نسختين (عرف F-166).
 import 'statement_views.dart' show ItemStockMovesBody;
+import 'money_field.dart' show AmountField, setAmountMinor;
 import 'input_formatters.dart';
 import 'item_images.dart';
 import 'price_update_screen.dart';

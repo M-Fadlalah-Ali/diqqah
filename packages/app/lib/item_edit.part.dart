@@ -69,9 +69,18 @@ class _RecipeRow {
   final TextEditingController qty = TextEditingController();
   final TextEditingController cost = TextEditingController();
 
-  _RecipeRow({this.itemId, String qty = '', String cost = ''}) {
-    this.qty.text = qty;
-    this.cost.text = cost;
+  _RecipeRow() {
+    itemId = null;
+  }
+
+  /// س471: بذرة الكلفة القائمة بلسان الإنسان (المخزنة لوحدتها).
+  _RecipeRow.seededMinor(int? seededItem,
+      {required String qtyText, required int? seedCostMinor})
+      : itemId = seededItem {
+    qty.text = qtyText;
+    if (seedCostMinor != null && seedCostMinor > 0) {
+      setAmountMinor(cost, seedCostMinor, itemPriceMinorUnits);
+    }
   }
 
   void dispose() {
@@ -79,6 +88,11 @@ class _RecipeRow {
     cost.dispose();
   }
 }
+
+/// س471: خانات عملة الأساس لأسعار الصنف (الحقل الموحد يقرأ بها بلسان
+/// الإنسان) — تُملأ بتحميل الشاشة وتُعاد بها بذرة القائم. الغائب اثنتان
+/// عرف الليرة.
+int itemPriceMinorUnits = 2;
 
 class _ItemEditScreenState extends State<ItemEditScreen> {
   final _sku = TextEditingController();
@@ -229,12 +243,9 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
       _sku.text = item.sku;
       _name.text = item.name;
       _category.text = item.category ?? '';
-      // مفصولاً (D-102): العرض والحفظ مفصولان — والصفر يبقى فارغاً.
-      _purchase.text = item.purchasePriceMinor > 0
-          ? groupDigits(item.purchasePriceMinor)
-          : '';
-      _sale.text =
-          item.salePriceMinor > 0 ? groupDigits(item.salePriceMinor) : '';
+      // س471: بلسان الإنسان بالحقل الموحد — والصفر يبقى فارغاً.
+      setAmountMinor(_purchase, item.purchasePriceMinor, itemPriceMinorUnits);
+      setAmountMinor(_sale, item.salePriceMinor, itemPriceMinorUnits);
       _minQty.text = item.minQty != null ? '${item.minQty}' : '';
       _kind = ItemKind.fromStorage(item.kind);
       _unitId = item.baseUnitId;
@@ -255,6 +266,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
     // زوراً) — والحمولات بأعدادها وترتيبها القائم تجمع فتُرقب معاً.
     // (س316/D-280.)
     Future.wait([
+      _loadPriceMinorUnits(),
       _loadUnits(),
       _loadUnitGroups(),
       _loadRecipeCandidates(),
@@ -282,6 +294,22 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
   /// النافذ: كلفة حية تتجدد بكل شراء تالٍ — لا رقم مخزن ولا إدخال
   /// يدوي وبطاقة الشراء احتياطاً بلا تاريخ D-296/D-300) — قراءة
   /// خالصة للعرض حصراً تُبنى بمحرك المجال النقي ذاته.
+  /// س471: خانات عملة الأساس لأسعار الصنف — وبعد ضبطها تُعاد بذرة
+  /// القائم لو كانت بخانات مغايرة (صدق القيم المعروضة).
+  Future<void> _loadPriceMinorUnits() async {
+    final rows = await widget.db.currenciesOf();
+    for (final c in rows) {
+      if (c.isBase) itemPriceMinorUnits = c.minorUnits;
+    }
+    final item = widget.existing;
+    if (item == null) return;
+    if (!mounted) return;
+    setState(() {
+      setAmountMinor(_purchase, item.purchasePriceMinor, itemPriceMinorUnits);
+      setAmountMinor(_sale, item.salePriceMinor, itemPriceMinorUnits);
+    });
+  }
+
   Future<void> _loadDerivedCost() async {
     final existing = widget.existing;
     if (existing == null) return;
@@ -329,11 +357,9 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
         ..clear()
         ..addAll([
           for (final r in rows)
-            _RecipeRow(
-              itemId: r.componentItemId,
-              qty: groupDigits(r.qtyBase),
-              cost: (r.costMinor ?? 0) > 0 ? groupDigits(r.costMinor!) : '',
-            ),
+            _RecipeRow.seededMinor(r.componentItemId,
+                qtyText: groupDigits(r.qtyBase),
+                seedCostMinor: r.costMinor),
         ]);
     });
   }
@@ -438,12 +464,11 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
       _levels = levels;
       for (final level in levels) {
         final saved = stored[level.id];
-        _levelPriceCtrls[level.id] = (
-          TextEditingController(
-              text: (saved?.$1 ?? 0) > 0 ? groupDigits(saved!.$1) : ''),
-          TextEditingController(
-              text: (saved?.$2 ?? 0) > 0 ? groupDigits(saved!.$2) : ''),
-        );
+        final saleCtrl = TextEditingController();
+        final purchaseCtrl = TextEditingController();
+        setAmountMinor(saleCtrl, saved?.$1 ?? 0, itemPriceMinorUnits);
+        setAmountMinor(purchaseCtrl, saved?.$2 ?? 0, itemPriceMinorUnits);
+        _levelPriceCtrls[level.id] = (saleCtrl, purchaseCtrl);
       }
     });
     if (_priceAuto) _syncDerivedControllers();
@@ -532,8 +557,9 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
       _tierDefaultId = tierDefaultId;
       for (final tr in tiers) {
         final own = overrides[tr.id];
-        _tierOverrideCtrls[tr.id] = TextEditingController(
-            text: (own ?? 0) > 0 ? groupDigits(own!) : '');
+        final tierCtrl = TextEditingController();
+        setAmountMinor(tierCtrl, own ?? 0, itemPriceMinorUnits);
+        _tierOverrideCtrls[tr.id] = tierCtrl;
       }
     });
   }
@@ -560,8 +586,8 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
           basePriceMinor: sale < 0 ? 0 : sale, factor: level.factor);
       final p = derivedLevelPriceMinor(
           basePriceMinor: purchase < 0 ? 0 : purchase, factor: level.factor);
-      ctrls.$1.text = s > 0 ? groupDigits(s) : '';
-      ctrls.$2.text = p > 0 ? groupDigits(p) : '';
+      setAmountMinor(ctrls.$1, s > 0 ? s : 0, itemPriceMinorUnits);
+      setAmountMinor(ctrls.$2, p > 0 ? p : 0, itemPriceMinorUnits);
     }
   }
 
@@ -666,10 +692,9 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                 const SizedBox(width: 8),
                 if (isService)
                   Expanded(
-                    child: TextFormField(
+                    child: AmountField(
                       controller: row.cost,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [ThousandsSeparatorInputFormatter()],
+                      minorUnits: itemPriceMinorUnits,
                       decoration: InputDecoration(
                         labelText: S.itemsServiceCostOptional,
                         isDense: true,
@@ -707,7 +732,8 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
       }
       final costText = row.cost.text.trim();
       if (costText.isNotEmpty) {
-        final cost = parseGroupedInt(costText, fallback: -1);
+        final cost = parseMoneyMinor(costText, itemPriceMinorUnits,
+            fallback: -1);
         if (cost < 0) {
           return S.itemsServiceCostPositive;
         }
@@ -718,10 +744,11 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
 
   /// قراءة سعر: الفراغ صفر مشروع «بلا سعر بعد» (س-36)، وإدخال شاذ
   /// (فائض طول مثلاً رغم قيد الأرقام) يعود -1 فيلتقطه مدقق المجال (س6).
+  /// س471: بلسان الإنسان (parseMoneyMinor بخانات الأساس).
   int _parsePrice(TextEditingController c) {
     final text = c.text.trim();
     if (text.isEmpty) return 0;
-    return parseGroupedInt(text, fallback: -1);
+    return parseMoneyMinor(text, itemPriceMinorUnits, fallback: -1);
   }
 
   ExistingItem _asExisting(Item item) => ExistingItem(
@@ -1038,7 +1065,8 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
               qtyBase: parseGroupedInt(row.qty.text.trim()),
               costMinor: row.cost.text.trim().isEmpty
                   ? null
-                  : parseGroupedInt(row.cost.text.trim()),
+                  : parseMoneyMinor(
+                      row.cost.text.trim(), itemPriceMinorUnits),
             ),
         ]);
       }
@@ -1318,26 +1346,18 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
               ],
             ),
             const SizedBox(height: 12),
-            TextFormField(
+            // س471: حقل السعر بالحقل الموحد — بلسان الإنسان فسقطت
+            // معاينة «اليعادل» (كانت تترجم وحدات الخام — لم يبق خام).
+            AmountField(
               controller: _purchase,
-              keyboardType: TextInputType.number,
-              inputFormatters: [ThousandsSeparatorInputFormatter()],
+              minorUnits: itemPriceMinorUnits,
               onChanged: (_) {
                 _syncDerivedControllers(); // اشتقاق المستويات آلياً (D-187)
                 setState(() {}); // المعاينة اللحظية (D-102)
               },
+              // D-290 (س273 — بكلمة المالك): رمز العملة داخل التسمية.
               decoration: InputDecoration(
-                // D-290 (س273 — بكلمة المالك): رمز العملة داخل التسمية
-                // نفسها بدل صف العملة المعطَّل الكامل.
-                labelText: S.itemsPurchasePriceLabel,
-                // D-102: معاينة مفصولة أسفل الحقل — الإدخال يبقى رقماً
-                // والفواصل طبقة عرض حتى أثناء الكتابة.
-                helperStyle: Theme.of(context).textTheme.bodySmall,
-                suffixText: parseGroupedInt(_purchase.text) > 0
-                    ? S.itemsEqualsInBase(
-                        formatMinorAmount(parseGroupedInt(_purchase.text)))
-                    : null,
-              ),
+                  labelText: S.itemsPurchasePriceLabel),
             ),
             const SizedBox(height: 12),
             // الكلفة المشتقة قراءة عرض حصراً لا حقل إدخال: مشتقة حية من
@@ -1386,22 +1406,16 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            TextFormField(
+            // س471: حقل البيع بالحقل الموحد بلسان الإنسان.
+            AmountField(
               controller: _sale,
-              keyboardType: TextInputType.number,
-              inputFormatters: [ThousandsSeparatorInputFormatter()],
+              minorUnits: itemPriceMinorUnits,
               onChanged: (_) {
                 _syncDerivedControllers(); // اشتقاق المستويات آلياً (D-187)
                 setState(() {}); // المعاينة اللحظية (D-102)
               },
-              decoration: InputDecoration(
-                // D-290 (س273): الرمز بالتسمية — وسطر العملة حُذف كاملاً.
-                labelText: S.itemsSalePriceLabel,
-                suffixText: parseGroupedInt(_sale.text) > 0
-                    ? S.itemsEqualsInBase(
-                        formatMinorAmount(parseGroupedInt(_sale.text)))
-                    : null,
-              ),
+              // D-290 (س273): الرمز بالتسمية — وسطر العملة حُذف كاملاً.
+              decoration: InputDecoration(labelText: S.itemsSalePriceLabel),
             ),
             // D-290 (س273): ملاحظة العملة سطر صغير أسفل حقلي السعر —
             // خلف ما كان صف العملة المعطَّل كاملاً (ربح صف بإسقاطه).
@@ -1558,12 +1572,11 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         flex: 3,
-                        child: TextField(
+                        child: AmountField(
                           key: ValueKey('item_tier_override_${tr.id}'),
-                          controller: _tierOverrideCtrls[tr.id],
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [ThousandsSeparatorInputFormatter()],
+                          controller: _tierOverrideCtrls[tr.id]!,
                           enabled: !_saving,
+                          minorUnits: itemPriceMinorUnits,
                           decoration: InputDecoration(
                             labelText: S.itemTierOverrideLabel,
                             isDense: true,
@@ -1613,13 +1626,10 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                         ),
                       ),
                       Expanded(
-                        child: TextFormField(
+                        child: AmountField(
                           controller: _levelPriceCtrls[level.id]!.$1,
                           enabled: !_priceAuto && !_saving,
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [
-                            ThousandsSeparatorInputFormatter(),
-                          ],
+                          minorUnits: itemPriceMinorUnits,
                           decoration: InputDecoration(
                             labelText: S.itemsSaleBadge,
                             isDense: true,
@@ -1628,13 +1638,10 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: TextFormField(
+                        child: AmountField(
                           controller: _levelPriceCtrls[level.id]!.$2,
                           enabled: !_priceAuto && !_saving,
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [
-                            ThousandsSeparatorInputFormatter(),
-                          ],
+                          minorUnits: itemPriceMinorUnits,
                           decoration: InputDecoration(
                             labelText: S.itemsPurchaseBadge,
                             isDense: true,

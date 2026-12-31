@@ -499,12 +499,12 @@ void main() {
 
       // مثال المالك الحرفي: راتب 40.00 عليه سلفة 500 تُستقطع فالمدفوع
       // 35.00 — قيد واحد مدين «الرواتب» ودائن «الصندوق» و«ذمم أخرى».
-      await _fillLine(tester, 0, '541 الرواتب والأجور', debit: '400000');
-      await _fillLine(tester, 1, '1111 الصندوق الرئيسي', credit: '350000');
+      await _fillLine(tester, 0, '541 الرواتب والأجور', debit: '4,000');
+      await _fillLine(tester, 1, '1111 الصندوق الرئيسي', credit: '3,500');
       await tester
           .tap(find.byKey(const ValueKey('journal_add_line')));
       await settle(tester);
-      await _fillLine(tester, 2, '114 ذمم مدينة أخرى', credit: '50000');
+      await _fillLine(tester, 2, '114 ذمم مدينة أخرى', credit: '500');
 
       // لا قيد يدوي بالدفتر العام قبل الحفظ.
       final before = (await db.customSelect(
@@ -567,8 +567,8 @@ void main() {
 
       await tester.enterText(
           find.byKey(const ValueKey('journal_date')), date);
-      await _fillLine(tester, 0, '541 الرواتب والأجور', debit: '100000');
-      await _fillLine(tester, 1, '1111 الصندوق الرئيسي', credit: '90000');
+      await _fillLine(tester, 0, '541 الرواتب والأجور', debit: '1,000');
+      await _fillLine(tester, 1, '1111 الصندوق الرئيسي', credit: '900');
 
       await tester.tap(find.byKey(const ValueKey('journal_save')));
       await settle(tester);

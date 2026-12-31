@@ -162,6 +162,7 @@ class AmountField extends StatefulWidget {
   final InputDecoration? decoration;
   final ValueChanged<String>? onChanged;
   final FocusNode? focusNode;
+  final bool? enabled;
 
   const AmountField({
     super.key,
@@ -171,6 +172,7 @@ class AmountField extends StatefulWidget {
     this.decoration,
     this.onChanged,
     this.focusNode,
+    this.enabled,
   });
 
   @override
@@ -242,6 +244,7 @@ class _AmountFieldState extends State<AmountField> {
     return TextField(
       controller: widget.controller,
       focusNode: _node,
+      enabled: widget.enabled,
       keyboardType: TextInputType.numberWithOptions(
         decimal: widget.minorUnits > 0,
       ),

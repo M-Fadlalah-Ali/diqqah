@@ -186,7 +186,7 @@ void main() {
 
     // التجاوز المطلق لهذا الصنف يُحفظ مع البطاقة.
     await tester.enterText(
-        find.byKey(ValueKey('item_tier_override_$tierId')), '17000');
+        find.byKey(ValueKey('item_tier_override_$tierId')), '170');
     await settle(tester);
     await scrollToText(tester, S.itemsSaveAction);
     await tester.tap(find.text(S.itemsSaveAction));

@@ -4,7 +4,7 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'adaptive.dart';
-import 'input_formatters.dart';
+import 'money_field.dart' show AmountField;
 import 'date_picker.dart';
 import 'dq_log.dart';
 import 'l10n/app_strings.dart';
@@ -66,6 +66,10 @@ class _JournalEntryScreenState extends State<JournalEntryScreen> {
   /// سطران ابتداءً (05 §7-1: قيدان فأكثر) — والإضافة والنقص باليد.
   List<_JournalLine> _lines = [_JournalLine(), _JournalLine()];
 
+  /// س470: خانات عملة الأساس (القيد اليدوي بوحدة الدفتر — الحقل
+  /// الموحد يقرأ بها بلسان الإنسان) — الغائب اثنتان عرف الليرة.
+  int _baseMinorUnits = 2;
+
   /// رسالة الرفض الواحدة — أول خطأ فقط (نمط س-36).
   String? _error;
 
@@ -82,6 +86,10 @@ class _JournalEntryScreenState extends State<JournalEntryScreen> {
   Future<void> _load() async {
     final accounts = await widget.db.allLedgerAccounts();
     final journalId = await widget.db.journalIdByCode('general');
+    // س470: خانات عملة الأساس لقراءة الحقل الموحد.
+    for (final c in await widget.db.currenciesOf()) {
+      if (c.isBase) _baseMinorUnits = c.minorUnits;
+    }
     if (!mounted) return;
     setState(() {
       _accounts = accounts.where((a) => a.isActive && a.isLeaf).toList();
@@ -114,8 +122,8 @@ class _JournalEntryScreenState extends State<JournalEntryScreen> {
         for (final line in _lines)
           MoveLineDraft(
             accountId: line.accountId ?? 0,
-            debitMinor: parseGroupedInt(line.debit.text.trim()),
-            creditMinor: parseGroupedInt(line.credit.text.trim()),
+            debitMinor: parseMoneyMinor(line.debit.text.trim(), _baseMinorUnits),
+            creditMinor: parseMoneyMinor(line.credit.text.trim(), _baseMinorUnits),
           ),
       ],
     );
@@ -278,21 +286,19 @@ class _JournalEntryScreenState extends State<JournalEntryScreen> {
             Row(
               children: [
                 Expanded(
-                  child: TextField(
+                  child: AmountField(
                     key: ValueKey('journal_line_${index}_debit'),
                     controller: line.debit,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [ThousandsSeparatorInputFormatter()],
+                    minorUnits: _baseMinorUnits,
                     decoration: InputDecoration(labelText: S.debitLabel),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: TextField(
+                  child: AmountField(
                     key: ValueKey('journal_line_${index}_credit'),
                     controller: line.credit,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [ThousandsSeparatorInputFormatter()],
+                    minorUnits: _baseMinorUnits,
                     decoration: InputDecoration(labelText: S.creditLabel),
                   ),
                 ),
