@@ -178,11 +178,14 @@ void main() {
         'والمختار يتلون — والتحرير اليدوي يفرغ التلوين', (tester) async {
       final db = DiqqahDatabase.inMemorySyncClose();
       addTearDown(db.close);
-      // س484 (درس انقلاب السنة): سنة 2026 مجمدة بفتراتها — بذرة اليوم
-      // بالساعة وبذرة «الشهر السابق» (ديسمبر 2026 عند رأس السنة) معاً
-      // داخل فترة مفتوحة.
-      await freezeFiscalYear(db);
-      await seedPurchase(db, '2026-11-15');
+      // س484 (درس انقلاب السنة + درس تخوم الشهر): «الشهر الماضي» نافذة
+      // نسبية بالساعة — فبذرة «الخارج» بشهرين سابقيْن لا تلتقيها أبداً
+      // بأي يوم تشغيل (وصك رأس الشهر من الجانبين)، وبذرة «الداخل» بأول
+      // الشهر الماضي نفسه — وسنة قبل سنة الساعة تُضاف بجوارها فتغطيهما
+      // معاً مهما عبرت حدود السنة.
+      final now = DateTime.now();
+      await extendFiscalYear(db, year: now.year - 1);
+      await seedPurchase(db, iso(DateTime(now.year, now.month - 2, 15)));
       final lastMonthRange =
           diqqahRangeShortcutDates(DiqqahRangePreset.lastMonth);
       await seedPurchase(db, lastMonthRange.$1);
