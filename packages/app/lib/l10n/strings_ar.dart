@@ -37,6 +37,13 @@ abstract final class SAr {
   // س374 (دفعة الصقل 7): لسان فشل التحميل الودّي — رسالة برمزها
   // (نص الخطأ الخام للسجل لا لسان المستخدم — عرف س107).
   static String loadFailedOf(Object? p1) => 'تعذّر تحميل ${p1}';
+  // س468 (حقل المبلغ الموحّد — عقد الوثيقة 25): سقف الكتابة 999
+  // تريليون برسالة مسمّاة عند تجاوزه — وحارس التخزين بخطأ مسمّى
+  // (تستعمله عائلات الاستبدال عند الحفظ).
+  static const String moneyFieldCapError =
+      'المبلغ يتجاوز سقف الكتابة 999 تريليون';
+  static const String moneyFieldStorageError =
+      'المبلغ يتجاوز الحد الآمن للتخزين الدقيق';
   static const String partyLabel = 'الطرف';
   static String printFailed(Object? p1, Object? p2) => 'تعذر توليد الطباعة — ${p1}${p2}';
   static const String printOrPdf = 'طباعة / PDF';

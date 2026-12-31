@@ -49,6 +49,8 @@ abstract final class S {
   static String get fromDateLabel => _code == 'en' ? SEn.fromDateLabel : SAr.fromDateLabel;
   static String get itemLabel => _code == 'en' ? SEn.itemLabel : SAr.itemLabel;
   static String loadFailedOf(Object? p1) => _code == 'en' ? SEn.loadFailedOf(p1) : SAr.loadFailedOf(p1);
+  static String get moneyFieldCapError => _code == 'en' ? SEn.moneyFieldCapError : SAr.moneyFieldCapError;
+  static String get moneyFieldStorageError => _code == 'en' ? SEn.moneyFieldStorageError : SAr.moneyFieldStorageError;
   static String get partyLabel => _code == 'en' ? SEn.partyLabel : SAr.partyLabel;
   static String printFailed(Object? p1, Object? p2) => _code == 'en' ? SEn.printFailed(p1, p2) : SAr.printFailed(p1, p2);
   static String get printOrPdf => _code == 'en' ? SEn.printOrPdf : SAr.printOrPdf;
@@ -157,7 +159,8 @@ abstract final class S {
   static String get fixedAssetsLifeLabel => _code == 'en' ? SEn.fixedAssetsLifeLabel : SAr.fixedAssetsLifeLabel;
   static String get fixedAssetsBoxLabel => _code == 'en' ? SEn.fixedAssetsBoxLabel : SAr.fixedAssetsBoxLabel;
   static String get fixedAssetsConfirmTitle => _code == 'en' ? SEn.fixedAssetsConfirmTitle : SAr.fixedAssetsConfirmTitle;
-  static String fixedAssetsConfirmBody(Object? name, Object? cost, Object? months, Object? monthly) => _code == 'en' ? SEn.fixedAssetsConfirmBody(name, cost, months, monthly) : SAr.fixedAssetsConfirmBody(name, cost, months, monthly);
+  static String fixedAssetsConfirmBody(Object? name, Object? cost,
+          Object? months, Object? monthly) => _code == 'en' ? SEn.fixedAssetsConfirmBody(name, cost, months, monthly) : SAr.fixedAssetsConfirmBody(name, cost, months, monthly);
   static String fixedAssetsCreatedDone(Object? name) => _code == 'en' ? SEn.fixedAssetsCreatedDone(name) : SAr.fixedAssetsCreatedDone(name);
   static String get fixedAssetsPostMonthAction => _code == 'en' ? SEn.fixedAssetsPostMonthAction : SAr.fixedAssetsPostMonthAction;
   static String get fixedAssetsPostMonthConfirmTitle => _code == 'en' ? SEn.fixedAssetsPostMonthConfirmTitle : SAr.fixedAssetsPostMonthConfirmTitle;
@@ -181,7 +184,8 @@ abstract final class S {
   static String get payrollAmountLabel => _code == 'en' ? SEn.payrollAmountLabel : SAr.payrollAmountLabel;
   static String get payrollMonthLabel => _code == 'en' ? SEn.payrollMonthLabel : SAr.payrollMonthLabel;
   static String get payrollConfirmTitle => _code == 'en' ? SEn.payrollConfirmTitle : SAr.payrollConfirmTitle;
-  static String payrollConfirmBody(Object? account, Object? month, Object? amount) => _code == 'en' ? SEn.payrollConfirmBody(account, month, amount) : SAr.payrollConfirmBody(account, month, amount);
+  static String payrollConfirmBody(Object? account, Object? month,
+          Object? amount) => _code == 'en' ? SEn.payrollConfirmBody(account, month, amount) : SAr.payrollConfirmBody(account, month, amount);
   static String payrollCreatedDone(Object? month) => _code == 'en' ? SEn.payrollCreatedDone(month) : SAr.payrollCreatedDone(month);
   static String payrollAccountOf(Object? code) => _code == 'en' ? SEn.payrollAccountOf(code) : SAr.payrollAccountOf(code);
   static String payrollMonthOf(Object? month) => _code == 'en' ? SEn.payrollMonthOf(month) : SAr.payrollMonthOf(month);
@@ -195,32 +199,32 @@ abstract final class S {
   static String get budgetsAddAction => _code == 'en' ? SEn.budgetsAddAction : SAr.budgetsAddAction;
   static String get budgetsAccountLabel => _code == 'en' ? SEn.budgetsAccountLabel : SAr.budgetsAccountLabel;
   static String get budgetsAmountLabel => _code == 'en' ? SEn.budgetsAmountLabel : SAr.budgetsAmountLabel;
-  static String budgetsYearNote(Object? year, Object? period) => _code == 'en' ? SEn.budgetsYearNote(year, period) : SAr.budgetsYearNote(year, period); // س463: الدورة بلسانها
-  static String budgetsPeriodHalfOf(Object? n) => _code == 'en' ? SEn.budgetsPeriodHalfOf(n) : SAr.budgetsPeriodHalfOf(n);
-  static String budgetsPeriodQuarterOf(Object? n) => _code == 'en' ? SEn.budgetsPeriodQuarterOf(n) : SAr.budgetsPeriodQuarterOf(n);
-  static String budgetsPeriodMonthOf(Object? n) => _code == 'en' ? SEn.budgetsPeriodMonthOf(n) : SAr.budgetsPeriodMonthOf(n);
-  static String get budgetsPeriodYearLabel => _code == 'en' ? SEn.budgetsPeriodYearLabel : SAr.budgetsPeriodYearLabel;
-  static String get budgetsPeriodHalfLabel => _code == 'en' ? SEn.budgetsPeriodHalfLabel : SAr.budgetsPeriodHalfLabel;
-  static String get budgetsPeriodQuarterLabel => _code == 'en' ? SEn.budgetsPeriodQuarterLabel : SAr.budgetsPeriodQuarterLabel;
-  static String get budgetsPeriodMonthLabel => _code == 'en' ? SEn.budgetsPeriodMonthLabel : SAr.budgetsPeriodMonthLabel;
-  static String get budgetsPeriodPickLabel => _code == 'en' ? SEn.budgetsPeriodPickLabel : SAr.budgetsPeriodPickLabel;
+  static String budgetsYearNote(Object? year, Object? period) => _code == 'en' ? SEn.budgetsYearNote(year, period) : SAr.budgetsYearNote(year, period);
   static String get budgetsConfirmTitle => _code == 'en' ? SEn.budgetsConfirmTitle : SAr.budgetsConfirmTitle;
-  static String budgetsConfirmBody(Object? account, Object? year, Object? amount) => _code == 'en' ? SEn.budgetsConfirmBody(account, year, amount) : SAr.budgetsConfirmBody(account, year, amount);
+  static String budgetsConfirmBody(Object? account, Object? year,
+          Object? amount) => _code == 'en' ? SEn.budgetsConfirmBody(account, year, amount) : SAr.budgetsConfirmBody(account, year, amount);
   static String budgetsSavedDone(Object? account) => _code == 'en' ? SEn.budgetsSavedDone(account) : SAr.budgetsSavedDone(account);
   static String budgetsActualOf(Object? actual, Object? budgeted) => _code == 'en' ? SEn.budgetsActualOf(actual, budgeted) : SAr.budgetsActualOf(actual, budgeted);
   static String get budgetsEmpty => _code == 'en' ? SEn.budgetsEmpty : SAr.budgetsEmpty;
   static String get budgetsErrorAccount => _code == 'en' ? SEn.budgetsErrorAccount : SAr.budgetsErrorAccount;
   static String get budgetsErrorYear => _code == 'en' ? SEn.budgetsErrorYear : SAr.budgetsErrorYear;
   static String get budgetsErrorAmount => _code == 'en' ? SEn.budgetsErrorAmount : SAr.budgetsErrorAmount;
+  static String get budgetsPeriodYearLabel => _code == 'en' ? SEn.budgetsPeriodYearLabel : SAr.budgetsPeriodYearLabel;
+  static String get budgetsPeriodHalfLabel => _code == 'en' ? SEn.budgetsPeriodHalfLabel : SAr.budgetsPeriodHalfLabel;
+  static String get budgetsPeriodQuarterLabel => _code == 'en' ? SEn.budgetsPeriodQuarterLabel : SAr.budgetsPeriodQuarterLabel;
+  static String get budgetsPeriodMonthLabel => _code == 'en' ? SEn.budgetsPeriodMonthLabel : SAr.budgetsPeriodMonthLabel;
+  static String get budgetsPeriodPickLabel => _code == 'en' ? SEn.budgetsPeriodPickLabel : SAr.budgetsPeriodPickLabel;
+  static String budgetsPeriodHalfOf(Object? n) => _code == 'en' ? SEn.budgetsPeriodHalfOf(n) : SAr.budgetsPeriodHalfOf(n);
+  static String budgetsPeriodQuarterOf(Object? n) => _code == 'en' ? SEn.budgetsPeriodQuarterOf(n) : SAr.budgetsPeriodQuarterOf(n);
+  static String budgetsPeriodMonthOf(Object? n) => _code == 'en' ? SEn.budgetsPeriodMonthOf(n) : SAr.budgetsPeriodMonthOf(n);
+  static String get budgetsPeriodFullYear => _code == 'en' ? SEn.budgetsPeriodFullYear : SAr.budgetsPeriodFullYear;
   static String get budgetsErrorPeriod => _code == 'en' ? SEn.budgetsErrorPeriod : SAr.budgetsErrorPeriod;
   static String get budgetsRowPeriodLabel => _code == 'en' ? SEn.budgetsRowPeriodLabel : SAr.budgetsRowPeriodLabel;
-  static String get budgetsPeriodFullYear => _code == 'en' ? SEn.budgetsPeriodFullYear : SAr.budgetsPeriodFullYear;
   static String get auditTitle => _code == 'en' ? SEn.auditTitle : SAr.auditTitle;
   static String auditEventOf(Object? entity, Object? action) => _code == 'en' ? SEn.auditEventOf(entity, action) : SAr.auditEventOf(entity, action);
   static String auditEntityOf(Object? id) => _code == 'en' ? SEn.auditEntityOf(id) : SAr.auditEntityOf(id);
   static String auditUserOf(Object? id) => _code == 'en' ? SEn.auditUserOf(id) : SAr.auditUserOf(id);
   static String get auditEmpty => _code == 'en' ? SEn.auditEmpty : SAr.auditEmpty;
-  // ═══ س458 (سجل الشيكات — الوحدة الخامسة): لسان الشيكات ═══
   static String get homeChequesNav => _code == 'en' ? SEn.homeChequesNav : SAr.homeChequesNav;
   static String get homeChequesNavDesc => _code == 'en' ? SEn.homeChequesNavDesc : SAr.homeChequesNavDesc;
   static String get chequesTitle => _code == 'en' ? SEn.chequesTitle : SAr.chequesTitle;
@@ -2372,10 +2376,10 @@ abstract final class S {
   static String get moduleLabelFollowups => _code == 'en' ? SEn.moduleLabelFollowups : SAr.moduleLabelFollowups;
   static String get moduleLabelUsers => _code == 'en' ? SEn.moduleLabelUsers : SAr.moduleLabelUsers;
   static String get moduleLabelQuotations => _code == 'en' ? SEn.moduleLabelQuotations : SAr.moduleLabelQuotations;
-  static String get moduleLabelAssets => _code == 'en' ? SEn.moduleLabelAssets : SAr.moduleLabelAssets; // س453: الوحدة الحادية والعشرون
-  static String get moduleLabelPayroll => _code == 'en' ? SEn.moduleLabelPayroll : SAr.moduleLabelPayroll; // س454: الوحدة الثانية والعشرون
-  static String get moduleLabelBudgets => _code == 'en' ? SEn.moduleLabelBudgets : SAr.moduleLabelBudgets; // س455: الوحدة الثالثة والعشرون
-  static String get moduleLabelAudit => _code == 'en' ? SEn.moduleLabelAudit : SAr.moduleLabelAudit; // س456: الوحدة الرابعة والعشرون
+  static String get moduleLabelAssets => _code == 'en' ? SEn.moduleLabelAssets : SAr.moduleLabelAssets;
+  static String get moduleLabelPayroll => _code == 'en' ? SEn.moduleLabelPayroll : SAr.moduleLabelPayroll;
+  static String get moduleLabelBudgets => _code == 'en' ? SEn.moduleLabelBudgets : SAr.moduleLabelBudgets;
+  static String get moduleLabelAudit => _code == 'en' ? SEn.moduleLabelAudit : SAr.moduleLabelAudit;
   static String get subGateLabelPostOthersInvoices => _code == 'en' ? SEn.subGateLabelPostOthersInvoices : SAr.subGateLabelPostOthersInvoices;
   static String get subGateLabelCreateUsers => _code == 'en' ? SEn.subGateLabelCreateUsers : SAr.subGateLabelCreateUsers;
   static String get subGateLabelDeactivateUsers => _code == 'en' ? SEn.subGateLabelDeactivateUsers : SAr.subGateLabelDeactivateUsers;

@@ -18,8 +18,11 @@ import 'package:diqqah_domain/diqqah_domain.dart'
     show
         formatMoneyMinor,
         groupMinorDigits,
+        kMoneyWholeDigitsMax,
         normalizeDigits,
         normalizeMinorSeparators;
+
+import 'l10n/app_strings.dart';
 
 /// منسّق الإدخال الحي للمبالغ — يعرف عدد خانات عملته.
 ///
@@ -49,6 +52,8 @@ class MoneyInputFormatter extends TextInputFormatter {
     var fracDigits = 0;
     // عملة بلا كسور: ما بعد الفاصلة يسقط كله (كسر بلا قيمة).
     var dropAfterDot = false;
+    // س468: عدد خانات الصحيح المقبولة (قيد القراءة — راجع الحلقة).
+    var wholeCount = 0;
     for (var i = 0; i < src.length; i++) {
       final cu = src.codeUnitAt(i);
       if (cu == 0x2E) {
@@ -65,7 +70,14 @@ class MoneyInputFormatter extends TextInputFormatter {
         if (dotSeen) {
           if (fracDigits >= minorUnits) continue;
           fracDigits++;
+        } else if (wholeCount >= 18) {
+          // س468: قيد أمان القراءة — 18 خانة صحيحة آخر ما يقرأه العدد
+          // الكبير بأمان (فوقه يُبنى النص ولا يُقرأ) — والحقل يرفع
+          // رسالته المسمّاة من الخانة السادسة عشرة (سقف الكتابة 999
+          // تريليون بكلمة المالك).
+          continue;
         }
+        wholeCount++;
         buf.writeCharCode(cu);
       }
       // الفاصلة اللاتينية وما عدا الأرقام يُتجاهل: الفواصل تُبنى.
@@ -132,9 +144,15 @@ void setAmountMinor(
   );
 }
 
-/// حقل مبلغ جاهز — يعمل بمنسّق [MoneyInputFormatter] بلوحة أرقام
-/// تطلب الكسور فقط حين لعملته كسور.
-class AmountField extends StatelessWidget {
+/// حقل المبلغ الموحّد (س468 — عقد الوثيقة 25): ما يُستبدل به كل خامٍ
+/// بجرد الوثيقة 24. خصائصه: لوحة أرقام عشرية مضمونة، تنسيق حي
+/// وتطبيع فوري (ب3) وتنقية بلا سالب، سقف الكتابة 999 تريليون
+/// (15 خانة صحيحة) برسالة مسمّاة عند تجاوزه، خانات الكسر من عملة
+/// سياقه (يمررها عدداً لا هوية عملة — الحقل أعمى عنها)، وتظليل
+/// المحتوى كله عند التركيز فالكتابة تستبدل القيمة — والنقرة الثانية
+/// داخل الحقل المركّز تضع المؤشر لتصحيح خانة واحدة (الأمران معاً
+/// بموافقة المالك — لا أحد منهما بديلاً عن الآخر).
+class AmountField extends StatefulWidget {
   final TextEditingController controller;
   final int minorUnits;
   final String label;
@@ -151,16 +169,83 @@ class AmountField extends StatelessWidget {
   });
 
   @override
+  State<AmountField> createState() => _AmountFieldState();
+}
+
+class _AmountFieldState extends State<AmountField> {
+  FocusNode? _ownNode;
+  String? _capError;
+
+  FocusNode get _node => widget.focusNode ?? (_ownNode ??= FocusNode());
+
+  @override
+  void initState() {
+    super.initState();
+    _node.addListener(_handleFocus);
+  }
+
+  @override
+  void dispose() {
+    _node.removeListener(_handleFocus);
+    _ownNode?.dispose();
+    super.dispose();
+  }
+
+  /// التظليل عند التركيز (س468): أول دخول للحقل يظلل قيمته كلها
+  /// فالكتابة الجديدة تستبدلها فوراً — والنقرة الثانية داخله تضع
+  /// المؤشر بموضع الإصبع (سلوك الحقل القائم بعد التركيز). التظليل
+  /// يُنفَّذ بعد إطار النقرة ذاته: معالجة النقرة تضع مؤشرها أولاً
+  /// ثم يظلل المستمع فوقه فلا يقتضبان.
+  void _handleFocus() {
+    if (!_node.hasFocus) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_node.hasFocus) return;
+      final text = widget.controller.text;
+      widget.controller.value = TextEditingValue(
+        text: text,
+        selection: TextSelection(
+          baseOffset: 0,
+          extentOffset: text.length,
+          isDirectional: false,
+        ),
+      );
+    });
+  }
+
+  /// سقف الكتابة: خانات الصحيح من نص الحقل (الفواصل عرضٌ لا خانات).
+  int _wholeDigitsOf(String text) {
+    final dot = text.indexOf('.');
+    final whole = dot < 0 ? text : text.substring(0, dot);
+    var count = 0;
+    for (var i = 0; i < whole.length; i++) {
+      final cu = whole.codeUnitAt(i);
+      if (cu >= 0x30 && cu <= 0x39) count++;
+    }
+    return count;
+  }
+
+  void _handleChanged(String text) {
+    setState(() {
+      _capError =
+          _wholeDigitsOf(text) > kMoneyWholeDigitsMax ? S.moneyFieldCapError : null;
+    });
+    widget.onChanged?.call(text);
+  }
+
+  @override
   Widget build(BuildContext context) {
     return TextField(
-      controller: controller,
-      focusNode: focusNode,
+      controller: widget.controller,
+      focusNode: _node,
       keyboardType: TextInputType.numberWithOptions(
-        decimal: minorUnits > 0,
+        decimal: widget.minorUnits > 0,
       ),
-      inputFormatters: [MoneyInputFormatter(minorUnits: minorUnits)],
-      decoration: InputDecoration(labelText: label),
-      onChanged: onChanged,
+      inputFormatters: [MoneyInputFormatter(minorUnits: widget.minorUnits)],
+      decoration: InputDecoration(
+        labelText: widget.label,
+        errorText: _capError,
+      ),
+      onChanged: _handleChanged,
     );
   }
 }

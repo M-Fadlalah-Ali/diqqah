@@ -30,6 +30,10 @@ abstract final class SEn {
   // message with its code (raw error text goes to the log, not to the
   // user's language — س107 عرف).
   static String loadFailedOf(Object? p1) => 'Could not load ${p1}';
+  static const String moneyFieldCapError =
+      'The amount exceeds the 999 trillion typing cap';
+  static const String moneyFieldStorageError =
+      'The amount exceeds the safe precise-storage limit';
   static const String partyLabel = 'Party';
   static String printFailed(Object? p1, Object? p2) => 'Could not generate the print — ${p1}${p2}';
   static const String printOrPdf = 'Print / PDF';
