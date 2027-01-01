@@ -46,7 +46,9 @@ class _AppPrivacyCoverState extends State<AppPrivacyCover> {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(children: [
+    // المحاذاة غير الاتجاهية عمداً — الـStack فوق MaterialApp فلا
+    // Directionality سماوي (الغلاف بPositioned.fill فلا تصرف بالاتجاه).
+    return Stack(alignment: Alignment.topLeft, children: [
       widget.child,
       if (_covered)
         Positioned.fill(
