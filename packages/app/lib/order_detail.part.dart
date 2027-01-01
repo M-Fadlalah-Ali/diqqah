@@ -52,6 +52,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   bool _loading = true;
   String? _error;
 
+  /// س486 (OQ-5): تأكيد الأمر وإلغاؤه وإقفاله وتحويله فعل «الترحيل»
+  /// داخل الوحدة — من لا يملكه لا تنفتح أزراره (المحرك يرفضه وحده —
+  /// الآلية المزدوجة).
+  late final Future<bool> _canPost = loadSession(widget.db)
+      .then((s) => s?.allowsAction('orders', kOrdersPostKey) ?? true);
+
   @override
   void initState() {
     super.initState();
@@ -836,20 +842,31 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      FilledButton.icon(
-                        onPressed: _confirm,
-                        icon: const Icon(Icons.task_alt_outlined),
-                        label:       Text(S.ordersConfirmAndNumber),
+                      // س486 (OQ-5): التأكيد والإلغاء فعل الترحيل.
+                      FutureBuilder<bool>(
+                        future: _canPost,
+                        builder: (context, canPost) => FilledButton.icon(
+                          onPressed: (canPost.data ?? true)
+                              ? _confirm
+                              : null,
+                          icon: const Icon(Icons.task_alt_outlined),
+                          label:       Text(S.ordersConfirmAndNumber),
+                        ),
                       ),
                       OutlinedButton.icon(
                         onPressed: _editDraft,
                         icon: const Icon(Icons.edit_outlined),
                         label:       Text(S.ordersEditAction),
                       ),
-                      OutlinedButton.icon(
-                        onPressed: _cancel,
-                        icon: const Icon(Icons.block_outlined),
-                        label:       Text(S.stockCountCancelShort),
+                      FutureBuilder<bool>(
+                        future: _canPost,
+                        builder: (context, canPost) => OutlinedButton.icon(
+                          onPressed: (canPost.data ?? true)
+                              ? _cancel
+                              : null,
+                          icon: const Icon(Icons.block_outlined),
+                          label:       Text(S.stockCountCancelShort),
+                        ),
                       ),
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
@@ -866,28 +883,50 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      FilledButton.icon(
-                        onPressed: _convert,
-                        icon: const Icon(Icons.receipt_long_outlined),
-                        label:       Text(S.ordersConvertShortAction),
+                      // س486 (OQ-5): التحويل والإغلاق والإلغاء فعل
+                      // الترحيل — أزرارها بيد من يملكه.
+                      FutureBuilder<bool>(
+                        future: _canPost,
+                        builder: (context, canPost) => FilledButton.icon(
+                          onPressed: (canPost.data ?? true)
+                              ? _convert
+                              : null,
+                          icon: const Icon(Icons.receipt_long_outlined),
+                          label:       Text(S.ordersConvertShortAction),
+                        ),
                       ),
-                      OutlinedButton.icon(
-                        onPressed: fullyFulfilled ? _close : null,
-                        icon: const Icon(Icons.check_circle_outline),
-                        label:       Text(S.ordersCloseAction),
+                      FutureBuilder<bool>(
+                        future: _canPost,
+                        builder: (context, canPost) => OutlinedButton.icon(
+                          onPressed: (canPost.data ?? true)
+                              ? (fullyFulfilled ? _close : null)
+                              : null,
+                          icon: const Icon(Icons.check_circle_outline),
+                          label:       Text(S.ordersCloseAction),
+                        ),
                       ),
                       // الإغلاق الجزئي — عفى المتبقي صراحةً لأمر نُفّذ بعضه (بقاؤه
                       // معلقاً كان أبوابه موصودة كلها قبلها). (ن-75/س358.)
                       if (!fullyFulfilled)
-                        OutlinedButton.icon(
-                          onPressed: anyFulfilled ? _closePartially : null,
-                          icon: const Icon(Icons.done_all_outlined),
-                          label:       Text(S.ordersPartialCloseAction),
+                        FutureBuilder<bool>(
+                          future: _canPost,
+                          builder: (context, canPost) => OutlinedButton.icon(
+                            onPressed: (canPost.data ?? true)
+                                ? (anyFulfilled ? _closePartially : null)
+                                : null,
+                            icon: const Icon(Icons.done_all_outlined),
+                            label:       Text(S.ordersPartialCloseAction),
+                          ),
                         ),
-                      OutlinedButton.icon(
-                        onPressed: _cancel,
-                        icon: const Icon(Icons.block_outlined),
-                        label:       Text(S.stockCountCancelShort),
+                      FutureBuilder<bool>(
+                        future: _canPost,
+                        builder: (context, canPost) => OutlinedButton.icon(
+                          onPressed: (canPost.data ?? true)
+                              ? _cancel
+                              : null,
+                          icon: const Icon(Icons.block_outlined),
+                          label:       Text(S.stockCountCancelShort),
+                        ),
                       ),
                     ],
                   ),

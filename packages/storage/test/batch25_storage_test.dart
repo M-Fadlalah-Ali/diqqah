@@ -509,7 +509,11 @@ void main() {
       expect(row.deficitValueMinor, 25000);
       expect(row.surplusValueMinor, 60000);
       expect(row.narration, 'جرد نهاية الربع');
-      // مستودع معطل لا يفتح عليه جلسة
+      // س486 (WH-1): الجلسة الفارغة تُلغى قبل التعطيل — المحرك يرفض
+      // تعطيل مستودع عليه جلسة جرد جارية (حبسٌ بلا طريق). سند تحديث
+      // اختبار مجمد: معنى الاختبار باقٍ (المعطل لا يفتح عليه جلسة) —
+      // وخطوة التعطيل نفسها صارت خلف حارس الجلسات الجديد.
+      await db.stockCountCancel(empty);
       await db.warehouseSetActive(id: branchId, active: false);
       expect(
         () => db.stockCountStart(StockCountStartDraft(

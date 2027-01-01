@@ -56,6 +56,16 @@ class PeriodOpenReasonMandatory extends PeriodClosingValidationError {
   const PeriodOpenReasonMandatory(this.periodId);
 }
 
+/// س486 (PE-2 من مراجعة 0.311): فكُّ فترة بسنة مقفلة — قيود الإقفال
+/// والافتتاح صارت وراء الفترة ففتحها يسمح بقيود لا يعرفها ميزان
+/// السنة المسلمة. الفك بابُه سنة مفتوحة لا فترة وحدها.
+class PeriodYearClosed extends PeriodClosingValidationError {
+  final int periodId;
+  final String yearName;
+
+  const PeriodYearClosed(this.periodId, this.yearName);
+}
+
 /// مدقق الإقفال: فترة مفتوحة حصراً، والمسودات إن وُجدت فبتأكيد صريح.
 List<PeriodClosingValidationError> validatePeriodClose({
   required int periodId,
@@ -81,6 +91,8 @@ List<PeriodClosingValidationError> validatePeriodOpen({
   required int periodId,
   required bool isClosed,
   required String reason,
+  required bool yearClosed,
+  required String yearName,
 }) {
   final errors = <PeriodClosingValidationError>[];
   if (!isClosed) {
@@ -88,6 +100,11 @@ List<PeriodClosingValidationError> validatePeriodOpen({
   }
   if (reason.trim().isEmpty) {
     errors.add(PeriodOpenReasonMandatory(periodId));
+  }
+  // س486 (PE-2): السنة المقفلة لا تُفك فترتها — قيود الإقفال والافتتاح
+  // استُخلصت من ميزانها ففتحها بعدها يفسد العهدة بين السنتين.
+  if (yearClosed) {
+    errors.add(PeriodYearClosed(periodId, yearName));
   }
   return errors;
 }
@@ -99,6 +116,10 @@ String describePeriodClosingValidationError(
       PeriodAlreadyClosed(:final startDateText, :final endDateText) =>
         'فترة مقفلة سابقاً ($startDateText..$endDateText) — لا تُقفل مرتين',
       PeriodNotClosed() => 'الفترة مفتوحة أصلًا — الفك للمقفلة حصراً',
+      PeriodYearClosed(:final yearName) =>
+        'السنة $yearName مقفلة نهائياً — قيود الإقفال وافتتاحية السنة '
+        'التالية صارت وراء هذه الفترة ففتحها يفسد تسليم الميزان بين '
+        'السنتين (لا فك لفترة بسنة مقفلة)',
       PeriodHasOpenDrafts(:final draftsCount) =>
         'في الفترة $draftsCount مسودة غير محسومة — '
             'رحّلها أو أكّد تركها معلقة لا تُرحَّل حتى الفك',

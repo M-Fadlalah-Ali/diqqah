@@ -61,6 +61,12 @@ class _ItemsScreenState extends State<ItemsScreen> {
   /// س409 (ج-2): وزيادة — فعل الإنشاء الفعّال (الدور + الاستثناء)
   /// تدرجه: من لا يملك إنشاء الوحدة لا يرى زره (المحرك يرفضه
   /// وحده — الآلية المزدوجة).
+  /// س486 (IT-5): التسعير الجماعي فعل «تغيير الأسعار» — من لا يملكه
+  /// لا يرى بابه (المحرك يرفضه وحده — الآلية المزدوجة).
+  late final Future<bool> _canChangePrices = loadSession(widget.db)
+      .then((s) =>
+          (s?.isReadOnly ?? false) ||
+          !(s?.allowsAction('items', kItemsPriceKey) ?? true));
   late final Future<bool> _writesBlocked = loadSession(widget.db)
       .then((s) =>
           (s?.isReadOnly ?? false) ||
@@ -330,19 +336,26 @@ class _ItemsScreenState extends State<ItemsScreen> {
           ),
           // الدفعة 23 (F-165/D-183): الترقية الجماعية للأسعار بالتصنيف —
           // معاينة قبل التنفيذ وفواتير التاريخ بلقطاتها سليمة.
-          IconButton(
-            tooltip: S.itemsBulkPriceUpdate,
-            icon: const Icon(Icons.trending_up_outlined),
-            onPressed: () {
-              // القائمة تتغذى من watch() فتتجدد ذاتياً بعد الترقية
-              // بلا إعادة تحميل يدوي (نمط الدفق الموثق أعلاه).
-              Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => PriceUpdateScreen(db: widget.db),
-                ),
-              );
-            },
+          // س486 (IT-5): بابها فعل «تغيير الأسعار» — سعر الشراء هو
+          // التكلفة فليست بيد أي حامل للوحدة.
+          FutureBuilder<bool>(
+            future: _canChangePrices,
+            builder: (context, canPrice) => IconButton(
+              tooltip: S.itemsBulkPriceUpdate,
+              icon: const Icon(Icons.trending_up_outlined),
+              onPressed: (canPrice.data ?? false)
+                  ? () {
+                      // القائمة تتغذى من watch() فتتجدد ذاتياً بعد الترقية
+                      // بلا إعادة تحميل يدوي (نمط الدفق الموثق أعلاه).
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => PriceUpdateScreen(db: widget.db),
+                        ),
+                      );
+                    }
+                  : null,
+            ),
           ),
         ],
       ),

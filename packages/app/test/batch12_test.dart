@@ -106,7 +106,12 @@ void main() {
     expect(find.text('غير مستلم: 6 قطعة'), findsOneWidget);
     expect(find.text('سُلِّم'), findsOneWidget);
 
+    // س486 (DV-1): التسليم بتأكيد يسمّي السطر وكميته — فالتأكيد واجب
+    // العبور (سند تحديث اختبار مجمد: المعنى باقٍ والوسم صار محروساً).
     await tester.tap(find.text('سُلِّم'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('سُلِّم فعلاً'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));

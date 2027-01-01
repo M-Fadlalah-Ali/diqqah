@@ -972,6 +972,9 @@ abstract final class S {
   static String get deliveryPdfName => _code == 'en' ? SEn.deliveryPdfName : SAr.deliveryPdfName;
   static String deliveryRowSummary(Object? p1, Object? p2, Object? p3, Object? p4, Object? p5) => _code == 'en' ? SEn.deliveryRowSummary(p1, p2, p3, p4, p5) : SAr.deliveryRowSummary(p1, p2, p3, p4, p5);
   static String deliverySaveFailed(Object? p1, Object? p2) => _code == 'en' ? SEn.deliverySaveFailed(p1, p2) : SAr.deliverySaveFailed(p1, p2);
+  static String get deliveryConfirmTitle => _code == 'en' ? SEn.deliveryConfirmTitle : SAr.deliveryConfirmTitle;
+  static String deliveryConfirmBody(Object? p1, Object? p2) => _code == 'en' ? SEn.deliveryConfirmBody(p1, p2) : SAr.deliveryConfirmBody(p1, p2);
+  static String get deliveryConfirmAction => _code == 'en' ? SEn.deliveryConfirmAction : SAr.deliveryConfirmAction;
   static String get deliverySearchHint => _code == 'en' ? SEn.deliverySearchHint : SAr.deliverySearchHint;
   static String deliverySummaryComplete(Object? p1) => _code == 'en' ? SEn.deliverySummaryComplete(p1) : SAr.deliverySummaryComplete(p1);
   static String get deliverySummaryLines => _code == 'en' ? SEn.deliverySummaryLines : SAr.deliverySummaryLines;
@@ -1523,6 +1526,7 @@ abstract final class S {
   static String get periodsReopenNote => _code == 'en' ? SEn.periodsReopenNote : SAr.periodsReopenNote;
   static String get periodsReopenReason => _code == 'en' ? SEn.periodsReopenReason : SAr.periodsReopenReason;
   static String get periodsReopenTitle => _code == 'en' ? SEn.periodsReopenTitle : SAr.periodsReopenTitle;
+  static String get periodsReopenYearClosedNote => _code == 'en' ? SEn.periodsReopenYearClosedNote : SAr.periodsReopenYearClosedNote;
   static String periodsReopenedDone(Object? p1, Object? p2) => _code == 'en' ? SEn.periodsReopenedDone(p1, p2) : SAr.periodsReopenedDone(p1, p2);
   static String get periodsResultIsPreliminary => _code == 'en' ? SEn.periodsResultIsPreliminary : SAr.periodsResultIsPreliminary;
   static String get periodsSnapshotFailedNote => _code == 'en' ? SEn.periodsSnapshotFailedNote : SAr.periodsSnapshotFailedNote;
@@ -1794,6 +1798,12 @@ abstract final class S {
   static String get rolesUsersMergedTitle => _code == 'en' ? SEn.rolesUsersMergedTitle : SAr.rolesUsersMergedTitle;
   static String rolesUserLine(Object? p1, Object? p2, Object? p3) => _code == 'en' ? SEn.rolesUserLine(p1, p2, p3) : SAr.rolesUserLine(p1, p2, p3);
   static String rolesUserRoleOf(Object? p1) => _code == 'en' ? SEn.rolesUserRoleOf(p1) : SAr.rolesUserRoleOf(p1);
+  static String get rolesStarConfirmTitle => _code == 'en' ? SEn.rolesStarConfirmTitle : SAr.rolesStarConfirmTitle;
+  static String get rolesStarConfirmBody => _code == 'en' ? SEn.rolesStarConfirmBody : SAr.rolesStarConfirmBody;
+  static String get rolesStarConfirmAction => _code == 'en' ? SEn.rolesStarConfirmAction : SAr.rolesStarConfirmAction;
+  static String get rolesChangeConfirmTitle => _code == 'en' ? SEn.rolesChangeConfirmTitle : SAr.rolesChangeConfirmTitle;
+  static String rolesAssignFailed(Object? p1) => _code == 'en' ? SEn.rolesAssignFailed(p1) : SAr.rolesAssignFailed(p1);
+  static String rolesChangeConfirmBody(Object? p1, Object? p2) => _code == 'en' ? SEn.rolesChangeConfirmBody(p1, p2) : SAr.rolesChangeConfirmBody(p1, p2);
   static String get rolesUsersTab => _code == 'en' ? SEn.rolesUsersTab : SAr.rolesUsersTab;
   static String get stockCountActiveBadge => _code == 'en' ? SEn.stockCountActiveBadge : SAr.stockCountActiveBadge;
   static String get stockCountAddToSession => _code == 'en' ? SEn.stockCountAddToSession : SAr.stockCountAddToSession;
@@ -2213,6 +2223,7 @@ abstract final class S {
   static String warehousesDisabledDone(Object? p1) => _code == 'en' ? SEn.warehousesDisabledDone(p1) : SAr.warehousesDisabledDone(p1);
   static String get warehousesDisabledNote => _code == 'en' ? SEn.warehousesDisabledNote : SAr.warehousesDisabledNote;
   static String warehousesEnabledDone(Object? p1) => _code == 'en' ? SEn.warehousesEnabledDone(p1) : SAr.warehousesEnabledDone(p1);
+  static String warehousesDisableOpenCounts(Object? p1, Object? p2) => _code == 'en' ? SEn.warehousesDisableOpenCounts(p1, p2) : SAr.warehousesDisableOpenCounts(p1, p2);
   static String get warehousesIdPositive => _code == 'en' ? SEn.warehousesIdPositive : SAr.warehousesIdPositive;
   static String get warehousesNameField => _code == 'en' ? SEn.warehousesNameField : SAr.warehousesNameField;
   static String get warehousesNewNameField => _code == 'en' ? SEn.warehousesNewNameField : SAr.warehousesNewNameField;
@@ -2721,6 +2732,9 @@ abstract final class S {
   static String get actionPartiesEdit => _code == 'en' ? SEn.actionPartiesEdit : SAr.actionPartiesEdit;
   static String get actionItemsCreate => _code == 'en' ? SEn.actionItemsCreate : SAr.actionItemsCreate;
   static String get actionItemsEdit => _code == 'en' ? SEn.actionItemsEdit : SAr.actionItemsEdit;
+  static String get actionItemsPrice => _code == 'en' ? SEn.actionItemsPrice : SAr.actionItemsPrice;
+  static String get actionCurrenciesManage => _code == 'en' ? SEn.actionCurrenciesManage : SAr.actionCurrenciesManage;
+  static String get actionCurrenciesRate => _code == 'en' ? SEn.actionCurrenciesRate : SAr.actionCurrenciesRate;
   static String get actionUnitsCreate => _code == 'en' ? SEn.actionUnitsCreate : SAr.actionUnitsCreate;
   static String get actionUnitsEdit => _code == 'en' ? SEn.actionUnitsEdit : SAr.actionUnitsEdit;
   static String get actionWarehousesCreate => _code == 'en' ? SEn.actionWarehousesCreate : SAr.actionWarehousesCreate;

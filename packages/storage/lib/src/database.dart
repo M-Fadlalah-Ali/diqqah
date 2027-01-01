@@ -4268,6 +4268,34 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     } else if (assignsFull) {
       await requireSessionAllModules('roles.assign_full');
     }
+    // س486 (UR-4): آخر مدير لا يُنزع — نقل آخر مستخدم نشط بدور النجمة
+    // إلى دور ضيق يغلق الجهاز على بابٍ بلا مفتاح (إنشاء الأدوار
+    // وإدارة الاستثناءات بيد كامل الوحدات حصراً) فيُحبس النظام. وبجلسة
+    // قائمة حصراً (قارئ س386 الصادق لا الارتداد الأولي) — فالجهاز الواحد
+    // بلا جلسة عرفه النفاذ (س332).
+    final liveSession = await this.sessionUser();
+    if (liveSession != null) {
+    final targetFull =
+        target != null && RolePermissions(target.permissions).isAll;
+    if (!targetFull) {
+      final previousFull =
+          previousRole != null && RolePermissions(previousRole.permissions).isAll;
+      if (previousFull) {
+        final fullActive = (await customSelect(
+          'SELECT COUNT(*) AS c FROM app_users u '
+          'JOIN roles r ON r.id = u.role_id '
+          "WHERE u.is_active = 1 AND u.is_deleted = 0 "
+          "AND r.permissions = '*' AND u.id <> ?",
+          variables: [Variable.withInt(userId)],
+        ).getSingle()).data['c'] as int;
+        if (fullActive == 0) {
+          throw StateError('المستخدم «${previousUser?.name ?? ''}» آخر '
+              'مدير (دور كامل الوحدات) نشط — لا يُنقل إلى دور ضيق قبل '
+              'إنشاء مدير آخر أو تفعيله');
+        }
+      }
+    }
+    }
     await (update(appUsers)..where((t) => t.id.equals(userId))).write(
       AppUsersCompanion(
         roleId: Value(roleId),
@@ -4784,6 +4812,9 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     int itemId,
     List<({int levelId, int salePriceMinor, int purchasePriceMinor})> rows,
   ) async {
+    // س486 (IT-5): أسعار مستويات التعبئة فعل «تغيير الأسعار» — سعر
+    // الشراء هو التكلفة فليس بيد أي حامل للوحدة.
+    await requireSessionAction('items', kItemsPriceKey);
     assert(
         rows.every((r) =>
             r.salePriceMinor >= 0 && r.purchasePriceMinor >= 0),
@@ -5453,6 +5484,9 @@ class DiqqahDatabase extends _$DiqqahDatabase {
   /// المستهدف لكل مستوى من صفه القائم فلا يضيع يدويٌّ محفوظ.
   Future<void> applyBulkPriceUpdates(
       List<BulkPriceUpdateRow> updates) async {
+    // س486 (IT-5): التسعير الجماعي فعل «تغيير الأسعار» — يمس عشرات
+    // الأصناف بنقرة واحدة فبابه أدق من تعديل الصنف الواحد.
+    await requireSessionAction('items', kItemsPriceKey);
     assert(updates.every((u) =>
         (u.newSalePriceMinor == null || u.newSalePriceMinor! >= 0) &&
         (u.newPurchasePriceMinor == null || u.newPurchasePriceMinor! >= 0)),

@@ -16,7 +16,9 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 ///
 /// كُتبت حمراء قبل التنفيذ بعرف الدفعات القائم (اختبار أحمر أولاً).
 void main() {
-  test('ج-2/مفاتيح الأفعال: ثلاثة وثلاثون مفتاحاً بمعرّفها وتوزيعها '
+  // س486 (IT-5/CR-3): ثلاثة مفاتيح جديدة — أسعار الأصناف وإدارة
+  // العملات وتسجيل سعرها فصارت ستة وثلاثين.
+  test('ج-2/مفاتيح الأفعال: ستة وثلاثون مفتاحاً بمعرّفها وتوزيعها '
       'على الوحدات (س1: الشامل بجولة واحدة)', () {
     expect(
         actionKeysFor('invoices'),
@@ -39,14 +41,18 @@ void main() {
     expect(actionKeysFor('orders'), hasLength(4), reason: 'الطلبات الأربعة');
     expect(actionKeysFor('quotations'), hasLength(4), reason: 'العروض الأربعة');
     expect(actionKeysFor('parties'), hasLength(2), reason: 'الأطراف: إنشاء/تعديل');
-    expect(actionKeysFor('items'), hasLength(2), reason: 'الأصناف: إنشاء/تعديل');
+    expect(actionKeysFor('items'), hasLength(3),
+        reason: 'الأصناف: إنشاء/تعديل/أسعار (س486/IT-5)');
     expect(actionKeysFor('units'), hasLength(2), reason: 'وحدات القياس: إنشاء/تعديل');
     expect(actionKeysFor('warehouses'), hasLength(2), reason: 'المستودعات: إنشاء/تعديل');
     expect(actionKeysFor('boxes'), hasLength(2), reason: 'الصناديق: إنشاء/تعطيل');
+    expect(actionKeysFor('currencies'), hasLength(2),
+        reason: 'العملات: إدارة/سجل السعر (س486/CR-3)');
     expect(actionKeysFor('ledger'), hasLength(3), reason: 'القيد: إنشاء/حذف/ترحيل');
     expect(actionKeysFor('followups'), hasLength(1), reason: 'المتابعات: التعليم مقروءة');
     expect(actionKeysFor('roles'), hasLength(3), reason: 'الأدوار: إنشاء/تعديل/تعيين');
-    expect(allActionKeys, hasLength(33), reason: 'الجملة الشاملة للمفاتيح');
+    expect(allActionKeys, hasLength(36),
+        reason: 'الجملة الشاملة للمفاتيح — 33 بس409 + 3 بس486');
     // كل مفتاح فعل يتبع وحدة قائمة بمعرّفه (لا يتيم).
     for (final key in allActionKeys) {
       expect(actionModuleOf(key), isNotNull,

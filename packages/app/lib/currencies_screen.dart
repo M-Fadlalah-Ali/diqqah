@@ -7,6 +7,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
+import 'session.dart';
+
 import 'adaptive.dart';
 import 'app_theme.dart' show diqqahLanesOf;
 // parseMoneyMinor وdisplayRateToBase وfxRateScaleConst من المجال
@@ -69,6 +71,17 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
   final _rateDate = TextEditingController(text: todayIsoDate());
   final _rateValue = TextEditingController();
 
+  /// س486 (CR-3): إدارة العملات وتسجيل أسعارها فعلان مستقلان داخل
+  /// الوحدة — من لا يملكهما يرى القراءة حصراً (المحرك يرفضه وحده —
+  /// الآلية المزدوجة).
+  late final Future<bool> _canManage = loadSession(widget.db).then(
+      (s) => s?.allowsAction('currencies', kCurrenciesManageKey) ?? true);
+
+  /// س486 (CR-3): لقطة القدرة للصفوف المبنية بلا FutureBuilder.
+  bool _canManageSnapshot = true;
+  late final Future<bool> _canRate = loadSession(widget.db).then(
+      (s) => s?.allowsAction('currencies', kCurrenciesRateKey) ?? true);
+
   @override
   void initState() {
     super.initState();
@@ -85,6 +98,9 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
   }
 
   Future<void> _reload() async {
+    final session = await loadSession(widget.db);
+    _canManageSnapshot =
+        session?.allowsAction('currencies', kCurrenciesManageKey) ?? true;
     final currencies = await widget.db.currenciesOf();
     final disabled = await widget.db.currenciesDisabled();
     List<ExchangeRateEntry>? rates;
@@ -562,10 +578,16 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
                           S.currenciesIntro,
                         ),
                         const SizedBox(height: 8),
-                        FilledButton.icon(
-                          onPressed: _openAdd,
-                          icon: const Icon(Icons.add),
-                          label:       Text(S.currenciesAddCurrency),
+                        FutureBuilder<bool>(
+                          future: _canManage,
+                          builder: (context, canManage) => FilledButton.icon(
+                            // س486 (CR-3): الإضافة فعل «الإدارة».
+                            onPressed: (canManage.data ?? true)
+                                ? _openAdd
+                                : null,
+                            icon: const Icon(Icons.add),
+                            label:       Text(S.currenciesAddCurrency),
+                          ),
                         ),
                         const SizedBox(height: 8),
                         for (final c in currencies)
@@ -591,7 +613,11 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
                                     // «معطَّلة أصلاً» لا «عطِّل».
                                     icon: const Icon(
                                         Icons.block_outlined),
-                                    onPressed: () => _deactivate(c),
+                                    // س486 (CR-3): التعطيل فعل «الإدارة»
+                                    // — بيد من يملكه.
+                                    onPressed: _canManageSnapshot == true
+                                        ? () => _deactivate(c)
+                                        : null,
                                   ),
                           ),
                       ],
@@ -731,10 +757,16 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
                           );
                         }),
                         const SizedBox(height: 8),
-                        OutlinedButton.icon(
-                          onPressed: _recordRate,
-                          icon: const Icon(Icons.save_outlined),
-                          label:       Text(S.currenciesSaveRate),
+                        FutureBuilder<bool>(
+                          future: _canRate,
+                          builder: (context, canRate) => OutlinedButton.icon(
+                            // س486 (CR-3): التسجيل فعل «السعر» المستقل.
+                            onPressed: (canRate.data ?? true)
+                                ? _recordRate
+                                : null,
+                            icon: const Icon(Icons.save_outlined),
+                            label:       Text(S.currenciesSaveRate),
+                          ),
                         ),
                         const SizedBox(height: 8),
                         // س444: استيراد الأسعار من ملف CSV — بجوار التسجيل

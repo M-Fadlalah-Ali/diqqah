@@ -61,6 +61,8 @@ Future<int> ct_currenciesAdd(DiqqahDatabase db, {
   // س410 (ج-3 — §11-9): كتابة العملة بباب وحدتها — والقراءة فقط
   // ترفض كتابتها (امتداد حرس س408 لمسارها).
   await db.requireSessionModule('currencies', moduleLabels['currencies']!);
+  // س486 (CR-3): إضافة عملة فعل «الإدارة» — ليست بيد أي حامل للوحدة.
+  await db.requireSessionAction('currencies', kCurrenciesManageKey);
   final existingCodes = <String>{
     for (final r in (await db.customSelect('SELECT code FROM currencies').get()))
       normalizeCurrencyCode(r.data['code'] as String),
@@ -126,6 +128,8 @@ const List<(String, String)> _currencyReferenceTables = [
 Future<void> ct_currenciesDeactivate(DiqqahDatabase db, int currencyId) async {
   // س410 (ج-3 — §11-9): تعطيل العملة بباب وحدتها.
   await db.requireSessionModule('currencies', moduleLabels['currencies']!);
+  // س486 (CR-3): التعطيل فعل «الإدارة» كالإضافة بعينها.
+  await db.requireSessionAction('currencies', kCurrenciesManageKey);
   final cur = await db.customSelect(
     'SELECT id, is_base FROM currencies WHERE id = ? AND is_deleted = 0',
     variables: [Variable.withInt(currencyId)],
@@ -207,6 +211,8 @@ Future<int> ct_exchangeRateRecord(DiqqahDatabase db, {
   // س410 (ج-3 — §11-9): تسجيل سعر الصرف بباب وحدة العملات — والقراءة
   // فقط ترفضه (امتداد حرس س408 لمساره).
   await db.requireSessionModule('currencies', moduleLabels['currencies']!);
+  // س486 (CR-3): السعر لا يُعدَّل ولا يُحذف — فتسجيله قرار مالي مستقل.
+  await db.requireSessionAction('currencies', kCurrenciesRateKey);
   final cur = await db.customSelect(
     'SELECT is_base FROM currencies WHERE id = ? AND is_deleted = 0',
     variables: [Variable.withInt(currencyId)],

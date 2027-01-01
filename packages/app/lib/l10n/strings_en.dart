@@ -1073,6 +1073,12 @@ abstract final class SEn {
   static const String deliveryPdfName = 'delivery-follow-up.pdf';
   static String deliveryRowSummary(Object? p1, Object? p2, Object? p3, Object? p4, Object? p5) => '${p1} · ${p2} · ${p3} · supplier: ${p4}${p5}';
   static String deliverySaveFailed(Object? p1, Object? p2) => 'Failed to save the note — ${p1}${p2}';
+
+  /// س486 (DV-1): delivery confirmation.
+  static const String deliveryConfirmTitle = 'Mark the line delivered?';
+  static String deliveryConfirmBody(Object? p1, Object? p2) =>
+      '${p1} — quantity ${p2}\nMarking it delivered removes it from delivery tracking, and the event is recorded under your name.';
+  static const String deliveryConfirmAction = 'Delivered indeed';
   static const String deliverySearchHint = 'Search by item or party';
   static String deliverySummaryComplete(Object? p1) => '${p1} — delivery complete';
   static const String deliverySummaryLines = 'Lines';
@@ -1653,6 +1659,10 @@ abstract final class SEn {
   static const String periodsReopenNote = 'Reopening is an emergency act with a mandatory textual reason — write the reopening reason; it does not open without one';
   static const String periodsReopenReason = 'Reopening reason (mandatory)';
   static const String periodsReopenTitle = 'Reopen period';
+  static const String periodsReopenYearClosedNote =
+      'Warning: a period of a finally closed year — the closing entries and '
+      'next year opening entry now sit behind it, so reopening it breaks the '
+      'balance-sheet handover between the two years';
   static String periodsReopenedDone(Object? p1, Object? p2) => 'Period ${p1} → ${p2} reopened — and the reason is documented in the event log';
   static const String periodsResultIsPreliminary = 'The result is preliminary';
   static const String periodsSnapshotFailedNote = 'The event snapshot before closing failed — closing proceeds and the backup center logs the failure with a red badge';
@@ -1939,6 +1949,24 @@ abstract final class SEn {
   static const String rolesUsersMergedTitle = 'Users & permissions';
   static String rolesUserLine(Object? p1, Object? p2, Object? p3) => 'login: ${p1} · role: ${p2}${p3}';
   static String rolesUserRoleOf(Object? p1) => 'Role of user "${p1}"';
+
+  /// س486 (UR-3): star confirmation.
+  static const String rolesStarConfirmTitle =
+      'Grant all units (a manager role)?';
+  static const String rolesStarConfirmBody =
+      'Selecting every unit turns this role into a manager role: it grants '
+      'with them all special gates (posting others\' drafts, financial '
+      'reports, creating and deactivating users, periods and closing, data '
+      'export) and everything that requires full units (backup, import, '
+      'company data, idle lock).';
+  static const String rolesStarConfirmAction = 'Yes — a manager role';
+
+  /// س486 (UR-4): role change confirmation.
+  static const String rolesChangeConfirmTitle = 'Change the user role?';
+  static String rolesAssignFailed(Object? p1) => 'Failed to assign the role — ${p1}';
+  static String rolesChangeConfirmBody(Object? p1, Object? p2) =>
+      'Role of «${p1}» becomes «${p2}» — permissions change immediately '
+      'with this save.';
   static const String rolesUsersTab = 'Users';
   static const String stockCountActiveBadge = 'Active';
   static const String stockCountAddToSession = 'Add to session';
@@ -2380,6 +2408,10 @@ abstract final class SEn {
   static String warehousesDisabledDone(Object? p1) => 'Warehouse "${p1}" disabled';
   static const String warehousesDisabledNote = 'Disabled — does not appear in input choices';
   static String warehousesEnabledDone(Object? p1) => 'Warehouse "${p1}" enabled';
+  static String warehousesDisableOpenCounts(Object? p1, Object? p2) =>
+      'Warehouse «${p1}» has ${p2} open count session(s) — settle them first '
+      '(post or cancel); the engine rejects deactivation to avoid trapping '
+      'them';
   static const String warehousesIdPositive = 'Warehouse id must be positive';
   static const String warehousesNameField = 'Warehouse name';
   static const String warehousesNewNameField = 'New name';
@@ -2971,6 +3003,11 @@ abstract final class SEn {
   static const String actionPartiesEdit = 'Edit and toggle party';
   static const String actionItemsCreate = 'Create item';
   static const String actionItemsEdit = 'Edit and toggle item';
+  static const String actionItemsPrice =
+      'Change prices (bulk pricing and unit-level prices)';
+  static const String actionCurrenciesManage =
+      'Manage currencies (add and deactivate)';
+  static const String actionCurrenciesRate = 'Record exchange rates';
   static const String actionUnitsCreate = 'Create unit and packing group';
   static const String actionUnitsEdit = 'Edit packing levels';
   static const String actionWarehousesCreate = 'Create warehouse';

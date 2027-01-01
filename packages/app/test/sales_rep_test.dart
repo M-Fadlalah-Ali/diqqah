@@ -289,6 +289,11 @@ void main() {
     await seedKnownCycle(db);
     final repId = await db.createManager(
         name: 'سالم المندوب', login: 'salem', passwordHash: 's:h');
+    // س486 (UR-4): حرس آخر مدير بجلسة حية — تنزيل سالم (مدير الجلسة
+    // الوحيد) يُرفض الآن، فمدير ثانٍ قائم قبل التنزيل (سند تحديث اختبار
+    // مجمد: معنى الاختبار باقٍ — أرشيف المندوب بلا زر ترحيل).
+    await db.createManager(
+        name: 'المالك الثاني', login: 'owner2', passwordHash: 's:h');
     await seedPendingSale(db, repUserId: repId, repName: 'سالم المندوب');
     await db.setCurrentUserId(repId);
     // حوّل المستخدم إلى دور المندوب

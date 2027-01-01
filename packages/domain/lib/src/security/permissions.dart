@@ -534,6 +534,13 @@ const String kItemsCreateKey = 'items.create';
 /// فعل «التعديل» على الأصناف.
 const String kItemsEditKey = 'items.edit';
 
+/// س486 (IT-5 من مراجعة 0.311): فعل «تغيير الأسعار» على الأصناف —
+/// التسعير الجماعي وأسعار مستويات التعبئة: سعر الشراء هو التكلفة فتغييره
+/// ليس بيانياً كتعديل الاسم — فصار فعله المستقل داخل وحدة الأصناف
+/// (عرف تدرج الإجراء س1: الوحدة بلا مفاتيحها = كلها فالأدوار القائمة
+/// كما هي، والمدرج حصراً يُقيَّد).
+const String kItemsPriceKey = 'items.price';
+
 /// فعل «الإنشاء» على وحدات القياس والتعبئة.
 const String kUnitsCreateKey = 'units.create';
 
@@ -622,12 +629,20 @@ const String kRolesEditKey = 'roles.edit';
 /// فعل «تعيين دور مستخدم».
 const String kRolesAssignKey = 'roles.assign';
 
+/// س486 (CR-3 من مراجعة 0.311): فعل «إدارة العملات» — إضافة عملة
+/// وتعطيلها (عملة معطلة تختفي من قوائم التسعير والصناديق الجديدة).
+const String kCurrenciesManageKey = 'currencies.manage';
+
+/// س486 (CR-3): فعل «تسجيل سعر الصرف» — السعر لا يُعدَّل ولا يُحذف
+/// أبداً فتسجيله قرار مالي لا يرتكز بيد أي حامل للوحدة.
+const String kCurrenciesRateKey = 'currencies.rate';
+
 /// مفاتيح أفعال كل وحدة بترتيبها الحاكم — الوحدة مفتاح قائم بمفاتيح
 /// فارغة إن لم يكن لها أفعال كتابة (الخريطة الحاكمة للعرض والصياغة).
 final Map<String, List<String>> actionKeysByModule =
     <String, List<String>>{
   'parties': [kPartiesCreateKey, kPartiesEditKey],
-  'items': [kItemsCreateKey, kItemsEditKey],
+  'items': [kItemsCreateKey, kItemsEditKey, kItemsPriceKey],
   'units': [kUnitsCreateKey, kUnitsEditKey],
   'warehouses': [kWarehousesCreateKey, kWarehousesEditKey],
   'invoices': [
@@ -658,6 +673,7 @@ final Map<String, List<String>> actionKeysByModule =
   'ledger': [kLedgerCreateKey, kLedgerDeleteKey, kLedgerPostKey],
   'followups': [kFollowupsEditKey],
   'roles': [kRolesCreateKey, kRolesEditKey, kRolesAssignKey],
+  'currencies': [kCurrenciesManageKey, kCurrenciesRateKey],
 };
 
 /// أفعال الوحدة بمفتاحها — قائمة فارغة إن لم يكن لها أفعال.

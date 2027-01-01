@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:diqqah_domain/diqqah_domain.dart';
+import 'package:drift/drift.dart' show Variable;
 import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'adaptive.dart';
@@ -136,6 +137,13 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
 
   Future<void> _openPeriod(PeriodInfo period) async {
     final reasonController = TextEditingController();
+    // س486 (PE-2): الإفصاح قبل المحاولة — فترة بسنة مقفلة يُقال حالها
+    // بالحوار نفسه (والمحرك يرفضها برسالته الصادقة رفضاً نهائياً).
+    final yearState = await widget.db.customSelect(
+      'SELECT name, state FROM fiscal_years WHERE id = ?',
+      variables: [Variable.withInt(period.fiscalYearId)],
+    ).getSingleOrNull();
+    final yearClosed = (yearState?.data['state'] as String?) == 'closed';
     String? error;
 
     await showDialog<void>(
@@ -147,6 +155,15 @@ class _PeriodsScreenState extends State<PeriodsScreen> {
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (yearClosed)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    S.periodsReopenYearClosedNote,
+                    style: TextStyle(
+                        color: Theme.of(dialogContext).colorScheme.error),
+                  ),
+                ),
               TextField(
                 controller: reasonController,
                 maxLines: 3,

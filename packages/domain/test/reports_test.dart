@@ -209,7 +209,9 @@ void main() {
     });
 
     test('الفك: المفتوحة والسبب الفارغ يُرفضان والسبب يصفُّهما', () {
-      final errors = validatePeriodOpen(periodId: 7, isClosed: false, reason: '  ');
+      final errors = validatePeriodOpen(
+          periodId: 7, isClosed: false, reason: '  ',
+          yearClosed: false, yearName: '2026');
       expect(errors, hasLength(2));
       expect(errors[0], isA<PeriodNotClosed>());
       expect(errors[1], isA<PeriodOpenReasonMandatory>());
@@ -217,7 +219,8 @@ void main() {
           contains('بسبب نصي إلزامي'));
       expect(
           validatePeriodOpen(
-              periodId: 7, isClosed: true, reason: 'تصحيح خطأ بإذن المالك'),
+              periodId: 7, isClosed: true, reason: 'تصحيح خطأ بإذن المالك',
+              yearClosed: false, yearName: '2026'),
           isEmpty);
     });
   });

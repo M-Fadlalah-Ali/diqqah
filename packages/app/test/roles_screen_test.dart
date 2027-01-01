@@ -143,6 +143,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('تعيين'));
     await tester.pumpAndSettle();
+    // س486 (UR-4): تأكيد التغيير — الأثر فوري على صلاحيات صاحبه فقرار
+    // صريح ثانٍ (المالك وحيد الجلسة الخالية فحرس آخر مدير لا يمسّه —
+    // عرف س332).
+    expect(find.textContaining('دور «المالك» يصير «بائع»'), findsOneWidget);
+    await tester.tap(find.text('تعيين').last);
+    await tester.pumpAndSettle();
 
     expect(find.textContaining('دور: بائع'), findsOneWidget);
   });

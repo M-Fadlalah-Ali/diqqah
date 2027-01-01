@@ -74,6 +74,9 @@ String actionLabelOf(String key) => switch (key) {
       kPartiesEditKey => S.actionPartiesEdit,
       kItemsCreateKey => S.actionItemsCreate,
       kItemsEditKey => S.actionItemsEdit,
+      kItemsPriceKey => S.actionItemsPrice,
+      kCurrenciesManageKey => S.actionCurrenciesManage,
+      kCurrenciesRateKey => S.actionCurrenciesRate,
       kUnitsCreateKey => S.actionUnitsCreate,
       kUnitsEditKey => S.actionUnitsEdit,
       kWarehousesCreateKey => S.actionWarehousesCreate,
@@ -405,13 +408,36 @@ class _RolesScreenState extends State<RolesScreen> {
       ),
     );
     if (saved != true) return;
+    // س486 (UR-3): بلوغ النجمة قرار صريح — اختيار كل الوحدات يمنح كل
+    // البوابات الفرعية وما يشترط كامل الوحدات صامتاً فصار بابه تأكيداً
+    // يسمّي ما يُمنح (لا يفاجأ المدير بدور مؤشَّر الوحدات كلها يصنع
+    // مديراً).
+    final permissions =
+        RolePermissions.format(selected, subs: selectedSubs);
+    if (RolePermissions(permissions).isAll) {
+      if (!mounted) return;
+      final granted = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(S.rolesStarConfirmTitle),
+          content: Text(S.rolesStarConfirmBody),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(S.stockCountCancelShort)),
+            FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(S.rolesStarConfirmAction)),
+          ],
+        ),
+      );
+      if (granted != true) return;
+    }
     // س385 (UR-2 — الدفعة الآلية للصلاحيات 2/4): «لا يُمَس كامل
     // الصلاحيات بيد ناقصة» — فحص بجلسة حية قبل أي كتابة: تعديل دورك
     // أنت، أو منح النجمة/المساس بدور قائم عليها — بيد كامل الوحدات
     // حصراً، برسالة تسمّي الواقع (إظهار الواقع F-016) لا استثناء خام.
     // والمحرك يحرس نفسه بنفسه فما هنا إلا الصدق الظاهر أولاً (نمط ث-12).
-    final permissions =
-        RolePermissions.format(selected, subs: selectedSubs);
     final session = await loadSession(widget.db);
     final actorFull = session == null || session.permissions.isAll;
     final touchesFull = !actorFull &&
@@ -539,15 +565,32 @@ class _RolesScreenState extends State<RolesScreen> {
       ),
     );
     if (saved != true || chosen == null || chosen == user.roleId) return;
+    // س486 (UR-4): التأكيد يسمّي الدورين — أثر التغيير فوري على صلاحيات
+    // صاحبه فلا يقع بنقرة قصدُها التجربة (والمحرك يحرس آخر مدير).
+    final targetRole = roles.firstWhere((r) => r.id == chosen);
+    if (!mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(S.rolesChangeConfirmTitle),
+        content: Text(S.rolesChangeConfirmBody(user.name, targetRole.name)),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(S.stockCountCancelShort)),
+          FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(S.rolesAssignAction)),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
     // س385 (UR-2): إسناد دور قائم على النجمة، أو تغيير المستخدم دوره
     // هو — بيد كامل الوحدات حصراً (جلسة حية قبل الكتابة، والمحرك
     // يحرس نفسه — رسالة صادقة لا استثناء خام).
     final session = await loadSession(widget.db);
     final actorFull = session == null || session.permissions.isAll;
-    final targetFull = !actorFull &&
-        RolePermissions(
-                roles.firstWhere((r) => r.id == chosen).permissions)
-            .isAll;
+    final targetFull = !actorFull && RolePermissions(targetRole.permissions).isAll;
     final selfAssign = !actorFull && user.id == session.user.id;
     if (!mounted) return;
     if (selfAssign) {
@@ -560,7 +603,17 @@ class _RolesScreenState extends State<RolesScreen> {
           SnackBar(content: Text(S.rolesStarGuardDenied)));
       return;
     }
-    await widget.db.updateUserRole(user.id, chosen!);
+    // س486 (UR-4): الفشل رسالة لا استثناء خام يهدم القائمة (المحرك
+    // يرفض آخر مدير ينزع نفسه برسالته الصادقة).
+    try {
+      await widget.db.updateUserRole(user.id, chosen!);
+    } catch (e) {
+      await dqLog(widget.db, e, context: 'roles.assign');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(S.rolesAssignFailed(dqTag(e)))));
+      return;
+    }
     await _reload();
   }
 
@@ -568,99 +621,27 @@ class _RolesScreenState extends State<RolesScreen> {
   /// الولادة بأقل امتياز: دور «مستخدم» بلا أي وحدة وإلزام تغيير الكلمة
   /// عند أول جلسة، وتفرد الدخول قيد القاعدة ذاته فالتكرار يُرفض
   /// برسالته.
+  /// س486 (UR-5): الحوار يملك متحكماته وتحققه — [_CreateUserDialog]
+  /// يتحقق داخل الحوار قبل إغلاقه فالمدخلات لا تضيع بعد اليوم (كانت
+  /// تُفحص بعد الفتح فتصحب الأربعة إلى النسيان)، والاسم يُنقَّى واسم
+  /// الدخول يُطبَّع صغيراً عند الحفظ، وخطأ كل حقل تحت حقه (نمط أول
+  /// تشغيل س480/FR-2). والمتحكمات تُتلف مع خروج الحوار من الشجرة
+  /// (بعد اكتمال أنيميون رحيله) لا بيد method الشاشة قبل أوانه — درس
+  /// سباق التخلص المبكر بحوارات المستودعات والتسليم بهذه الجولة نفسها.
   Future<void> _createUserDialog() async {
-    final name = TextEditingController();
-    final login = TextEditingController();
-    final password = TextEditingController();
-    final confirm = TextEditingController();
-    final saved = await showDialog<bool>(
+    final saved = await showDialog<_NewUserInput>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title:       Text(S.usersNewTitle),
-          content: SizedBox(
-            width: 420,
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                TextField(
-                  controller: name,
-                  decoration:       InputDecoration(
-                    labelText: S.usersDisplayName,
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: login,
-                  decoration:       InputDecoration(
-                    labelText: S.usersLoginName,
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: password,
-                  obscureText: true,
-                  decoration:       InputDecoration(
-                    labelText: S.usersInitialPassword,
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: confirm,
-                  obscureText: true,
-                  decoration:       InputDecoration(
-                    labelText: S.usersConfirmPassword,
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  S.usersNewRoleNote(kBareUserRoleName),
-                  style: Theme.of(dialogContext).textTheme.bodySmall,
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child:       Text(S.stockCountCancelShort),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child:       Text(S.usersCreateAction),
-            ),
-          ],
-        ),
-      ),
+      builder: (dialogContext) => const _CreateUserDialog(),
     );
-    if (saved != true) return;
-    final trimmedName = name.text.trim();
-    final trimmedLogin = login.text.trim();
-    if (trimmedName.isEmpty ||
-        trimmedLogin.isEmpty ||
-        password.text.isEmpty) {
-      if (!mounted) return;
-      setState(() => _errors = <String>[
-            S.usersFieldsRequired,
-          ]);
-      return;
-    }
-    if (password.text != confirm.text) {
-      if (!mounted) return;
-      setState(() => _errors = <String>[S.usersConfirmMismatch]);
-      return;
-    }
+    if (saved == null) return;
+    final trimmedName = sanitizeFreeName(saved.name.trim());
+    final trimmedLogin = saved.login.trim().toLowerCase();
     try {
       final salt = PasswordHasher.newSalt();
       // س219: التجزئة بعزل الخلفية — لا تجميد واجهة عند إنشاء مستخدم
       // (عقد قابلية الإرسال س218 بالمدار ذاته: الإغلاق قيم بسيطة حصراً).
       final hash = await PasswordHasher.hashInBackground(
-          password.text, salt,
-          iterations: widget.hasherIterations);
+          saved.password, salt, iterations: widget.hasherIterations);
       await widget.db.createUser(
         name: trimmedName,
         login: trimmedLogin,
@@ -728,66 +709,21 @@ class _RolesScreenState extends State<RolesScreen> {
   /// كالولادة)، وراية «إلزام التغيير عند أول دخول» ترفعها التخزين
   /// فلا تبقى كلمة المدير كلمة العمل. الباب وحدة المستخدمين (المدير
   /// الافتراضي حاملها) والحقلان متطابقان إلزاماً قبل أي كتابة.
+  /// س486 (UR-5 عائلتها): الحوار يملك متحكماته — [_ResetPasswordDialog]
+  /// يتحقق داخل الحوار (التطابق إلزام قبل أي كتابة — كان يُقال لاحقاً
+  /// بشريط خارج الحوار)، ومتحكماته كانت تُتسرَّب بلا تخلص فصارت تُتلف
+  /// مع خروجه من الشجرة.
   Future<void> _resetPasswordDialog(UserListRow user) async {
-    final password = TextEditingController();
-    final confirm = TextEditingController();
-    final saved = await showDialog<bool>(
+    final saved = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(S.usersResetPasswordTitle),
-        content: SizedBox(
-          width: 420,
-          child: ListView(
-            shrinkWrap: true,
-            children: [
-              Text(S.usersResetPasswordNote),
-              const SizedBox(height: 8),
-              TextField(
-                controller: password,
-                obscureText: true,
-                decoration: InputDecoration(
-                  labelText: S.usersResetPasswordField,
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: confirm,
-                obscureText: true,
-                decoration: InputDecoration(
-                  labelText: S.usersResetPasswordConfirmField,
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(S.stockCountCancelShort),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(S.usersResetPasswordAction),
-          ),
-        ],
-      ),
+      builder: (dialogContext) => const _ResetPasswordDialog(),
     );
-    if (saved != true) return;
-    if (password.text.isEmpty || password.text != confirm.text) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(S.usersResetPasswordMismatch)),
-      );
-      return;
-    }
+    if (saved == null || saved.isEmpty) return;
     try {
       // س219: التجزئة بعزل الخلفية — نمط الولادة ذاته حرفاً.
       final salt = PasswordHasher.newSalt();
       final hash = await PasswordHasher.hashInBackground(
-          password.text, salt,
-          iterations: widget.hasherIterations);
+          saved, salt, iterations: widget.hasherIterations);
       await widget.db.resetUserPassword(
         userId: user.id,
         newPasswordHash:
@@ -1037,5 +973,219 @@ class _RolesScreenState extends State<RolesScreen> {
         ],
       ),
     );
+  }
+}
+
+/// س486 (UR-5): مدخلات حوار «مستخدم جديد» — قيم بسيطة تُعبر حدود
+/// الحوار فلا يبقى للمتحكمات ذكر خارجه (متحكماته تُتلف مع خروجه من
+/// الشجرة بعد اكتمال أنيمييون رحيله — لا بيد method الشاشة قبل أوانه،
+/// درس سباق التخلص المبكر بحوارات المستودعات والتسليم بهذه الجولة).
+class _NewUserInput {
+  const _NewUserInput(this.name, this.login, this.password);
+  final String name;
+  final String login;
+  final String password;
+}
+
+/// س486 (UR-5): حوار «مستخدم جديد» — يملك متحكماته وتحققه: التحقق
+/// داخل الحوار قبل إغلاقه فالمدخلات لا تضيع (كانت تُفحص بعد الفتح
+/// فتصحب الأربعة إلى النسيان)، وخطأ كل حقل تحت حقه (نمط أول تشغيل
+/// س480/FR-2).
+class _CreateUserDialog extends StatefulWidget {
+  const _CreateUserDialog();
+
+  @override
+  State<_CreateUserDialog> createState() => _CreateUserDialogState();
+}
+
+class _CreateUserDialogState extends State<_CreateUserDialog> {
+  final _name = TextEditingController();
+  final _login = TextEditingController();
+  final _password = TextEditingController();
+  final _confirm = TextEditingController();
+  String? _nameError;
+  String? _loginError;
+  String? _passwordError;
+  String? _confirmError;
+
+  @override
+  void dispose() {
+    // الحوار يُتلف متحكماته بانتهاء رحيله — لا تسريب ولا سباق.
+    _name.dispose();
+    _login.dispose();
+    _password.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(S.usersNewTitle),
+      content: SizedBox(
+        width: 420,
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            TextField(
+              controller: _name,
+              decoration: InputDecoration(
+                labelText: S.usersDisplayName,
+                errorText: _nameError,
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _login,
+              decoration: InputDecoration(
+                labelText: S.usersLoginName,
+                errorText: _loginError,
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _password,
+              obscureText: true,
+              decoration: InputDecoration(
+                labelText: S.usersInitialPassword,
+                errorText: _passwordError,
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _confirm,
+              obscureText: true,
+              decoration: InputDecoration(
+                labelText: S.usersConfirmPassword,
+                errorText: _confirmError,
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              S.usersNewRoleNote(kBareUserRoleName),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(S.stockCountCancelShort),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          child: Text(S.usersCreateAction),
+        ),
+      ],
+    );
+  }
+
+  void _submit() {
+    setState(() {
+      _nameError = _name.text.trim().isEmpty ? S.usersDisplayName : null;
+      _loginError = _login.text.trim().isEmpty ? S.usersLoginName : null;
+      _passwordError = _password.text.isEmpty ? S.usersInitialPassword : null;
+      _confirmError = _password.text.isNotEmpty && _confirm.text != _password.text
+          ? S.usersConfirmMismatch
+          : null;
+    });
+    if (_nameError != null ||
+        _loginError != null ||
+        _passwordError != null ||
+        _confirmError != null) {
+      return;
+    }
+    Navigator.of(context).pop(_NewUserInput(
+        _name.text.trim(), _login.text.trim(), _password.text));
+  }
+}
+
+/// س486 (UR-5 عائلتها): حوار إعادة تعيين كلمة المرور — يملك
+/// متحكماته وتحققه: التطابق إلزام قبل أي كتابة وخطؤه تحت حقه داخل
+/// الحوار (كان يُقال لاحقاً بشريط خارج الحوار بعد فقده)، ومتحكماته
+/// كانت تُتسرَّب بلا تخلص (س408) فصارت تُتلف مع خروجه من الشجرة.
+class _ResetPasswordDialog extends StatefulWidget {
+  const _ResetPasswordDialog();
+
+  @override
+  State<_ResetPasswordDialog> createState() => _ResetPasswordDialogState();
+}
+
+class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
+  final _password = TextEditingController();
+  final _confirm = TextEditingController();
+  String? _passwordError;
+  String? _confirmError;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(S.usersResetPasswordTitle),
+      content: SizedBox(
+        width: 420,
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Text(S.usersResetPasswordNote),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _password,
+              obscureText: true,
+              decoration: InputDecoration(
+                labelText: S.usersResetPasswordField,
+                errorText: _passwordError,
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _confirm,
+              obscureText: true,
+              decoration: InputDecoration(
+                labelText: S.usersResetPasswordConfirmField,
+                errorText: _confirmError,
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(S.stockCountCancelShort),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          child: Text(S.usersResetPasswordAction),
+        ),
+      ],
+    );
+  }
+
+  void _submit() {
+    setState(() {
+      _passwordError = _password.text.isEmpty
+          ? S.usersResetPasswordField
+          : null;
+      _confirmError = _password.text.isNotEmpty &&
+              _confirm.text != _password.text
+          ? S.usersResetPasswordMismatch
+          : null;
+    });
+    if (_passwordError != null || _confirmError != null) return;
+    Navigator.of(context).pop(_password.text);
   }
 }

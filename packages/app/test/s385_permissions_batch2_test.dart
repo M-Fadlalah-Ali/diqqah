@@ -198,6 +198,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text(S.rolesSavePermissions));
     await tester.pump(const Duration(milliseconds: 400));
+    // س486 (UR-3): بلوغ النجمة قرار صريح — فتأكيدها واجب العبور قبل
+    // حرس المجال (سند تحديث اختبار مجمد: المعنى باقٍ والحاجز الجديد
+    // بجولة س486).
+    expect(find.text(S.rolesStarConfirmTitle), findsOneWidget,
+        reason: 'حفظ دور النجمة يسأل أولاً — لا نجمة صامتة');
+    await tester.tap(find.text(S.rolesStarConfirmAction));
+    await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.textContaining('حرس المجال'), findsOneWidget,
         reason: 'المساس بدور قائم على النجمة بيد كامل الوحدات حصراً');
@@ -273,6 +280,12 @@ void main() {
     await tester.tap(find.text('مدير').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text(S.rolesAssignAction));
+    await tester.pump(const Duration(milliseconds: 400));
+    // س486 (UR-4): تغيير الدور بتأكيد يسمّي الدورين — فالتأكيد واجب
+    // العبور قبل حرس المجال (سند تحديث اختبار مجمد بالمعنى ذاته).
+    expect(find.text(S.rolesChangeConfirmTitle), findsOneWidget,
+        reason: 'إسناد الدور يسأل أولاً — أثره فوري');
+    await tester.tap(find.text(S.rolesAssignAction).last);
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.textContaining('حرس المجال'), findsOneWidget,

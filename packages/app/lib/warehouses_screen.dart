@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
+import 'package:drift/drift.dart' show Variable;
 
 import 'app_theme.dart' show diqqahLanesOf;
 import 'reports_screen.dart' show formatMinorAmount;
@@ -103,42 +104,22 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
   }
 
   Future<void> _openNew() async {
-    final controller = TextEditingController();
-    final created = await showDialog<bool>(
+    // س486 (WH-1): الحوار يملك متحكمه — يُنشأ ويُتلَف مع حالته فلا
+    // تسريب ولا سباق مع خروجه من الشجرة.
+    final name = await showDialog<String?>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title:       Text(S.warehousesNewTitle),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration:       InputDecoration(labelText: S.warehousesNameField),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child:       Text(S.storageBackOut)),
-          FilledButton(
-            onPressed: () {
-              final err = warehouseNameError(controller.text);
-              if (err != null) {
-                ScaffoldMessenger.of(dialogContext)
-                    .showSnackBar(SnackBar(content: Text(err)));
-                return;
-              }
-              Navigator.of(dialogContext).pop(true);
-            },
-            child:       Text(S.warehousesCreateAction),
-          ),
-        ],
+      builder: (dialogContext) => _WarehouseNameDialog(
+        title: S.warehousesNewTitle,
+        label: S.warehousesNameField,
+        action: S.warehousesCreateAction,
       ),
     );
-    if (created != true) return;
+    if (name == null || name.trim().isEmpty) return;
     try {
-      final id = await widget.db.warehouseCreate(name: controller.text);
+      await widget.db.warehouseCreate(name: name);
       if (!mounted) return;
-      setState(() => _notice = S.warehousesCreatedDone(controller.text.trim()));
+      setState(() => _notice = S.warehousesCreatedDone(name.trim()));
       _reload();
-      assert(id > 0, S.warehousesIdPositive);
     } catch (e) {
       if (!mounted) return;
       await dqLog(widget.db, e, context: 'warehouse.add');
@@ -215,42 +196,21 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
   }
 
   Future<void> _rename(WarehouseRow warehouse) async {
-    final controller = TextEditingController(text: warehouse.name);
-    final saved = await showDialog<bool>(
+    // س486 (WH-1): عين درس الإنشاء — الحوار يملك متحكمه.
+    final name = await showDialog<String?>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(S.warehousesRenameTitle(warehouse.name)),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration:       InputDecoration(labelText: S.warehousesNewNameField),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child:       Text(S.storageBackOut)),
-          FilledButton(
-            onPressed: () {
-              final err = warehouseNameError(controller.text);
-              if (err != null) {
-                ScaffoldMessenger.of(dialogContext)
-                    .showSnackBar(SnackBar(content: Text(err)));
-                return;
-              }
-              Navigator.of(dialogContext).pop(true);
-            },
-            child:       Text(S.itemsSaveAction),
-          ),
-        ],
+      builder: (dialogContext) => _WarehouseNameDialog(
+        title: S.warehousesRenameTitle(warehouse.name),
+        label: S.warehousesNewNameField,
+        action: S.itemsSaveAction,
+        initial: warehouse.name,
       ),
     );
-    if (saved != true) return;
+    if (name == null || name.trim().isEmpty) return;
     try {
-      await widget.db.warehouseRename(
-          id: warehouse.id, name: controller.text);
+      await widget.db.warehouseRename(id: warehouse.id, name: name);
       if (!mounted) return;
-      setState(() =>
-          _notice = S.warehousesRenamedDone(controller.text.trim()));
+      setState(() => _notice = S.warehousesRenamedDone(name.trim()));
       _reload();
     } catch (e) {
       await dqLog(widget.db, e, context: 'warehouse.rename');
@@ -261,12 +221,34 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
 
   Future<void> _setActive(WarehouseRow warehouse, bool active) async {
     if (!active) {
+      // س486 (WH-1): جلسات الجرد الجارية تُقال بالتأكيد — والمحرك يرفض
+      // تعطيل مستودع عليه جلسة (تحبسه بلا طريق).
+      final openSessions = (await widget.db.customSelect(
+        "SELECT COUNT(*) AS c FROM stock_counts "
+        "WHERE warehouse_id = ? AND state = 'open' AND is_deleted = 0",
+        variables: [Variable.withInt(warehouse.id)],
+      ).getSingle()).data['c'] as int;
+      if (!mounted) return;
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: Text(S.warehousesDisableTitle),
-          content: Text(
-              S.warehousesDisableBody(warehouse.name)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(S.warehousesDisableBody(warehouse.name)),
+              if (openSessions > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    S.warehousesDisableOpenCounts(warehouse.name, openSessions),
+                    style: TextStyle(
+                        color: Theme.of(dialogContext).colorScheme.error),
+                  ),
+                ),
+            ],
+          ),
           actions: [
             TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -533,5 +515,67 @@ class _WarehousesScreenState extends State<WarehousesScreen> {
                 ],
               ],
       );
+  }
+}
+
+
+/// س486 (WH-1): حوار اسم المستودع — إنشاءً كان أم إعادة تسمية — يملك
+/// متحكمه فيُنشأ مع حالته ويُتلَف معها، وخطأ الاسم يُقال داخل الحوار
+/// بنصه تحت حقه (لا إخطار تحت الحاجب).
+class _WarehouseNameDialog extends StatefulWidget {
+  final String title;
+  final String label;
+  final String action;
+  final String? initial;
+
+  const _WarehouseNameDialog({
+    required this.title,
+    required this.label,
+    required this.action,
+    this.initial,
+  });
+
+  @override
+  State<_WarehouseNameDialog> createState() => _WarehouseNameDialogState();
+}
+
+class _WarehouseNameDialogState extends State<_WarehouseNameDialog> {
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.initial ?? '');
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        decoration: InputDecoration(
+            labelText: widget.label, errorText: _error),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(S.storageBackOut)),
+        FilledButton(
+          onPressed: () {
+            final err = warehouseNameError(_controller.text);
+            if (err != null) {
+              setState(() => _error = err);
+              return;
+            }
+            Navigator.of(context).pop(_controller.text);
+          },
+          child: Text(widget.action),
+        ),
+      ],
+    );
   }
 }

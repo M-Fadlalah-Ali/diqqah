@@ -151,9 +151,28 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
     });
   }
 
-  /// س-139: زر «سُلِّم» بضغطة واحدة — يحفظ علم السطر فوراً (D-131)
-  /// فتغيب من القائمة، والفشل رسالة لا صمت.
+  /// س-139: زر «سُلِّم» — يحفظ علم السطر (D-131) فتغيب من القائمة،
+  /// والفشل رسالة لا صمت.
+  /// س486 (DV-1): بتأكيد صريح يسمّي السطر — كان بنقرة واحدة تسبق
+  /// النظر، والحدث بهوية صاحبه مسجل بالمحرك (HP-2).
   Future<void> _markDelivered(UndeliveredLineRow row) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(S.deliveryConfirmTitle),
+        content: Text(S.deliveryConfirmBody(
+            '${row.itemSku} ${row.itemName}', '${row.qtyBase} ${row.unitName}')),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(S.stockCountCancelShort)),
+          FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(S.deliveryConfirmAction)),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
       await widget.db.setInvoiceLineDelivered(row.lineId, delivered: true);
@@ -170,30 +189,14 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
   /// السطر غير المستلم — المواصفات الخاصة أو وعد التسليم، والفراغ
   /// يمحو الملاحظة، والفشل رسالة لا صمت.
   Future<void> _editNote(UndeliveredLineRow row) async {
-    final controller = TextEditingController(text: row.deliveryNote ?? '');
-    final saved = await showDialog<String>(
+    // س-153/D-151: تحرير خانة «ملاحظة التسليم» — والفراغ يمحو الملاحظة.
+    // س486 (DV-1): الحوار يملك متحكمه (يُنشأ مع حالته ويُتلَف معها فلا
+    // تسريب ولا سباق مع خروجه من الشجرة).
+    final saved = await showDialog<String?>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(S.deliveryNoteTitle(row.itemName)),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLines: 3,
-          decoration:       InputDecoration(
-            labelText: S.deliveryNoteHint,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child:       Text(S.stockCountCancelShort),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(controller.text),
-            child:       Text(S.itemsSaveAction),
-          ),
-        ],
+      builder: (dialogContext) => _DeliveryNoteDialog(
+        title: S.deliveryNoteTitle(row.itemName),
+        initial: row.deliveryNote ?? '',
       ),
     );
     if (!mounted || saved == null) return; // إلغاء بلا مساس
@@ -320,7 +323,9 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
         for (final row in rows)
           [
             '${row.itemSku} ${row.itemName}',
-            '${row.qtyBase}',
+            // س486 (DV-1): الكمية بوحدتها — عين لسان الملخص (كانت خاماً
+            // بلا وحدة فتقرأ وحدةً على غير موجبها).
+            '${row.qtyBase} ${row.unitName}',
             row.invoiceNumber,
             row.invoiceDate,
             row.partyName ?? '—',
@@ -555,6 +560,55 @@ class _DeliveryScreenState extends State<DeliveryScreen> {
           );
         },
       )),
+    );
+  }
+}
+
+
+/// س486 (DV-1): حوار ملاحظة التسليم — يملك متحكمه فيُنشأ مع حالته
+/// ويُتلَف معها (كان يُسرَّب بكل فتح).
+class _DeliveryNoteDialog extends StatefulWidget {
+  final String title;
+  final String initial;
+
+  const _DeliveryNoteDialog({required this.title, required this.initial});
+
+  @override
+  State<_DeliveryNoteDialog> createState() => _DeliveryNoteDialogState();
+}
+
+class _DeliveryNoteDialogState extends State<_DeliveryNoteDialog> {
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        maxLines: 3,
+        decoration: InputDecoration(
+          labelText: S.deliveryNoteHint,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(S.stockCountCancelShort),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+          child: Text(S.itemsSaveAction),
+        ),
+      ],
     );
   }
 }

@@ -1087,6 +1087,12 @@ abstract final class SAr {
   static const String deliveryPdfName = 'متابعة التسليم.pdf';
   static String deliveryRowSummary(Object? p1, Object? p2, Object? p3, Object? p4, Object? p5) => '${p1} · ${p2} · ${p3} · المورد: ${p4}${p5}';
   static String deliverySaveFailed(Object? p1, Object? p2) => 'تعذر حفظ الملاحظة — ${p1}${p2}';
+
+  /// س486 (DV-1): تأكيد التسليم — يسمّي السطر وكميته قبل العلم.
+  static const String deliveryConfirmTitle = 'وسم السطر مسلَّماً؟';
+  static String deliveryConfirmBody(Object? p1, Object? p2) =>
+      '${p1} — الكمية ${p2}\nتُوسم مسلَّمة فتغيب من متابعة التسليم، ويُسجَّل الحدث باسمك.';
+  static const String deliveryConfirmAction = 'سُلِّم فعلاً';
   static const String deliverySearchHint = 'بحث بالصنف أو الطرف';
   static String deliverySummaryComplete(Object? p1) => '${p1} — اكتمل التسليم';
   static const String deliverySummaryLines = 'الأسطر';
@@ -1672,6 +1678,9 @@ abstract final class SAr {
   static const String periodsReopenNote = 'فك الإقفال طارئ بسبب نصي إلزامي — اكتب سبب الفك ولا يفتح بلا سبب';
   static const String periodsReopenReason = 'سبب الفك (إلزامي)';
   static const String periodsReopenTitle = 'فتح الفترة';
+  static const String periodsReopenYearClosedNote =
+      'تنبيه: فترة بسنة مقفلة نهائياً — قيود الإقفال وافتتاحية السنة '
+      'التالية صارت وراءها ففكُّها يفسد تسليم الميزان بين السنتين';
   static String periodsReopenedDone(Object? p1, Object? p2) => 'فُتحت الفترة ${p1} → ${p2} — والسبب موثق في سجل الأحداث';
   static const String periodsResultIsPreliminary = 'النتيجة قبلية';
   static const String periodsSnapshotFailedNote = 'تعذرت النسخة الحدثية قبل الإقفال — الإقفال يمضي ومركز النسخ سجل العطل بشارة حمراء';
@@ -1959,6 +1968,23 @@ abstract final class SAr {
   static const String rolesUsersMergedTitle = 'المستخدمون والصلاحيات';
   static String rolesUserLine(Object? p1, Object? p2, Object? p3) => 'دخوله: ${p1} · دور: ${p2}${p3}';
   static String rolesUserRoleOf(Object? p1) => 'دور المستخدم «${p1}»';
+
+  /// س486 (UR-3): تأكيد النجمة — اختيار كل الوحدات يمنح البوابات كلها.
+  static const String rolesStarConfirmTitle =
+      'منح كل الوحدات (دور مدير)؟';
+  static const String rolesStarConfirmBody =
+      'اختيار كل الوحدات يجعل هذا الدور دورَ مدير: يمنح معها كل البوابات '
+      'الفرعية (ترحيل مسودات الآخرين، والتقارير المالية، وإنشاء '
+      'المستخدمين وتعطيلهم، والفترات والإقفال، وتصدير البيانات) وكل ما '
+      'يشترط كامل الوحدات (النسخ الاحتياطي والاستيراد وبيانات الشركة '
+      'وقفل الخمول).';
+  static const String rolesStarConfirmAction = 'نعم — دور مدير';
+
+  /// س486 (UR-4): تأكيد تغيير الدور — أثره فوري على صلاحيات صاحبه.
+  static const String rolesChangeConfirmTitle = 'تغيير دور المستخدم؟';
+  static String rolesAssignFailed(Object? p1) => 'تعذّر تعيين الدور — ${p1}';
+  static String rolesChangeConfirmBody(Object? p1, Object? p2) =>
+      'دور «${p1}» يصير «${p2}» — صلاحياته تتغير فوراً بهذا الحفظ.';
   static const String rolesUsersTab = 'المستخدمون';
   static const String stockCountActiveBadge = 'جارٍ';
   static const String stockCountAddToSession = 'أضف للجلسة';
@@ -2399,6 +2425,9 @@ abstract final class SAr {
   static String warehousesDisabledDone(Object? p1) => 'عُطّل المستودع «${p1}»';
   static const String warehousesDisabledNote = 'معطل — لا يظهر في اختيارات الإدخال';
   static String warehousesEnabledDone(Object? p1) => 'فُعّل المستودع «${p1}»';
+  static String warehousesDisableOpenCounts(Object? p1, Object? p2) =>
+      'على «${p1}» ${p2} جلسة جرد جارية — حُسمت أولاً (ترحيلاً أو إلغاءً) '
+      'فالتعطيل يرفضه المحرك حتى لا تُحبس';
   static const String warehousesIdPositive = 'معرف المستودع موجب';
   static const String warehousesNameField = 'اسم المستودع';
   static const String warehousesNewNameField = 'الاسم الجديد';
@@ -2984,6 +3013,11 @@ abstract final class SAr {
   static const String actionPartiesEdit = 'تعديل الطرف وتفعيله';
   static const String actionItemsCreate = 'إنشاء صنف';
   static const String actionItemsEdit = 'تعديل الصنف وتفعيله';
+  static const String actionItemsPrice =
+      'تغيير الأسعار (التسعير الجماعي وأسعار مستويات التعبئة)';
+  static const String actionCurrenciesManage =
+      'إدارة العملات (إضافة وتعطيل)';
+  static const String actionCurrenciesRate = 'تسجيل أسعار الصرف';
   static const String actionUnitsCreate = 'إنشاء وحدة قياس ومجموعة تعبئة';
   static const String actionUnitsEdit = 'تعديل مستويات التعبئة';
   static const String actionWarehousesCreate = 'إنشاء مستودع';

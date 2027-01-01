@@ -49,6 +49,11 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
   bool _loading = true;
   String? _error;
 
+  /// س486 (OQ-5): إرسال العرض وقبوله ورفضه فعل «الترحيل» داخل الوحدة
+  /// — من لا يملكه لا تنفتح أزراره (المحرك يرفضه وحده).
+  late final Future<bool> _canPost = loadSession(widget.db)
+      .then((s) => s?.allowsAction('quotations', kQuotationsPostKey) ?? true);
+
   @override
   void initState() {
     super.initState();
@@ -908,10 +913,16 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      FilledButton.icon(
-                        onPressed: _send,
-                        icon: const Icon(Icons.send_outlined),
-                        label: Text(S.quotationsSendAndNumber),
+                      // س486 (OQ-5): الإرسال فعل الترحيل.
+                      FutureBuilder<bool>(
+                        future: _canPost,
+                        builder: (context, canPost) => FilledButton.icon(
+                          onPressed: (canPost.data ?? true)
+                              ? _send
+                              : null,
+                          icon: const Icon(Icons.send_outlined),
+                          label: Text(S.quotationsSendAndNumber),
+                        ),
                       ),
                       OutlinedButton.icon(
                         onPressed: _editDraft,
@@ -933,18 +944,30 @@ class _QuotationDetailScreenState extends State<QuotationDetailScreen> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      FilledButton.icon(
-                        onPressed: _accept,
-                        icon: const Icon(Icons.task_alt_outlined),
-                        label: Text(S.quotationsAcceptAction),
+                      // س486 (OQ-5): القبول فعل الترحيل.
+                      FutureBuilder<bool>(
+                        future: _canPost,
+                        builder: (context, canPost) => FilledButton.icon(
+                          onPressed: (canPost.data ?? true)
+                              ? _accept
+                              : null,
+                          icon: const Icon(Icons.task_alt_outlined),
+                          label: Text(S.quotationsAcceptAction),
+                        ),
                       ),
-                      OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                            foregroundColor:
-                                Theme.of(context).colorScheme.error),
-                        onPressed: _reject,
-                        icon: const Icon(Icons.block_outlined),
-                        label: Text(S.quotationsRejectAction),
+                      FutureBuilder<bool>(
+                        future: _canPost,
+                        builder: (context, canPost) => OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                              foregroundColor:
+                                  Theme.of(context).colorScheme.error),
+                          // س486 (OQ-5): الرفض فعل الترحيل.
+                          onPressed: (canPost.data ?? true)
+                              ? _reject
+                              : null,
+                          icon: const Icon(Icons.block_outlined),
+                          label: Text(S.quotationsRejectAction),
+                        ),
                       ),
                     ],
                   ),

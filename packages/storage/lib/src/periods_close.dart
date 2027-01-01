@@ -145,10 +145,20 @@ Future<void> pc_openPeriod(DiqqahDatabase db, int periodId, {required String rea
       throw StateError('الفترة $periodId غير موجودة');
     }
     final (startDateText, endDateText, state) = row;
+    // س486 (PE-2): سنة الفترة — المقفلة تمنع الفك برسالة تسمّي العهدة.
+    final yearRow = await db.customSelect(
+      'SELECT fy.name AS name, fy.state AS ystate FROM fiscal_years fy '
+      'JOIN periods p ON p.fiscal_year_id = fy.id WHERE p.id = ?',
+      variables: [Variable.withInt(periodId)],
+    ).getSingleOrNull();
+    final yearName = (yearRow?.data['name'] as String?) ?? '';
+    final yearClosed = (yearRow?.data['ystate'] as String?) == 'closed';
     final errors = validatePeriodOpen(
       periodId: periodId,
       isClosed: state == 'closed',
       reason: reason,
+      yearClosed: yearClosed,
+      yearName: yearName,
     );
     if (errors.isNotEmpty) {
       throw PeriodClosingException(errors);

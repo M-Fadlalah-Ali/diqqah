@@ -232,7 +232,9 @@ void main() {
         expect(actionLabelOf(key), isNot(equals(key)),
             reason: 'مفتاح الفعل $key بلا لسانه بلسان الشل');
       }
-      expect(allActionKeys, hasLength(33));
+      // س486: ثلاثة مفاتيح أضيفت (items.price وcurrencies.manage
+      // وcurrencies.rate) — 33 + 3 = 36.
+      expect(allActionKeys, hasLength(36));
       // وفهرس الأخطاء بالواجهة يحمل الثلاثة الجديدة (اللسان المزدوج
       // المعهود — العناوين من الفهرس لا من الشيفرة).
       expect(S.dq1130Title, isNotEmpty);

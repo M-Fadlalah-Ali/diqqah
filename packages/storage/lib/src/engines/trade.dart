@@ -3322,6 +3322,15 @@ Future<void> tSetInvoiceLineDelivered(DiqqahDatabase db,
     'UPDATE invoice_lines SET delivered = ?, updated_at = ? WHERE id = ?',
     [delivered ? 1 : 0, DateTime.now().millisecondsSinceEpoch, lineId],
   );
+  // س486 (DV-1/HP-2): حدث التسليم بهوية مسلّمه — كان التبديل يمر بلا أثر
+  // فلا يُعلم من سُلِّم على يده (نمط أحداث النظام القائمة).
+  await db.recordSystemEvent(
+    'invoice_line_delivered',
+    payload: <String, Object?>{
+      'line_id': lineId,
+      'delivered': delivered,
+    },
+  );
 }
 
 /// س-138/D-132: تعيين المورد المسؤول على السطر — اختيار المالك يُخزَّن
@@ -3412,6 +3421,9 @@ Future<List<UndeliveredLineRow>> tUndeliveredSaleLinesReport(DiqqahDatabase db, 
     'LEFT JOIN parties sp ON sp.id = il.supplier_party_id '
     "WHERE inv.kind = 'sale' AND inv.state <> 'draft' "
     'AND inv.is_deleted = 0 AND il.is_deleted = 0 '
+    // س486 (DV-1/HP-3): الخدمة لا تُسلَّم — فلها وجهها الحسابي وحده
+    // فإخراجها من متابعة التسليم صدقٌ لا حذف بيانات.
+    "AND (i.kind IS NULL OR i.kind <> 'service') "
     'AND il.delivered = 0 '
     'ORDER BY inv.invoice_date ASC, il.id ASC',
   ).get();
@@ -3556,6 +3568,19 @@ Future<void> tWarehouseSetActive(DiqqahDatabase db, {
     if (bal.isNotEmpty) {
       throw StateError('المستودع «${row.name}» برصيد قائم — تعطيله غير '
           'آمن (نمط 03 §6-3): يُفرَّغ أولاً بالتحويل أو تسوية الجرد');
+    }
+    // س486 (WH-1): جلسة جرد جارية على المستودع — تعطيله يحبسها (ترحيلها
+    // يرفضه حارس المستودع المعطل) فتُحسم أولاً: ترحيل أو إلغاء.
+    final openCount = await db.customSelect(
+      "SELECT COUNT(*) AS c FROM stock_counts "
+      "WHERE warehouse_id = ? AND state = 'open' AND is_deleted = 0",
+      variables: [Variable.withInt(id)],
+    ).getSingle();
+    final openCountSessions = openCount.data['c'] as int;
+    if (openCountSessions > 0) {
+      throw StateError('المستودع «${row.name}» عليه $openCountSessions '
+          'جلسة جرد جارية — حُسمت أولاً (ترحيلاً أو إلغاءً) قبل تعطيله: '
+          'تعطيله يحبس الجلسة بلا طريق');
     }
   }
   await db.customStatement(
