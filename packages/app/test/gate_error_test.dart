@@ -59,7 +59,9 @@ void main() {
     // الرسالة الحقيقية معروضة للتحديد والنسخ — لا «خطأ» عامة، ومرحلة
     // الفشل موسومة بالرسالة.
     expect(find.byType(SelectableText), findsOneWidget);
-    expect(find.textContaining('تهيئة مجلد التطبيق'), findsOneWidget);
+    // س490 (MN-5): الملخص المرحلي صار فوق الرسالة فيظهر النص مرتين
+    // (ملخص + الرسالة الحقيقية) — والرسالة باقية بعقد D-197 حرفاً.
+    expect(find.textContaining('تهيئة مجلد التطبيق'), findsNWidgets(2));
     expect(find.textContaining('MissingPluginException'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
     // زرّا الإعادة والمشاركة حاضران.
