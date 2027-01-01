@@ -3116,7 +3116,7 @@ abstract final class SEn {
   static const String dq1141Title = 'Data without images';
   static const String dq1141Guidance = 'Your data was restored successfully, but the images could not be handled (collected or replaced) — see the disclosure message and the existing images folder; you can retry with a backup that includes them.';
   static const String restoreImagesIssueNote = 'Note: the data was restored intact — but the images could not be handled:';
-  static const String backupImagesIssueNote = 'Note: the backup was created with its data — but images could not be included:'
+  static const String backupImagesIssueNote = 'Note: the backup was created with its data — but images could not be included:';
   static String backupsImagesIssueOf(Object? p1) => 'Images could not be collected — the backup holds its data only: $p1';
   static String backupCenterImagesIssueOf(Object? p1) => 'Images could not be collected so the backup holds its data only: $p1';
   static const String mainBackupCenterFailed = 'Failed to start the automatic backup center at launch — no automatic backups until restart: ';

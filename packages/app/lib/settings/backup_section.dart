@@ -32,7 +32,7 @@ import '../l10n/app_strings.dart';
 import '../storage_manager_screen.dart';
 import '../session.dart';
 import '../restore_gate_screen.dart' show runRestoreFlow;
-import 'session_guard.dart';
+import '../session_guard.dart';
 
 /// اختيار مسار نسخة حرة — ثغرة CI #40/#41 (2026-10-29): الختم بدقة
 /// الثانية وD-061 بلاحقة موحدة `.diqqah` يعني أن نسختين متتاليتين في
