@@ -34,11 +34,11 @@ class GateErrorScreen extends StatelessWidget {
   /// نص الفشل كاملاً: المرحلة التي رمت ثم الاستثناء الحقيقي.
   final String message;
 
-  /// س490 (MN-5): ملخص المرحلة الظاهر (مثل «فتح قاعدة البيانات») —
-  /// النص الخام كاملاً خلف كشف التفاصيل التقنية فلا تُعرض مسارات
-  /// الملفات وأسماء الاستثناءات لحاجة صاحب الجهاز، والمشاركة تحمله
-  /// كاملاً بيد صاحبه (قيمة الدعم قائمة بلا فضح افتراضي). الغائب =
-  /// السلوك القديم كاملاً (شاشات الاستدعاء القديمة).
+  /// س490 (MN-5): ملخص المرحلة الظاهر (مثل «فتح قاعدة البيانات») فوق
+  /// الرسالة — والنص الخام كاملاً ظاهراً قابل للتحديد بعقد D-197
+  /// حرفاً (قرار المالك الموثق: لا دورة بلا رسالة حقيقية). إخفاء الخام
+  /// خلف كشف تعارض مع D-197 فيقدَّم للمالك بكلمته. الغائب = السلوك
+  /// القديم كاملاً (شاشات الاستدعاء القديمة).
   final String? stageSummary;
 
   /// إعادة محاولة الافتتاح من البداية (الترحيلات آمنة التكرار).
@@ -109,9 +109,10 @@ class GateErrorScreen extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
-              // س490 (MN-5): المرحلة الظاهرة بلغة صاحبها — والخام خلف
-              // الكشف (مفيد للدعم لكنه يكشف مسار القاعدة واسم المستخدم
-              // بالنظام، فلا يُعرض افتراضياً والمشاركة تحمله بيد صاحبه).
+              // س490 (MN-5): المرحلة الظاهرة بلغة صاحبها فوق الرسالة —
+              // والخام كاملاً ظاهراً قابل للتحديد بعقد D-197 حرفاً (قرار
+              // المالك الموثق بعد علة ميدانية: لا دورة بلا رسالة حقيقية).
+              // شطر الإخفاء خلف كشف تعارض مع D-197 فيقدَّم للمالك بكلمته.
               if (stageSummary != null) ...[
                 Text(
                   S.gateErrorStageLabel,
@@ -127,42 +128,18 @@ class GateErrorScreen extends StatelessWidget {
                 const SizedBox(height: 12),
               ],
               Expanded(
-                child: stageSummary == null
-                    ? Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: SingleChildScrollView(
-                          child: SelectableText(message),
-                        ),
-                      )
-                    : SingleChildScrollView(
-                        child: ExpansionTile(
-                          key: const ValueKey('gate_error_details'),
-                          tilePadding: EdgeInsets.zero,
-                          dense: true,
-                          title: Text(S.gateErrorDetailsToggle),
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .surfaceContainerHighest,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Align(
-                                alignment: Alignment.centerRight,
-                                child: SelectableText(message),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: SingleChildScrollView(
+                    child: SelectableText(message),
+                  ),
+                ),
               ),
               const SizedBox(height: 24),
               FilledButton.icon(

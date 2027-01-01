@@ -3126,5 +3126,4 @@ abstract final class SAr {
   static const String remindersCenterDownTitle = 'تعذر تشغيل مركز النسخ';
   static const String remindersCenterDownBody = 'فشل بدء مركز النسخ عند الإقلاع فلا تُؤخذ نسخ تلقائية حتى إعادة تشغيل البرنامج — الفشل مسجل برمز DQ بالسجل.';
   static const String gateErrorStageLabel = 'المرحلة التي توقف عندها الافتتاح:';
-  static const String gateErrorDetailsToggle = 'التفاصيل التقنية (للدعم)';
 }

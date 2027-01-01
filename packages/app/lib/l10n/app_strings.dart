@@ -2824,5 +2824,4 @@ abstract final class S {
   static String get remindersCenterDownTitle => _code == 'en' ? SEn.remindersCenterDownTitle : SAr.remindersCenterDownTitle;
   static String get remindersCenterDownBody => _code == 'en' ? SEn.remindersCenterDownBody : SAr.remindersCenterDownBody;
   static String get gateErrorStageLabel => _code == 'en' ? SEn.gateErrorStageLabel : SAr.gateErrorStageLabel;
-  static String get gateErrorDetailsToggle => _code == 'en' ? SEn.gateErrorDetailsToggle : SAr.gateErrorDetailsToggle;
 }

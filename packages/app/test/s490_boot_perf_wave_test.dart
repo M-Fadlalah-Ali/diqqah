@@ -237,7 +237,7 @@ void main() {
   // ═══════════════ MN-5: الملخص والتفاصيل خلف كشف ═══════════════
 
   group('س490/MN-5: شاشة الخطأ بملخصها', () {
-    testWidgets('بملخص: الخام خلف الكشف — لا مسارات ظاهرة افتراضاً',
+    testWidgets('بملخص: المرحلة ظاهرة والخام كامل بعقد D-197 حرفاً',
         (tester) async {
       await tester.pumpWidget(MaterialApp(
         home: GateErrorScreen(
@@ -247,19 +247,15 @@ void main() {
           onRetry: () {},
         ),
       ));
+      // المرحلة بلغة صاحبها ظاهرة — والخام كامل ظاهر قابل للتحديد
+      // (عقد D-197 الموثق: لا دورة بلا رسالة حقيقية).
       expect(find.text('فتح قاعدة البيانات'), findsOneWidget);
       expect(
         find.textContaining('FileSystemException'),
-        findsNothing,
-        reason: 'MN-5: الاستثناء الخام لا يظهر افتراضاً — خلف الكشف',
-      );
-      await tester.tap(find.textContaining('التفاصيل التقنية'));
-      await tester.pumpAndSettle();
-      expect(
-        find.textContaining('FileSystemException'),
         findsOneWidget,
-        reason: 'MN-5: قيمة الدعم قائمة — بيد صاحبه خلف الكشف',
+        reason: 'MN-5: الملخص يضاف فوق الرسالة لا يحجبها — D-197 قائم',
       );
+      expect(find.byType(SelectableText), findsOneWidget);
     });
 
     testWidgets('بلا ملخص: السلوك القديم كاملاً (شاشات الاستدعاء القديمة)',

@@ -3116,5 +3116,4 @@ abstract final class SEn {
   static const String remindersCenterDownTitle = 'Backup center failed to start';
   static const String remindersCenterDownBody = 'The backup center failed to start at launch, so no automatic backups run until the app is restarted — the failure is logged with its DQ code.';
   static const String gateErrorStageLabel = 'The stage where startup stopped:';
-  static const String gateErrorDetailsToggle = 'Technical details (for support)';
 }
