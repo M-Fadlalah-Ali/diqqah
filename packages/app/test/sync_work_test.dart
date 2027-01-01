@@ -111,7 +111,9 @@ void main() {
     expect(find.textContaining('-'), findsWidgets,
         reason: 'صيغة XXXX-XXXX معروضة');
     expect(find.text('بانتظار الاستهلاك'), findsOneWidget);
-    expect(find.textContaining('صالح 24 ساعة واستهلاك واحد'), findsOneWidget);
+    // س492 (SW-1): لسان الرمز الجديد صار بحواره — «رمز لمرة واحدة
+    // لجهاز واحد خلال 24 ساعة...» (كان نص سنابارك الخمس ثوان).
+    expect(find.textContaining('رمز لمرة واحدة'), findsOneWidget);
     // س492 (SW-1): الرمز يُعرض مرة واحدة بحوارٍ وزر نسخ — إقفاله قبل
     // بقية المسار (كان سنابارك خمس ثوانٍ).
     expect(find.text(S.syncNewCodeTitle), findsOneWidget);
@@ -405,7 +407,11 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('sync_issue_code')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.pump(const Duration(seconds: 6));
+    // س492 (SW-1): الرمز بحوارٍ لمرة واحدة — إقفاله قبل الانضمام (كان
+    // سنابارك خمس ثوانٍ يُصرَّف بمضخة 6 ثوان، والحوار يمتص النقرات).
+    await tester.tap(find.byKey(const ValueKey('sync_new_code_done')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
 
     await tester.enterText(
         find.byKey(const ValueKey('sync_join_code_field')), 'صغير');
@@ -443,7 +449,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('sync_issue_code')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.pump(const Duration(seconds: 6));
+    // س492 (SW-1): إقفال حوار الرمز قبل الانضمام (النسخة الثالثة).
+    await tester.tap(find.byKey(const ValueKey('sync_new_code_done')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     final code =
         JoinCodeBook.fromJson((await db.joinCodeBookText())!)
             .records
