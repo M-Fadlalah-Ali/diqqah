@@ -66,6 +66,11 @@ void main() {
     expect(find.text('هذا الجهاز'), findsOneWidget);
     expect(find.text('رمز الانضمام'), findsOneWidget);
     expect(find.text('سجل الأجهزة'), findsOneWidget);
+    // س493 (SW-2): لسان الحد الصادق أول القائمة دفع الأرشفة أسفل الطية
+    // — التمرير إليها قبل الحكم (القائمة الكسولة عرف درس D-098).
+    await tester.scrollUntilVisible(find.text('الأرشفة السحابية الدورية'),
+        200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     expect(find.text('الأرشفة السحابية الدورية'),
         findsOneWidget);
   });
@@ -81,6 +86,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.textContaining('لا مزوّد مضبوطاً بعد'), findsOneWidget);
+    // س493 (SW-2): اللسان الجديد أول القائمة دفع بطاقة الأرشفة أسفل
+    // الطية — التمرير إليها قبل حكم نصوصها.
+    await tester.scrollUntilVisible(
+        find.textContaining('الرفع الفعلي يتطلب مزوّد مزامنة مضبوطاً'), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     expect(find.textContaining('الرفع الفعلي يتطلب مزوّد مزامنة مضبوطاً'),
         findsOneWidget);
     expect(find.textContaining('بانتظار الاتصال'), findsOneWidget,

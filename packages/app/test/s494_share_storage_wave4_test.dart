@@ -112,9 +112,9 @@ void main() {
     final target = File(p.join(dir.path, 'sheet.xlsx'))
       ..writeAsStringSync('old-content');
 
-    final original = FilePicker.platform;
+    // الحقل late في الواجهة — قراءته قبل أي تعيين ترمي (لا مسجل مثبت
+    // بالاختبار) فالتعيين مباشر بلا قراءة أصل (ولا مستعمل آخر بالملف).
     FilePicker.platform = _FakeSavePicker(target.path);
-    addTearDown(() => FilePicker.platform = original);
 
     final saved = await saveDocumentFileToDevice(
         Uint8List.fromList(utf8.encode('new-content-س493')), 'sheet.xlsx');
@@ -224,6 +224,12 @@ void main() {
     old2.setLastModifiedSync(past);
 
     await open(tester);
+    // س493 (SMG-1): صف النسخ غير المشفرة الجديد دفع صف المؤقتات أسفل
+    // الطية — التمرير إليه قبل الحكم (القائمة الكسولة).
+    await tester.scrollUntilVisible(
+        find.text(S.storageTempSection), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     expect(find.textContaining(S.storageTempRow(3, '')), findsOneWidget,
         reason: 'الثلاثة معروضة بالعدّ');
 

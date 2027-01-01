@@ -67,16 +67,24 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
   }
 
-  testWidgets('الصفوف الستة كلها ظاهرة والأرضية موثقة نصاً',
+  testWidgets('الصفوف السبعة كلها ظاهرة والأرضية موثقة نصاً',
       (tester) async {
     await open(tester);
+    // الصفوف العلوية أولاً (قبل أي تمرير يفكّ بناءها بالقائمة الكسولة).
     expect(find.text('قاعدة البيانات'), findsOneWidget);
     expect(find.text('المرفقات (الصور)'), findsOneWidget);
     expect(find.text('النسخ الاحتياطية حسب النوع'), findsOneWidget);
+    expect(find.textContaining('الأرضية النظامية'), findsOneWidget);
+    // س493 (SMG-1): صف «نسخ غير مشفرة» الجديد دفع ما بعده أسفل الطية —
+    // التمرير حتى آخر صف (القائمة الكسولة) قبل حكم البقية.
+    await tester.scrollUntilVisible(find.text('التطبيق'), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    expect(find.text('نسخ غير مشفرة (قبل التشفير)'), findsOneWidget,
+        reason: 'س493 (SMG-1): الصف الجديد — غيابه عن الشاشة كان علة البند');
     expect(find.text('السجلات'), findsOneWidget);
     expect(find.text('الملفات المؤقتة'), findsOneWidget);
     expect(find.text('التطبيق'), findsOneWidget);
-    expect(find.textContaining('الأرضية النظامية'), findsOneWidget);
     // العبارة تظهر بالتنبيه العلوي وبسطر السجلات معاً.
     expect(find.textContaining('append-only'), findsWidgets);
   });
