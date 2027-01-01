@@ -12,8 +12,6 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:diqqah_storage/diqqah_storage.dart';
-
 import 'package:diqqah_app/backup_center.dart';
 import 'package:diqqah_app/backup_reminders.dart';
 import 'package:diqqah_app/boot_images.dart';
