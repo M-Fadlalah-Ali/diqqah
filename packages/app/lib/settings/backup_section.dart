@@ -577,6 +577,14 @@ class _BackupSectionState extends State<BackupSection> {
       _denyManagerOnly(S.backupsLockManagerOnly);
       return;
     }
+    // س492 (BX-5): إزالة القفل تحذف رمز استرداده معه — أثر لا رجعة فيه
+    // فتأكيد كلمة المرور بجلسة حية قبل حواره (عين بوابة عرض الرمز
+    // ذاتها: أخطر من العرض يستحق بوابتها).
+    if (session != null &&
+        !await confirmSessionPassword(context,
+            db: widget.db, session: session)) {
+      return;
+    }
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(

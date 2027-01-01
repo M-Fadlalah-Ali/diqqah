@@ -1,9 +1,12 @@
+import 'dart:async' show TimeoutException;
 import 'dart:convert';
-import 'l10n/app_strings.dart';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 
 import 'package:diqqah_domain/diqqah_domain.dart';
+
+import 'l10n/app_strings.dart';
 
 /// س221 (تنفيذ المؤجل س219 «تسريع التجزئة بتنفيذ أصلي — قناة منصة أو
 /// حزمة بتسريع أصلي» بأمر المالك «ابدأ بتنفيذ الدفعات الخمسة بالتسلسل
@@ -19,9 +22,14 @@ import 'package:diqqah_domain/diqqah_domain.dart';
 /// فالنظام يبقى بعزل الخلفية الخالص بعقد س219 حرفاً — فلا مسار دخول
 /// يتعطل ولا نتيجة أصيلة غير متحققة تُقبل أبداً.
 ///
-/// القياس الحي بعد التثبيت بيد المالك حصراً (عرف م11/م18): الدخول
-/// بالكلمة يجري أصيلاً وتحت الثانية على الجهاز المنخفض بالنتيجة،
-/// و[installNote] لسان الحالة إن احتاج التشخيص لاحقاً.
+/// س492 (NP-1 — الأداء والتجربة من مراجعة 0.311): النواة المثبتة
+/// ذاتها صارت بمهلة — القناة العالقة بعد التثبيت كانت تعلّق الدخول
+/// بلا سقف (المسبار وحده كان محدوداً ب800ms) فصار الاشتقاق المثبت
+/// بمهلة [deriveTimeout]: تجاوزها يفكّ التثبيت فوراً (فلا تعليق
+/// ثانٍ) ويهوي بالرمي للبديل الخالص الذي يلتقطه المستهلِك بعقد س219
+/// (شبكة أخيرة) — فالدخول يمضي أبطأ لا معلّقاً أبداً. ولسان الحالة
+/// [installNote] صار يُحلّ لحظة قراءته فلا تقادم لغة (كان يؤخذ مرة
+/// عند تحميل الصنف بلغة الإقلاع).
 class NativePbkdf2Engine {
   NativePbkdf2Engine._();
 
@@ -35,12 +43,36 @@ class NativePbkdf2Engine {
   /// حالة التثبيت للتشخيص — true يعني الأصيلة عاملة بتحقق ذاتي ناجح.
   static bool installed = false;
 
-  /// لسان حالة التثبيت — سبب عدم التثبيت إن حصل (للقياس الحي والتشخيص).
-  static String installNote = S.pbkdf2NotAttestedYet;
+  /// س492 (NP-1): مهلة نواة الاشتقاق المثبتة — الأصيلة بإنتاجها (100
+  /// ألف تكرار) تحت الثانية على الجهاز المنخفض بعقد س221، فخمس ثوانٍ
+  /// سقف كريم لا يطاله بطء جهاز مشروع: تجاوزه علة قناة عالقة لا بطء
+  /// عمل — تُفك النواة ويسقط الاشتقاق للبديل الخالص فوراً.
+  static const Duration deriveTimeout = Duration(seconds: 5);
+
+  /// حقن مهلة الاشتقاق اختباراً (عرف saveOverride: ما يُختبر هو ما
+  /// يُشغَّل حرفاً) — الإنتاج يعمل بـ[deriveTimeout] وحدها.
+  @visibleForTesting
+  static Duration? debugDeriveTimeoutOverride;
+
+  /// لسان حالة التثبيت — يُحلّ بلغة العرض الجارية لحظة القراءة (س492:
+  /// كانت قيمةً ساكنة تُلتقط بلغة الإقلاع فتعرض التشخيص بلغة قديمة
+  /// بعد تبديل اللغة).
+  static _Pbkdf2Note _note = _Pbkdf2Note.notAttested;
+  static String get installNote => switch (_note) {
+        _Pbkdf2Note.notAttested => S.pbkdf2NotAttestedYet,
+        _Pbkdf2Note.channelMissing => S.pbkdf2ChannelMissing,
+        _Pbkdf2Note.failed => S.pbkdf2NativeChannelFailed,
+        _Pbkdf2Note.mismatch => S.pbkdf2NativeMismatch,
+        _Pbkdf2Note.attested => S.pbkdf2NativeAttested,
+        _Pbkdf2Note.hung => S.pbkdf2NativeHung,
+        _Pbkdf2Note.untestedForTests => S.pbkdf2UnattestedForTests,
+      };
 
   /// متجه التثبيت الذاتي — تكرارات صغيرة كي يكون التثبيت لحظياً عند
   /// الإقلاع، والملح نصٌّ سداسي بنمط الإنتاج (مدخل القناة النصي حرفاً).
-  static       String probePassword = S.pbkdf2AttestTag;
+  /// س492 (NP-1): ثابت لغة-مستقل عمداً — كان يؤخذ من فهرس الترجمة
+  /// فيتبع المتجهُ الفحصي لغةَ العرض ولا معنى لذلك لبيانات فحص.
+  static const String probePassword = 'diqqah-attest-s221';
   static const String probeSaltHex = '31323334353637383132333435363738';
   static const int probeIterations = 1000;
 
@@ -67,51 +99,64 @@ class NativePbkdf2Engine {
       })
           .timeout(timeout);
       if (answer == null) {
-        throw       FormatException(S.pbkdf2EmptyChannelReply);
+        throw FormatException(S.pbkdf2EmptyChannelReply);
       }
       got = base64.decode(answer);
     } on MissingPluginException {
       installed = false;
-      installNote = S.pbkdf2ChannelMissing;
+      _note = _Pbkdf2Note.channelMissing;
       return false;
     } catch (_) {
       installed = false;
-      installNote = S.pbkdf2NativeChannelFailed;
+      _note = _Pbkdf2Note.failed;
       return false;
     }
     if (!_bytesEqual(got, expected)) {
       installed = false;
-      installNote = S.pbkdf2NativeMismatch;
+      _note = _Pbkdf2Note.mismatch;
       return false;
     }
     PasswordHasher.nativeCore = _derive;
     installed = true;
-    installNote = S.pbkdf2NativeAttested;
+    _note = _Pbkdf2Note.attested;
     return true;
   }
 
   /// النواة المثبتة — نفس الرياضيات حرفاً عبر القناة، وأي فشل يرمي
   /// كي يهوي النادِ للبديل الخالص (شبكة أخيرة فوق التثبيت الذاتي).
+  /// س492 (NP-1): والمهلة [deriveTimeout] تحمي الدخول من قناة عالقة
+  /// بعد التثبيت — علّقت فالنواة تُفك (فلا انتظار مرة ثانية) ويرمي
+  /// الوقتُ المنقضي فيلتقطه المستهلِك بعقد س219 فيسقط للخالص.
   static Future<List<int>> _derive(
-      List<int> password, List<int> salt, int iterations, int dkLen) async {
-    final answer = await channel
-        .invokeMethod<String>('derive', <String, Object?>{
-      'password': base64.encode(password),
-      'salt': base64.encode(salt),
-      'iterations': iterations,
-      'dkLen': dkLen,
-    });
-    if (answer == null) {
-      throw StateError(S.pbkdf2NativeEmptyReply);
+    List<int> password, List<int> salt, int iterations, int dkLen) async {
+    try {
+      final answer = await channel
+          .invokeMethod<String>('derive', <String, Object?>{
+        'password': base64.encode(password),
+        'salt': base64.encode(salt),
+        'iterations': iterations,
+        'dkLen': dkLen,
+      })
+          .timeout(debugDeriveTimeoutOverride ?? deriveTimeout);
+      if (answer == null) {
+        throw StateError(S.pbkdf2NativeEmptyReply);
+      }
+      return base64.decode(answer);
+    } on TimeoutException {
+      // القناة علّقت بعد تثبيت سليم — فك التثبيت فوراً فلا يعلّق الدخول
+      // مرة ثانية، والرمي يهوي بالبديل الخالص (عقد المستهلِك قائم).
+      PasswordHasher.nativeCore = null;
+      installed = false;
+      _note = _Pbkdf2Note.hung;
+      rethrow;
     }
-    return base64.decode(answer);
   }
 
   /// فك التثبيت — للاختبارات وحصراً فلا تلويث حالة ساكنة.
   static void uninstall() {
     PasswordHasher.nativeCore = null;
     installed = false;
-    installNote = S.pbkdf2UnattestedForTests;
+    _note = _Pbkdf2Note.untestedForTests;
   }
 
   static bool _bytesEqual(List<int> a, List<int> b) {
@@ -125,4 +170,15 @@ class NativePbkdf2Engine {
     }
     return true;
   }
+}
+
+/// حالات لسان التثبيت الداخلية — تُعرض بلسان العرض الجاري.
+enum _Pbkdf2Note {
+  notAttested,
+  channelMissing,
+  failed,
+  mismatch,
+  attested,
+  hung,
+  untestedForTests,
 }

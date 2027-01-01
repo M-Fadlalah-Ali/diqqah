@@ -21,6 +21,7 @@
 /// بناء بالمسح (نقيض الكتالوج — والفرق مقصود موثق).
 library;
 
+import 'dart:async' show unawaited;
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -30,6 +31,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'adaptive.dart';
 import 'session.dart';
+import 'clipboard_guard.dart';
 import 'l10n/app_strings.dart';
 
 /// حالة الأرشفة السحابية المحفوظة — قراءة دفاعية: الفاسد يعود فارغاً
@@ -124,6 +126,13 @@ class SyncWorkScreen extends StatefulWidget {
 }
 
 /// لقطة النافذة المحمّلة — كل سجل مستقل الحضور.
+/// س492 (SW-3): المعرف الطويل (UUID الإنتاجي) يُعرض قصيراً — بطوله
+/// يزحم القائمة ولا يعين التمييز، والحدث والسجل يحفظانه كاملاً حرفاً.
+/// القصيرُ المسمّى بيد إنسان (مثل «SELLER-01») يُعرض كما هو — العتبة
+/// تفصل الإنتاجي الطويل عن المسمّى المقروء.
+String shortDeviceIdOf(String id) =>
+    id.length <= 16 ? id : '${id.substring(0, 8)}…';
+
 class SyncWorkSnapshot {
   final String deviceId;
   final bool isManager;
@@ -219,6 +228,17 @@ class _SyncWorkScreenState extends State<SyncWorkScreen> {
     try {
       await action();
       await _reload();
+    } catch (e) {
+      // س492 (SW-3): فشل الإجراء صوت لا صمت — رفض المحرك المصنف (إبطال
+      // جهاز غير مسجل مثلاً) يصل المستخدم برسالة مسمّاة لا استثناء
+      // خام بلا أثر.
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(
+            content: Text(S.syncActionFailedOf(e)),
+          ));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -247,12 +267,45 @@ class _SyncWorkScreenState extends State<SyncWorkScreen> {
             'expires_utc': record.expiresAtUtc.toIso8601String(),
           });
       if (mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(
-            content: Text(S.syncNewCode(formatJoinCode(record.code))),
-            duration: const Duration(seconds: 5),
-          ));
+        // س492 (SW-1): الرمز يُعرض مرة واحدة بحوارٍ وزر نسخ — لا سنابارك
+        // خمس ثوانٍ يفوته منشغله (والنسخ حساس بمسح تلقائي عين MN-3).
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(S.syncNewCodeTitle),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(S.syncJoinCodeSecretNote),
+                const SizedBox(height: 12),
+                SelectableText(formatJoinCode(record.code),
+                    style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.5)),
+              ],
+            ),
+            actions: [
+              TextButton.icon(
+                onPressed: () {
+                  unawaited(
+                      copySensitiveWithAutoClear(formatJoinCode(record.code)));
+                  ScaffoldMessenger.of(dialogContext).showSnackBar(
+                    SnackBar(content: Text(S.clipboardSensitiveCopied)),
+                  );
+                },
+                icon: const Icon(Icons.copy),
+                label: Text(S.mainCopyAction),
+              ),
+              FilledButton(
+                key: const ValueKey('sync_new_code_done'),
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: Text(S.storageProceed),
+              ),
+            ],
+          ),
+        );
       }
     });
   }
@@ -353,13 +406,16 @@ class _SyncWorkScreenState extends State<SyncWorkScreen> {
         ],
       ),
     );
+    // س492 (SW-3): السبب يُقرأ لحظة إقفال الحوار والمتحكم يُتلف — لا
+    // تسرب متحكمات (درس UR-5 ذاته بملكيته).
+    final reason = confirmed == true ? reasonCtrl.text.trim() : '';
+    reasonCtrl.dispose();
     if (confirmed != true) return;
     await _mutate(() async {
       final text = await widget.db.deviceRegistryText();
       final registry = text == null
           ? SyncDeviceRegistry()
           : SyncDeviceRegistry.fromJson(text);
-      final reason = reasonCtrl.text.trim();
       registry.revoke(
         deviceId: record.deviceId,
         atUtc: DateTime.now().toUtc(),
@@ -445,7 +501,7 @@ class _SyncWorkScreenState extends State<SyncWorkScreen> {
             Text(S.syncThisDevice,
                 style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
-            Text(S.syncDeviceId(snap.deviceId)),
+            Text(S.syncDeviceId(shortDeviceIdOf(snap.deviceId))),
             if (prefix != null) Text(S.syncNumberingPrefix(prefix)),
             Text(
                 S.syncRoleOf(snap.isManager ? S.syncRoleManager : S.syncNoCodeIssuance)),
@@ -505,7 +561,11 @@ class _SyncWorkScreenState extends State<SyncWorkScreen> {
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.pin_outlined),
-                  title: Text(formatJoinCode(r.code)),
+                  // س492 (SW-1): الرمز سر انضمام لمرة واحدة — غير المدير
+                  // يرى وجوده وأجله لا نصه.
+                  title: Text(snap.isManager
+                      ? formatJoinCode(r.code)
+                      : S.syncCodeMasked),
                   subtitle: Text(
                       S.syncIssuedExpires(fmtUtc(r.issuedAtUtc), fmtUtc(r.expiresAtUtc))),
                   trailing: Text(
@@ -589,7 +649,8 @@ class _SyncWorkScreenState extends State<SyncWorkScreen> {
                         ? null
                         : Theme.of(context).colorScheme.error,
                   ),
-                  title: Text(d.deviceId),
+                  // س492 (SW-3): معرف قصير بالعرض — الكامل بالحدث والسجل.
+                  title: Text(shortDeviceIdOf(d.deviceId)),
                   subtitle: Text([
                     if (d.joinedAtUtc != null)
                       S.syncJoinedAt(fmtUtc(d.joinedAtUtc!)),

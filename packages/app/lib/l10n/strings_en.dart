@@ -1643,6 +1643,8 @@ abstract final class SEn {
   static const String pbkdf2NativeChannelFailed = 'Native channel failed — pure S219';
   static const String pbkdf2NativeEmptyReply = 'Empty native channel reply';
   static const String pbkdf2NativeMismatch = 'Native reply disagrees with the vector — invalidated and kept pure S219';
+  // s492 (NP-1): hung-channel note after installation.
+  static const String pbkdf2NativeHung = 'The native channel hung during derivation — fell back to the pure isolate (no break, just slower)';
   static const String pbkdf2NotAttestedYet = 'Not attested yet';
   static const String pbkdf2UnattestedForTests = 'Attestation lifted (tests)';
   static const String periodsBalancedOk = 'The balance balances ✓';
@@ -2154,6 +2156,11 @@ abstract final class SEn {
   static String syncLastSuccessOf(Object? p1) => 'Last success: ${p1}';
   static String syncNewCode(Object? p1) => 'New join code: ${p1} — valid 24 hours, single use';
   static const String syncNoCodeIssuance = 'No code issuance';
+  // s492 (SW-1/SW-3): masked code for non-managers and action failure note.
+  static const String syncCodeMasked = '•••• (secret — managers only)';
+  static const String syncNewCodeTitle = 'New join code';
+  static const String syncJoinCodeSecretNote = 'One-time code for a single device within 24 hours — copy it now, it will not be shown again';
+  static String syncActionFailedOf(Object? p1) => 'The action could not complete: $p1';
   static const String syncNoCodesYet = 'No codes issued yet.';
   static const String syncNoDevicesYet = 'No devices registered yet.';
   static const String syncNoProvider = 'Provider: none configured yet — the adapter is ready and configuration happens at the first live server with written authorization';

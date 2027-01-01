@@ -1503,6 +1503,7 @@ abstract final class S {
   static String get pbkdf2NativeChannelFailed => _code == 'en' ? SEn.pbkdf2NativeChannelFailed : SAr.pbkdf2NativeChannelFailed;
   static String get pbkdf2NativeEmptyReply => _code == 'en' ? SEn.pbkdf2NativeEmptyReply : SAr.pbkdf2NativeEmptyReply;
   static String get pbkdf2NativeMismatch => _code == 'en' ? SEn.pbkdf2NativeMismatch : SAr.pbkdf2NativeMismatch;
+  static String get pbkdf2NativeHung => _code == 'en' ? SEn.pbkdf2NativeHung : SAr.pbkdf2NativeHung;
   static String get pbkdf2NotAttestedYet => _code == 'en' ? SEn.pbkdf2NotAttestedYet : SAr.pbkdf2NotAttestedYet;
   static String get pbkdf2UnattestedForTests => _code == 'en' ? SEn.pbkdf2UnattestedForTests : SAr.pbkdf2UnattestedForTests;
   static String get periodsBalancedOk => _code == 'en' ? SEn.periodsBalancedOk : SAr.periodsBalancedOk;
@@ -1968,6 +1969,10 @@ abstract final class S {
   static String syncLastSuccessOf(Object? p1) => _code == 'en' ? SEn.syncLastSuccessOf(p1) : SAr.syncLastSuccessOf(p1);
   static String syncNewCode(Object? p1) => _code == 'en' ? SEn.syncNewCode(p1) : SAr.syncNewCode(p1);
   static String get syncNoCodeIssuance => _code == 'en' ? SEn.syncNoCodeIssuance : SAr.syncNoCodeIssuance;
+  static String get syncCodeMasked => _code == 'en' ? SEn.syncCodeMasked : SAr.syncCodeMasked;
+  static String get syncNewCodeTitle => _code == 'en' ? SEn.syncNewCodeTitle : SAr.syncNewCodeTitle;
+  static String get syncJoinCodeSecretNote => _code == 'en' ? SEn.syncJoinCodeSecretNote : SAr.syncJoinCodeSecretNote;
+  static String syncActionFailedOf(Object? p1) => _code == 'en' ? SEn.syncActionFailedOf(p1) : SAr.syncActionFailedOf(p1);
   static String get syncNoCodesYet => _code == 'en' ? SEn.syncNoCodesYet : SAr.syncNoCodesYet;
   static String get syncNoDevicesYet => _code == 'en' ? SEn.syncNoDevicesYet : SAr.syncNoDevicesYet;
   static String get syncNoProvider => _code == 'en' ? SEn.syncNoProvider : SAr.syncNoProvider;

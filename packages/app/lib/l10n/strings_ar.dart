@@ -1662,6 +1662,8 @@ abstract final class SAr {
   static const String pbkdf2NativeChannelFailed = 'فشل قناة الأصيلة — الخالص س219';
   static const String pbkdf2NativeEmptyReply = 'جواب القناة الأصيلة فارغ';
   static const String pbkdf2NativeMismatch = 'جواب أصيل مخالف للمتجه — أُبطل وأُبقي الخالص س219';
+  // س492 (NP-1): لسان القناة العالقة بعد التثبيت.
+  static const String pbkdf2NativeHung = 'علّقت قناة الأصيلة أثناء الاشتقاق فانتقل للبديل الخالص — لا كسر، أبطأ فقط';
   static const String pbkdf2NotAttestedYet = 'لم يُجرَ التثبيت بعد';
   static const String pbkdf2UnattestedForTests = 'فُكّ التثبيت (اختبارات)';
   static const String periodsBalancedOk = 'الميزان متوازن ✓';
@@ -2171,6 +2173,11 @@ abstract final class SAr {
   static String syncLastSuccessOf(Object? p1) => 'آخر نجاح: ${p1}';
   static String syncNewCode(Object? p1) => 'رمز انضمام جديد: ${p1} — صالح 24 ساعة واستهلاك واحد';
   static const String syncNoCodeIssuance = 'بلا إصدار رموز';
+  // س492 (SW-1/SW-3): قناع الرمز لغير المدير وإفصاح فشل الإجراء.
+  static const String syncCodeMasked = '•••• (سرّ — يُعرض للمدير حصراً)';
+  static const String syncNewCodeTitle = 'رمز الانضمام الجديد';
+  static const String syncJoinCodeSecretNote = 'رمز لمرة واحدة لجهاز واحد خلال 24 ساعة — انسخه الآن فلا يُعرض مرة أخرى';
+  static String syncActionFailedOf(Object? p1) => 'تعذّر إتمام الإجراء: $p1';
   static const String syncNoCodesYet = 'لا رموز مصدرة بعد.';
   static const String syncNoDevicesYet = 'لا أجهزة مسجلة بعد.';
   static const String syncNoProvider = 'المزوّد: لا مزوّد مضبوطاً بعد — المهايئ جاهز والضبط عند أول خادم حي بتصديق مكتوب';

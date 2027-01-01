@@ -31,10 +31,34 @@ import 'l10n/app_strings.dart';
 import 'session_guard.dart';
 
 /// شاشة التشخيص — قراءة لا إجراء.
-class DiagnosticsScreen extends StatelessWidget {
+///
+/// س492 (DI-2 — الأداء والتجربة من مراجعة 0.311): الاستعلامات الثلاثة
+/// (معرف الجهاز، وحالة الإحكام بأربعة استعلامات، وآخر الأخطاء) كانت
+/// تُنشأ مستقبلاتها داخل build فتتكرر عند كل إعادة بناء (تدوير الجهاز
+/// أو لوحة المفاتيح أو تبديل المظهر) وتومض الشاشة — صارت تُنشأ مرة
+/// بinitState وتُعاد قراءتها بفتح الشاشة من جديد (الشاشة قراءة صرفة
+/// لا زر تحديث فيها، وحدث المشاركة يجلب نسخته الطازجة بنفسه).
+class DiagnosticsScreen extends StatefulWidget {
   final DiqqahDatabase db;
 
   const DiagnosticsScreen({super.key, required this.db});
+
+  @override
+  State<DiagnosticsScreen> createState() => _DiagnosticsScreenState();
+}
+
+class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
+  late final Future<String> _deviceId;
+  late final Future<String> _p3Status;
+  late final Future<List<Map<String, Object?>>> _recentErrors;
+
+  @override
+  void initState() {
+    super.initState();
+    _deviceId = widget.db.deviceId();
+    _p3Status = _p3StatusLine();
+    _recentErrors = widget.db.recentErrors(limit: 50);
+  }
 
   Future<void> _share(
     String versionText,
@@ -43,10 +67,10 @@ class DiagnosticsScreen extends StatelessWidget {
     final buf = StringBuffer(S.diagnosticsTitle);
     buf.writeln(S.diagnosticsVersionOf(versionText));
     buf.writeln(S.diagnosticsSchemaOf(DiqqahDatabase.schemaVersionValue));
-    final deviceId = await db.deviceId();
+    final deviceId = await widget.db.deviceId();
     buf.writeln(S.diagnosticsDeviceIdOf(deviceId));
     buf.writeln(await _p3StatusLine());
-    buf.writeln(S.diagnosticsErrorCountOf(await db.errorLogCount()));
+    buf.writeln(S.diagnosticsErrorCountOf(await widget.db.errorLogCount()));
     buf.writeln();
     buf.writeln(S.diagnosticsRecentErrorsPrefix);
     if (errors.isEmpty) {
@@ -68,7 +92,7 @@ class DiagnosticsScreen extends StatelessWidget {
   /// بsqlite_master والملح بapp_meta وصف مختوم بالسجل: أيها غاب
   /// يُعلن بالاسم لا «مفعّل» عامة — فالعرض الصادق لا يطمئن بلا دليل.
   Future<String> _p3StatusLine() async {
-    final guards = (await db.customSelect(
+    final guards = (await widget.db.customSelect(
           "SELECT name FROM sqlite_master WHERE type='trigger' AND name IN "
           "('trg_events_no_update','trg_events_no_delete',"
           "'trg_error_log_no_update','trg_error_log_no_delete')",
@@ -77,14 +101,14 @@ class DiagnosticsScreen extends StatelessWidget {
     if (guards != 4) {
       return S.diagnosticsLogCryptoOffBarriers(guards);
     }
-    final saltRow = await (db.select(db.appMeta)
+    final saltRow = await (widget.db.select(widget.db.appMeta)
           ..where((t) =>
               t.key.equals(DiqqahDatabase.p3LogSaltMetaKey)))
         .getSingleOrNull();
     if (saltRow == null || saltRow.value.isEmpty) {
       return S.diagnosticsLogCryptoOffSalt;
     }
-    final sealed = await db.customSelect(
+    final sealed = await widget.db.customSelect(
           "SELECT COUNT(*) c FROM events WHERE payload LIKE 'dq3log1:%'",
         ).getSingleOrNull();
     final sealedCount = sealed?.data['c'] as int? ?? 0;
@@ -122,13 +146,13 @@ class DiagnosticsScreen extends StatelessWidget {
                   Text(S.diagnosticsVersionOf(versionText)),
                   Text(S.diagnosticsSchemaOf(DiqqahDatabase.schemaVersionValue)),
                   FutureBuilder<String>(
-                    future: db.deviceId(),
+                    future: _deviceId,
                     builder: (context, snap) => Text(
                         S.diagnosticsDeviceIdOf(snap.data ?? '…')),
                   ),
                   FutureBuilder<String>(
                     key: const ValueKey('diagnostics_p3_status'),
-                    future: _p3StatusLine(),
+                    future: _p3Status,
                     builder: (context, snap) =>
                         Text(snap.data ?? S.diagnosticsLogCryptoLoading),
                   ),
@@ -150,7 +174,7 @@ class DiagnosticsScreen extends StatelessWidget {
                           fontSize: 16, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
                   FutureBuilder<List<Map<String, Object?>>>(
-                    future: db.recentErrors(limit: 50),
+                    future: _recentErrors,
                     builder: (context, snap) {
                       final rows = snap.data ?? const [];
                       if (rows.isEmpty) {
@@ -231,7 +255,9 @@ class DiagnosticsScreen extends StatelessWidget {
           OutlinedButton.icon(
             key: const ValueKey('diagnostics_share'),
             onPressed: () async {
-              final rows = await db.recentErrors(limit: 50);
+              // س492 (DI-2): حدث المشاركة يجلب نسخته الطازجة بنفسه —
+              // بيانات البلاغ لحظة زرّها لا لحظة فتح الشاشة.
+              final rows = await widget.db.recentErrors(limit: 50);
               await _share(versionText, rows);
             },
             icon: const Icon(Icons.share),
