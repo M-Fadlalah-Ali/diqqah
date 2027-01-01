@@ -164,7 +164,9 @@ Future<void> snapshotBeforeEncryption(String dbPath) async {
 /// واحدة يفشل بerrno 32. المحاولات المتتابعة القصيرة (٥ × ٢٠٠مث)
 /// عجينة المنصة لا تسامحاً للتسرب: الاتصال الحي لا يُحذف ملفه هنا
 /// أصلاً (الاستبدال بعد الإغلاق بعقد المسار)، وبعد استنفاد المحاولات
-/// يُرمى الخطأ كما كان صادقاً.
+/// يُرمى الخطأ كما كان صادقاً. النافذة ١٠ × ٥٠٠مث: فحص أمان النظام على
+/// ويندوز يمسك الملف المستبدل حديثاً أكثر من ثانية (قياس التشغيل ٩٩١:
+/// ثانية واحدة لم تكفِ) فخمس ثوانٍ صبراً حدودياً لا تعليقاً.
 Future<void> deleteDatabaseFileWithRetry(File f) async {
   for (var attempt = 0; ; attempt++) {
     try {
@@ -172,8 +174,8 @@ Future<void> deleteDatabaseFileWithRetry(File f) async {
       await f.delete();
       return;
     } on Exception {
-      if (attempt >= 4) rethrow;
-      await Future<void>.delayed(const Duration(milliseconds: 200));
+      if (attempt >= 9) rethrow;
+      await Future<void>.delayed(const Duration(milliseconds: 500));
     }
   }
 }
