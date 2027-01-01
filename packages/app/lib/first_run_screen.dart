@@ -151,7 +151,7 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
     if (dbPath == null || widget.onRestored == null) return;
     String? path;
     try {
-      final result = await SessionIdleGuard.instance.suspendWhile(() => FilePicker.platform.pickFiles())
+      final result = await SessionIdleGuard.instance.suspendWhile(() => FilePicker.platform.pickFiles());
       path = result?.paths.single;
     } catch (e) {
       if (mounted) {

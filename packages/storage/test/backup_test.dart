@@ -580,7 +580,7 @@ void main() {
         reason: 'س491: لا صمت — الإفصاح حاضر');
     expect(candidate.imagesIssue, contains('تعذّر فك ملف الصور'));
     // البيانات سليمة تحت الفحوص ذاتها: الملف المرشح وجاهز للاستبدال.
-    expect(await File(candidate.plainPath).existsSync(), isTrue);
+    expect(File(candidate.plainPath).existsSync(), isTrue);
   });
 
   test('س116 — الدورة الكاملة مُجرَّبة: إنشاء → إخراج → استعادة → '

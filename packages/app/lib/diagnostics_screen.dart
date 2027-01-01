@@ -61,7 +61,7 @@ class DiagnosticsScreen extends StatelessWidget {
           '${e['context'] == null ? '' : ' — ${e['context']}'}'
           ' — $at');
     }
-    await SessionIdleGuard.instance.suspendWhile(() => Share.share(buf.toString()))
+    await SessionIdleGuard.instance.suspendWhile(() => Share.share(buf.toString()));
   }
 
   /// p3 (س146): حالة الإحكام حية من القاعدة — الحواجز الرباعية

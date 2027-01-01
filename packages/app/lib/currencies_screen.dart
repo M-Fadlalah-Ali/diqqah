@@ -449,7 +449,7 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
         xdgDownloadDir: Platform.environment['XDG_DOWNLOAD_DIR'],
       ),
       withData: true,
-    ))
+    ));
     final f = result?.files.single;
     if (f == null || f.bytes == null) return null; // إلغاء — لا شيء
     return (name: f.name, bytes: f.bytes!);

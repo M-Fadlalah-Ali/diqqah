@@ -258,7 +258,7 @@ class _ImportScreenState extends State<ImportScreen> {
       // بترميز UTF-8 مع BOM — القالب النصي يحمل BOM أولَه بعرف F-166.
       await file.writeAsString(csv);
       await SessionIdleGuard.instance.suspendWhile(() => Share.shareXFiles([XFile(file.path)],
-          text: S.importTemplateTitle(_templateLabel)))
+          text: S.importTemplateTitle(_templateLabel)));
     } catch (e) {
       await dqLog(widget.db, e, context: 'import.template');
       messenger.showSnackBar(
@@ -279,7 +279,7 @@ class _ImportScreenState extends State<ImportScreen> {
       fileName: fileName,
       type: FileType.custom,
       allowedExtensions: ['csv'],
-    ))
+    ));
     if (path == null || path.isEmpty) return null; // إلغاء — لا شيء
     await File(path).writeAsString(csv);
     return path;
@@ -302,7 +302,7 @@ class _ImportScreenState extends State<ImportScreen> {
             xdgDownloadDir: Platform.environment['XDG_DOWNLOAD_DIR'],
           ),
           withData: true,
-        ))
+        ));
         final f = result?.files.single;
         picked = (f == null || f.bytes == null)
             ? null
@@ -756,7 +756,7 @@ class _ImportScreenState extends State<ImportScreen> {
       final dir = await Directory.systemTemp.createTemp('diqqah-report');
       final file = File('${dir.path}${Platform.pathSeparator}$fileName');
       await file.writeAsString(csv);
-      await SessionIdleGuard.instance.suspendWhile(() => Share.shareXFiles([XFile(file.path)], text: subject))
+      await SessionIdleGuard.instance.suspendWhile(() => Share.shareXFiles([XFile(file.path)], text: subject));
     } catch (e) {
       await dqLog(widget.db, e, context: 'import.export');
       messenger.showSnackBar(

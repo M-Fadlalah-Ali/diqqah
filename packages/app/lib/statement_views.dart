@@ -158,7 +158,7 @@ Future<void> _printStatementParts(
     await file.writeAsBytes(bytes, flush: true);
     files.add(XFile(file.path, mimeType: 'application/pdf'));
   }
-  await SessionIdleGuard.instance.suspendWhile(() => Share.shareXFiles(files, subject: title, text: S.printDocumentFrom))
+  await SessionIdleGuard.instance.suspendWhile(() => Share.shareXFiles(files, subject: title, text: S.printDocumentFrom));
   messenger.showSnackBar(
       SnackBar(content: Text(S.printPartsDone(parts.length))));
 }

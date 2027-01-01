@@ -315,7 +315,7 @@ Future<bool> fileLevelRestoreFlow(
   final messenger = ScaffoldMessenger.of(context);
   String? path;
   try {
-    final result = await SessionIdleGuard.instance.suspendWhile(() => FilePicker.platform.pickFiles())
+    final result = await SessionIdleGuard.instance.suspendWhile(() => FilePicker.platform.pickFiles());
     path = result?.paths.single;
   } catch (e) {
     if (context.mounted) {
@@ -774,7 +774,7 @@ class _RestoreGateScreenState extends State<RestoreGateScreen> {
 
   Future<void> _pickAnotherBackup() async {
     try {
-      final result = await SessionIdleGuard.instance.suspendWhile(() => FilePicker.platform.pickFiles())
+      final result = await SessionIdleGuard.instance.suspendWhile(() => FilePicker.platform.pickFiles());
       final path = result?.paths.single;
       if (path == null || !mounted) return;
       await runRestoreFlow(

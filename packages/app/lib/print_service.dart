@@ -940,7 +940,7 @@ Future<void> sharePdfBytes(
     [XFile(file.path, mimeType: 'application/pdf')],
     subject: safeName,
     text: S.printDocumentFrom,
-  ))
+  ));
 }
 
 /// مشاركة ملف CSV بنافذة النظام (F-166 — الدفعة 20) — نفس مسار PDF
@@ -959,7 +959,7 @@ Future<void> shareCsvBytes(
     [XFile(file.path, mimeType: 'text/csv')],
     subject: safeName,
     text: S.printDocumentFrom,
-  ))
+  ));
 }
 
 /// الطباعة المباشرة بحوار الطباعة — حيثما لا تدعم المنصة تُغلف بلطف

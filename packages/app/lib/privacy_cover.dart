@@ -31,8 +31,7 @@ class _AppPrivacyCoverState extends State<AppPrivacyCover> {
       // لحظة التقاط المصغرة للمبدّل) ثم hidden وpaused (الخلفية).
       // resumed = العودة الحية فيرفع الغلاف. الحالة الابتدائية
       // (اختبارات بلا دورة حياة) لا غلاف فيها.
-      final covered =
-          state != AppLifecycleState.resumed && state != null;
+      final covered = state != AppLifecycleState.resumed;
       if (covered != _covered) setState(() => _covered = covered);
     });
   }

@@ -167,7 +167,7 @@ class _BackupsCatalogScreenState extends State<BackupsCatalogScreen> {
         [XFile(_pathOf(entry))],
         subject: entry.fileName,
         text: S.backupsDiqqahSnapshot,
-      ))
+      ));
     } catch (e) {
       await dqLog(widget.db, e, context: 'backups.export');
       if (mounted) {

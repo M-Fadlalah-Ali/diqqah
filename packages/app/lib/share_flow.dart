@@ -407,7 +407,7 @@ Future<bool> saveDocumentFileToDevice(Uint8List bytes, String fileName) async {
       dialogTitle: S.shareDestinationSave,
       fileName: safeName,
       bytes: bytes,
-    ))
+    ));
     if (path == null || path.isEmpty) return false;
     // ويندوز يعيد المسار ويكتب بنفسه؛ والمنصات الأخرى قد تعيد مساراً
     // بلا كتابة فالاستبانة كتابةٌ إن بقي الملف غائباً.
@@ -451,5 +451,5 @@ Future<void> _shareBytesFallback(
     [XFile(file.path, mimeType: mime)],
     subject: safeName,
     text: S.printDocumentFrom,
-  ))
+  ));
 }

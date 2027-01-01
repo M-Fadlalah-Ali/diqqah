@@ -38,7 +38,7 @@ Future<List<int>?> pickItemSourceBytes({required bool fromCamera}) async {
   // حصراً (D-120) فلا ضغط مزدوج ولا خيار يسكته المستخدم.
   final xfile = await SessionIdleGuard.instance.suspendWhile(() => picker.pickImage(
     source: fromCamera ? ImageSource.camera : ImageSource.gallery,
-  ))
+  ));
   if (xfile == null) return null;
   return xfile.readAsBytes();
 }

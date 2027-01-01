@@ -279,7 +279,7 @@ class _BackupSectionState extends State<BackupSection> {
           userProfile: Platform.environment['USERPROFILE'],
           home: Platform.environment['HOME'],
         ),
-      ))
+      ));
       final path = result?.paths.single;
       if (path == null) return; // إلغاء المستخدم — لم يحدث شيء
       if (!mounted) return;
@@ -310,7 +310,7 @@ class _BackupSectionState extends State<BackupSection> {
         [XFile(path)],
         subject: p.basename(path),
         text: S.backupDefaultName,
-      ))
+      ));
     } catch (e) {
       await dqLog(widget.db, e, context: 'settings.export');
       messenger.showSnackBar(
@@ -872,7 +872,7 @@ class _BackupSectionState extends State<BackupSection> {
           userProfile: Platform.environment['USERPROFILE'],
           home: Platform.environment['HOME'],
         ),
-      ))
+      ));
       final path = result?.paths.single;
       if (path == null || !mounted) return;
       final confirmed = await showDialog<bool>(
