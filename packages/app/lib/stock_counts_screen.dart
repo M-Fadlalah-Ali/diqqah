@@ -10,6 +10,7 @@ import 'reports_screen.dart' show formatMinorAmount;
 import 'dq_log.dart';
 import 'date_picker.dart';
 import 'form_guard.dart';
+import 'item_media.dart' show scanBarcode;
 import 'l10n/app_strings.dart';
 
 /// شاشة الجرد وتسوياته — س-19/F-046 (الدفعة 25 ثاني م2).
@@ -46,8 +47,34 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
   int? _openSessionId;
   StockCountListRow? _openSession;
   List<StockCountLineRow> _lines = [];
+
+  /// س485 (CS-4 — الأداء): الفهرس بدل البحث الخطي — أعداد الأسطر كبرت
+  /// فمليون مقارنة لكل سطر صارت لا تحتمل.
+  final Map<int, Item> _itemById = {};
+
+  /// س485 (CS-2 — بذور المحتوى المكتوب لا متحكماته): ما كُتب بأعداد
+  /// الجلسة يُحفظ نصاً عبر أي إعادة تحميل (إضافة صنف مكتشف، حفظ، ترحيل)
+  /// — والمتحكم نفسه يُنشأ عند أول عرض للسطر فحسب (CS-4: جلسة بخمسة
+  /// آلاف سطر لا تنشئ خمسة آلاف متحكم بعد اليوم — الشحنة المتدرجة
+  /// تبني الظاهر حصراً).
+  final Map<int, String> _seedTextByItem = {};
   final Map<int, TextEditingController> _counted = {};
+
+  /// الرصيد الآني — س485 (CS-1): لم يعد «النظامي» المعروض (صار لقطة
+  /// الفتح)، بل تلميح ثانوي «الحالي الآن» حين يخالف اللقطة فيرى
+  /// العادّ أن مخزوناً تحرك أثناء جلسته.
   Map<int, int> _availByItem = {};
+
+  /// س485 (CS-4): الحد المتدرج لأسطر الجلسة — عين س223 للسجل.
+  int _linesDisplayLimit = kListDisplayPageSize;
+
+  /// س485 (CS-6): عقد التركيز لكل سطر — Enter ينتقل للسطر التالي،
+  /// والمسح والبحث يركّزان سطرهما.
+  final Map<int, FocusNode> _focusByItem = {};
+
+  /// س485 (CS-6): بحث أسطر الجلسة — العدّ الحقيقي بعشرات الأسطر لا
+  /// يحتمل التمرير الأعمى.
+  final TextEditingController _search = TextEditingController();
 
   /// س115: مستويات التعبئة لأصناف الجلسة ذات المجموعة واختيار السطر
   /// (نمط الفواتير س89 والإذنين والتحويل س113) — والغائب الأساسية.
@@ -67,7 +94,73 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
     for (final c in _counted.values) {
       c.dispose();
     }
+    for (final f in _focusByItem.values) {
+      f.dispose();
+    }
+    _search.dispose();
     super.dispose();
+  }
+
+  /// س485 (CS-6): عقدة تركيز السطر — كسولة الإنشاء كالمتحكم.
+  FocusNode _focusNodeFor(int itemId) {
+    final existing = _focusByItem[itemId];
+    if (existing != null) return existing;
+    final created = FocusNode();
+    _focusByItem[itemId] = created;
+    return created;
+  }
+
+  /// س485 (CS-6): الأسطر المعروضة — بحثها إن كُتب وشحنها المتدرجة.
+  List<StockCountLineRow> get _visibleLines {
+    final q = _search.text.trim();
+    Iterable<StockCountLineRow> pool = _lines;
+    if (q.isNotEmpty) {
+      pool = _lines.where((l) =>
+          (l.itemName ?? '').contains(q) || (l.sku ?? '').contains(q));
+    }
+    return pool.take(_linesDisplayLimit).toList();
+  }
+
+  /// س485 (CS-6): Enter ينتقل لعدّة السطر التالي — والتركيز يرفع
+  /// السطر للعين إن كان تحت الطية (وسائق التركيز تدعمه).
+  void _focusNextLine(int itemId) {
+    final idx = _lines.indexWhere((l) => l.itemId == itemId);
+    if (idx < 0 || idx + 1 >= _lines.length) return;
+    final next = _lines[idx + 1];
+    final focusNext = () => _focusNodeFor(next.itemId).requestFocus();
+    if (_lines.indexOf(next) >= _linesDisplayLimit) {
+      // السطر التالي خلف الشحنة — وسّع ثم ركّز بعد بناء الإطار.
+      setState(() => _linesDisplayLimit += kListDisplayPageSize);
+      WidgetsBinding.instance.addPostFrameCallback((_) => focusNext());
+    } else {
+      focusNext();
+    }
+  }
+
+  /// س485 (CS-6): مسح باركود يركّز سطر بضاعته — الرمز الغريب أو بضاعة
+  /// خارج نطاق الجلسة يُقال بلسانه الصادق.
+  Future<void> _scanToLine() async {
+    if (_busy) return;
+    final code = await scanBarcode(context);
+    if (code == null || !mounted) return;
+    final itemId = await widget.db.itemIdByBarcode(code);
+    final line = itemId == null
+        ? null
+        : _lines.where((l) => l.itemId == itemId).firstOrNull;
+    if (line == null) {
+      setState(() => _error = S.stockCountScanUnknown(code));
+      return;
+    }
+    setState(() => _error = null);
+    final focusIt = () => _focusNodeFor(line.itemId).requestFocus();
+    final idx = _lines.indexOf(line);
+    if (idx >= _linesDisplayLimit) {
+      setState(() => _linesDisplayLimit =
+          ((idx ~/ kListDisplayPageSize) + 1) * kListDisplayPageSize);
+      WidgetsBinding.instance.addPostFrameCallback((_) => focusIt());
+    } else {
+      focusIt();
+    }
   }
 
   Future<void> _reload() async {
@@ -80,38 +173,85 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
     final open = sessions.where((s) => s.state == 'open').toList().firstOrNull;
     List<StockCountLineRow> lines = [];
     Map<int, int> avail = {};
-    final controllers = <int, TextEditingController>{};
+    final seeds = <int, String>{};
+    final savedSeeds = <int, String>{};
+    final savedChoices = <int, int?>{};
     final levels = <int, List<UnitGroupLevel>>{};
     final choices = <int, int?>{};
     if (open != null) {
       lines = await widget.db.stockCountLinesOf(open.id);
       avail =
           await widget.db.stockQuantitiesByItem(warehouseId: open.warehouseId);
-      for (final line in lines) {
-        controllers[line.itemId] = TextEditingController(
-            text: line.qtyDoc?.toString() ??
-                line.countedQtyBase?.toString() ??
-                '');
-        // س115: مستويات صنف واختياره المحفوظ — والغائب عدّ بالأساسية.
-        final item = _itemOf(lines, line.itemId);
-        final gid = item?.unitGroupId;
-        if (gid != null) {
-          levels[line.itemId] = await widget.db.levelsOfGroup(gid);
+      // س485 (CS-1 — اللقطة الموحدة): «النظامي» المعروض وحوار الترحيل
+      // بلقطة فتح الجلسة (system_qty_base) — عين ما يحسب عليه المحرك
+      // الفرق (ن-34/س323) فما يُوافق عليه المستخدم هو ما يُرحَّل حرفاً،
+      // والآني تلميح ثانوي حين يخالف.
+      // س485 (CS-2 — حفظ المكتوب): نصوص الأعداد المكتوبة تعبر إعادة
+      // التحميل للجلسة ذاتها — فإضافة «صنف مكتشف» لا تمحو ما عُدّ.
+      final typed = <int, String>{};
+      final sameSession = _openSessionId == open.id;
+      if (sameSession) {
+        for (final e in _counted.entries) {
+          typed[e.key] = e.value.text;
         }
-        choices[line.itemId] = line.unitLevelId;
+      }
+      for (final line in lines) {
+        // س485 (CS-2، تصويب الحراسة): خط الأساس المحفوظ أولاً — ثم بذور
+        // العرض فوقه بالمكتوب المحفوظ.
+        final saved = line.qtyDoc?.toString() ??
+            line.countedQtyBase?.toString() ??
+            '';
+        savedSeeds[line.itemId] = saved;
+        seeds[line.itemId] = typed[line.itemId] ?? saved;
+        savedChoices[line.itemId] = line.unitLevelId;
+        choices[line.itemId] =
+            sameSession && _levelChoice.containsKey(line.itemId)
+                ? _levelChoice[line.itemId]
+                : line.unitLevelId;
+      }
+      // س485 (CS-4): مستويات المجموعات باستعلام واحد لكل مجموعة
+      // متميزة — لا لكل سطر (كان N+1)، والفهرس بدل البحث الخطي.
+      final gids = <int>{};
+      for (final line in lines) {
+        final gid = _itemById[line.itemId]?.unitGroupId;
+        if (gid != null) gids.add(gid);
+      }
+      final levelsByGid = <int, List<UnitGroupLevel>>{};
+      for (final gid in gids) {
+        levelsByGid[gid] = await widget.db.levelsOfGroup(gid);
+      }
+      for (final line in lines) {
+        final gid = _itemById[line.itemId]?.unitGroupId;
+        if (gid != null) {
+          levels[line.itemId] = levelsByGid[gid]!;
+        }
       }
     }
     if (!mounted) return;
     setState(() {
       _warehouses = warehouses;
       _items = items;
+      _itemById
+        ..clear()
+        ..addAll({for (final i in items) i.id: i});
       _sessions = sessions;
       // س223: إعادة تحميل فالحد المتدرج يصفر — البدء من الأحدث.
       _displayLimit = kListDisplayPageSize;
+      // س485 (CS-4): شحنة أسطر الجلسة كذلك — الستون الأول ثم التوسيع.
+      _linesDisplayLimit = kListDisplayPageSize;
       _openSession = open;
       _openSessionId = open?.id;
       _lines = lines;
       _availByItem = avail;
+      _seedTextByItem
+        ..clear()
+        ..addAll(seeds);
+      _savedTextByItem
+        ..clear()
+        ..addAll(savedSeeds);
+      _savedChoiceByItem
+        ..clear()
+        ..addAll(savedChoices);
       _error = null;
       _levelsByItem
         ..clear()
@@ -122,9 +262,7 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
       for (final old in _counted.values) {
         old.dispose();
       }
-      _counted
-        ..clear()
-        ..addAll(controllers);
+      _counted.clear();
     });
     // د7/س316 (D-280 — الجرد نموذج «عدّ واحفظ»): اللقطة عقب كل
     // تحميل — الفتح وعقب كل حفظ أعداد/إضافة صنف/ترحيل جلسة — فما
@@ -138,9 +276,15 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
   /// د7/س316: صورة المحتوى القابل للتحرير — أعداد الجلسة المكتوبة
   /// ومنسدلات مستوى العدّ لكل سطر (الأسطر ذاتها من القاعدة فلا
   /// توصف — ما بيدي المستخدم وحده المحتوى).
+  /// س485 (CS-4): البذور مصدر السطور غير المعروضة بعد — فالصورة كاملة
+  /// لا الظاهر حصراً.
   String _serializeFormState() => [
-        for (final e in _counted.entries)
-          '${e.key}:${e.value.text}:${_levelChoice[e.key]}',
+        // س485 (CS-2، تصويب الحراسة): الحرس يقارن بالمحفوظ بالقاعدة لا
+        // ببذور العرض — فالمكتوب المحفوظ عبر إعادة التحميل يظل «غير
+        // محفوظ» حتى يضغط «حفظ العدّ».
+        for (final e in _savedTextByItem.entries)
+          '${e.key}:${_counted[e.key]?.text ?? e.value}'
+          ':${_counted.containsKey(e.key) ? _levelChoice[e.key] : _savedChoiceByItem[e.key]}',
       ].join('¶');
 
   void _capturePristineFormState() => _pristineSnapshot = _serializeFormState();
@@ -151,12 +295,25 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
     return pristine != null && _serializeFormState() != pristine;
   }
 
-  /// صنف من أسطر الجلسة بمعرفه — لمستويات مجموعته (س115).
-  Item? _itemOf(List<StockCountLineRow> lines, int itemId) {
-    for (final i in _items) {
-      if (i.id == itemId) return i;
-    }
-    return null;
+  /// س485 (CS-2، تصويب حراسة د7): خط الأساس المحفوظ — ما بالقاعدة
+  /// حصراً لا المكتوب المحفوظ عبر إعادة التحميل، فلقطة النقاوة تقارن
+  /// المكتوب بالمحفوظ فحارس المغادرة يظل صادقاً (مكتوب بلا حفظ ثم
+  /// إضافة صنف مكتشف ثم مغادرة = تحذير، لا خروج صامت).
+  final Map<int, String> _savedTextByItem = {};
+  final Map<int, int?> _savedChoiceByItem = {};
+
+  /// س485 (CS-2/CS-4): نص سطر — متحكمه إن وُجد (المكتوب) وإلا بذرُه.
+  String _textOf(int itemId) =>
+      _counted[itemId]?.text ?? _seedTextByItem[itemId] ?? '';
+
+  /// س485 (CS-4): متحكم السطر ينشأ عند أول عرض له فحسب — لا تُخلق
+  /// متحكمات لأسطر لم يصل إليها العادّ بعد (الشحنة المتدرجة).
+  TextEditingController _controllerFor(int itemId) {
+    final existing = _counted[itemId];
+    if (existing != null) return existing;
+    final created = TextEditingController(text: _textOf(itemId));
+    _counted[itemId] = created;
+    return created;
   }
 
   Future<void> _startSession() async {
@@ -178,7 +335,8 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
   /// العدّة بالمخزونية من المدخل ومستوى السطر المختار (س115) —
   /// NULL إن كان المدخل فارغاً أو ليس رقماً.
   int? _countedBaseOf(int itemId) {
-    final text = _counted[itemId]?.text.trim() ?? '';
+    // س485 (CS-4): البذور مصدر السطور غير المعروضة كذلك.
+    final text = _textOf(itemId).trim();
     if (text.isEmpty) return null;
     final qty = int.tryParse(text);
     if (qty == null) return null;
@@ -250,9 +408,10 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
       if (!mounted) return;
       setState(() => _error = '${firstStockCountError(e.errors)}${dqTag(e)}');
     } catch (e) {
+      // س485 (CS-7): خطأ مسمّى بلسان المستخدم لا الخام — الرمز للسجل.
       await dqLog(widget.db, e, context: 'stock_count.save');
       if (!mounted) return;
-      setState(() => _error = '$e${dqTag(e)}');
+      setState(() => _error = S.stockCountSaveFailed(dqTag(e)));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -294,7 +453,9 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
       for (final line in _lines) {
         final countedBase = _countedBaseOf(line.itemId);
         if (countedBase == null) continue;
-        final system = _availByItem[line.itemId] ?? 0;
+        // س485 (CS-1): الفرق المعروض بلقطة فتح الجلسة — عين ما يحسب
+        // عليه المحرك الفرق فالحوار صادق بما سيُرحَّل حرفاً.
+        final system = line.systemQtyBase ?? 0;
         if (countedBase == system) continue;
         diffs.add(_DiffSummary(
           label: itemDisplayLabel(
@@ -303,9 +464,8 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
           counted: countedBase,
         ));
       }
-      final uncounted = _lines
-          .where((l) => (_counted[l.itemId]?.text.trim().isEmpty ?? true))
-          .length;
+      final uncounted =
+          _lines.where((l) => _textOf(l.itemId).trim().isEmpty).length;
       if (!mounted) return;
       final confirmed = await showDialog<bool>(
         context: context,
@@ -321,7 +481,7 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
                     ? S.stockCountUncountedRows(uncounted)
                     : diffs.isEmpty
                         ? S.stockCountNoDifferences
-                        : S.stockCountSettleIntro),
+                        : S.stockCountSettleIntroSnapshot),
                 const SizedBox(height: 8),
                 ...[
                   for (final d in diffs)
@@ -360,9 +520,10 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
       if (!mounted) return;
       setState(() => _error = '${firstStockCountError(e.errors)}${dqTag(e)}');
     } catch (e) {
+      // س485 (CS-7): خطأ مسمّى — عين درس الحفظ.
       await dqLog(widget.db, e, context: 'stock_count.post');
       if (!mounted) return;
-      setState(() => _error = '$e${dqTag(e)}');
+      setState(() => _error = S.stockCountPostFailed(dqTag(e)));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -414,9 +575,10 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
       if (!mounted) return;
       setState(() => _error = '${firstStockCountError(e.errors)}${dqTag(e)}');
     } catch (e) {
+      // س485 (CS-7): خطأ مسمّى — عين درس الحفظ.
       await dqLog(widget.db, e, context: 'stock_count.cancel');
       if (!mounted) return;
-      setState(() => _error = '$e${dqTag(e)}');
+      setState(() => _error = S.stockCountCancelFailed(dqTag(e)));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -540,7 +702,30 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
                         ),
                       ),
                     ),
-                    for (final line in _lines)
+                    // س485 (CS-6): بحث الأسطر — بالاسم أو الكود.
+                    if (_lines.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: TextField(
+                          controller: _search,
+                          onChanged: (_) => setState(() {}),
+                          decoration: InputDecoration(
+                              labelText: S.stockCountSearchHint,
+                              isDense: true,
+                              suffixIcon: _search.text.isEmpty
+                                  ? null
+                                  : IconButton(
+                                      icon: const Icon(Icons.close),
+                                      onPressed: () {
+                                        _search.clear();
+                                        setState(() {});
+                                      })),
+                        ),
+                      ),
+                    // س485 (CS-4): الشحنة المتدرجة — الستون الظاهر ثم
+                    // زر التوسيع بعدّاد الباقي (عين س223 للسجل)؛ وCS-6:
+                    // البحث يقصرها على المطابق.
+                    for (final line in _visibleLines)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: Column(
@@ -557,18 +742,46 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
                                 ),
                                 Expanded(
                                   flex: 2,
-                                  child: Text(
-                                      S.stockCountSystemQty(
-                                          _availByItem[line.itemId] ?? 0),
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      // س485 (CS-1): «النظامي» لقطة الفتح
+                                      // — عين ما يحسب عليه المحرك الفرق.
+                                      Text(
+                                          S.stockCountSnapshotQty(
+                                              line.systemQtyBase ?? 0),
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall),
+                                      // والآني تلميح ثانوي حين خالف —
+                                      // مخزون تحرك أثناء الجلسة.
+                                      if ((_availByItem[line.itemId] ??
+                                              line.systemQtyBase ??
+                                              0) !=
+                                          (line.systemQtyBase ?? 0))
+                                        Text(
+                                            S.stockCountLiveNowQty(
+                                                _availByItem[
+                                                    line.itemId] ?? 0),
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodySmall),
+                                    ],
+                                  ),
                                 ),
                                 Expanded(
                                   flex: 2,
                                   child: TextField(
-                                    controller: _counted[line.itemId],
+                                    // س485 (CS-4): متحكم كسول الإنشاء.
+                                    controller: _controllerFor(line.itemId),
+                                    focusNode: _focusNodeFor(line.itemId),
                                     keyboardType: TextInputType.number,
+                                    // س485 (CS-6): Enter ينتقل لعدّة السطر
+                                    // التالي — أساس العدّ بقارئ لوحة
+                                    // المفاتيح (وينجز مسح الباركود دورته).
+                                    onSubmitted: (_) =>
+                                        _focusNextLine(line.itemId),
                                     // الفرق الحي يُبنى لحظة الكتابة (نمط D-106:
                                     // القراءة الحية بجانب الإدخال)
                                     onChanged: (_) => setState(() {}),
@@ -579,7 +792,8 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
                                 ),
                                 Expanded(
                                   flex: 2,
-                                  child: Text(_liveDiff(line.itemId),
+                                  child: Text(_liveDiff(line.itemId,
+                                      line.systemQtyBase ?? 0),
                                       style: Theme.of(context)
                                           .textTheme
                                           .bodySmall),
@@ -638,6 +852,17 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
                           ],
                         ),
                       ),
+                    // س485 (CS-4): توسيع أسطر الجلسة — عين زر السجل
+                    // (الباقي بعد البحث إن كُتب).
+                    if (_search.text.trim().isEmpty
+                        ? _lines.length > _linesDisplayLimit
+                        : false)
+                      listDisplayExpandButton(
+                        context: context,
+                        remaining: _lines.length - _linesDisplayLimit,
+                        onExpand: () => setState(
+                            () => _linesDisplayLimit += kListDisplayPageSize),
+                      ),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
@@ -652,6 +877,13 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
                           onPressed: _busy ? null : _addFoundItem,
                           icon: const Icon(Icons.add),
                           label: Text(S.stockCountItemFound),
+                        ),
+                        // س485 (CS-6): مسح باركود يركّز سطر بضاعته —
+                        // أساس العدّ بالكاميرا والقارئ.
+                        OutlinedButton.icon(
+                          onPressed: _busy ? null : _scanToLine,
+                          icon: const Icon(Icons.qr_code_scanner),
+                          label: Text(S.stockCountScanAction),
                         ),
                         FilledButton.icon(
                           onPressed: _busy ? null : _postSession,
@@ -709,11 +941,13 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
     );
   }
 
-  String _liveDiff(int itemId) {
+  /// س485 (CS-1): الفرق الحي بلقطة فتح الجلسة — لا بالرصيد الآني —
+  /// فالسطر يقول ما سيُرحَّل به، والآني تلميحه الخاص بجانبه.
+  String _liveDiff(int itemId, int systemQty) {
     // س115: الفرق بالمخزونية من المستوى المختار لا من المدخل الخام.
     final countedBase = _countedBaseOf(itemId);
     if (countedBase == null) return S.stockCountNoCount;
-    final system = _availByItem[itemId] ?? 0;
+    final system = systemQty;
     final diff = countedBase - system;
     if (diff == 0) return S.stockCountMatches;
     return diff < 0
@@ -802,8 +1036,9 @@ class _StartSessionDialogState extends State<_StartSessionDialog> {
         setState(() => _error = '${firstStockCountError(e.errors)}${dqTag(e)}');
       }
     } catch (e) {
+      // س485 (CS-7): خطأ مسمّى — عين درس الحفظ.
       await dqLog(widget.db, e, context: 'stock_count.create');
-      if (mounted) setState(() => _error = '$e${dqTag(e)}');
+      if (mounted) setState(() => _error = S.stockCountStartFailed(dqTag(e)));
     }
   }
 
@@ -871,6 +1106,9 @@ class _StartSessionDialogState extends State<_StartSessionDialog> {
               keyboardType: TextInputType.datetime,
               decoration: InputDecoration(
                   labelText: S.stockCountDateHint,
+                  // س485 (CS-5): إفصاح صادق — القيد بتاريخ يوم الترحيل لا
+                  // يوم الفتح (ن-76) فبقيت الجلسة أياماً فلا مفاجأة.
+                  helperText: S.stockCountSettleDateHint,
                   suffixIcon: calendarPickerSuffix(context, _date)),
             ),
           ],

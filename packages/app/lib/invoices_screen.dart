@@ -555,12 +555,17 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
       if (info != null) {
         // خانات الأساس من جدول العملات — لسان الرسالة بعملة الأساس.
         var baseUnits = 2;
+        String? baseCode;
         for (final c in await widget.db.currenciesOf()) {
-          if (c.isBase) baseUnits = c.minorUnits;
+          if (c.isBase) {
+            baseUnits = c.minorUnits;
+            baseCode = c.code;
+          }
         }
         if (!mounted) return;
         if (!await confirmCreditLimitExcess(context,
-            info: info, baseMinorUnits: baseUnits)) {
+            info: info, baseMinorUnits: baseUnits,
+            baseCurrencyCode: baseCode)) {
           return; // «رجوع» — لا ترحيل بلا قرار صريح
         }
       }

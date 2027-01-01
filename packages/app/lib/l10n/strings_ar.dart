@@ -2007,6 +2007,23 @@ abstract final class SAr {
   static const String stockCountSessionOpened = 'فُتحت جلسة الجرد — عدّ كل الأسطر ثم رحّلها';
   static String stockCountSessionSummary(Object? p1, Object? p2, Object? p3, Object? p4, Object? p5) => '${p1} — ${p2}/${p3} معدود — عجز ${p4} وزيادة ${p5}';
   static const String stockCountSessionsLog = 'سجل جلسات الجرد';
+  /// س485 (CS-1..7): لقطة الجرد الموحدة وحفظ المكتوب والأداء والإفصاح
+  /// والأخطاء المسمّاة.
+  static String stockCountSnapshotQty(Object? p1) => 'لقطة الفتح: ${p1}';
+  static String stockCountLiveNowQty(Object? p1) => 'الحالي الآن: ${p1}';
+  static const String stockCountSettleIntroSnapshot =
+      'ستُسوّى الفروقات التالية ضد لقطة أرصدة لحظة فتح الجلسة — لا الأرصدة الآنية:';
+  /// س485 (CS-6): أدوات العدّ — المسح والبحث.
+  static const String stockCountScanAction = 'مسح باركود';
+  static String stockCountScanUnknown(Object? p1) =>
+      'الرمز «${p1}» ليس بضاعة بهذه الجلسة — فالرمز إما غير مرتبط بأي صنف أو بضاعته خارج نطاق الجلسة';
+  static const String stockCountSearchHint = 'بحث في أسطر الجلسة — بالاسم أو الكود';
+  static const String stockCountSettleDateHint =
+      'قيد التسوية يؤرَّخ بتاريخ يوم الترحيل لا بتاريخ فتح الجلسة';
+  static String stockCountSaveFailed(Object? p1) => 'تعذّر حفظ العدّات — ${p1}';
+  static String stockCountPostFailed(Object? p1) => 'تعذّر ترحيل الجلسة — ${p1}';
+  static String stockCountCancelFailed(Object? p1) => 'تعذّر إلغاء الجلسة — ${p1}';
+  static String stockCountStartFailed(Object? p1) => 'تعذّر فتح الجلسة — ${p1}';
   static const String stockCountSettleIntro = 'ستُسوّى الفروقات التالية ضد الأرصدة الآنية:';
   static String stockCountShortageOf(Object? p1) => 'عجز ${p1}';
   static const String stockCountShortageWord = 'عجز';

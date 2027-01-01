@@ -81,6 +81,10 @@ Future<bool> confirmCreditLimitExcess(
   BuildContext context, {
   required CreditLimitExcessInfo info,
   required int baseMinorUnits,
+
+  /// س485 (IS-13): كود عملة الأساس — المبالغ الثلاثة بعملتها الصادقة
+  /// (الغائب: بلا كود — أرقام بلسان مجهول).
+  String? baseCurrencyCode,
 }) async {
   final proceed = await showDialog<bool>(
     context: context,
@@ -89,9 +93,12 @@ Future<bool> confirmCreditLimitExcess(
       content: Text(
         S.creditLimitExceededBody(
             info.partyName,
-            formatMoneyMinor(info.netAfterMinor, baseMinorUnits),
-            formatMoneyMinor(info.limitMinor, baseMinorUnits),
-            formatMoneyMinor(info.excessMinor, baseMinorUnits)),
+            formatMoneyMinor(info.netAfterMinor, baseMinorUnits,
+                code: baseCurrencyCode),
+            formatMoneyMinor(info.limitMinor, baseMinorUnits,
+                code: baseCurrencyCode),
+            formatMoneyMinor(info.excessMinor, baseMinorUnits,
+                code: baseCurrencyCode)),
       ),
       actions: [
         TextButton(

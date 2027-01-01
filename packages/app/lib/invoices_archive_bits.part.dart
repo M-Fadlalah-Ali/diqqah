@@ -226,6 +226,11 @@ class _LineUi {
   String? priceError;
   String? descError;
 
+  /// س485 (IS-13): وسم حقلي خصم السطر وضريبته — كأخوتهما الثلاثة
+  /// (خطأ الحقل تحت حقله لا بشريط عام بلا تمييز).
+  String? discountError;
+  String? taxError;
+
   final TextEditingController qty = TextEditingController();
   final TextEditingController price = TextEditingController();
   final TextEditingController discount = TextEditingController();

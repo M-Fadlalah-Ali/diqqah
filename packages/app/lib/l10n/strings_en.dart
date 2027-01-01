@@ -1987,6 +1987,24 @@ abstract final class SEn {
   static const String stockCountSessionOpened = 'Counting session opened — count every row then post it';
   static String stockCountSessionSummary(Object? p1, Object? p2, Object? p3, Object? p4, Object? p5) => '${p1} — ${p2}/${p3} counted — shortage ${p4} and surplus ${p5}';
   static const String stockCountSessionsLog = 'Counting sessions log';
+  /// س485 (CS-1..7): unified count snapshot, typed-count preservation,
+  /// performance, disclosure, and named failures.
+  static String stockCountSnapshotQty(Object? p1) => 'Opening snapshot: ${p1}';
+  static String stockCountLiveNowQty(Object? p1) => 'Live now: ${p1}';
+  static const String stockCountSettleIntroSnapshot =
+      'The following differences will be settled against the opening snapshot of session start — not current balances:';
+  /// س485 (CS-6): counting tools — scanning and search.
+  static const String stockCountScanAction = 'Scan barcode';
+  static String stockCountScanUnknown(Object? p1) =>
+      'Code «${p1}» is not a good of this session — it is either not linked to any item or its good is outside the session scope';
+  static const String stockCountSearchHint =
+      'Search session lines — by name or code';
+  static const String stockCountSettleDateHint =
+      'The settlement entry is dated on the posting day, not the session opening date';
+  static String stockCountSaveFailed(Object? p1) => 'Failed to save the counts — ${p1}';
+  static String stockCountPostFailed(Object? p1) => 'Failed to post the session — ${p1}';
+  static String stockCountCancelFailed(Object? p1) => 'Failed to cancel the session — ${p1}';
+  static String stockCountStartFailed(Object? p1) => 'Failed to open the session — ${p1}';
   static const String stockCountSettleIntro = 'The following differences will be settled against current balances:';
   static String stockCountShortageOf(Object? p1) => 'Shortage ${p1}';
   static const String stockCountShortageWord = 'Shortage';

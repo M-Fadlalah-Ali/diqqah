@@ -121,7 +121,9 @@ void main() {
 
     expect(find.textContaining('جارٍ'), findsWidgets);
     expect(find.textContaining('زيت محلي (Z-100)'), findsOneWidget);
-    expect(find.textContaining('بالنظام: 10'), findsOneWidget);
+    // س485 (CS-1): «النظامي» صار لقطة فتح الجلسة — عين ما يحسب
+    // عليه المحرك الفرق فالعرض صادق بما سيُرحَّل.
+    expect(find.textContaining('لقطة الفتح: 10'), findsOneWidget);
 
     // عدّ 9 — الفرق الآني «عجز 1» يظهر قبل الحفظ (س-19: تُراجع الفروقات)
     await tester.enterText(find.widgetWithText(TextField, 'المعدود'), '9');

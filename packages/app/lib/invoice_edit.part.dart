@@ -76,6 +76,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   bool _rateStale = false;
   final TextEditingController _discount = TextEditingController();
 
+  /// س485 (IS-13): وسم حقل خصم الرأس — نسبةً كان أم مبلغاً.
+  String? _discountError;
+
   /// D-298 (س275): نمط الخصم — نسبة افتراضاً (القائم كله)، والمبلغ
   /// بجواب المالك «يجب إتاحة خصم الفاتورة بالنسبة وبالمبلغ».
   _DiscountMode _discountMode = _DiscountMode.rate;
@@ -244,6 +247,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   final GlobalKey<State<StatefulWidget>> _partyKey = GlobalKey();
   final GlobalKey<State<StatefulWidget>> _boxKey = GlobalKey();
   final GlobalKey<State<StatefulWidget>> _fxKey = GlobalKey();
+
+  /// س485 (IS-13): مفتاح كشف حقل خصم الرأس — عين أخوته.
+  final GlobalKey<State<StatefulWidget>> _discountKey = GlobalKey();
   String? _dateError;
   String? _dueError;
   String? _partyError;
@@ -253,6 +259,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
 
   /// المتاح لكل صنف من المستودع المختار (D-106 قراءة خالصة — س-108).
   Map<int, int> _stockAvail = {};
+
+  /// س485 (IS-15): حارس تزامن استشارة المخزون.
+  bool _stockReloadInFlight = false;
 
   /// س102: خيار حجز المعلّقات وخريطته — بالإعداد المعتمد تُخصم حجوزات
   /// فواتير المندوب المعلّقة من العرض فيرى البائع والمندوب الحقيقة:
@@ -652,19 +661,27 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   /// تحديث خريطة المتاح بعد تبديل المستودع (س-108/D-106) — وس102:
   /// وخريطة الحجز معها فلا يرى المستخدم حجوزات مستودع غريب.
   Future<void> _reloadStock() async {
-    final wid = _warehouseId;
-    if (wid == null) return;
-    final avail = await widget.db.stockQuantitiesByItem(warehouseId: wid);
-    final reserveOn = await widget.db.heldInvoicesReserveQty();
-    final reserved = reserveOn
-        ? await widget.db.heldSaleReservationsByItem(warehouseId: wid)
-        : const <int, int>{};
-    if (!mounted) return;
-    setState(() {
-      _stockAvail = avail;
-      _reserveEnabled = reserveOn;
-      _reservedQty = reserved;
-    });
+    // س485 (IS-15): حارس التزامن — كتابات متتابعة تندمج في استشارة واحدة
+    // (الأخيرة تكفي فالنتيجة لحظتها).
+    if (_stockReloadInFlight) return;
+    _stockReloadInFlight = true;
+    try {
+      final wid = _warehouseId;
+      if (wid == null) return;
+      final avail = await widget.db.stockQuantitiesByItem(warehouseId: wid);
+      final reserveOn = await widget.db.heldInvoicesReserveQty();
+      final reserved = reserveOn
+          ? await widget.db.heldSaleReservationsByItem(warehouseId: wid)
+          : const <int, int>{};
+      if (!mounted) return;
+      setState(() {
+        _stockAvail = avail;
+        _reserveEnabled = reserveOn;
+        _reservedQty = reserved;
+      });
+    } finally {
+      _stockReloadInFlight = false;
+    }
   }
 
   /// إعادة تحميل آخر الأسعار الفعلية للطرف المختار (F-146/D-183) —
@@ -1103,6 +1120,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       if (added != null) {
         FocusScope.of(context).requestFocus(added.qtyFocus);
       }
+      // س485 (IS-15): تلميح «المتاح» يقرأ لحظة اختيار الصنف — لا لقطة
+      // فتح الشاشة — فبيعة من شاشة أو جهاز آخر لا تظهر رصيداً قديماً.
+      _reloadStock();
     });
   }
 
@@ -1331,9 +1351,13 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
         content: Text(
           S.creditLimitExceededBody(
               w.partyName,
-              formatMoneyMinor(w.netAfterMinor, _baseMinorUnits),
-              formatMoneyMinor(w.limitMinor, _baseMinorUnits),
-              formatMoneyMinor(w.excessMinor, _baseMinorUnits)),
+              // س485 (IS-13): المبالغ الثلاثة بعملتها — عين لسان الذمم.
+              formatMoneyMinor(w.netAfterMinor, _baseMinorUnits,
+                  code: _baseMessageCurrency?.code),
+              formatMoneyMinor(w.limitMinor, _baseMinorUnits,
+                  code: _baseMessageCurrency?.code),
+              formatMoneyMinor(w.excessMinor, _baseMinorUnits,
+                  code: _baseMessageCurrency?.code)),
         ),
         actions: [
           TextButton(
@@ -1446,10 +1470,14 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       _partyError = null;
       _boxError = null;
       _fxError = null;
+      // س485 (IS-13): خصم الرأس وخصم السطر وضريبته تُوسم كأخوتها.
+      _discountError = null;
       for (final l in _lines) {
         l.qtyError = null;
         l.priceError = null;
         l.descError = null;
+        l.discountError = null;
+        l.taxError = null;
       }
       for (var i = 0; i < errors.length; i++) {
         final e = errors[i];
@@ -1510,8 +1538,29 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
             _lines[idx].descError = t;
             ordered.add(_lines[idx].lineKey);
           }
+        } else if (e is InvoiceLineDiscountInvalid) {
+          // س485 (IS-13): خصم السطر بحقله — الفائض فوق قيمة السطر
+          // يُرى تحت حقل الخصم نفسه لا بشريط عام بلا تمييز.
+          final idx = e.lineIndex;
+          if (idx >= 0 && idx < _lines.length) {
+            _lines[idx].discountError = t;
+            ordered.add(_lines[idx].lineKey);
+          }
+        } else if (e is InvoiceLineTaxRateInvalid) {
+          // س485 (IS-13): ضريبة السطر بحقلها كذلك.
+          final idx = e.lineIndex;
+          if (idx >= 0 && idx < _lines.length) {
+            _lines[idx].taxError = t;
+            ordered.add(_lines[idx].lineKey);
+          }
+        } else if (e is InvoiceDiscountRateInvalid ||
+            e is InvoiceDiscountFixedInvalid) {
+          // س485 (IS-13): خصم الرأس بحقله — نسبةً كان أم مبلغاً
+          // (الحقل واحد بمنزله).
+          _discountError = t;
+          ordered.add(_discountKey);
         }
-        // ما سوى ذلك (لا أسطر، والصفر الإجمالي، والخصم الكلي،
+        // ما سوى ذلك (لا أسطر، والصفر الإجمالي،
         // والعملة، وأخطاء المجاميع) بالإشعار وحده — لا حقل له بعينه.
       }
     });
@@ -1894,7 +1943,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Expanded(
-                        child: TextField(
+                        // س485 (IS-13): مفتاح كشف حقل الخصم — على غلاف
+                        // الحقل فلا يمس مفتاحه الوثائقي القائم.
+                        child: KeyedSubtree(
+                          key: _discountKey,
+                          child: TextField(
                           key: const ValueKey('discount_field'),
                           controller: _discount,
                           keyboardType: _discountMode == _DiscountMode.rate
@@ -1909,9 +1962,12 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                                   minorUnits: _docMinorUnits),
                           ],
                           decoration: InputDecoration(
+                              // س485 (IS-13): خطأ الخصم بحقله.
+                              errorText: _discountError,
                               labelText: _discountMode == _DiscountMode.rate
                                   ? S.invoiceDiscountPercentHint
                                   : S.invoiceDiscountAmountHint),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -2075,7 +2131,14 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 onSelected: (it, prepareNext) =>
                     _fixItemLine(index, it, prepareNext: prepareNext),
                 onMultiSelected: _addItemsToLines,
-                onQueryChanged: () => setState(() {}),
+                onQueryChanged: () {
+                  setState(() {});
+                  // س485 (IS-15): الكتابة = استشارة المخزون — فالمتاح
+                  // يتجدد بها لا بفتح الشاشة، فبيع من شاشة أو جهاز آخر
+                  // لا يظهر رصيداً قديماً (حارس التزامن يدمج المتزاحم
+                  // فلا استعلام لكل ضغطة سريعة).
+                  _reloadStock();
+                },
                 onQuickCreate: (typed) => _quickCreateItemFor(index, typed),
                 freeLineAllowed: _freeLineAllowed,
                 onFreeLine: (typed) => _makeFreeLine(index, typed),
@@ -2279,6 +2342,8 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                       focusNode: line.discountFocus,
                       minorUnits: _docMinorUnits,
                       decoration:  InputDecoration(
+                          // س485 (IS-13): خطأ خصم السطر بحقله.
+                          errorText: line.discountError,
                           labelText: S.lineDiscountOptional),
                       onSubmitted: (_) {
                         if (!_taxActive) {
@@ -2307,6 +2372,8 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                           const PercentDecimalInputFormatter(),
                         ],
                         decoration: InputDecoration(
+                          // س485 (IS-13): خطأ ضريبة السطر بحقله.
+                          errorText: line.taxError,
                           labelText: S.lineTaxRateOptional,
                           helperText: line.taxSource,
                         ),

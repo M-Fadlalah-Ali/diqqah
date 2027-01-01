@@ -1842,6 +1842,17 @@ abstract final class S {
   static String get stockCountSessionOpened => _code == 'en' ? SEn.stockCountSessionOpened : SAr.stockCountSessionOpened;
   static String stockCountSessionSummary(Object? p1, Object? p2, Object? p3, Object? p4, Object? p5) => _code == 'en' ? SEn.stockCountSessionSummary(p1, p2, p3, p4, p5) : SAr.stockCountSessionSummary(p1, p2, p3, p4, p5);
   static String get stockCountSessionsLog => _code == 'en' ? SEn.stockCountSessionsLog : SAr.stockCountSessionsLog;
+  static String stockCountSnapshotQty(Object? p1) => _code == 'en' ? SEn.stockCountSnapshotQty(p1) : SAr.stockCountSnapshotQty(p1);
+  static String stockCountLiveNowQty(Object? p1) => _code == 'en' ? SEn.stockCountLiveNowQty(p1) : SAr.stockCountLiveNowQty(p1);
+  static String get stockCountSettleIntroSnapshot => _code == 'en' ? SEn.stockCountSettleIntroSnapshot : SAr.stockCountSettleIntroSnapshot;
+  static String get stockCountScanAction => _code == 'en' ? SEn.stockCountScanAction : SAr.stockCountScanAction;
+  static String stockCountScanUnknown(Object? p1) => _code == 'en' ? SEn.stockCountScanUnknown(p1) : SAr.stockCountScanUnknown(p1);
+  static String get stockCountSearchHint => _code == 'en' ? SEn.stockCountSearchHint : SAr.stockCountSearchHint;
+  static String get stockCountSettleDateHint => _code == 'en' ? SEn.stockCountSettleDateHint : SAr.stockCountSettleDateHint;
+  static String stockCountSaveFailed(Object? p1) => _code == 'en' ? SEn.stockCountSaveFailed(p1) : SAr.stockCountSaveFailed(p1);
+  static String stockCountPostFailed(Object? p1) => _code == 'en' ? SEn.stockCountPostFailed(p1) : SAr.stockCountPostFailed(p1);
+  static String stockCountCancelFailed(Object? p1) => _code == 'en' ? SEn.stockCountCancelFailed(p1) : SAr.stockCountCancelFailed(p1);
+  static String stockCountStartFailed(Object? p1) => _code == 'en' ? SEn.stockCountStartFailed(p1) : SAr.stockCountStartFailed(p1);
   static String get stockCountSettleIntro => _code == 'en' ? SEn.stockCountSettleIntro : SAr.stockCountSettleIntro;
   static String stockCountShortageOf(Object? p1) => _code == 'en' ? SEn.stockCountShortageOf(p1) : SAr.stockCountShortageOf(p1);
   static String get stockCountShortageWord => _code == 'en' ? SEn.stockCountShortageWord : SAr.stockCountShortageWord;
