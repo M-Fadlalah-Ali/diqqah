@@ -248,6 +248,7 @@ class _SyncWorkScreenState extends State<SyncWorkScreen> {
   Future<void> _issueCode() async {
     final snap = _snapshot;
     if (snap == null || !snap.isManager) return;
+    JoinCodeRecord? issued;
     await _mutate(() async {
       final text = await widget.db.joinCodeBookText();
       final book =
@@ -266,48 +267,51 @@ class _SyncWorkScreenState extends State<SyncWorkScreen> {
             'code_tail': record.code.substring(record.code.length - 4),
             'expires_utc': record.expiresAtUtc.toIso8601String(),
           });
-      if (mounted) {
-        // س492 (SW-1): الرمز يُعرض مرة واحدة بحوارٍ وزر نسخ — لا سنابارك
-        // خمس ثوانٍ يفوته منشغله (والنسخ حساس بمسح تلقائي عين MN-3).
-        await showDialog<void>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: Text(S.syncNewCodeTitle),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(S.syncJoinCodeSecretNote),
-                const SizedBox(height: 12),
-                SelectableText(formatJoinCode(record.code),
-                    style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1.5)),
-              ],
-            ),
-            actions: [
-              TextButton.icon(
-                onPressed: () {
-                  unawaited(
-                      copySensitiveWithAutoClear(formatJoinCode(record.code)));
-                  ScaffoldMessenger.of(dialogContext).showSnackBar(
-                    SnackBar(content: Text(S.clipboardSensitiveCopied)),
-                  );
-                },
-                icon: const Icon(Icons.copy),
-                label: Text(S.mainCopyAction),
-              ),
-              FilledButton(
-                key: const ValueKey('sync_new_code_done'),
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: Text(S.storageProceed),
-              ),
-            ],
-          ),
-        );
-      }
+      issued = record;
     });
+    final record = issued;
+    if (!mounted || record == null) return;
+    // س492 (SW-1): الرمز يُعرض مرة واحدة بحوارٍ وزر نسخ — لا سنابارك
+    // خمس ثوانٍ يفوته منشغله (والنسخ حساس بمسح تلقائي عين MN-3). الحوار
+    // بعد اكتمال المسار عمداً: انتظاره داخله كان يعوق تحديث اللقحة
+    // // خلفه فلا يظهر الصف الجديد إلا بإقفاله.
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(S.syncNewCodeTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(S.syncJoinCodeSecretNote),
+            const SizedBox(height: 12),
+            SelectableText(formatJoinCode(record.code),
+                style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.5)),
+          ],
+        ),
+        actions: [
+          TextButton.icon(
+            onPressed: () {
+              unawaited(
+                  copySensitiveWithAutoClear(formatJoinCode(record.code)));
+              ScaffoldMessenger.of(dialogContext).showSnackBar(
+                SnackBar(content: Text(S.clipboardSensitiveCopied)),
+              );
+            },
+            icon: const Icon(Icons.copy),
+            label: Text(S.mainCopyAction),
+          ),
+          FilledButton(
+            key: const ValueKey('sync_new_code_done'),
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(S.storageProceed),
+          ),
+        ],
+      ),
+    );
   }
 
   /// حلقة الانضمام س334/ن-65 (SM-3/SM-4) — الاستهلاك الموصول: الرمز
@@ -383,34 +387,16 @@ class _SyncWorkScreenState extends State<SyncWorkScreen> {
   Future<void> _revokeDevice(SyncDeviceRecord record) async {
     final snap = _snapshot;
     if (snap == null || !snap.isManager) return;
-    final reasonCtrl = TextEditingController();
-    final confirmed = await showDialog<bool>(
+    // س492 (SW-3 + درس DG-4 الموثق): الحوار يملك متحكمه ويلفه مع خروجه
+    // من الشجرة — تلفه قبل انتهاء انتقالة الخروج كان يرمي «استخدام بعد
+    // التلف». ويعيد سببه نصاً (أو null بالإلغاء) فلا متحكم خارج الحوار.
+    final reasonOrNull = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(S.syncRevokeTitle(record.deviceId)),
-        content: TextField(
-          controller: reasonCtrl,
-          decoration:       InputDecoration(
-            labelText: S.syncRevokeReason,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child:       Text(S.stockCountCancelShort),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child:       Text(S.syncRevokeAction),
-          ),
-        ],
-      ),
+      builder: (context) => _RevokeReasonDialog(
+          title: S.syncRevokeTitle(record.deviceId)),
     );
-    // س492 (SW-3): السبب يُقرأ لحظة إقفال الحوار والمتحكم يُتلف — لا
-    // تسرب متحكمات (درس UR-5 ذاته بملكيته).
-    final reason = confirmed == true ? reasonCtrl.text.trim() : '';
-    reasonCtrl.dispose();
-    if (confirmed != true) return;
+    final reason = reasonOrNull?.trim() ?? '';
+    if (reasonOrNull == null) return;
     await _mutate(() async {
       final text = await widget.db.deviceRegistryText();
       final registry = text == null
@@ -732,6 +718,48 @@ class _SyncWorkScreenState extends State<SyncWorkScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// س492 (SW-3 — درس DG-4 الموثق بس481): حوار سبب الإبطال يملك متحكمه
+/// ويتلفه بخروجه من الشجرة — ويعيد النص أو null بالإلغاء.
+class _RevokeReasonDialog extends StatefulWidget {
+  final String title;
+  const _RevokeReasonDialog({required this.title});
+
+  @override
+  State<_RevokeReasonDialog> createState() => _RevokeReasonDialogState();
+}
+
+class _RevokeReasonDialogState extends State<_RevokeReasonDialog> {
+  final _reasonCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _reasonCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: TextField(
+        controller: _reasonCtrl,
+        autofocus: true,
+        decoration: InputDecoration(labelText: S.syncRevokeReason),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(S.stockCountCancelShort),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_reasonCtrl.text),
+          child: Text(S.syncRevokeAction),
+        ),
+      ],
     );
   }
 }

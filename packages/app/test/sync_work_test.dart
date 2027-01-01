@@ -18,6 +18,8 @@ import 'package:diqqah_app/follow_ups_screen.dart';
 import 'package:diqqah_app/settings_screen.dart';
 import 'package:diqqah_app/sync_work_screen.dart';
 
+import 'l10n/app_strings.dart';
+
 import 'settings_sheets_helper.dart';
 import 'test_guard.dart';
 
@@ -104,11 +106,18 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    // الرمز بالعرض بصيغته البشرية — ثمانية محارف بفاصل.
+    // الرمز بالعرض بصيغته البشرية — ثمانية محارف بفاصل (بالحوار مرة
+    // واحدة س492/SW-1 وبالصف خلفه — find.text يخترق حاجز الحوار).
     expect(find.textContaining('-'), findsWidgets,
         reason: 'صيغة XXXX-XXXX معروضة');
     expect(find.text('بانتظار الاستهلاك'), findsOneWidget);
     expect(find.textContaining('صالح 24 ساعة واستهلاك واحد'), findsOneWidget);
+    // س492 (SW-1): الرمز يُعرض مرة واحدة بحوارٍ وزر نسخ — إقفاله قبل
+    // بقية المسار (كان سنابارك خمس ثوانٍ).
+    expect(find.text(S.syncNewCodeTitle), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('sync_new_code_done')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
 
     // الكتاب بالقاعدة كنص JSON سليم والأبجدية بلا ملتبس.
     final bookText = await db.joinCodeBookText();
@@ -328,9 +337,11 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('sync_issue_code')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    // تصريف رسالة الرمز الجديد (5 ثوانٍ) فلا تغطي زر الانضمام أسفل
-    // الشاشة عند النقر.
-    await tester.pump(const Duration(seconds: 6));
+    // س492 (SW-1): الرمز بحوارٍ لمرة واحدة — إقفاله قبل الانضمام
+    // (كان تصريف سنابارك الخمس ثوانٍ يحتاج مضخة 6 ثوان).
+    await tester.tap(find.byKey(const ValueKey('sync_new_code_done')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     final book0 = JoinCodeBook.fromJson((await db.joinCodeBookText())!);
     final code = book0.records.single.code;
 

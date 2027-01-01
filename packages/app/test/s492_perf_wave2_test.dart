@@ -159,9 +159,11 @@ void main() {
           archive: const CloudArchiveUiState(),
         );
 
-    // غير المدير: القناع لا النص.
+    // غير المدير: القناع لا النص (مفتاح مميز — الحالة تُنشأ من جديد
+    // لكل وجه: initState لا يعاد بpumpWidget لذات النوع).
     await tester.pumpWidget(MaterialApp(
         home: SyncWorkScreen(
+            key: const ValueKey('sync_non_manager_view'),
             db: db, loadOverride: () async => snapshotOf(false))));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -169,9 +171,10 @@ void main() {
         reason: 'SW-1: الرمز سر انضمام لمرة واحدة — غير المدير لا يراه');
     expect(find.text(S.syncCodeMasked), findsOneWidget);
 
-    // المدير: النص ظاهر كما كان.
+    // المدير: النص ظاهر كما كان (مفتاح مميز — وجه جديد بلقحة جديدة).
     await tester.pumpWidget(MaterialApp(
         home: SyncWorkScreen(
+            key: const ValueKey('sync_manager_view'),
             db: db, loadOverride: () async => snapshotOf(true))));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
