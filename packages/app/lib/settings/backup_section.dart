@@ -231,17 +231,25 @@ class _BackupSectionState extends State<BackupSection> {
 
   /// حجم مجلد الصور الحي — يُقرأ عند الفتح وبعد كل استعادة (onRestored
   /// يعيد بناء الشاشة فتُقرأ من جديد).
-  void _loadImagesInfo() {
+  /// س487 (BX-4): مشيّة غير متزامنة (list/length لا listSync/lengthSync)
+  /// — آلاف الصور لم تعد تجمد فتح الإعدادات (نمط FE-2).
+  Future<void> _loadImagesInfo() async {
     final dir = Directory(imagesDirFor(widget.dbPath));
     var bytes = 0;
     var count = 0;
-    if (dir.existsSync()) {
-      for (final e in dir.listSync(recursive: true)) {
-        if (e is File) {
-          bytes += e.lengthSync();
-          count++;
+    try {
+      if (await dir.exists()) {
+        await for (final e in dir.list(recursive: true)) {
+          if (e is File) {
+            bytes += await e.length();
+            count++;
+          }
         }
       }
+    } catch (_) {
+      // مجلد غائب أو غير قابل للقراء لحظتها — الصفر الصادق لا كسر فتح.
+      bytes = 0;
+      count = 0;
     }
     if (mounted) {
       setState(() {
@@ -919,9 +927,12 @@ class _BackupSectionState extends State<BackupSection> {
     final catalog = center?.store?.catalog;
     final lastSuccess = catalog?.lastSuccess ?? const {};
     final manager = widget.session?.permissions.isAll ?? false;
-    String fmt(DateTime? t) => t == null
-        ? S.notCreatedYet
-        : '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
+    // س487 (BG-3): بتوقيت الجهاز المحلي — معيار شاشات النسخ الموحد.
+    String fmt(DateTime? t) {
+      if (t == null) return S.notCreatedYet;
+      final l = t.toLocal();
+      return '${l.year}-${l.month.toString().padLeft(2, '0')}-${l.day.toString().padLeft(2, '0')}';
+    }
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -1266,12 +1277,18 @@ class _AutoBackupCardState extends State<_AutoBackupCard> {
   Widget build(BuildContext context) {
     final center = BackupCenter.instance;
     final lanes = diqqahLanesOf(context);
-    String fmtDay(DateTime? t) => t == null
-        ? S.notCreatedYet
-        : '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
-    String fmtClock(DateTime? t) => t == null
-        ? S.notCreatedYet
-        : '${fmtDay(t)} ${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+    // س487 (BG-3): بتوقيت الجهاز المحلي — معيار شاشات النسخ الموحد.
+    String fmtDay(DateTime? t) {
+      if (t == null) return S.notCreatedYet;
+      final l = t.toLocal();
+      return '${l.year}-${l.month.toString().padLeft(2, '0')}-${l.day.toString().padLeft(2, '0')}';
+    }
+
+    String fmtClock(DateTime? t) {
+      if (t == null) return S.notCreatedYet;
+      final l = t.toLocal();
+      return '${fmtDay(t)} ${l.hour.toString().padLeft(2, '0')}:${l.minute.toString().padLeft(2, '0')}';
+    }
     final catalog = center?.store?.catalog;
     final health = center?.health.value;
     final quotaUsed = (health != null && center != null)

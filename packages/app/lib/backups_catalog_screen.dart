@@ -20,12 +20,12 @@ import 'session.dart';
 import 'dq_log.dart';
 import 'l10n/app_strings.dart';
 
-/// شارة لافتة النافذة المفتوحة بالكتالوج.
-      String _rollbackBannerTitle = S.backupsUndoWindowOpen;
+/// شارة لافتة النافذة المفتوحة بالكتالوج — س487 (BG-4): موصلة تتبع
+/// تبديل اللغة (كانت تُحسب مرة عند أول استعمال فتتجمد على لغتها).
+String get _rollbackBannerTitle => S.backupsUndoWindowOpen;
 
-/// رسالة انتهاء النافذة — لفظ §25.7 الموثق حرفاً.
-      String _rollbackClosedMessage =
-    S.backupsNoMoreUndo;
+/// رسالة انتهاء النافذة — لفظ §25.7 الموثق حرفاً — موصلة كذلك.
+String get _rollbackClosedMessage => S.backupsNoMoreUndo;
 
 class BackupsCatalogScreen extends StatefulWidget {
   final DiqqahDatabase db;
@@ -59,15 +59,11 @@ class _BackupsCatalogScreenState extends State<BackupsCatalogScreen> {
   }
 
   Future<void> _reload() async {
+    // س487 (BG-1): فتح بلا مركز صار بمحملاته الثلاثة (عين مركز النسخ) —
+    // المخزن بلا محملات كان يحفظ «فشل تحقق» لنسخ سليمة بالفهرس.
     final store = BackupCenter.instance?.store ??
-        await GfsBackupStore.open(
-          backupsDir: Directory(p.join(
-              Directory(widget.dbPath).parent.path, 'backups')),
-          dbDir: Directory(Directory(widget.dbPath).parent.path),
-          deviceIdFull: await widget.db.deviceId(),
-          schemaVersion: DiqqahDatabase.schemaVersionValue,
-          appVersion: kAppVersion,
-        );
+        await openGfsStoreWithSecrets(
+            db: widget.db, dbPath: widget.dbPath);
     final snaps = await store.scanSnapshots();
     // الحارس يقيّم هنا: أول كتابة تتجاوز خط الأساس تُغلق وتسجل الحدث.
     RollbackWindowState? window;
@@ -91,25 +87,41 @@ class _BackupsCatalogScreenState extends State<BackupsCatalogScreen> {
   Set<String> _floorNames() =>
       protectedFloorFileNames(_store?.catalog.entries ?? const []);
 
+  /// س487 (BG-4): انشغال التحقق — تحقق كامل ثقيل فلا نقرات متزاحمة
+  /// ولا استثناء يضيع بلا سجل.
+  bool _verifyBusy = false;
+
   Future<void> _verify(BackupCatalogEntry entry) async {
     final store = _store;
-    if (store == null) return;
-    final outcome = entry.kind == BackupScheduleKind.hourly ||
-            entry.kind == BackupScheduleKind.manual
-        ? await store.verifyQuick(_pathOf(entry))
-        : await store.verifyFull(_pathOf(entry));
-    store.catalog.addEntry(entry.copyWith(
-      verifyState: outcome.ok ? outcome.state : BackupVerifyState.failed,
-      sha256Hex: outcome.sha256Hex ?? entry.sha256Hex,
-      schemaVersion: outcome.schemaVersion ?? entry.schemaVersion,
-    ));
-    await store.saveCatalog();
-    await _reload();
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(outcome.ok
-            ? S.backupsVerifyOk(outcome.state == BackupVerifyState.full ? S.backupsVerifyFull : S.backupsVerifyQuick)
-            : S.backupsVerifyFailed(outcome.reason ?? ''))));
+    if (store == null || _verifyBusy) return;
+    setState(() => _verifyBusy = true);
+    try {
+      final outcome = entry.kind == BackupScheduleKind.hourly ||
+              entry.kind == BackupScheduleKind.manual
+          ? await store.verifyQuick(_pathOf(entry))
+          : await store.verifyFull(_pathOf(entry));
+      store.catalog.addEntry(entry.copyWith(
+        verifyState: outcome.ok ? outcome.state : BackupVerifyState.failed,
+        sha256Hex: outcome.sha256Hex ?? entry.sha256Hex,
+        schemaVersion: outcome.schemaVersion ?? entry.schemaVersion,
+      ));
+      await store.saveCatalog();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(outcome.ok
+              ? S.backupsVerifyOk(outcome.state == BackupVerifyState.full ? S.backupsVerifyFull : S.backupsVerifyQuick)
+              : S.backupsVerifyFailed(outcome.reason ?? ''))));
+    } catch (e) {
+      // س487 (BG-4): الخطأ مسمّى مسجلاً — ولا كتابة «فشل» بالفهرس فالفشل
+      // هنا فشل تنفيذ لا فشل نسخة.
+      await dqLog(widget.db, e, context: 'backups.verify');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(S.backupsVerifyFailed(dqTag(e)))));
+    } finally {
+      _verifyBusy = false;
+      await _reload();
+    }
   }
 
   String _pathOf(BackupCatalogEntry e) => p.join(
@@ -223,11 +235,13 @@ class _BackupsCatalogScreenState extends State<BackupsCatalogScreen> {
     try {
       await _store!.deleteBackupManually(
           fileName: entry.fileName, folderId: entry.folderId);
-    } on GfsBackupException catch (e) {
+    } catch (e) {
+      // س487 (BG-4): كل الأخطاء مسمّاة مسجلة — لا GfsBackupException وحده
+      // (خطأ نظام الملفات كان يضيع صامتاً).
       await dqLog(widget.db, e, context: 'backups.delete');
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$e${dqTag(e)}')));
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(S.backupsDeleteFailed(dqTag(e)))));
       }
     }
     await _reload();
@@ -357,7 +371,7 @@ class _BackupsCatalogScreenState extends State<BackupsCatalogScreen> {
       ),
       title: Text('${e.kind.label} — ${e.fileName}'),
       subtitle: Text(
-          '${_formatUtc(e.atUtc)} • ${(e.sizeBytes / 1024).toStringAsFixed(0)}KB'
+          '${_formatUtc(e.atUtc)} • ${formatBackupSize(e.sizeBytes)}'
           '${e.includesImages ? S.backupsWithAttachmentsSuffix : ''}'
           '${e.deviceTag.isNotEmpty ? S.backupsDeviceSuffix(e.deviceTag) : ''}'
           ' • $verifyLabel'
@@ -380,7 +394,7 @@ class _BackupsCatalogScreenState extends State<BackupsCatalogScreen> {
       ),
       title: Text('${s.typeLabel} — ${s.fileName}'),
       subtitle: Text(
-          '${_formatUtc(s.modifiedUtc)} • ${(s.sizeBytes / 1024).toStringAsFixed(0)}KB'
+          '${_formatUtc(s.modifiedUtc)} • ${formatBackupSize(s.sizeBytes)}'
           '${pinned ? S.backupsPinnedSuffix : S.backupsStandingSuffix}'),
     );
   }
@@ -394,6 +408,7 @@ class _BackupsCatalogScreenState extends State<BackupsCatalogScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
+              enabled: !_verifyBusy,
               leading: const Icon(Icons.fact_check),
               title:       Text(S.backupsVerifyAction),
               onTap: () {
@@ -446,7 +461,12 @@ class _BackupsCatalogScreenState extends State<BackupsCatalogScreen> {
     );
   }
 
-  String _formatUtc(DateTime utc) =>
-      '${utc.year}-${utc.month.toString().padLeft(2, '0')}-${utc.day.toString().padLeft(2, '0')} '
-      '${utc.hour.toString().padLeft(2, '0')}:${utc.minute.toString().padLeft(2, '0')} UTC';
+  /// س487 (BG-3): بتوقيت الجهاز المحلي — معيار شاشات النسخ الموحد
+  /// (نمط المزامنة) لا لاحقة UTC كاذبة عن وقت محلي.
+  String _formatUtc(DateTime utc) {
+    final t = utc.toLocal();
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${t.year}-${two(t.month)}-${two(t.day)} '
+        '${two(t.hour)}:${two(t.minute)}';
+  }
 }

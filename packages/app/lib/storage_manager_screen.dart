@@ -68,15 +68,11 @@ class _StorageManagerScreenState extends State<StorageManagerScreen> {
 
   Future<void> _reload() async {
     final session = await loadSession(widget.db);
+    // س487 (BG-1): فتح بلا مركز بمحملاته الثلاثة — عين الكتالوج (لا
+    // «فشل تحقق» مزيف لنسخ سليمة).
     final store = BackupCenter.instance?.store ??
-        await GfsBackupStore.open(
-          backupsDir: Directory(
-              p.join(Directory(widget.dbPath).parent.path, 'backups')),
-          dbDir: Directory(Directory(widget.dbPath).parent.path),
-          deviceIdFull: await widget.db.deviceId(),
-          schemaVersion: DiqqahDatabase.schemaVersionValue,
-          appVersion: kAppVersion,
-        );
+        await openGfsStoreWithSecrets(
+            db: widget.db, dbPath: widget.dbPath);
 
     // قاعدة البيانات + جانبياتها (wal/shm) — ملف القاعدة الوحيد F-012.
     var dbBytes = 0;
@@ -162,15 +158,9 @@ class _StorageManagerScreenState extends State<StorageManagerScreen> {
     });
   }
 
-  String _fmt(int bytes) {
-    if (bytes >= 1024 * 1024 * 1024) {
-      return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)}GB';
-    }
-    if (bytes >= 1024) {
-      return '${(bytes / 1024).toStringAsFixed(0)}KB';
-    }
-    return '${bytes}B';
-  }
+  /// س487 (BG-4): بالصياغة الإنسانية الموحدة (سلم كيلوبايت/ميغابايت/
+  /// غيغابايت بلسان الفهرس) — لا قفزة من KB إلى GB.
+  String _fmt(int bytes) => formatBackupSize(bytes);
 
   Future<void> _showCleanupProposal() async {
     if (_cleanupPlan.isEmpty) return;
@@ -389,8 +379,11 @@ class _StorageManagerScreenState extends State<StorageManagerScreen> {
         ),
       );
 
-  String _formatUtc(DateTime utc) =>
-      '${utc.year}-${utc.month.toString().padLeft(2, '0')}-'
-      '${utc.day.toString().padLeft(2, '0')} '
-      '${utc.hour.toString().padLeft(2, '0')}:${utc.minute.toString().padLeft(2, '0')} UTC';
+  /// س487 (BG-3): بتوقيت الجهاز المحلي — معيار شاشات النسخ الموحد.
+  String _formatUtc(DateTime utc) {
+    final t = utc.toLocal();
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${t.year}-${two(t.month)}-${two(t.day)} '
+        '${two(t.hour)}:${two(t.minute)}';
+  }
 }

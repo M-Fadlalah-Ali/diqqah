@@ -17,6 +17,7 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:flutter/foundation.dart';
 
 import 'db_key_vault.dart';
+import 'dq_log.dart';
 import 'auto_backup_prefs.dart';
 import 'device_status.dart';
 import 'item_images.dart';
@@ -60,7 +61,7 @@ class BackupHealth {
 }
 
 /// عتبة البطارية لتخطي الساعية (تكليف §8-3) — أندرويد.
-      int kHourlyBatteryFloorPercent = 20;
+      const int kHourlyBatteryFloorPercent = 20;
 
 /// إصدار التطبيق الموحد — يُسجل بصفوف الكتالوج (appVersion) ويُعرض
 /// بقسم إدارة التخزين. مصدر واحد لا نصوص متناثرة (س136) — وس205
@@ -363,7 +364,58 @@ class BackupHealth {
 /// — س422: الترقيم الموحد 0.328.0+129 — محجوز لبناء b129
 /// (versionCode 2129 بعرف س231 — تشغيلات البناء 128 فالقادم 129 —
 /// يتحقق رقمُه من التشغيل الفعلي).
-      String kAppVersion = '0.333.0+134';
+      const String kAppVersion = '0.333.0+134';
+
+/// س487 (BG-4): حجم ملفات النسخ بالصياغة الإنسانية — لا كيلوبايت خام
+/// (524288KB) — بلسان الفهرس (كيلوبايت/ميغابايت/غيغابايت) وبنمط صور
+/// المرفقات ذاته (س-129: عشرية واحدة تحت العشرة وصفر فوقها).
+String formatBackupSize(int bytes) {
+  if (bytes <= 0) return S.kilobytesCount('0');
+  final kb = bytes / 1024;
+  if (kb < 1024) return S.kilobytesCount(kb.toStringAsFixed(kb < 10 ? 1 : 0));
+  final mb = kb / 1024;
+  if (mb < 1024) return S.megabytesCount(mb.toStringAsFixed(1));
+  return S.gigabytesCount((mb / 1024).toStringAsFixed(2));
+}
+
+/// س487 (BG-1): فتح مخزن النسخ بمحملاته الثلاثة (القفل ومواد الخزنة
+/// وجذر السجلات) — للمسارات التي تفتحه بلا مركز (كتالوج النسخ ومدير
+/// التخزين بعد إغلاق مركز أو أثناء لحاق إقلاعه): المخزن بلا محملات
+/// كان يعجز عن فك النسخ المغلفة بمفاتيح الخزنة فيحفظ «فشل تحقق» لنسخ
+/// سليمة بالفهرس — فتقود التقليم والتدوير إلى حذفها. المحملات نفسها
+/// التي يفتح بها المركز مخزنه حرفاً (فاشل القراءة ينخفض null — انخفاض
+/// موثق لا صمت، وبرمزه بسجل الأخطاء من طرف المركز وحده هنا).
+Future<GfsBackupStore> openGfsStoreWithSecrets({
+  required DiqqahDatabase db,
+  required String dbPath,
+}) async {
+  final secrets = BackupSecretsStore();
+  final vaultKeys = VaultBackupKeys();
+  return GfsBackupStore.open(
+    backupsDir: Directory('${Directory(dbPath).parent.path}'
+        '${Platform.pathSeparator}backups'),
+    dbDir: Directory(Directory(dbPath).parent.path),
+    deviceIdFull: await db.deviceId(),
+    schemaVersion: DiqqahDatabase.schemaVersionValue,
+    appVersion: kAppVersion,
+    loadLock: () async {
+      try {
+        return await secrets.loadLock();
+      } catch (_) {
+        return null;
+      }
+    },
+    loadVaultKeys: () async {
+      try {
+        return await vaultKeys.loadOrCreate();
+      } catch (_) {
+        return null;
+      }
+    },
+    loadLogRoot: loadLiveLogRootOrNull,
+    imagesCipher: ItemImagesStore.cipher,
+  );
+}
 
 class BackupCenter {
   /// النسخة الوحيدة بالعملية — تبدأ من بوابة الافتتاح بالإنتاج فقط
@@ -422,13 +474,18 @@ class BackupCenter {
       secretsStore: secretsStore,
       imagesCipher: imagesCipher,
     );
+    // س487 (BC-4): المركز متاح فور جاهزية مخزنه — قبل لحاق الإقلاع لا
+    // بعده: كانت الشاشات تفتح مخازن بلا مفاتيح خلال دقائق اللحاق
+    // (شطر BG-1) فتضر النسخ السليمة. (والمجدول داخل التطبيق بعقد
+    // المحرك القائم: الإشعارات داخل التطبيق حصراً ق-ن8 واللحاق عند
+    // الفتح نسخة واحدة لكل نوع مستحق §8-1 — لا خدمة خلفية.)
+    instance = center;
     await center.runCatchUp();
     await center.refreshHealth();
     if (scheduleTimer) {
       center._timer = Timer.periodic(
           const Duration(minutes: 5), (_) => center._tick());
     }
-    instance = center;
     return center;
   }
 
@@ -461,14 +518,30 @@ class BackupCenter {
       loadLock: () async {
         try {
           return await secrets.loadLock();
-        } catch (_) {
+        } catch (e) {
+          // س487 (BC-1): انخفاض القفل إلى مفتاح البرنامج (جيل v2) موثق
+          // برمز مخصص بسجل الأخطاء لا صمت — والتحذير الدائم قائم بن-44
+          // وشارة المتابعات تُظهره (س487 بريمندر الخزنة).
+          try {
+            await db.logError(
+                code: 'DQ-1136',
+                message: S.backupCenterLockFallback(e),
+                context: 'backup_center.lock_fallback');
+          } catch (_) {}
           return null;
         }
       },
       loadVaultKeys: () async {
         try {
           return await _vaultKeys!.loadOrCreate();
-        } catch (_) {
+        } catch (e) {
+          // س487 (BC-1): عينه — مواد الخزنة برمزها المخصص.
+          try {
+            await db.logError(
+                code: 'DQ-1137',
+                message: S.backupCenterVaultFallback(e),
+                context: 'backup_center.vault_fallback');
+          } catch (_) {}
           return null;
         }
       },
@@ -536,13 +609,17 @@ class BackupCenter {
     final battery = await this.battery();
     if (battery != null && battery < kHourlyBatteryFloorPercent) {
       final h = health.value;
+      // س487 (BC-2): التخطي ليس نجاحاً — الرايات القائمة (فشل وخزنة)
+      // باقية حتى نجاح نسخة يمسحها (clearSticky).
       health.value = BackupHealth(
         lastAnyUtc: h?.lastAnyUtc,
         noBackupFor30Days: h?.noBackupFor30Days ?? false,
         attachmentsStale: h?.attachmentsStale ?? false,
+        vaultDowngrade: h?.vaultDowngrade ?? false,
         latestWithImagesUtc: h?.latestWithImagesUtc,
         quotaUsedFraction: h?.quotaUsedFraction ?? 0,
         hourlySkippedBattery: true,
+        failureMessage: h?.failureMessage,
         computedAtUtc: nowUtc(),
       );
       return;
@@ -555,13 +632,16 @@ class BackupCenter {
       final after = await store!.usageBytes();
       if (quotaBytes > 0 && after / quotaBytes >= 0.95) {
         final h = health.value;
+        // س487 (BC-2): عينه — التخطي لا يمسح الفشل القائم ولا راية الخزنة.
         health.value = BackupHealth(
           lastAnyUtc: h?.lastAnyUtc,
           noBackupFor30Days: h?.noBackupFor30Days ?? false,
           attachmentsStale: h?.attachmentsStale ?? false,
+          vaultDowngrade: h?.vaultDowngrade ?? false,
           latestWithImagesUtc: h?.latestWithImagesUtc,
           quotaUsedFraction: after / quotaBytes,
           hourlySkippedQuota: true,
+          failureMessage: h?.failureMessage,
           computedAtUtc: nowUtc(),
         );
         return;
@@ -581,7 +661,11 @@ class BackupCenter {
         imagesDir:
             includeImages ? Directory(imagesDirFor(dbPath)) : null,
       );
-      await refreshHealth();
+      // س487 (BC-2): النجاح يمسح رسالة الفشل — ورايتي تخطي السارية
+      // (البطارية والحصة) يمسحهما نجاح السارية نفسها حصراً.
+      await refreshHealth(
+          clearFailure: true,
+          clearHourlySkips: kind == BackupScheduleKind.hourly);
     } catch (e) {
       // الفشل إشعار واضح لا صمت (§8-8): شارة حمراء وسجل خطأ بالقاعدة.
       await db.logError(
@@ -589,13 +673,16 @@ class BackupCenter {
           message: S.backupCenterSnapshotFailedOf(kind, e),
           context: 'backup_center');
       final h = health.value;
+      // س487 (BR-1): الرسالة بالرمز المسمّى لا بالاستثناء الخام (مسارات
+      // الجهاز لا تُعرض للإنسان) — التفصيل كامله بالسجل أعلاه.
       health.value = BackupHealth(
         lastAnyUtc: h?.lastAnyUtc,
         noBackupFor30Days: h?.noBackupFor30Days ?? false,
         attachmentsStale: h?.attachmentsStale ?? false,
+        vaultDowngrade: h?.vaultDowngrade ?? false,
         latestWithImagesUtc: h?.latestWithImagesUtc,
         quotaUsedFraction: h?.quotaUsedFraction ?? 0,
-        failureMessage: S.backupCenterSnapshotFailedOf(kind.label, e),
+        failureMessage: S.backupCenterSnapshotFailedOf(kind.label, dqTag(e)),
         computedAtUtc: nowUtc(),
       );
     } finally {
@@ -625,9 +712,29 @@ class BackupCenter {
             includeImages ? Directory(imagesDirFor(dbPath)) : null,
         atUtc: nowUtc(), // ساعة المركز المحقونة — أحداث متمايزة بالثانية.
       );
-      await refreshHealth();
+      await refreshHealth(clearFailure: true);
       return entry;
-    } catch (_) {
+    } catch (e) {
+      // س487 (BC-3): شبكة الأمان قبل إقفال السنة صارت مسموعة — سجل DQ
+      // وشارة فشل بالشارة (والإقفال نفسه يستمر برسالته القائمة عند
+      // null: periodsSnapshotFailedNote بشاشة الفترات).
+      try {
+        await db.logError(
+            code: 'DQ-1123',
+            message: S.backupCenterSnapshotFailedOf(kind.label, e),
+            context: 'backup_center.guarded');
+      } catch (_) {}
+      final h = health.value;
+      health.value = BackupHealth(
+        lastAnyUtc: h?.lastAnyUtc,
+        noBackupFor30Days: h?.noBackupFor30Days ?? false,
+        attachmentsStale: h?.attachmentsStale ?? false,
+        vaultDowngrade: h?.vaultDowngrade ?? false,
+        latestWithImagesUtc: h?.latestWithImagesUtc,
+        quotaUsedFraction: h?.quotaUsedFraction ?? 0,
+        failureMessage: S.backupCenterSnapshotFailedOf(kind.label, dqTag(e)),
+        computedAtUtc: nowUtc(),
+      );
       return null;
     } finally {
       _paused = wasPaused;
@@ -639,7 +746,9 @@ class BackupCenter {
       String path, bool includesImages) async {
     if (store == null) return;
     await store!.registerManual(path, includesImages: includesImages);
-    await refreshHealth();
+    // س487 (BC-2): نسخة يدوية ناجحة — مسح رسالة الفشل كأي نجاح (تخطي
+    // السارية حالها القائم لا يمسه نجاح سواها).
+    await refreshHealth(clearFailure: true);
   }
 
   /// بعد استعادة ناجحة: تدوير لقطات ما قبل الاستعادة على آخر 5 —
@@ -649,12 +758,21 @@ class BackupCenter {
     if (store == null) return;
     await store!.rotateBeforeRestoreSnapshots(
         protectFileName: protectFileName);
-    await refreshHealth();
+    // س487 (BC-2): خط أساس نظيف بعد الاستعادة — رفات الحال القديم لا
+    // تعبر إلى القاعدة المستعادة.
+    await refreshHealth(clearFailure: true, clearHourlySkips: true);
   }
 
   /// إعادة حساب الشارات — ثلاثية القسم 6 بالتقرير: 30 يوماً، مرفقات
   /// متقادمة، حصة/فشل. تُستدعى عند الإقلاع وبعد كل نسخة وبعد الضبط.
-  Future<void> refreshHealth() async {
+  /// س487 (BC-2): [clearFailure] — نجاح أي نسخة يمسح رسالة الفشل
+  /// اللاصقة؛ و[clearHourlySkips] — نجاح السارية نفسها وحده يمسح رايتي
+  /// تخطيها (البطارية والحصة) فهما حالها لا أثر نجاح سواها — وبلاهما
+  /// تُحفظ رايات الحال القائمة (التحديث الآلي للتقادم ليس نجاحاً يمسحها).
+  Future<void> refreshHealth({
+    bool clearFailure = false,
+    bool clearHourlySkips = false,
+  }) async {
     if (store == null) return;
     final now = nowUtc();
     final catalog = store!.catalog;
@@ -697,9 +815,11 @@ class BackupCenter {
       latestWithImagesUtc: catalog.latestWithImagesUtc(),
       quotaUsedFraction:
           quotaBytes > 0 ? usage / quotaBytes : 0,
-      hourlySkippedQuota: prev?.hourlySkippedQuota ?? false,
-      hourlySkippedBattery: prev?.hourlySkippedBattery ?? false,
-      failureMessage: prev?.failureMessage,
+      hourlySkippedQuota:
+          clearHourlySkips ? false : prev?.hourlySkippedQuota ?? false,
+      hourlySkippedBattery:
+          clearHourlySkips ? false : prev?.hourlySkippedBattery ?? false,
+      failureMessage: clearFailure ? null : prev?.failureMessage,
       computedAtUtc: now,
     );
   }

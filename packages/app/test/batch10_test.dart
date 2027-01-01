@@ -484,6 +484,16 @@ void main() {
     await _scrollToText(tester, 'تضمين صور الأصناف');
     expect(find.text('تضمين صور الأصناف'), findsOneWidget,
         reason: 'س-129: مربع التضمين افتراضه مفعّل بحجم المجلد ظاهراً');
+    // س487 (BX-4): مشيّة الحجم غير متزامنة (لا listSync بعد اليوم) —
+    // نوافذ runAsync حتى تكتمل (سند تحديث اختبار مجمد: المعنى باقٍ —
+    // سطر الحجم ظاهر لا صامت — وطريقه صار غير متزامن).
+    for (var i = 0;
+        i < 40 && find.textContaining('كيلوبايت').evaluate().isEmpty;
+        i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+    }
     expect(find.textContaining('كيلوبايت'), findsWidgets,
         reason: 'سطر الحجم الحالي للمجلد لا صمت');
     // درس السرد الكسول بوجه الجولة 130: بطاقة النسخة المستقلة أسفل

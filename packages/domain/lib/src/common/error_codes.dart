@@ -193,6 +193,11 @@ const List<DiqqahErrorCode> diqqahErrorCodes = <DiqqahErrorCode>[
   DiqqahErrorCode('DQ-1133'),
   DiqqahErrorCode('DQ-1134'),
   DiqqahErrorCode('DQ-1135'),
+  // س487 (BC-1 — موجة النسخ من مراجعة 0.311): انخفاض النسخ المجدولة إلى
+  // مفتاح البرنامج عند تعذر قراءة خزنة الجهاز — برمزين مخصصين موثقين
+  // بسجل الأخطاء لحظة وقوعهما (قفل النسخ ومواد الخزنة) لا صمت.
+  DiqqahErrorCode('DQ-1136'),
+  DiqqahErrorCode('DQ-1137'),
 
   // ── حزم المزامنة .dsync (د1 — س169: عقد المزامنة النقي و§10) ──
   DiqqahErrorCode('DQ-1109'),

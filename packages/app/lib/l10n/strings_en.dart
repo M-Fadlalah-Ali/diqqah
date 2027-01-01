@@ -570,6 +570,8 @@ abstract final class SEn {
   static const String lockBackupWithPassword = 'Lock backups with a password';
   static const String lockSwitchUser = 'Lock and switch user';
   static String megabytesCount(Object? p1) => '${p1} MB';
+  /// s487 (BG-4): third step of backup file sizes.
+  static String gigabytesCount(Object? p1) => '${p1} GB';
   static String minutesCount(Object? p1) => '${p1} minutes';
   static const String monthNamesInternational = 'International';
   static const String monthNamesLabel = 'Month names';
@@ -932,6 +934,13 @@ abstract final class SEn {
   static const String assemblyTitle = 'Assembly document';
   static const String assemblyUnitsProduced = 'Units produced count';
   static String backupCenterSnapshotFailedOf(Object? p1, Object? p2) => 'Snapshot ${p1} failed: ${p2}';
+
+  /// s487 (BC-1): fallback log message — backup lock from the device vault (DQ-1136).
+  static String backupCenterLockFallback(Object? p1) =>
+      'Could not read the backup lock from the device vault — scheduled backups fall back to the program key: ${p1}';
+  /// s487 (BC-1): same — vault backup keys (DQ-1137).
+  static String backupCenterVaultFallback(Object? p1) =>
+      'Could not read the backup vault keys from the device vault — scheduled backups fall back to the program key: ${p1}';
   static const String backupsDeleteAction = 'Delete';
   static const String backupsDeleteConfirmBody = 'Deletion is final and irreversible — no snapshot afterwards and no restoring it.\nConfirm the final deletion?';
   static String backupsDeleteFile(Object? p1) => 'The file ${p1} will be deleted for good.';
@@ -968,6 +977,8 @@ abstract final class SEn {
   static const String backupsVerifyAction = 'Verify';
   static String backupsVerifyFailed(Object? p1) => 'Verification failed: ${p1}';
   static const String backupsVerifyFailedBadge = 'Verify failed';
+  /// s487 (BG-4): backup deletion failed — named message, no raw exception.
+  static String backupsDeleteFailed(Object? p1) => 'Could not delete the backup (${p1})';
   static const String backupsVerifyFull = 'Full';
   static String backupsVerifyOk(Object? p1) => 'Verification passed (${p1})';
   static const String backupsVerifyQuick = 'Quick';
@@ -1877,6 +1888,15 @@ abstract final class SEn {
   static const String remindersBackupNow = 'Create a snapshot now';
   static const String remindersBackupWithAttachments = 'Create a snapshot now (with attachments)';
   static const String remindersBatteryBody = 'Overdue: Android battery under 20% — it resumes automatically after charging. No action required from you.';
+
+  /// s487 (AB-2): auto backup off — standing disclosure in reminders.
+  static const String remindersAutoOffTitle = 'Automatic backup is off';
+  static const String remindersAutoOffBody =
+      'No automatic backups will be created until automatic backup is turned back on from its card in Settings — the manual backup works as it is.';
+  /// s487 (BC-1): device vault unreadable — program-key backups.
+  static const String remindersVaultDownTitle = 'Backups unprotected by the vault key';
+  static const String remindersVaultDownBody =
+      'The device vault could not be read, so current backups are written with the program key — check your device vault so encryption rises back to the vault key.';
   static String remindersHealthy(Object? p1) => 'Backups are soundly protected — last snapshot ${p1}';
   static const String remindersNoRecentSnapshot = 'No recent backup snapshot';
   static const String remindersNoneYet = 'No backup snapshot has been created yet — your data is unprotected.';
@@ -3073,4 +3093,9 @@ abstract final class SEn {
   static const String dq1134Guidance = 'This warehouse is outside your allowed warehouses — review your scope with whoever holds the roles module.';
   static const String dq1135Title = 'Party outside your scope';
   static const String dq1135Guidance = 'This party is outside your allowed parties — review your scope with whoever holds the roles module.';
+  /// s487 (BC-1 — backup wave of review 0.311).
+  static const String dq1136Title = 'Backup lock unreadable';
+  static const String dq1136Guidance = 'The backup lock could not be read from the device vault, so scheduled backups fell back to the program key — check your device vault (Settings, then Data & Safety).';
+  static const String dq1137Title = 'Vault keys unreadable';
+  static const String dq1137Guidance = 'The backup vault keys could not be read from the device vault, so scheduled backups fell back to the program key — check your device vault.';
 }

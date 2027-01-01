@@ -515,6 +515,7 @@ abstract final class S {
   static String get lockBackupWithPassword => _code == 'en' ? SEn.lockBackupWithPassword : SAr.lockBackupWithPassword;
   static String get lockSwitchUser => _code == 'en' ? SEn.lockSwitchUser : SAr.lockSwitchUser;
   static String megabytesCount(Object? p1) => _code == 'en' ? SEn.megabytesCount(p1) : SAr.megabytesCount(p1);
+  static String gigabytesCount(Object? p1) => _code == 'en' ? SEn.gigabytesCount(p1) : SAr.gigabytesCount(p1);
   static String minutesCount(Object? p1) => _code == 'en' ? SEn.minutesCount(p1) : SAr.minutesCount(p1);
   static String get monthNamesInternational => _code == 'en' ? SEn.monthNamesInternational : SAr.monthNamesInternational;
   static String get monthNamesLabel => _code == 'en' ? SEn.monthNamesLabel : SAr.monthNamesLabel;
@@ -846,6 +847,8 @@ abstract final class S {
   static String get assemblyTitle => _code == 'en' ? SEn.assemblyTitle : SAr.assemblyTitle;
   static String get assemblyUnitsProduced => _code == 'en' ? SEn.assemblyUnitsProduced : SAr.assemblyUnitsProduced;
   static String backupCenterSnapshotFailedOf(Object? p1, Object? p2) => _code == 'en' ? SEn.backupCenterSnapshotFailedOf(p1, p2) : SAr.backupCenterSnapshotFailedOf(p1, p2);
+  static String backupCenterLockFallback(Object? p1) => _code == 'en' ? SEn.backupCenterLockFallback(p1) : SAr.backupCenterLockFallback(p1);
+  static String backupCenterVaultFallback(Object? p1) => _code == 'en' ? SEn.backupCenterVaultFallback(p1) : SAr.backupCenterVaultFallback(p1);
   static String get backupsDeleteAction => _code == 'en' ? SEn.backupsDeleteAction : SAr.backupsDeleteAction;
   static String get backupsDeleteConfirmBody => _code == 'en' ? SEn.backupsDeleteConfirmBody : SAr.backupsDeleteConfirmBody;
   static String backupsDeleteFile(Object? p1) => _code == 'en' ? SEn.backupsDeleteFile(p1) : SAr.backupsDeleteFile(p1);
@@ -882,6 +885,7 @@ abstract final class S {
   static String get backupsVerifyAction => _code == 'en' ? SEn.backupsVerifyAction : SAr.backupsVerifyAction;
   static String backupsVerifyFailed(Object? p1) => _code == 'en' ? SEn.backupsVerifyFailed(p1) : SAr.backupsVerifyFailed(p1);
   static String get backupsVerifyFailedBadge => _code == 'en' ? SEn.backupsVerifyFailedBadge : SAr.backupsVerifyFailedBadge;
+  static String backupsDeleteFailed(Object? p1) => _code == 'en' ? SEn.backupsDeleteFailed(p1) : SAr.backupsDeleteFailed(p1);
   static String get backupsVerifyFull => _code == 'en' ? SEn.backupsVerifyFull : SAr.backupsVerifyFull;
   static String backupsVerifyOk(Object? p1) => _code == 'en' ? SEn.backupsVerifyOk(p1) : SAr.backupsVerifyOk(p1);
   static String get backupsVerifyQuick => _code == 'en' ? SEn.backupsVerifyQuick : SAr.backupsVerifyQuick;
@@ -1727,6 +1731,10 @@ abstract final class S {
   static String get remindersBackupNow => _code == 'en' ? SEn.remindersBackupNow : SAr.remindersBackupNow;
   static String get remindersBackupWithAttachments => _code == 'en' ? SEn.remindersBackupWithAttachments : SAr.remindersBackupWithAttachments;
   static String get remindersBatteryBody => _code == 'en' ? SEn.remindersBatteryBody : SAr.remindersBatteryBody;
+  static String get remindersAutoOffTitle => _code == 'en' ? SEn.remindersAutoOffTitle : SAr.remindersAutoOffTitle;
+  static String get remindersAutoOffBody => _code == 'en' ? SEn.remindersAutoOffBody : SAr.remindersAutoOffBody;
+  static String get remindersVaultDownTitle => _code == 'en' ? SEn.remindersVaultDownTitle : SAr.remindersVaultDownTitle;
+  static String get remindersVaultDownBody => _code == 'en' ? SEn.remindersVaultDownBody : SAr.remindersVaultDownBody;
   static String remindersHealthy(Object? p1) => _code == 'en' ? SEn.remindersHealthy(p1) : SAr.remindersHealthy(p1);
   static String get remindersNoRecentSnapshot => _code == 'en' ? SEn.remindersNoRecentSnapshot : SAr.remindersNoRecentSnapshot;
   static String get remindersNoneYet => _code == 'en' ? SEn.remindersNoneYet : SAr.remindersNoneYet;
@@ -2799,4 +2807,8 @@ abstract final class S {
   static String get dq1134Guidance => _code == 'en' ? SEn.dq1134Guidance : SAr.dq1134Guidance;
   static String get dq1135Title => _code == 'en' ? SEn.dq1135Title : SAr.dq1135Title;
   static String get dq1135Guidance => _code == 'en' ? SEn.dq1135Guidance : SAr.dq1135Guidance;
+  static String get dq1136Title => _code == 'en' ? SEn.dq1136Title : SAr.dq1136Title;
+  static String get dq1136Guidance => _code == 'en' ? SEn.dq1136Guidance : SAr.dq1136Guidance;
+  static String get dq1137Title => _code == 'en' ? SEn.dq1137Title : SAr.dq1137Title;
+  static String get dq1137Guidance => _code == 'en' ? SEn.dq1137Guidance : SAr.dq1137Guidance;
 }

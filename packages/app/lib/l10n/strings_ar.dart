@@ -581,6 +581,8 @@ abstract final class SAr {
   static const String lockBackupWithPassword = 'قفل النسخ بكلمة مرور';
   static const String lockSwitchUser = 'قفل وتبديل المستخدم';
   static String megabytesCount(Object? p1) => '${p1} ميغابايت';
+  /// س487 (BG-4): سلم الأحجام الثالث لملفات النسخ.
+  static String gigabytesCount(Object? p1) => '${p1} غيغابايت';
   static String minutesCount(Object? p1) => '${p1} دقائق';
   static const String monthNamesInternational = 'دولية';
   static const String monthNamesLabel = 'أسماء الأشهر';
@@ -947,6 +949,13 @@ abstract final class SAr {
   static const String assemblyTitle = 'مستند التجميع';
   static const String assemblyUnitsProduced = 'عدد الوحدات المنتجة';
   static String backupCenterSnapshotFailedOf(Object? p1, Object? p2) => 'فشل نسخة ${p1}: ${p2}';
+
+  /// س487 (BC-1): رسالة سجل الانخفاض — قفل النسخ من خزنة الجهاز (DQ-1136).
+  static String backupCenterLockFallback(Object? p1) =>
+      'تعذّر قراءة قفل النسخ من خزنة الجهاز — النسخ المجدولة تنخفض إلى مفتاح البرنامج: ${p1}';
+  /// س487 (BC-1): عينه — مواد خزنة النسخ (DQ-1137).
+  static String backupCenterVaultFallback(Object? p1) =>
+      'تعذّرت قراءة مواد خزنة النسخ من خزنة الجهاز — النسخ المجدولة تنخفض إلى مفتاح البرنامج: ${p1}';
   static const String backupsDeleteAction = 'حذف';
   static const String backupsDeleteConfirmBody = 'الحذف نهائي لا يُرجع — لا نسخة بعده ولا استعادة له.\nتأكيد الحذف نهائياً؟';
   static String backupsDeleteFile(Object? p1) => 'سيُحذف ملف ${p1} نهائياً.';
@@ -983,6 +992,8 @@ abstract final class SAr {
   static const String backupsVerifyAction = 'تحقق';
   static String backupsVerifyFailed(Object? p1) => 'فشل التحقق: ${p1}';
   static const String backupsVerifyFailedBadge = 'فشل تحقق';
+  /// س487 (BG-4): حذف النسخة فشل — رسالة مسمّاة لا استثناء خام.
+  static String backupsDeleteFailed(Object? p1) => 'تعذّر حذف النسخة (${p1})';
   static const String backupsVerifyFull = 'كامل';
   static String backupsVerifyOk(Object? p1) => 'التحقق ناجح (${p1})';
   static const String backupsVerifyQuick = 'سريع';
@@ -1896,6 +1907,15 @@ abstract final class SAr {
   static const String remindersBackupNow = 'أنشئ نسخة الآن';
   static const String remindersBackupWithAttachments = 'أنشئ نسخة الآن (مع المرفقات)';
   static const String remindersBatteryBody = 'تخطّت النسخة السارية: بطارية أندرويد تحت 20% — تُستأنف تلقائياً بعد الشحن. لا فعل مطلوباً منك.';
+
+  /// س487 (AB-2): إيقاف النسخ التلقائي — إفصاح دائم بالمتابعات.
+  static const String remindersAutoOffTitle = 'النسخ التلقائي متوقف';
+  static const String remindersAutoOffBody =
+      'لن تُنشأ نسخ تلقائية حتى يُفعَّل النسخ التلقائي من بطاقته بالإعدادات — النسخة اليدوية تعمل كما هي.';
+  /// س487 (BC-1): خزنة الجهاز غير مقروءة — نسخ بمفتاح البرنامج.
+  static const String remindersVaultDownTitle = 'نسخ غير محمية بمفتاح الخزنة';
+  static const String remindersVaultDownBody =
+      'تعذّرت قراءة خزنة الجهاز فالنسخ الجارية تُكتب بمفتاح البرنامج المعروف — راجع خزنة جهازك ليصعد التشفير إلى مفتاح الخزنة.';
   static String remindersHealthy(Object? p1) => 'النسخ الاحتياطي بحماية سليمة — آخر نسخة ${p1}';
   static const String remindersNoRecentSnapshot = 'بلا نسخة احتياطية حديثة';
   static const String remindersNoneYet = 'لم تُنشأ أي نسخة احتياطية بعد — بياناتك بلا حماية.';
@@ -3083,4 +3103,9 @@ abstract final class SAr {
   static const String dq1134Guidance = 'هذا المستودع خارج مستودعاتك المسموحة لك — راجع نطاقك مع من يملك وحدة الأدوار.';
   static const String dq1135Title = 'طرف خارج نطاقك';
   static const String dq1135Guidance = 'هذا الطرف خارج أطرافك المسموحة لك — راجع نطاقك مع من يملك وحدة الأدوار.';
+  /// س487 (BC-1 — موجة النسخ من مراجعة 0.311).
+  static const String dq1136Title = 'قفل النسخ غير مقروء';
+  static const String dq1136Guidance = 'تعذّر قراءة قفل النسخ من خزنة الجهاز فانخفضت النسخ المجدولة إلى مفتاح البرنامج — راجع خزنة جهازك (الإعدادات ثم البيانات والأمان).';
+  static const String dq1137Title = 'مواد الخزنة غير مقروءة';
+  static const String dq1137Guidance = 'تعذّرت قراءة مواد خزنة النسخ من خزنة الجهاز فانخفضت النسخ المجدولة إلى مفتاح البرنامج — راجع خزنة جهازك.';
 }

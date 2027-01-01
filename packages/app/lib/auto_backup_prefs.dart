@@ -51,12 +51,17 @@ String _encodeKinds(Set<BackupScheduleKind> kinds) =>
     [for (final k in kinds) k.symbol].join(',');
 
 Set<BackupScheduleKind> _decodeKinds(String? raw) {
-  if (raw == null || raw.isEmpty) return autoBackupKinds.value;
+  // س487 (AB-1): القيمة الفارغة نصاً (المجموعة الفارغة تُحفظ كذلك)
+  // = صاحبها عطّل الدورات كلها بیده — فتعود كما عطّلها لا تعود الافتراض
+  // بعد إعادة التشغيل. وبلا قيمة قط (null — أول تشغيل) = الافتراض.
+  if (raw == null) return autoBackupKinds.value;
+  if (raw.isEmpty) return const <BackupScheduleKind>{};
   final parsed = <BackupScheduleKind>{};
   for (final symbol in raw.split(',')) {
     final kind = BackupScheduleKind.fromSymbol(symbol);
     if (kind != null && kind.isScheduled) parsed.add(kind);
   }
+  // قيمة غير قابلة للتفكيك = فساد تخزين لا قرار — الافتراض (حرس D-197).
   return parsed.isEmpty ? autoBackupKinds.value : parsed;
 }
 

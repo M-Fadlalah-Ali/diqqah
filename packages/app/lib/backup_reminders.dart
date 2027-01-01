@@ -10,8 +10,9 @@
 /// كل نسخة وكل إقلاع — فتتجدد اللوحة لحظة تجدد الشارة
 /// (ValueListenableBuilder على notifier المركز).
 ///
-/// والتواريخ تُعرض كما خُزنت UTC بعرف بطاقة الإعدادات القائمة (fmt
-/// بسطر الدورات) — لا تحويل محلي خفي يختلف عن جارتها.
+/// س487 (BG-3): والتواريخ تُعرض بالتوقيت المحلي للجهاز (تحويل صريح
+/// من UTC المخزنة) — معيار واحد في شاشات النسخ كلها (نمط شاشة المزامنة)،
+/// فلا يظهر «أمس» لنسخة وُلدت بعد منتصف الليل بتوقيت مكان صاحبها.
 library;
 
 import 'package:diqqah_domain/diqqah_domain.dart';
@@ -19,12 +20,28 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
+import 'auto_backup_prefs.dart';
 import 'backup_center.dart';
 import 'l10n/app_strings.dart';
 
 /// هوية التذكير — والترتيب بالقائمة بترتيب الأولوية الموثق (الفشل
 /// أولًا ثم انقطاع الحماية ثم المرفقات ثم الحصة فالبطارية).
-enum BackupReminderId { failure, stale30, attachments, hourlyQuota, quotaWarn, hourlyBattery }
+enum BackupReminderId {
+  failure,
+  stale30,
+  attachments,
+  hourlyQuota,
+  quotaWarn,
+  hourlyBattery,
+
+  /// س487 (AB-2): النسخ التلقائي متوقف بيد صاحبه (المفتاح الرئيسي أو
+  /// كل الدورات) — إفصاح دائم لا ينتظر تحذير الثلاثين يوماً.
+  autoOff,
+
+  /// س487 (BC-1): خزنة الجهاز غير مقروءة فالنسخ الجارية بمفتاح
+  /// البرنامج — «نسخ غير محمية» بالمتلقي نفسه.
+  vaultDown
+}
 
 /// شدة التذكير تقرر لون الصف وأيقونته (ق-ن8: أحمر للفشل، برتقالي
 /// للتذكيرات، معلوماتي لما لا يطلب فعلًا).
@@ -54,11 +71,13 @@ class BackupReminder {
   });
 }
 
-/// تاريخ يومي بلا تحويل محلي — عرف بطاقة الإعدادات القائمة.
+/// س487 (BG-3): تاريخ يومي بتوقيت الجهاز المحلي — المخزن UTC يُحوَّل
+/// للعرض فلا يظهر «أمس» لنسخة بين منتصف الليل والثالثة فجراً.
 String _fmtDay(DateTime? utc) {
   if (utc == null) return '';
+  final t = utc.toLocal();
   String two(int n) => n.toString().padLeft(2, '0');
-  return '${utc.year}-${two(utc.month)}-${two(utc.day)}';
+  return '${t.year}-${two(t.month)}-${two(t.day)}';
 }
 
 /// نسبة مئوية صحيحة مقربة — لا كسور عشرية تخدش القراءة.
@@ -69,7 +88,12 @@ int _pct(double fraction) => (fraction * 100).round();
 /// البيانات الفعلية»)؛ وتخطي السارية بالحصة (≥95%) يغني عن تحذير
 /// عتبة 80% المتكرر في الحالة ذاتها — صف أقوى واحد خير من صفين
 /// يقولان الشيء نفسه.
-List<BackupReminder> buildBackupReminders(BackupHealth h) {
+List<BackupReminder> buildBackupReminders(
+  BackupHealth h, {
+  /// س487 (AB-2): هل النسخ التلقائي متوقف بيد صاحبه؟ (المفتاح الرئيسي
+  /// مطفأ أو كل الدورات مفرغة) — صف الإفصاح الدائم.
+  bool autoOff = false,
+}) {
   final out = <BackupReminder>[];
   if (h.failureMessage != null) {
     out.add(BackupReminder(
@@ -135,6 +159,30 @@ List<BackupReminder> buildBackupReminders(BackupHealth h) {
       actionLabel: '',
     ));
   }
+  // س487 (AB-2): الإيقاف اليدوي مُفصح دائماً — أول تحذير بعد اليوم ليس
+  // «لا نسخة منذ 30 يوماً».
+  if (autoOff) {
+    out.add(BackupReminder(
+      id: BackupReminderId.autoOff,
+      severity: BackupReminderSeverity.info,
+      title: S.remindersAutoOffTitle,
+      message: S.remindersAutoOffBody,
+      action: BackupReminderAction.none,
+      actionLabel: '',
+    ));
+  }
+  // س487 (BC-1): راية الخزنة — النسخ الجارية بمفتاح البرنامج (التحذير
+  // الدائم بالرئيسية قائم بن-44؛ هذا شطر المتابعات).
+  if (h.vaultDowngrade) {
+    out.add(BackupReminder(
+      id: BackupReminderId.vaultDown,
+      severity: BackupReminderSeverity.warn,
+      title: S.remindersVaultDownTitle,
+      message: S.remindersVaultDownBody,
+      action: BackupReminderAction.none,
+      actionLabel: '',
+    ));
+  }
   return out;
 }
 
@@ -160,11 +208,17 @@ class BackupRemindersPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<BackupHealth?>(
-      valueListenable: healthListenable,
-      builder: (context, h, _) {
+    // س487 (AB-2): اللوحة تسمع حالة النسخ التلقائي مع شارة الصحة — فسطر
+    // الإيقاف يظهر لحظة قلب المفتاح لا عند أول شارة تالية.
+    return ListenableBuilder(
+      listenable: Listenable.merge([healthListenable, autoBackupEnabled,
+          autoBackupKinds]),
+      builder: (context, _) {
+        final h = healthListenable.value;
         if (h == null) return const SizedBox.shrink();
-        final reminders = buildBackupReminders(h);
+        final reminders = buildBackupReminders(h,
+            autoOff: !autoBackupEnabled.value ||
+                autoBackupKinds.value.isEmpty);
         if (reminders.isEmpty) return _healthyRow(context, h);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -216,6 +270,13 @@ class BackupRemindersPanel extends StatelessWidget {
       BackupReminderSeverity.warn => Icons.warning_amber,
       BackupReminderSeverity.info => Icons.info_outline,
     };
+    // س487 (BR-1): لون الأيقونة لون الخطر ذاته (أزقة دِقّة) لا لون النص
+    // — والعجلة عين الخطر والتنبيه عين الانتباه والمعلومة محايدة.
+    final iconColor = switch (r.severity) {
+      BackupReminderSeverity.urgent => lanes.negative.fg,
+      BackupReminderSeverity.warn => lanes.attention.fg,
+      BackupReminderSeverity.info => lanes.neutral.fg,
+    };
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
@@ -228,7 +289,7 @@ class BackupRemindersPanel extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, color: scheme.onSurface),
+              Icon(icon, color: iconColor),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -245,16 +306,17 @@ class BackupRemindersPanel extends StatelessWidget {
           Text(r.message, style: TextStyle(color: scheme.onSurface)),
           if (r.action != BackupReminderAction.none) ...[
             const SizedBox(height: 4),
-            if (r.action == BackupReminderAction.createNowWithImages)
-              FilledButton(
-                onPressed: busy ? null : () => onCreateNow(),
-                child: Text(r.actionLabel),
-              )
-            else
-              TextButton(
-                onPressed: onOpenCatalog,
-                child: Text(r.actionLabel),
-              ),
+            // س487 (BR-1): وتيرة واحدة لفعل الصف الواحد أياً كان صفه —
+            // لا تبادل مملوء/مفرغ بين بطاقة وأخرى.
+            FilledButton.tonal(
+              onPressed:
+                  busy && r.action == BackupReminderAction.createNowWithImages
+                      ? null
+                      : (r.action == BackupReminderAction.createNowWithImages
+                          ? onCreateNow
+                          : onOpenCatalog),
+              child: Text(r.actionLabel),
+            ),
           ],
         ],
       ),
