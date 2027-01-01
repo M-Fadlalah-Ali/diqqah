@@ -3115,4 +3115,16 @@ abstract final class SAr {
   static const String dq1136Guidance = 'تعذّر قراءة قفل النسخ من خزنة الجهاز فانخفضت النسخ المجدولة إلى مفتاح البرنامج — راجع خزنة جهازك (الإعدادات ثم البيانات والأمان).';
   static const String dq1137Title = 'مواد الخزنة غير مقروءة';
   static const String dq1137Guidance = 'تعذّرت قراءة مواد خزنة النسخ من خزنة الجهاز فانخفضت النسخ المجدولة إلى مفتاح البرنامج — راجع خزنة جهازك.';
+  // س490 (MN-2/MN-1 — الأداء والتجربة): الرمزان الجديدان أعلاه.
+  static const String dq1138Title = 'مركز النسخ لم يبدأ';
+  static const String dq1138Guidance = 'فشل تشغيل مركز النسخ التلقائي عند الإقلاع فلا تُؤخذ نسخ تلقائية حتى إعادة تشغيل البرنامج — أعد المحاولة أو أنشئ نسخة يدوية من الإعدادات.';
+  static const String dq1139Title = 'مفتاح الصور متعذر';
+  static const String dq1139Guidance = 'تعذر تحميل مفتاح تشفير الصور من خزنة الجهاز فأكمل البرنامج الافتتاح بلا صور لهذه الجلسة — أعد تشغيل البرنامج أو راجع خزنة جهازك.';
+  static const String mainBackupCenterFailed = 'فشل تشغيل مركز النسخ التلقائي عند الإقلاع — لا نسخ تلقائية حتى إعادة التشغيل: ';
+  static const String mainImagesKeyFailed = 'تعذر مفتاح تشفير الصور من خزنة الجهاز — أكمل الافتتاح بلا صور لهذه الجلسة: ';
+  static const String clipboardSensitiveCopied = 'نُسخ — يُمسح من الحافظة تلقائياً بعد دقيقة';
+  static const String remindersCenterDownTitle = 'تعذر تشغيل مركز النسخ';
+  static const String remindersCenterDownBody = 'فشل بدء مركز النسخ عند الإقلاع فلا تُؤخذ نسخ تلقائية حتى إعادة تشغيل البرنامج — الفشل مسجل برمز DQ بالسجل.';
+  static const String gateErrorStageLabel = 'المرحلة التي توقف عندها الافتتاح:';
+  static const String gateErrorDetailsToggle = 'التفاصيل التقنية (للدعم)';
 }

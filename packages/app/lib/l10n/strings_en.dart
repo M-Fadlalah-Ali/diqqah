@@ -3105,4 +3105,16 @@ abstract final class SEn {
   static const String dq1136Guidance = 'The backup lock could not be read from the device vault, so scheduled backups fell back to the program key — check your device vault (Settings, then Data & Safety).';
   static const String dq1137Title = 'Vault keys unreadable';
   static const String dq1137Guidance = 'The backup vault keys could not be read from the device vault, so scheduled backups fell back to the program key — check your device vault.';
+  // s490 (MN-2/MN-1 — performance & experience wave): the two new codes above.
+  static const String dq1138Title = 'Backup center did not start';
+  static const String dq1138Guidance = 'The automatic backup center failed to start at launch, so no automatic backups will run until the app is restarted — retry, or create a manual backup from Settings.';
+  static const String dq1139Title = 'Images key unavailable';
+  static const String dq1139Guidance = 'The image encryption key could not be loaded from the device vault, so startup continued without images for this session — restart the app or check the device vault.';
+  static const String mainBackupCenterFailed = 'Failed to start the automatic backup center at launch — no automatic backups until restart: ';
+  static const String mainImagesKeyFailed = 'The image encryption key could not be loaded from the device vault — startup continued without images for this session: ';
+  static const String clipboardSensitiveCopied = 'Copied — it will be cleared from the clipboard after one minute';
+  static const String remindersCenterDownTitle = 'Backup center failed to start';
+  static const String remindersCenterDownBody = 'The backup center failed to start at launch, so no automatic backups run until the app is restarted — the failure is logged with its DQ code.';
+  static const String gateErrorStageLabel = 'The stage where startup stopped:';
+  static const String gateErrorDetailsToggle = 'Technical details (for support)';
 }

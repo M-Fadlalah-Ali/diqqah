@@ -198,6 +198,12 @@ const List<DiqqahErrorCode> diqqahErrorCodes = <DiqqahErrorCode>[
   // بسجل الأخطاء لحظة وقوعهما (قفل النسخ ومواد الخزنة) لا صمت.
   DiqqahErrorCode('DQ-1136'),
   DiqqahErrorCode('DQ-1137'),
+  // س490 (MN-2/MN-1 — الأداء والتجربة من مراجعة 0.311): فشل تشغيل مركز
+  // النسخ عند الإقلاع (DQ-1138 — لا نسخ تلقائية حتى إعادة التشغيل)
+  // وتعذر مفتاح تشفير الصور من الخزنة (DQ-1139 — الافتتاح يكمل بلا
+  // صور هذه الجلسة).
+  DiqqahErrorCode('DQ-1138'),
+  DiqqahErrorCode('DQ-1139'),
 
   // ── حزم المزامنة .dsync (د1 — س169: عقد المزامنة النقي و§10) ──
   DiqqahErrorCode('DQ-1109'),

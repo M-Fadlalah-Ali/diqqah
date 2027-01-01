@@ -423,6 +423,13 @@ class BackupCenter {
   /// نقية التحكم).
   static BackupCenter? instance;
 
+  /// س490 (MN-2 — الأداء والتجربة): فشل آخر بدء للمركز عند الإقلاع —
+  /// ترفعه بوابة الافتتاح عند فشل [start] (مع DQ-1138 بالسجل) وتسمعه
+  /// لوحة المتابعات فتُفصح «النسخ التلقائي متوقف» لحظة فتحها. بدء ناجح
+  /// (إعادة محاولة بعد استعادة مثلاً) يخفضه فلا راية كاذبة بعدها.
+  static final ValueNotifier<bool> startFailed =
+      ValueNotifier<bool>(false);
+
   final DiqqahDatabase db;
   final String dbPath;
   GfsBackupStore? store;
@@ -480,6 +487,9 @@ class BackupCenter {
     // المحرك القائم: الإشعارات داخل التطبيق حصراً ق-ن8 واللحاق عند
     // الفتح نسخة واحدة لكل نوع مستحق §8-1 — لا خدمة خلفية.)
     instance = center;
+    // س490 (MN-2): بدءٌ بلغ مخزنه = مركز حي — تُخفض راية الفشل فلا
+    // تعلق راية موت فوق مركز عاد (إعادة المحاولة بعد الاستعادة).
+    startFailed.value = false;
     await center.runCatchUp();
     await center.refreshHealth();
     if (scheduleTimer) {

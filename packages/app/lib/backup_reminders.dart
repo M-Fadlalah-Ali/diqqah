@@ -40,7 +40,11 @@ enum BackupReminderId {
 
   /// س487 (BC-1): خزنة الجهاز غير مقروءة فالنسخ الجارية بمفتاح
   /// البرنامج — «نسخ غير محمية» بالمتلقي نفسه.
-  vaultDown
+  vaultDown,
+
+  /// س490 (MN-2): تعذر تشغيل مركز النسخ عند الإقلاع — لا نسخ تلقائية
+  /// حتى إعادة التشغيل (فشل البدء مسجل DQ-1138).
+  centerDown
 }
 
 /// شدة التذكير تقرر لون الصف وأيقونته (ق-ن8: أحمر للفشل، برتقالي
@@ -212,8 +216,23 @@ class BackupRemindersPanel extends StatelessWidget {
     // الإيقاف يظهر لحظة قلب المفتاح لا عند أول شارة تالية.
     return ListenableBuilder(
       listenable: Listenable.merge([healthListenable, autoBackupEnabled,
-          autoBackupKinds]),
+          autoBackupKinds, BackupCenter.startFailed]),
       builder: (context, _) {
+        // س490 (MN-2): مركز لم يبدأ عند الإقلاع = لا شارة صحته أصلاً —
+        // فالإفصاح هنا لا داخل buildBackupReminders (التي تُبنى على شارة
+        // حي): الراية تظهر فور فتح المتابعات وتسمع إعادة التشغيل.
+        if (BackupCenter.startFailed.value) {
+          return _reminderRow(
+              context,
+              BackupReminder(
+                id: BackupReminderId.centerDown,
+                severity: BackupReminderSeverity.warn,
+                title: S.remindersCenterDownTitle,
+                message: S.remindersCenterDownBody,
+                action: BackupReminderAction.none,
+                actionLabel: '',
+              ));
+        }
         final h = healthListenable.value;
         if (h == null) return const SizedBox.shrink();
         final reminders = buildBackupReminders(h,

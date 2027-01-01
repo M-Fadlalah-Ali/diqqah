@@ -2814,4 +2814,15 @@ abstract final class S {
   static String get dq1136Guidance => _code == 'en' ? SEn.dq1136Guidance : SAr.dq1136Guidance;
   static String get dq1137Title => _code == 'en' ? SEn.dq1137Title : SAr.dq1137Title;
   static String get dq1137Guidance => _code == 'en' ? SEn.dq1137Guidance : SAr.dq1137Guidance;
+  static String get dq1138Title => _code == 'en' ? SEn.dq1138Title : SAr.dq1138Title;
+  static String get dq1138Guidance => _code == 'en' ? SEn.dq1138Guidance : SAr.dq1138Guidance;
+  static String get dq1139Title => _code == 'en' ? SEn.dq1139Title : SAr.dq1139Title;
+  static String get dq1139Guidance => _code == 'en' ? SEn.dq1139Guidance : SAr.dq1139Guidance;
+  static String get mainBackupCenterFailed => _code == 'en' ? SEn.mainBackupCenterFailed : SAr.mainBackupCenterFailed;
+  static String get mainImagesKeyFailed => _code == 'en' ? SEn.mainImagesKeyFailed : SAr.mainImagesKeyFailed;
+  static String get clipboardSensitiveCopied => _code == 'en' ? SEn.clipboardSensitiveCopied : SAr.clipboardSensitiveCopied;
+  static String get remindersCenterDownTitle => _code == 'en' ? SEn.remindersCenterDownTitle : SAr.remindersCenterDownTitle;
+  static String get remindersCenterDownBody => _code == 'en' ? SEn.remindersCenterDownBody : SAr.remindersCenterDownBody;
+  static String get gateErrorStageLabel => _code == 'en' ? SEn.gateErrorStageLabel : SAr.gateErrorStageLabel;
+  static String get gateErrorDetailsToggle => _code == 'en' ? SEn.gateErrorDetailsToggle : SAr.gateErrorDetailsToggle;
 }

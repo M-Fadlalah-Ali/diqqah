@@ -2,7 +2,6 @@ import 'dart:async' show unawaited;
 import 'dart:io' show Directory, File;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'package:diqqah_storage/diqqah_storage.dart';
@@ -17,6 +16,7 @@ import 'aging_prefs.dart';
 import 'app_theme.dart';
 import 'auto_backup_prefs.dart';
 import 'backup_center.dart';
+import 'boot_images.dart';
 import 'calendar_localizations.dart';
 import 'calendar_prefs.dart';
 import 'csv_export_prefs.dart';
@@ -37,6 +37,7 @@ import 'print_image_prefs.dart';
 import 'restore_gate_screen.dart';
 import 'session_guard.dart';
 import 'ui_fonts.dart';
+import 'vault_recovery_dialog.dart';
 import 'dq_log.dart';
 
 /// D-104 (دفعة 8 س39): تسجيل عائلتي الخط (ساحل/تجوال) وقراءة الخيار
@@ -264,6 +265,8 @@ class _AppGateState extends State<AppGate> {
   /// D-197 (دفعة التحصين الافتتاحي — س96): فشل الافتتاح المعروض بدل
   /// الدورة الأبدية — نصه الحقيقي كامل على شاشة الخطأ.
   String? _error;
+  // س490 (MN-5): ملخص المرحلة لشاشة الخطأ — منفصل عن النص الخام.
+  String? _errorStage;
 
   @override
   void initState() {
@@ -389,25 +392,37 @@ class _AppGateState extends State<AppGate> {
           } catch (_) {}
         }
         // F-150/D-210 P1-ب (س149): مفتاح الملفات المصاحبة من خزنة الجهاز
-        // (KEC مستقل عن مفتاح القاعدة) تحت حرس الافتتاح ذاته، ثم ترحيل
-        // الصور النص الصريح القائمة دفعة واحدة — فشل ملف لا يوقف
-        // الافتتاح (الأصل سليم بالبايتات) ويُسجل بصوت عالٍ للتابع.
-        // حقن الاختبارات لا يمر هنا أصلاً — المفتاح مختبر بالوحدات
-        // النقية والاختبارات الضيقة تضبطه يدوياً إن احتاجت.
-        final imagesKek =
-            await SecureStorageKeyVault.forImages().loadOrCreateKey();
-        final imagesCipher = ImageFileCipher(imagesKek);
+        // (KEC مستقل عن مفتاح القاعدة) — س490 (MN-1): المفتاح بأقصى جهد
+        // لا يحبس الباب (فشله DQ-1139 والافتتاح يكمل بلا صور لهذه
+        // الجلسة)، ومسح ترحيل الصور خلف أول إطار لا قبله (آلاف الصور
+        // كانت تُنتظر قبل أي شاشة) — والملف النص الصريح يبقى مقروءاً
+        // بالعرض وجمع النسخ حتى يُرحَّل بعقد الجدار الثاني القائم.
+        final imagesCipher = await BootImages.loadCipher(
+          () => SecureStorageKeyVault.forImages().loadOrCreateKey(),
+          onKeyFailure: (e) async {
+            try {
+              await db.logError(
+                  code: 'DQ-1139',
+                  message: '${S.mainImagesKeyFailed}$e',
+                  context: 'bootstrap');
+            } catch (_) {}
+          },
+        );
         ItemImagesStore.cipher = imagesCipher;
-        final (migratedImages, failedImages) =
-            await migratePlainImagesToEncrypted(
-                Directory(imagesDirFor(dbPath)), imagesCipher);
-        if (failedImages > 0) {
-          try {
-            await db.logError(
-                code: 'DQ-1124',
-                message: S.mainImagesMigration(migratedImages, failedImages),
-                context: 'bootstrap');
-          } catch (_) {}
+        if (imagesCipher != null) {
+          BootImages.scheduleMigration(
+            afterFrame: () async => WidgetsBinding.instance.endOfFrame,
+            scan: () => migratePlainImagesToEncrypted(
+                Directory(imagesDirFor(dbPath)), imagesCipher),
+            onMigrationFailures: (migratedImages, failedImages) async {
+              try {
+                await db.logError(
+                    code: 'DQ-1124',
+                    message: S.mainImagesMigration(migratedImages, failedImages),
+                    context: 'bootstrap');
+              } catch (_) {}
+            },
+          );
         }
       }
       stage = S.splashStageSetupCheck;
@@ -477,7 +492,18 @@ class _AppGateState extends State<AppGate> {
           await Future<void>.delayed(const Duration(seconds: 3));
           try {
             await BackupCenter.start(db: db, dbPath: dbPath);
-          } catch (_) {}
+          } catch (e) {
+            // س490 (MN-2): فشل بدء المركز صوت لا صمت — راية بالمتابعات
+            // (تظهر لحظة فتح الإعدادات) وسجل DQ-1138: لا نسخ تلقائية
+            // حتى إعادة التشغيل، واليدوي بالإعدادات قائم بلا مركز.
+            BackupCenter.startFailed.value = true;
+            try {
+              await db.logError(
+                  code: 'DQ-1138',
+                  message: '${S.mainBackupCenterFailed}$e',
+                  context: 'boot');
+            } catch (_) {}
+          }
         }));
       }
     } catch (e) {
@@ -487,6 +513,7 @@ class _AppGateState extends State<AppGate> {
       if (!mounted) return;
       setState(() {
         _error = '$stage: $e${dqTag(e)}';
+        _errorStage = stage;
         _hasAnyUser = null;
       });
     }
@@ -559,6 +586,9 @@ class _AppGateState extends State<AppGate> {
     if (error != null) {
       return GateErrorScreen(
         message: error,
+        // س490 (MN-5): الملخص المرحلي ظاهر والخام خلف كشف تفاصيل — لا
+        // مسارات ولا استثناءات بحاجة صاحب الجهاز.
+        stageSummary: _errorStage,
         onRetry: _resolve,
         // س479 (GE-1): مخرج الطوارئ — استعادة ملفية حين لا تفتح القاعدة.
         dbPath: _dbPath ?? _attemptedDbPath ?? widget.dbPath,
@@ -644,44 +674,13 @@ class _AppGateState extends State<AppGate> {
       final keys = await store.loadOrCreate();
       await WidgetsBinding.instance.endOfFrame;
       if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title:       Text(S.mainRecoveryCodeTitle),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-                    Text(
-                  S.mainRecoveryCodeBody),
-              const SizedBox(height: 12),
-              SelectableText(keys.recoveryCode,
-                  style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.5)),
-            ],
-          ),
-          actions: [
-            TextButton.icon(
-              onPressed: () {
-                Clipboard.setData(
-                    ClipboardData(text: keys.recoveryCode));
-                ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(S.mainCodeCopied)),
-                );
-              },
-              icon: const Icon(Icons.copy),
-              label:       Text(S.mainCopyAction),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child:       Text(S.mainRecordedAction),
-            ),
-          ],
-        ),
-      );
-      await store.markRecoveryRevealed();
+      // س490 (MN-4): لا يُوسم «معروضاً» إلا بـ«سجّلته» — إغلاق الحوار
+      // بأي طريقة أخرى (خارج الحوار لا يغلقه الآن أصلاً) يعيد غير
+      // موسماً فيعود عند الافتتاح التالي (والرمز يبقى بمتناول
+      // الإعدادات قائماً — التخفيف الموثق بالمراجعة نفسها).
+      final recorded =
+          await showVaultRecoveryCodeDialog(context, keys.recoveryCode);
+      if (recorded) await store.markRecoveryRevealed();
     } catch (_) {
       // خزنة غائبة/فاشلة — انخفاض v2 موثق لا صمت استثناء هنا.
     }

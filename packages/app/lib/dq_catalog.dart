@@ -105,6 +105,9 @@ String dqTitleOf(String code) => switch (code) {
       // س487 (BC-1 — موجة النسخ من مراجعة 0.311): انخفاض الخزنة.
       'DQ-1136' => S.dq1136Title,
       'DQ-1137' => S.dq1137Title,
+      // س490 (MN-2/MN-1 — الأداء والتجربة): مركز النسخ ومفتاح الصور.
+      'DQ-1138' => S.dq1138Title,
+      'DQ-1139' => S.dq1139Title,
       'DQ-1109' => S.dq1109Title,
       'DQ-1110' => S.dq1110Title,
       'DQ-1111' => S.dq1111Title,
@@ -235,6 +238,8 @@ String dqGuidanceOf(String code) => switch (code) {
       'DQ-1135' => S.dq1135Guidance,
       'DQ-1136' => S.dq1136Guidance,
       'DQ-1137' => S.dq1137Guidance,
+      'DQ-1138' => S.dq1138Guidance,
+      'DQ-1139' => S.dq1139Guidance,
       'DQ-1109' => S.dq1109Guidance,
       'DQ-1110' => S.dq1110Guidance,
       'DQ-1111' => S.dq1111Guidance,

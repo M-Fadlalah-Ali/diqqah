@@ -6,10 +6,10 @@
 /// «البيانات والأمان» القائم (D-218).
 library;
 
+import 'dart:async' show unawaited;
 import 'dart:io' show Directory, File, Platform;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
@@ -21,6 +21,7 @@ import 'package:share_plus/share_plus.dart';
 import '../app_theme.dart' show diqqahLanesOf;
 import '../auto_backup_prefs.dart';
 import '../backup_center.dart';
+import '../clipboard_guard.dart';
 import '../backup_reminders.dart';
 import '../backups_catalog_screen.dart';
 import '../db_key_vault.dart';
@@ -419,9 +420,9 @@ class _BackupSectionState extends State<BackupSection> {
         actions: [
           TextButton.icon(
             onPressed: () {
-              Clipboard.setData(ClipboardData(text: recovery));
+              unawaited(copySensitiveWithAutoClear(recovery));
               ScaffoldMessenger.of(context).showSnackBar(
-                 SnackBar(content: Text(S.recoveryCodeCopied)),
+                 SnackBar(content: Text(S.clipboardSensitiveCopied)),
               );
             },
             icon: const Icon(Icons.copy),
@@ -480,9 +481,9 @@ class _BackupSectionState extends State<BackupSection> {
         actions: [
           TextButton.icon(
             onPressed: () {
-              Clipboard.setData(ClipboardData(text: lock.recoveryCode));
+              unawaited(copySensitiveWithAutoClear(lock.recoveryCode));
               ScaffoldMessenger.of(context).showSnackBar(
-                 SnackBar(content: Text(S.recoveryCodeCopied)),
+                 SnackBar(content: Text(S.clipboardSensitiveCopied)),
               );
             },
             icon: const Icon(Icons.copy),
@@ -546,10 +547,9 @@ class _BackupSectionState extends State<BackupSection> {
         actions: [
           TextButton.icon(
             onPressed: () {
-              Clipboard.setData(
-                  ClipboardData(text: keys.recoveryCode));
+              unawaited(copySensitiveWithAutoClear(keys.recoveryCode));
               ScaffoldMessenger.of(context).showSnackBar(
-                 SnackBar(content: Text(S.recoveryCodeCopied)),
+                 SnackBar(content: Text(S.clipboardSensitiveCopied)),
               );
             },
             icon: const Icon(Icons.copy),
