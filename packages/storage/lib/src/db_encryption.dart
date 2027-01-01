@@ -156,6 +156,28 @@ Future<void> snapshotBeforeEncryption(String dbPath) async {
   }
 }
 
+
+/// س496 (TS-4 — مشغّل ويندوز): حذف ملف قاعدة بعد الإغلاق بمحاولات —
+/// ويندوز يمسك الملف لحظةً بعد إغلاق اتصاله أو استبداله (فحص أمان
+/// النظام/الفهرسة يمسكان الملفات المغلقة والمستبدلة حديثاً بلا ذنبٍ
+/// من اتصالاتنا: كلها مغلقة قبل النداء بعقد المسار) فالحذف بضغطة
+/// واحدة يفشل بerrno 32. المحاولات المتتابعة القصيرة (٥ × ٢٠٠مث)
+/// عجينة المنصة لا تسامحاً للتسرب: الاتصال الحي لا يُحذف ملفه هنا
+/// أصلاً (الاستبدال بعد الإغلاق بعقد المسار)، وبعد استنفاد المحاولات
+/// يُرمى الخطأ كما كان صادقاً.
+Future<void> deleteDatabaseFileWithRetry(File f) async {
+  for (var attempt = 0; ; attempt++) {
+    try {
+      if (!await f.exists()) return;
+      await f.delete();
+      return;
+    } on Exception {
+      if (attempt >= 4) rethrow;
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
+  }
+}
+
 /// تهريب علامة الاقتباس المفردة لمسارات SQL (النمط الموحد مع backup.dart).
 String _sqlString(String path) => path.replaceAll("'", "''");
 
@@ -223,9 +245,10 @@ Future<bool> migratePlainToEncrypted(
 
     // ٤) الاستبدال: الأصل وملفاته الجانبية (محفوظة باللقطة .preenc)
     // تُمسح ثم المؤقت يتبنى المسار الأصلي — إعادة تسمية داخل المجلد نفسه.
+    // س496: المسح بمحاولات — الأصل أُغلق استعماله (خطوات ١..٣ فوق) لكن
+    // ويندوز يمسك المستبدل حديثاً لحظةً فحذفه بضغطة واحدة يفشل.
     for (final suffix in const ['', '-wal', '-shm']) {
-      final f = File('$dbPath$suffix');
-      if (await f.exists()) await f.delete();
+      await deleteDatabaseFileWithRetry(File('$dbPath$suffix'));
     }
     await tmp.rename(dbPath);
     return true;

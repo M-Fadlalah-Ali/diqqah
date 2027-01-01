@@ -427,28 +427,6 @@ Future<RestoreCandidate> prepareRestore(
 /// P1-ب (س149): [imagesCipher] مفتاح الجهاز — اللقطة تُجمع بفك الملفات
 /// المشفرة (نصاً داخل غلافها)، والاستبدال يكتب مشفراً بمفتاح هذا
 /// الجهاز فالعالم على القرص مشفر بعد الاستعادة أيضاً.
-/// س496 (TS-4 — مشغّل ويندوز): حذف ملف القاعدة بعد الإغلاق بمحاولات —
-/// ويندوز يمسك الملف لحظةً بعد إغلاق اتصاله (فحص أمان النظام/الفهرسة
-/// يمسكان الملفات المغلقة حديثاً بلا ذنبٍ من اتصالنا: `close()` اكتمل
-/// والمعرّف أُفلت، فالقفل مؤقتٌ من المنصة) فالحذف بضغطة واحدة يفشل
-/// بerrno 32. المحاولات المتتابعة القصيرة (٥ × ٢٠٠مث) عجينة المنصة
-/// لا تسامحاً للتسرب: الاتصالات كلها مغلقة قبل النداء بعقد المسار،
-/// وبعد استنفاد المحاولات يُرمى الخطأ كما كان صادقاً.
-Future<void> _deleteDatabaseFileWithRetry(File f) async {
-  for (var attempt = 0; ; attempt++) {
-    try {
-      if (!await f.exists()) return;
-      await f.delete();
-      return;
-    } on Exception {
-      // القفل مؤقت (أمان النظام يمسك ما أُغلق حديثاً) — مهلة قصيرة ثم
-      // محاولة، والفشل الخامس يرمي كما كان صادقاً.
-      if (attempt >= 4) rethrow;
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-    }
-  }
-}
-
 Future<String> applyRestore({
   required DiqqahDatabase db,
   required RestoreCandidate candidate,
@@ -558,8 +536,8 @@ Future<String> applyRestore({
   await File(candidate.plainPath).copy(staged.path);
   for (final suffix in ['', '-wal', '-shm']) {
     // س496: الاتصال أُغلق فوقُ بعقد المسار — لكن ويندوز يمسك الملف
-    // المغلق حديثاً لحظةً فحذفه بمحاولات قصيرة.
-    await _deleteDatabaseFileWithRetry(File('$currentDbPath$suffix'));
+    // المغلق حديثاً لحظةً فحذفه بمحاولات قصيرة (deleteDatabaseFileWithRetry).
+    await deleteDatabaseFileWithRetry(File('$currentDbPath$suffix'));
   }
   await staged.rename(currentDbPath);
 
@@ -685,8 +663,8 @@ Future<void> applyEmergencyRestore({
   await File(candidate.plainPath).copy(staged.path);
   for (final suffix in ['', '-wal', '-shm']) {
     // س496: الاتصال أُغلق فوقُ بعقد المسار — لكن ويندوز يمسك الملف
-    // المغلق حديثاً لحظةً فحذفه بمحاولات قصيرة.
-    await _deleteDatabaseFileWithRetry(File('$currentDbPath$suffix'));
+    // المغلق حديثاً لحظةً فحذفه بمحاولات قصيرة (deleteDatabaseFileWithRetry).
+    await deleteDatabaseFileWithRetry(File('$currentDbPath$suffix'));
   }
   await staged.rename(currentDbPath);
 
