@@ -33,18 +33,22 @@ void main() {
       addTearDown(db.close);
       var locks = 0;
       SessionIdleGuard.instance.start(db, onLocked: () => locks++);
-      addTearDown(SessionIdleGuard.instance.stop);
-
-      await SessionIdleGuard.instance.suspendWhile(() async {
-        // المنتقي مفتوح: التطبيق بالخلفية (paused) والقانون قائم —
-        // لكن المسار معلَّق فلا قفلاً يضرب مسودة صاحبه.
-        tester.binding
-            .handleAppLifecycleStateChanged(AppLifecycleState.paused);
-        await tester.pump(const Duration(milliseconds: 50));
-        expect(locks, 0,
-            reason: 'SG-1: المسار القصير لا يهدم الجلسة ولا مسودتها');
-      });
-      expect(locks, 0, reason: 'SG-1: العودة القصيرة بلا قفل');
+      // الإيقاف داخل الجسم لا بaddTearDown: فاحص المؤقتات المحلقّة
+      // يجري قبل فكّ الجلسات فلا يبقى مؤقت الحارس حياً عنده.
+      try {
+        await SessionIdleGuard.instance.suspendWhile(() async {
+          // المنتقي مفتوح: التطبيق بالخلفية (paused) والقانون قائم —
+          // لكن المسار معلَّق فلا قفلاً يضرب مسودة صاحبه.
+          tester.binding
+              .handleAppLifecycleStateChanged(AppLifecycleState.paused);
+          await tester.pump(const Duration(milliseconds: 50));
+          expect(locks, 0,
+              reason: 'SG-1: المسار القصير لا يهدم الجلسة ولا مسودتها');
+        });
+        expect(locks, 0, reason: 'SG-1: العودة القصيرة بلا قفل');
+      } finally {
+        SessionIdleGuard.instance.stop();
+      }
       // سلسلة العودة القانونية للدورة (paused → hidden → inactive →
       // resumed) — آلة الحالة بFlutter ترفض القفز المباشر.
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
@@ -62,25 +66,29 @@ void main() {
       addTearDown(db.close);
       var locks = 0;
       SessionIdleGuard.instance.start(db, onLocked: () => locks++);
-      addTearDown(SessionIdleGuard.instance.stop);
 
       // ساعة الحائط المحقونة (عرف saveOverride — ما يُختبر هو ما يشغّل).
       final base = DateTime(2027, 1, 1, 10);
       var clockNow = base;
       SessionIdleGuard.debugNowOverride = () => clockNow;
       addTearDown(() => SessionIdleGuard.debugNowOverride = null);
-
-      await SessionIdleGuard.instance.suspendWhile(() async {
-        tester.binding
-            .handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      // الإيقاف داخل الجسم (درس فاحص المؤقتات — انظر الاختبار الأول).
+      try {
+        await SessionIdleGuard.instance.suspendWhile(() async {
+          tester.binding
+              .handleAppLifecycleStateChanged(AppLifecycleState.paused);
+          await tester.pump();
+          // غياب 11 دقيقة (الخمول الافتراضي 10).
+          clockNow = base.add(const Duration(minutes: 11));
+        });
         await tester.pump();
-        // غياب 11 دقيقة (الخمول الافتراضي 10).
-        clockNow = base.add(const Duration(minutes: 11));
-      });
-      await tester.pump();
-      expect(locks, 1,
-          reason: 'SG-1: تجاوز الغياب مدة الخمول — القفل عند العودة');
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+        expect(locks, 1,
+            reason: 'SG-1: تجاوز الغياب مدة الخمول — القفل عند العودة');
+      } finally {
+        SessionIdleGuard.instance.stop();
+      }
+      tester.binding
+          .handleAppLifecycleStateChanged(AppLifecycleState.hidden);
       tester.binding
           .handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding
