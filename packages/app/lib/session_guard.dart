@@ -5,6 +5,8 @@ import 'package:flutter/widgets.dart';
 
 import 'package:diqqah_storage/diqqah_storage.dart';
 
+import 'dq_log.dart';
+
 /// س213 (دفعة 3 من خطة الجلسة والمستخدمين — D-217): حارس الخمول وقفل
 /// مغادرة التطبيق — إعداد جهاز في قسم «البيانات والأمان» بيد المدير
 /// لا تفضيل شخصي فلا يعطّله الكاشير.
@@ -182,25 +184,40 @@ class SessionIdleGuard {
           Duration(minutes: minutes)) {
         _lockNow('idle');
       }
-    } catch (_) {
+    } catch (e) {
       // فحص الحارس أقصى جهد — فشل قراءة لا يُسقط الجلسة النشطة.
+      // س493 (SG-4): لكنه لم يبق صمتاً — يُسجَّل أفضل جهد بالتشخيص
+      // (قاعدة قارئها عطبٌ قد يرفض كتابته أيضاً، فالتسجيل نفسه أقصى
+      // جهد بعقد dqLog لا رمي فوق الرمي).
+      await dqLog(db, e, context: 'session.idle_check');
     }
   }
 
+  /// س493 (SG-4/SG-5 — علاج مراجعة 0.311): القفل البصري أولاً ثم
+  /// الكتابة. الكتابة كانت تسبق البصريَ داخل try واحد بصمت — ففشلُ
+  /// `lockSession` كان يفشل القفلَ كله مفتوحاً بلا حدث ولا سجل ولا
+  /// واجهة (النبضة التالية وحدها تجرب)، وعند `paused` قد تُجمَّد
+  /// العملية قبل اكتمال الكتابة فتعود النافذة مفتوحة والراية غير
+  /// محفوظة. اليوم: `onLocked` متزامنٌ أولَ العمل (وجه الجلسة يُقفل
+  /// مهما حدث بالقاعدة)، والراية تُكتب بعده أفضل جهد — فشلها يُسجَّل
+  /// بالتشخيص ولا يُسكت، والقفلُ الإقلاعي (lockSession via boot في
+  /// main) يعوّض الراية إن ماتت العملية قبل كتابتها.
   Future<void> _lockNow(String via) async {
     final db = _db;
-    if (db == null || _locking) return;
+    final callback = _onLocked;
+    if (db == null || callback == null || _locking) return;
     _locking = true;
     try {
-      // الجلسة مقفلة أصلاً (منافس آلي يدوي؟) فلا حدث مكرر ولا كتابة
-      // ثانية — الراية موجودة يكفي.
-      if (await db.sessionLocked()) return;
-      await db.lockSession(via: via);
-      final callback = _onLocked;
-      callback?.call();
-    } catch (_) {
-      // فشل القفل الآلي لا يُسقط الجلسة — النبضة التالية تجرب،
-      // والقفل اليدوي بشارة الرئيسية باقٍ متاحاً دائماً.
+      callback();
+      try {
+        // الجلسة مقفلة أصلاً؟ فلا حدث مكرر ولا كتابة ثانية — الراية
+        // القائمة تكفي (والبصري حصل فوقُ فالوجه لا يبقى مفتوحاً).
+        if (!await db.sessionLocked()) {
+          await db.lockSession(via: via);
+        }
+      } catch (e) {
+        await dqLog(db, e, context: 'session.lock');
+      }
     } finally {
       _locking = false;
     }

@@ -5774,6 +5774,11 @@ static const String p3LogSaltMetaKey = 'p3_log_salt';
 /// الإرثية تبقى بجذرها المضمّن إلى الأبد (LogCipher.open).
 final LogCipher _p3LogCipher;
 
+/// س493 (DI-3): هل ختم السجلات الحاكم بالجذر الإرثي المضمّن؟ (جذر
+/// الجهاز غائب — انخفاض DQ-1125 الموثق). قراءة تشخيصية صادقة للشل
+/// تسمّي الجذر الحاكم بدل «مفعّل» المجامل — لا بايتات تُكشف.
+bool get logCipherUsesLegacyRoot => _p3LogCipher.usesLegacyRoot;
+
 /// p3: ملح هذه القاعدة — يُزرع أول نداء (randomblob بالSQL) ويُقرأ
 /// بعده؛ الغائب يُزرع والقائم يُعاد كما هو (آمن التكرار).
 Future<String> p3LogSalt() async {

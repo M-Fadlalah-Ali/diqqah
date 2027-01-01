@@ -85,7 +85,55 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
           '${e['context'] == null ? '' : ' — ${e['context']}'}'
           ' — $at');
     }
-    await SessionIdleGuard.instance.suspendWhile(() => Share.share(buf.toString()));
+    final text = buf.toString();
+    // س493 (DI-1): معاينة وموافقة قبل مغادرة النص الجهاز — النص خام
+    // كامل بعقد D-197 حرفاً (لا تنقية ولا قصّ: النص المشارك يحمل ما
+    // كان سطرُ logcat يحمله)، لكن أحداً لا يرسله نيابة عن صاحبه: حوار
+    // يعرض المرسَل بعينه (معرّف الجهاز وسجل الأخطاء الخام قد يحمل أسماء
+    // ومبالغ من بيانات صاحبه) فتكون المشاركة بوعي لا بضغطة سبق.
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(S.diagnosticsSharePreviewTitle),
+        content: SizedBox(
+          width: 480,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                S.diagnosticsSharePreviewNote,
+                style: Theme.of(dialogContext).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 8),
+              Flexible(
+                child: SingleChildScrollView(
+                  child: SelectableText(
+                    text,
+                    key: const ValueKey('diagnostics_share_preview'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            key: const ValueKey('diagnostics_share_cancel'),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(S.storageBackOut),
+          ),
+          FilledButton.icon(
+            key: const ValueKey('diagnostics_share_confirm'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            icon: const Icon(Icons.share),
+            label: Text(S.diagnosticsShareConfirmAction),
+          ),
+        ],
+      ),
+    );
+    if (go != true) return;
+    await SessionIdleGuard.instance.suspendWhile(() => Share.share(text));
   }
 
   /// p3 (س146): حالة الإحكام حية من القاعدة — الحواجز الرباعية
@@ -112,6 +160,13 @@ class _DiagnosticsScreenState extends State<DiagnosticsScreen> {
           "SELECT COUNT(*) c FROM events WHERE payload LIKE 'dq3log1:%'",
         ).getSingleOrNull();
     final sealedCount = sealed?.data['c'] as int? ?? 0;
+    // س493 (DI-3): «مفعّل» كانت تجامل — الجذر الإرثي المضمّن (خزنة
+    // الجهاز غائبة — انخفاض DQ-1125 الموثق) يختم أيضاً فكان اللسان
+    // يطمئن صاحب البلاغ بجذرٍ معروفٍ للجميع كأنه جذر جهازه. اللسان
+    // اليوم يسمّي الجذر الحاكم فيعرف صاحب البلاغ حاله بصدق.
+    if (widget.db.logCipherUsesLegacyRoot) {
+      return S.diagnosticsLogCryptoLegacyOn(sealedCount);
+    }
     return S.diagnosticsLogCryptoOn(sealedCount);
   }
 

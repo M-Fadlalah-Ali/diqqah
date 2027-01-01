@@ -69,6 +69,11 @@ class _BarcodeScanScreenState extends State<BarcodeScanScreen> {
         // الرمز الأول يكفي — المسح المتتابع ليست حاجتنا هنا (زر لكل
         // مسار: قسم الباركود بالبطاقة واختيار البنود — س-132).
         onDetect: (capture) {
+          // س493 (SG-8 — سدّ الحد الموثق): المسح الناجح نشاط يمدّ العدّ —
+          // الجرد بالكاميرا المتواصل فوق مدة الخمول كان يقفل الجلسة وسط
+          // العمل فيفقد غير المحفوظ (يلتقي س491/SG-1 بجذرها ذاته). كل
+          // اكتشاف ينبّه الحارس فتُبنى ساعة النشاط بالمسح لا باللمس حصراً.
+          SessionIdleGuard.instance.noteActivity();
           for (final bar in capture.barcodes) {
             final value = bar.rawValue;
             if (value != null && value.trim().isNotEmpty) {

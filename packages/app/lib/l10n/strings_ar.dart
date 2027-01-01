@@ -1132,6 +1132,11 @@ abstract final class SAr {
   static String diagnosticsLogCryptoOffBarriers(Object? p1) => 'تشفير السجلات (p3): غير مفعّل — الحواجز ${p1}/4';
   static const String diagnosticsLogCryptoOffSalt = 'تشفير السجلات (p3): غير مفعّل — الملح غائب';
   static String diagnosticsLogCryptoOn(Object? p1) => 'تشفير السجلات (p3): مفعّل — الحواجز 4/4 والملح قائم ومختوم ${p1} حدثاً';
+  static String diagnosticsLogCryptoLegacyOn(Object? p1) => 'تشفير السجلات (p3): يعمل بالجذر الإرثي المضمّن — خزنة الجهاز غائبة (DQ-1125) ومختوم ${p1} حدثاً';
+  static const String diagnosticsSharePreviewTitle = 'مراجعة نص البلاغ قبل مشاركته';
+  static const String diagnosticsSharePreviewNote = 'النص أدناه هو ما سيُرسَل بالضبط — يحمل معرّف جهازك وسجل أخطاء خاماً قد يتضمن أسماء ومبالغ ومسارات من بياناتك. راجعه ثم شاركه بوعي.';
+  static const String diagnosticsShareConfirmAction = 'مشاركة النص';
+
   static const String diagnosticsNoErrors = 'لا سجلات — لا خطأ مسجلاً بعد (سجل append-only لا يحذف ولا يفرَّغ).';
   static const String diagnosticsNoRecordsInline = '  (لا سجلات)';
   static const String diagnosticsRecentErrorsPrefix = 'آخر الأخطاء (الأحدث أولاً):';

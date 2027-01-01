@@ -92,6 +92,13 @@ class LogCipher {
   Future<List<int>> deriveKey(String saltHex) =>
       _deriveFor(_primaryRoot, saltHex);
 
+  /// s493 (DI-3): does the sealing root today equal the embedded legacy
+  /// root (device vault missing — the documented DQ-1125 degradation)?
+  /// Read-only boolean for honest diagnostics: it never exposes root
+  /// bytes, and the shell names the truth instead of a flattering
+  /// "enabled" when the well-known root is the one sealing.
+  bool get usesLegacyRoot => _rootKey == null;
+
   Future<List<int>> _deriveFor(List<int> root, String saltHex) {
     final cacheKey =
         '${root.map((b) => b.toRadixString(16).padLeft(2, '0')).join()}'

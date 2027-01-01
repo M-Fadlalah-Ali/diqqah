@@ -1118,6 +1118,11 @@ abstract final class SEn {
   static String diagnosticsLogCryptoOffBarriers(Object? p1) => 'Log encryption (p3): off — barriers ${p1}/4';
   static const String diagnosticsLogCryptoOffSalt = 'Log encryption (p3): off — salt missing';
   static String diagnosticsLogCryptoOn(Object? p1) => 'Log encryption (p3): on — barriers 4/4 with salt standing and sealed over ${p1} event(s)';
+  static String diagnosticsLogCryptoLegacyOn(Object? p1) => 'Log encryption (p3): running on the embedded legacy root — device vault missing (DQ-1125), sealed ${p1} event(s)';
+  static const String diagnosticsSharePreviewTitle = 'Review the report text before sharing';
+  static const String diagnosticsSharePreviewNote = 'The text below is exactly what will be sent — it carries your device ID and a raw error log that may include names, amounts, and paths from your data. Review it, then share knowingly.';
+  static const String diagnosticsShareConfirmAction = 'Share the text';
+
   static const String diagnosticsNoErrors = 'No records — no logged error yet (an append-only log that is never deleted or emptied).';
   static const String diagnosticsNoRecordsInline = '  (no records)';
   static const String diagnosticsRecentErrorsPrefix = 'Latest errors (newest first):';

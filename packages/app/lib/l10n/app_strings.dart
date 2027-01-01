@@ -1007,6 +1007,11 @@ abstract final class S {
   static String diagnosticsLogCryptoOffBarriers(Object? p1) => _code == 'en' ? SEn.diagnosticsLogCryptoOffBarriers(p1) : SAr.diagnosticsLogCryptoOffBarriers(p1);
   static String get diagnosticsLogCryptoOffSalt => _code == 'en' ? SEn.diagnosticsLogCryptoOffSalt : SAr.diagnosticsLogCryptoOffSalt;
   static String diagnosticsLogCryptoOn(Object? p1) => _code == 'en' ? SEn.diagnosticsLogCryptoOn(p1) : SAr.diagnosticsLogCryptoOn(p1);
+  static String diagnosticsLogCryptoLegacyOn(Object? p1) => _code == 'en' ? SEn.diagnosticsLogCryptoLegacyOn(p1) : SAr.diagnosticsLogCryptoLegacyOn(p1);
+  static String get diagnosticsSharePreviewTitle => _code == 'en' ? SEn.diagnosticsSharePreviewTitle : SAr.diagnosticsSharePreviewTitle;
+  static String get diagnosticsSharePreviewNote => _code == 'en' ? SEn.diagnosticsSharePreviewNote : SAr.diagnosticsSharePreviewNote;
+  static String get diagnosticsShareConfirmAction => _code == 'en' ? SEn.diagnosticsShareConfirmAction : SAr.diagnosticsShareConfirmAction;
+
   static String get diagnosticsNoErrors => _code == 'en' ? SEn.diagnosticsNoErrors : SAr.diagnosticsNoErrors;
   static String get diagnosticsNoRecordsInline => _code == 'en' ? SEn.diagnosticsNoRecordsInline : SAr.diagnosticsNoRecordsInline;
   static String get diagnosticsRecentErrorsPrefix => _code == 'en' ? SEn.diagnosticsRecentErrorsPrefix : SAr.diagnosticsRecentErrorsPrefix;
