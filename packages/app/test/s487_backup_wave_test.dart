@@ -147,23 +147,31 @@ void main() {
 
     test('BC-2: الفشل يرفع الراية ثم النجاح يمسحها — لا لصق بعد اليوم',
         () async {
+      // درس جولة CI س487: الساعة المحقونة الثابتة جعلت استحقاق الجولة
+      // الثانية رهن موضع الساعة الحقيقية (فارقها عنها دون الساعة فلم
+      // تُستحق السارية) — فالحقن ديناميكي: ساعتان فوق الحقيقية تجعلان
+      // السارية مستحقة في كل نداء (ن-62 عينه) فيصير القوس حتمياً على
+      // أي عدّاء بأي ساعة.
+      final clock = () =>
+          DateTime.now().toUtc().add(const Duration(hours: 2));
       final center = await BackupCenter.start(
         db: db,
         dbPath: dbPath,
-        nowUtcProvider: () => now,
-        nowLocalProvider: () => DateTime(2027, 1, 1, 12),
+        nowUtcProvider: clock,
+        nowLocalProvider: () =>
+            DateTime.now().add(const Duration(hours: 2)),
         batteryProvider: () async => null,
         scheduleTimer: false,
       );
-      // فشل حقيقي: مجلد النسخ للقراءة فقط.
-      await Process.run(
-          'chmod', ['500', p.join(tempDir.path, 'backups')]);
+      // فشل حقيقي: مجلد النسخ للقراءة فقط — القراءة (usageBytes) تمر
+      // والإنشاء فيه يفشل.
+      final backupsPath = p.join(tempDir.path, 'backups');
+      await Process.run('chmod', ['500', backupsPath]);
       await center.runCatchUp();
       expect(center.health.value?.failureMessage, isNotNull,
           reason: 'BC-2/BC-3: الفشل يرفع الراية لا يتركها صامتة');
       // عودة الكتابة: النجاح يمسحها.
-      await Process.run(
-          'chmod', ['700', p.join(tempDir.path, 'backups')]);
+      await Process.run('chmod', ['700', backupsPath]);
       await center.runCatchUp();
       expect(center.health.value?.failureMessage, isNull,
           reason: 'BC-2: النجاح يمسح الراية اللاصقة — كانت تبقى إلى '
@@ -194,16 +202,19 @@ void main() {
 
     test('BC-3: الحدثية قبل الإقفال — الفشل بسجل DQ وبالشارة معاً',
         () async {
+      // الساعة الديناميكية عين درس BC-2 — لا رهن لموضع الساعة الحقيقية.
       final center = await BackupCenter.start(
         db: db,
         dbPath: dbPath,
-        nowUtcProvider: () => now,
-        nowLocalProvider: () => DateTime(2027, 1, 1, 12),
+        nowUtcProvider: () =>
+            DateTime.now().toUtc().add(const Duration(hours: 2)),
+        nowLocalProvider: () =>
+            DateTime.now().add(const Duration(hours: 2)),
         batteryProvider: () async => null,
         scheduleTimer: false,
       );
-      await Process.run(
-          'chmod', ['500', p.join(tempDir.path, 'backups')]);
+      final backupsPath = p.join(tempDir.path, 'backups');
+      await Process.run('chmod', ['500', backupsPath]);
       final entry = await center.createYearCloseEventBackup();
       expect(entry, isNull, reason: 'شبكة الأمان تعيد null — الإقفال يمضي');
       expect(center.health.value?.failureMessage, isNotNull,
@@ -215,8 +226,7 @@ void main() {
       ).get();
       expect(logs, isNotEmpty,
           reason: 'BC-3: سجل DQ لحظة فشل شبكة الأمان — لا صمت');
-      await Process.run(
-          'chmod', ['700', p.join(tempDir.path, 'backups')]);
+      await Process.run('chmod', ['700', backupsPath]);
     });
   });
 
