@@ -20,7 +20,6 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 
 import 'package:diqqah_app/diagnostics_screen.dart';
 import 'package:diqqah_app/l10n/app_strings.dart';
-import 'package:diqqah_app/l10n/strings_ar.dart' show SAr;
 import 'package:diqqah_app/l10n/strings_en.dart' show SEn;
 import 'package:diqqah_app/native_pbkdf2.dart';
 import 'package:diqqah_app/sync_work_screen.dart';
