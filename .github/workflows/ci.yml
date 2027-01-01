@@ -169,7 +169,9 @@ jobs:
   storage-windows:
     name: التخزين — ويندوز (TS-4/س496)
     runs-on: windows-latest
-    timeout-minutes: 30
+    # س496: مشغّل ويندوز أبطأ بمرتين عن لينكس (الخضرة القياسية هناك
+    # ~3.5 دقائق) — السقف الأول أوسع حتى تُقاس خضرته الفعلية فتُضيَّق.
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: packages/storage
