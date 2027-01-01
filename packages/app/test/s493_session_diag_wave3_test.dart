@@ -132,7 +132,7 @@ void main() {
       final shared = <String>[];
       TestWidgetsFlutterBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(const MethodChannel(
-              'plugins.flutter.io/share'), (call) async {
+              'dev.fluttercommunity.plus/share'), (call) async {
         if (call.method == 'share') {
           shared.add('${call.arguments}');
           return 'ok';
@@ -142,7 +142,7 @@ void main() {
       addTearDown(() => TestWidgetsFlutterBinding
           .instance.defaultBinaryMessenger
           .setMockMethodCallHandler(
-              const MethodChannel('plugins.flutter.io/share'), null));
+              const MethodChannel('dev.fluttercommunity.plus/share'), null));
 
       await tester.pumpWidget(MaterialApp(
         home: DiagnosticsScreen(db: db),
@@ -174,8 +174,9 @@ void main() {
 
       // الإلغاء: لا مغادرة للجهاز — النص بقي محلياً حصراً.
       await tester.tap(find.byKey(const ValueKey('diagnostics_share_cancel')));
+      // انتقالة خروج الحوار (~150ms) لا تكتمل بضخّة 100ms — 400ms تكفي.
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 400));
       expect(find.byKey(const ValueKey('diagnostics_share_preview')),
           findsNothing);
       expect(shared, isEmpty, reason: 'DI-1: التراجع لا يرسل شيئاً');
@@ -191,7 +192,7 @@ void main() {
       final shared = <String>[];
       TestWidgetsFlutterBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(const MethodChannel(
-              'plugins.flutter.io/share'), (call) async {
+              'dev.fluttercommunity.plus/share'), (call) async {
         if (call.method == 'share') {
           shared.add('${call.arguments}');
           return 'ok';
@@ -201,7 +202,7 @@ void main() {
       addTearDown(() => TestWidgetsFlutterBinding
           .instance.defaultBinaryMessenger
           .setMockMethodCallHandler(
-              const MethodChannel('plugins.flutter.io/share'), null));
+              const MethodChannel('dev.fluttercommunity.plus/share'), null));
 
       await tester.pumpWidget(MaterialApp(
         home: DiagnosticsScreen(db: db),
@@ -225,10 +226,11 @@ void main() {
 
       await tester.tap(
           find.byKey(const ValueKey('diagnostics_share_confirm')));
+      // انتقالة الخروج ثم استمرارية _share بعد showDialog: ضخّ يكفي
+      // للاثنتين قبل الحكم.
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
-      // إما القناة موكّة فسمعت النص، أو غاب اسمها فبلغ استثناء القناة —
-      // وكلاهما برهان أن التأكيد أوصل النص لقناة المشاركة لا صمتاً.
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
       final ex = tester.takeException();
       expect(shared.isNotEmpty || ex != null, isTrue,
           reason: 'DI-1: التأكيد يرسل — والمُرسَل هو المعروض حرفاً');

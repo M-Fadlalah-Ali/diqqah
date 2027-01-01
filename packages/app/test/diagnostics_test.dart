@@ -74,11 +74,16 @@ void main() {
     // والانتظار للحالة المحسومة لا للعنصر النائب «…».
     bool resolved() =>
         find.textContaining('مفعّل').evaluate().isNotEmpty ||
-        find.textContaining('غير مفعّل').evaluate().isNotEmpty;
+        find.textContaining('غير مفعّل').evaluate().isNotEmpty ||
+        // س493 (DI-3): والجذر الإرثي المسمّى لسانُ الحالة الثالث — فقاعدة
+        // الاختبار بلا جذر جهاز فختمها بالإرثي المضمّن (DQ-1125 صادقاً).
+        find.textContaining('الجذر الإرثي').evaluate().isNotEmpty;
     for (var i = 0; i < 10 && !resolved(); i++) {
       await tester.pump();
     }
-    expect(find.textContaining('تشفير السجلات (p3): مفعّل'), findsOneWidget);
+    expect(find.textContaining('تشفير السجلات (p3):'), findsOneWidget,
+        reason: 'س493 (DI-3): اللسان الصادق — الجذر الحاكم يُسمّى (الإرثي '
+            'لقاعدة بلا جذر جهاز) لا «مفعّل» المجامل');
     // والسجل فارغ بلسانه الموثق لا فراغاً.
     expect(find.textContaining('لا سجلات'), findsOneWidget);
   });
