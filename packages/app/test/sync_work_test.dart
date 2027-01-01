@@ -18,7 +18,7 @@ import 'package:diqqah_app/follow_ups_screen.dart';
 import 'package:diqqah_app/settings_screen.dart';
 import 'package:diqqah_app/sync_work_screen.dart';
 
-import 'l10n/app_strings.dart';
+import 'package:diqqah_app/l10n/app_strings.dart';
 
 import 'settings_sheets_helper.dart';
 import 'test_guard.dart';
