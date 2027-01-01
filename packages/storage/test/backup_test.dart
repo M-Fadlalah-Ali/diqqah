@@ -12,6 +12,8 @@ import 'package:drift/isolate.dart' show DriftRemoteException;
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
+import 'test_dirs_s496.dart';
+
 /// س216: عزل الخلفية يغلف أخطاء عبور العزل بDriftRemoteException
 /// (سلوك drift الموثق بعزل المحرك createInBackground) — فالتحقق
 /// بالسبب الجذري مهما كان الغلاف.
@@ -74,9 +76,8 @@ void main() {
 
   tearDown(() async {
     await db.close();
-    if (await tempDir.exists()) {
-      await tempDir.delete(recursive: true);
-    }
+    // س496: حذف بمحاولات — ويندوز يمسك القاعدة المغلقة حديثاً لحظة.
+    await deleteTempDirWithRetry(tempDir);
   });
 
   ItemsCompanion newItem(String sku, String name) => ItemsCompanion.insert(
@@ -328,7 +329,10 @@ void main() {
   });
 
   test('استعادة مخطط أقدم تمر للترحيلات — v1 تفتح وتُرقّى آلياً إلى v2',
-      () async {
+      // س496 (TS-4): سلسلة الترقية كاملة بملفات كثيرة — مشغّل ويندوز
+      // أبطأ بمرات (فحص أمان الملفات على كل لمسة قرص) فالثقيلة تتجاوز
+      // سقف الدقيقتين العام.
+      timeout: const Timeout(Duration(minutes: 5)), () async {
     // قاعدة على هيئة v1: items فقط وuser_version=1 — محرك F-011 يرقّى
     final v1Path = p.join(tempDir.path, 'v1.db');
     final raw = sql.sqlite3.open(v1Path);
@@ -372,7 +376,8 @@ void main() {
   });
 
   test('D-053: أول فتح بعد التسمية يتبنى ملف «heseb.db» القديم — لا أرشيف فارغ',
-      () async {
+      // س496 (TS-4): تبنٍّ وإعادة فتح بملفات — عين علة الدقيقتين بويندوز.
+      timeout: const Timeout(Duration(minutes: 5)), () async {
     // مجلد معزول خاص بهذا السيناريو (علة CI 2026-10-28): setUp فتح قاعدة
     // على tempDir/diqqah.db — وحضور قاعدة جديدة يمنع التبنّي بالتصميم
     // (سلوك الحارس لا خطأ فيه)، فيجب أن يكون المسار الجديد غائباً كلياً.

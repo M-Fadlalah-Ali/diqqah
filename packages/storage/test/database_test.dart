@@ -4,6 +4,8 @@ import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 import 'package:test/test.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
+
+import 'test_dirs_s496.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/isolate.dart' show DriftRemoteException;
@@ -454,9 +456,13 @@ void main() {
   });
 
   test('ترحيلة 4→5: إعادة بناء items بإضافة id تُعيد بيانات القائمة كاملة '
-      'وتُبنى units وitem_barcodes جديدين (D-073/F-011)', () async {
+      'وتُبنى units وitem_barcodes جديدين (D-073/F-011)',
+      // س496 (TS-4): إعادة بناء جدول كامل بملفات — مشغّل ويندوز أبطأ
+      // بمرات عن لينكس (فحص أمان الملفات على كل لمسة قرص) فالثقيلة
+      // الوحيدة هنا تتجاوز سقف الدقيقتين العام.
+      timeout: const Timeout(Duration(minutes: 5)), () async {
     final tempDir = Directory.systemTemp.createTempSync('diqqah_v5_mig_');
-    addTearDown(() => tempDir.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDirWithRetry(tempDir));
     final dbPath = p.join(tempDir.path, 'migrate.db');
     // قاعدة v4 خام: جدول items بالشكل القديم (sku مفتاح أساس، بلا id)
     // كما يولده drift قبل الدفعة، وuser_version=4 — والصفوف الأخرى

@@ -8,6 +8,8 @@ import 'frozen_year.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
+import 'test_dirs_s496.dart';
+
 /// اختبارات الدفعة 34 — تعدد العملات الفعلي (F-120/F-121/F-124،
 /// D-194) على ترحيلة v23.
 ///
@@ -67,7 +69,8 @@ void main() {
         'فالبيانات باقية والمخطط 23', () async {
       final tempDir =
           Directory.systemTemp.createTempSync('diqqah_v34_mig_');
-      addTearDown(() => tempDir.deleteSync(recursive: true));
+      // س496: حذف بمحاولات — ويندوز يمسك القاعدة المغلقة حديثاً لحظة.
+      addTearDown(() => deleteTempDirWithRetry(tempDir));
       final dbPath = '${tempDir.path}/c34.db';
 
       final first = DiqqahDatabase(filePath: dbPath);

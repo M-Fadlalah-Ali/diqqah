@@ -7,6 +7,8 @@ import 'package:drift/drift.dart' show Variable;
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
+import 'test_dirs_s496.dart';
+
 /// اختبارات الدفعة 28 (خامسة م2) — التجميعي الجاهز والفكك
 /// (F-034/F-212).
 ///
@@ -195,10 +197,14 @@ void main() {
     });
 
     test('ترحيلة v19 آمنة التكرار: قاعدة كاملة تُنزّل لإصدار 17 وتُرقّى '
-        'بلا مساس بالبيانات (درس v3: الأحرسة pragma)', () async {
+        'بلا مساس بالبيانات (درس v3: الأحرسة pragma)',
+        // س496 (TS-4): إنزال وترقية بسلسلة الملفات — عين علة الدقيقتين
+        // بمشغّل ويندوز الأبطأ بمرات (فحص أمان الملفات على كل لمسة قرص).
+        timeout: const Timeout(Duration(minutes: 5)), () async {
       final tempDir =
           Directory.systemTemp.createTempSync('diqqah_v28_mig_');
-      addTearDown(() => tempDir.deleteSync(recursive: true));
+      // س496: حذف بمحاولات — ويندوز يمسك القاعدة المغلقة حديثاً لحظة.
+      addTearDown(() => deleteTempDirWithRetry(tempDir));
       final dbPath = p.join(tempDir.path, 'migrate.db');
 
       // قاعدة كاملة بالمخطط الحالي مع بيانات حية تُحفظ بعد الدورة.
