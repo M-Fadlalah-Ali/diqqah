@@ -553,8 +553,13 @@ Future<String> applyRestore({
     if (hasMeta) {
       // تكليف 2026-11-13 §5-4: مسح current_user_id قسراً — الجلسة
       // لا تنجو من الاستعادة؛ البوابة تطلب دخولاً بمدير من النسخة ذاتها.
-      raw.prepare("DELETE FROM app_meta WHERE key = 'current_user_id'")
-          .execute();
+      // س496: التخلص من العبارة المحضَّرة فور تنفيذها — عبارة حية بعد
+      // dispose تُبقي يد sqlite على الملف (sqlite3_close_v2 يؤجل الإغلاق
+      // حتى تُختم العبارات) فلا يُحذف القاعدة بعده على ويندوز إطلاقاً.
+      final wipe = raw
+          .prepare("DELETE FROM app_meta WHERE key = 'current_user_id'")
+        ..execute();
+      wipe.dispose();
       // §5-5/ق-ن1(أ): زرع مفتاح البوابة — يقرأه الإقلاع التالي فيعرض
       // بوابة الاستعادة (5 محاولات ثم رفض بمخرج اختيار نسخة أخرى).
       // د-3 (§25.7، س136): معه اسم لقطة ما قبل الاستعادة — عينها التي
@@ -674,8 +679,13 @@ Future<void> applyEmergencyRestore({
       "SELECT 1 FROM sqlite_master WHERE type='table' AND name='app_meta'",
     ).isNotEmpty;
     if (hasMeta) {
-      raw.prepare("DELETE FROM app_meta WHERE key = 'current_user_id'")
-          .execute();
+      // س496: التخلص من العبارة المحضَّرة فور تنفيذها — عبارة حية بعد
+      // dispose تُبقي يد sqlite على الملف (sqlite3_close_v2 يؤجل الإغلاق
+      // حتى تُختم العبارات) فلا يُحذف القاعدة بعده على ويندوز إطلاقاً.
+      final wipe = raw
+          .prepare("DELETE FROM app_meta WHERE key = 'current_user_id'")
+        ..execute();
+      wipe.dispose();
       final gate = jsonEncode(<String, Object?>{
         'at': DateTime.now().toUtc().toIso8601String(),
         'source': sourcePath ?? '',
