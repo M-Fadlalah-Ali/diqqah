@@ -273,14 +273,12 @@ class _MovementViewState extends State<MovementView> {
   /// مرحّل أيهما أحدث (earliestDocumentDate قراءة خالصة نمط D-088)،
   /// و«إلى» اليوم — وكلاهما قابل للتعديل اليدوي.
   Future<void> _fillDefaultRange() async {
-    final earliest = await widget.db.earliestDocumentDate();
+    // س488 (RS-7): بالبذرة الموحدة — لا نسخة لكل شاشة.
+    final (from, to) = await defaultReportRange(widget.db);
     if (!mounted) return;
-    final jan1 = '${DateTime.now().year}-01-01';
-    final from =
-        (earliest != null && earliest.compareTo(jan1) > 0) ? earliest : jan1;
     setState(() {
       _from.text = from;
-      _to.text = todayIsoDate();
+      _to.text = to;
     });
   }
 

@@ -282,8 +282,8 @@ class _TransferEditScreenState extends State<TransferEditScreen> {
       _errors = null;
     });
     try {
-      final id = await widget.db.createCashTransferDraft(draft);
-      await widget.db.postCashTransfer(id);
+      // س488 (VC-2 — عين IS-3): «حفظ وترحيل» معاملة واحدة بالمحرك.
+      await widget.db.createCashTransferDraftAndPost(draft);
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } on CashTransferValidationException catch (e) {

@@ -1910,6 +1910,13 @@ abstract final class SAr {
 
   /// س487 (AB-2): إيقاف النسخ التلقائي — إفصاح دائم بالمتابعات.
   static const String remindersAutoOffTitle = 'النسخ التلقائي متوقف';
+  /// س488 (RS-5/RS-7): إفصاح السنات المقفلة بقوائم التقرير.
+  /// س488 (RS-5): فاصل أسماء السنات بالإفصاح.
+  static const String reportsYearsJoinComma = '، ';
+  static String reportsClosedYearsNotice(Object? p1) =>
+      'أرقام سنة مقفلة في هذا المدى (${p1}) — قيودها محسومة بقيود الافتتاح ولا تقبل التعديل';
+  static const String reportsPermsLoadError =
+      'تعذّرت قراءة صلاحيات الجلسة — القوائم المالية مخفية احتياطاً (أعد فتح الشاشة للمحاولة ثانية)';
   static const String remindersAutoOffBody =
       'لن تُنشأ نسخ تلقائية حتى يُفعَّل النسخ التلقائي من بطاقته بالإعدادات — النسخة اليدوية تعمل كما هي.';
   /// س487 (BC-1): خزنة الجهاز غير مقروءة — نسخ بمفتاح البرنامج.

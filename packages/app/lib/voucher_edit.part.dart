@@ -514,11 +514,12 @@ class _VoucherEditScreenState extends State<VoucherEditScreen> {
           userName: s.user.name,
           roleName: s.role.name,
         );
+      } else if (post) {
+        // س488 (VC-2 — عين IS-3): «حفظ وترحيل» معاملة واحدة بالمحرك —
+        // رفض الترحيل يمحو المسودة فلا يتيمة ولا ازدواج.
+        await widget.db.createVoucherDraftAndPost(draft);
       } else {
-        final id = await widget.db.createVoucherDraft(draft);
-        if (post) {
-          await widget.db.postVoucher(id);
-        }
+        await widget.db.createVoucherDraft(draft);
       }
       if (!mounted) return;
       Navigator.of(context).pop(true);

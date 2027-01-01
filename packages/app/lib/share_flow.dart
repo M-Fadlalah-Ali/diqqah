@@ -176,6 +176,15 @@ Future<void> showDiqqahShareFlow(
       }
       // الإلغاء (null) صمت لا رسالة — عرف منتقي النظام.
     }
+    // س488 (RS-6): خروج بيانات من الجهاز له أثر — حدث تدقيق باسم مصدره
+    // وصيغته ونطاقه (لا تصدير بصمت)، بأقصى جهد لا حاجز.
+    try {
+      await db.recordSystemEvent('data_exported', payload: {
+        'context': logContext,
+        'format': format.name,
+        'scope': scope.name,
+      });
+    } catch (_) {}
   } catch (e) {
     await dqLog(db, e, context: logContext);
     messenger.showSnackBar(SnackBar(

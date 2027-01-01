@@ -109,8 +109,8 @@ class _AdjustmentEditScreenState extends State<AdjustmentEditScreen> {
       _errors = null;
     });
     try {
-      final id = await widget.db.createCashAdjustmentDraft(draft);
-      await widget.db.postCashAdjustment(id);
+      // س488 (VC-2 — عين IS-3): «حفظ وترحيل» معاملة واحدة بالمحرك.
+      await widget.db.createCashAdjustmentDraftAndPost(draft);
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } on CashAdjustmentValidationException catch (e) {

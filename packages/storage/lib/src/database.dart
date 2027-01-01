@@ -8168,6 +8168,36 @@ Future<void> saveCloudArchiveStateText(String text) =>
     return tCreateInvoiceDraft(this, draft);
   }
 
+  /// س488 (IS-3 — الصياغة المحركية المؤجلة من الموجة الثانية): «حفظ
+  /// وترحيل» معاملة واحدة — فشل الترحيل يمحو المسودة معه فلا يتيمة في
+  /// القاعدة ولا ازدواج بإعادة الضغط (كانت عمليتين فبقيت المسودة عند
+  /// كل رفض ترحيل: فترة مقفلة أو مخزون أو صندوق — وإعادة الضغط تنشئ
+  /// ثانية). وسقف الاعتماد (س410 ج-3) فوقه المسودة تعلق بيد أعلى —
+  /// فيُفحص قبل المعاملة فلا يبتلعه التراجع الشامل (عقد الاعتماد باقٍ
+  /// حرفاً: تُنشأ وحدها ويُرمى الرفض بلسانه).
+  Future<int> createInvoiceDraftAndPost(InvoiceDraft draft) async {
+    await requireSessionNotReadOnly(moduleLabels['invoices']!);
+    await requireSessionAction('invoices', kInvoicesCreateKey);
+    await requireSessionAction('invoices', kInvoicesPostKey);
+    await requireWarehouseInScope(draft.warehouseId);
+    await requirePartyInScope(draft.partyId);
+    // الإجمالي بمحرك المجال النقي — عين الرقم المُخزَّن حرفاً (الخصم
+    // الموزع ومكافئ الأساس) لا تقدير موازٍ.
+    final totals = computeInvoiceTotals(draft);
+    try {
+      await requireSessionApprovalAmount(totals.totalDocMinor);
+    } on ApprovalLimitException {
+      // فوق السقف: المسودة تعلق ليد أعلى (س410 ج-3) — بلا ترحيل.
+      await tCreateInvoiceDraft(this, draft);
+      rethrow;
+    }
+    // الكبرى تحرس الاثنين: أي فشل ترحيل يمحو الإنشاء معه.
+    return transaction(() async {
+      final id = await tCreateInvoiceDraft(this, draft);
+      return tPostInvoice(this, id);
+    });
+  }
+
   Future<int> postInvoice(int invoiceId) async {
     // س408 (ج-1): القراءة فقط ترفض ترحيل الفواتير (labels من خريطة المجال).
     await requireSessionNotReadOnly(moduleLabels['invoices']!);
@@ -8405,6 +8435,26 @@ Future<void> saveCloudArchiveStateText(String text) =>
           {VoucherTemplateDoor? door}) async =>
       vListVoucherTemplates(this, door: door);
 
+  /// س488 (VC-2 — عين IS-3 للسند): «حفظ وترحيل» معاملة واحدة — فشل
+  /// الترحيل (رصيد صندوق DQ-0301 أو فترة مقفلة) يمحو المسودة فلا يتيمة
+  /// ولا ازدواج. وفوق سقف الاعتماد المسودة تعلق بيد أعلى (س410 ج-3).
+  Future<int> createVoucherDraftAndPost(VoucherDraft draft) async {
+    await requireSessionNotReadOnly(moduleLabels['vouchers']!);
+    await requireSessionAction('vouchers', kVouchersCreateKey);
+    await requireSessionAction('vouchers', kVouchersPostKey);
+    await requirePartyInScope(draft.partyId);
+    try {
+      await requireSessionApprovalAmount(draft.amountDocMinor);
+    } on ApprovalLimitException {
+      await vCreateVoucherDraft(this, draft);
+      rethrow;
+    }
+    return transaction(() async {
+      final id = await vCreateVoucherDraft(this, draft);
+      return vPostVoucher(this, id);
+    });
+  }
+
   Future<int> postVoucher(int voucherId) async {
     // س408 (ج-1): القراءة فقط ترفض ترحيل السندات (labels من خريطة المجال).
     await requireSessionNotReadOnly(moduleLabels['vouchers']!);
@@ -8508,6 +8558,18 @@ Future<void> saveCloudArchiveStateText(String text) =>
     return vCreateCashTransferDraft(this, draft);
   }
 
+  /// س488 (VC-2 — عين IS-3 للتحويل): «حفظ وترحيل» معاملة واحدة — رفض
+  /// الترحيل (رصيد الصندوق المصدر) يمحو المسودة.
+  Future<int> createCashTransferDraftAndPost(CashTransferDraft draft) async {
+    await requireSessionNotReadOnly(moduleLabels['vouchers']!);
+    await requireSessionAction('vouchers', kVouchersCreateKey);
+    await requireSessionAction('vouchers', kVouchersPostKey);
+    return transaction(() async {
+      final id = await vCreateCashTransferDraft(this, draft);
+      return vPostCashTransfer(this, id);
+    });
+  }
+
   Future<int> postCashTransfer(int transferId) async {
     // س408 (ج-1): القراءة فقط ترفض ترحيل التحويلات (labels من خريطة المجال).
     await requireSessionNotReadOnly(moduleLabels['vouchers']!);
@@ -8520,6 +8582,16 @@ Future<void> saveCloudArchiveStateText(String text) =>
     // س408 (ج-1): القراءة فقط ترفض إنشاء التسويات (labels من خريطة المجال).
     await requireSessionNotReadOnly(moduleLabels['boxes']!);
     return vCreateCashAdjustmentDraft(this, draft);
+  }
+
+  /// س488 (VC-2 — عين IS-3 لتسوية الصندوق): معاملة واحدة.
+  Future<int> createCashAdjustmentDraftAndPost(
+      CashAdjustmentDraft draft) async {
+    await requireSessionNotReadOnly(moduleLabels['boxes']!);
+    return transaction(() async {
+      final id = await vCreateCashAdjustmentDraft(this, draft);
+      return vPostCashAdjustment(this, id);
+    });
   }
 
   Future<int> postCashAdjustment(int adjustmentId) async {
@@ -8540,6 +8612,17 @@ Future<void> saveCloudArchiveStateText(String text) =>
     return vCreateBankReconciliationDraft(this, draft);
   }
 
+  /// س488 (VC-2 — عين IS-3 للمطابقة البنكية): معاملة واحدة — رفض
+  /// الترحيل (تجاوز المطابقة) يمحو المسودة.
+  Future<int> createBankReconciliationDraftAndPost(
+      BankReconciliationDraft draft) async {
+    await requireSessionNotReadOnly(moduleLabels['boxes']!);
+    return transaction(() async {
+      final id = await vCreateBankReconciliationDraft(this, draft);
+      return vPostBankReconciliation(this, id);
+    });
+  }
+
   Future<int> postBankReconciliation(int bankReconId) async {
     // س408 (ج-1): القراءة فقط ترفض ترحيل مطابقات البنوك (labels من خريطة المجال).
     await requireSessionNotReadOnly(moduleLabels['boxes']!);
@@ -8552,6 +8635,24 @@ Future<void> saveCloudArchiveStateText(String text) =>
           fxRate: fxRate, asOfText: asOfText);
 
   Future<List<BankReconciliationListRow>> bankReconciliationsOf( {int? cashBoxId}) async => vBankReconciliationsOf(this, cashBoxId: cashBoxId);
+
+  /// س488 (RS-5): السنوات المقفلة التي يمسها مدى تقرير — لإفصاح صادق
+  /// بالقوائم المالية (أرقامها محسومة ولا تقبل التعديل بعد قيود
+  /// الافتتاح) بلا صمت أصفار.
+  Future<List<String>> closedYearsIntersectingRange(
+      String fromText, String toText) async {
+    final rows = await customSelect(
+      'SELECT name FROM fiscal_years '
+      "WHERE state = 'closed' AND is_deleted = 0 "
+      'AND start_date_text <= ? AND end_date_text >= ? '
+      'ORDER BY start_date_text',
+      variables: [
+        Variable.withString(toText),
+        Variable.withString(fromText),
+      ],
+    ).get();
+    return [for (final r in rows) r.data['name'] as String];
+  }
 
   // ═══ جسور ج5 (دفعة 2026-12-09 — وثيقة 17 §3-ب): تفويض
   // بنفس الأسماء والتواقيع الحرفية لدوال مكتبة التقارير

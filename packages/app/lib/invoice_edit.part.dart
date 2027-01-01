@@ -1408,12 +1408,17 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       }
     }
     try {
-      // س482 (IS-3/VC-2): «حفظ وترحيل» معاملة واحدة — كانت عمليتين
-      // فموت التطبيق بينهما يترك مسودة ييتيمة، والآن الكبرى تحرسهما.
-      final id = await widget.db.createInvoiceDraft(draft);
+      // س488 (IS-3 — الصياغة المحركية المؤجلة): «حفظ وترحيل» معاملة
+      // واحدة بالمحرك — فشل الترحيل يمحو المسودة فلا يتيمة ولا ازدواج
+      // بإعادة الضغط (وفوق سقف الاعتماد تعلق بيد أعلى بعهدها س410 ج-3).
       if (post) {
-        await widget.db.postInvoice(id);
-      } else if (_session != null) {
+        final id = await widget.db.createInvoiceDraftAndPost(draft);
+        if (!mounted) return;
+        Navigator.of(context).pop(id);
+        return;
+      }
+      final id = await widget.db.createInvoiceDraft(draft);
+      if (_session != null) {
         // حدث هوية المنشئ على كل مسودة: تدقيق وبوابة فصل الأيدي لا
         // شرط حفظ — فشله لا يُفشل المسودة، والترحيل يتحقق بحالة
         // الفاتورة لا بحدثه، والغائب «غير معروف» صادق. (س164.)
@@ -1427,9 +1432,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
         }
       }
       if (!mounted) return;
-      // س119: الترحيل يعيد معرف الفاتورة كي يفتح أمرَ الطباعة بنسختَيه
-      // عند المنادي، والمسودة والإرسال للاعتماد يعيدان true كالقائم.
-      Navigator.of(context).pop(post ? id : true);
+      // س119: المسودة والإرسال للاعتماد يعيدان true كالقائم (والترحيل
+      // أعاد معرفه مباشرة أعلاه — مساره المعاملة الواحدة).
+      Navigator.of(context).pop(true);
     } on InvoiceValidationException catch (e) {
       await dqLog(widget.db, e, context: 'invoice.save');
       if (!mounted) return;

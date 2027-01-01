@@ -1732,6 +1732,9 @@ abstract final class S {
   static String get remindersBackupWithAttachments => _code == 'en' ? SEn.remindersBackupWithAttachments : SAr.remindersBackupWithAttachments;
   static String get remindersBatteryBody => _code == 'en' ? SEn.remindersBatteryBody : SAr.remindersBatteryBody;
   static String get remindersAutoOffTitle => _code == 'en' ? SEn.remindersAutoOffTitle : SAr.remindersAutoOffTitle;
+  static String get reportsYearsJoinComma => _code == 'en' ? SEn.reportsYearsJoinComma : SAr.reportsYearsJoinComma;
+  static String reportsClosedYearsNotice(Object? p1) => _code == 'en' ? SEn.reportsClosedYearsNotice(p1) : SAr.reportsClosedYearsNotice(p1);
+  static String get reportsPermsLoadError => _code == 'en' ? SEn.reportsPermsLoadError : SAr.reportsPermsLoadError;
   static String get remindersAutoOffBody => _code == 'en' ? SEn.remindersAutoOffBody : SAr.remindersAutoOffBody;
   static String get remindersVaultDownTitle => _code == 'en' ? SEn.remindersVaultDownTitle : SAr.remindersVaultDownTitle;
   static String get remindersVaultDownBody => _code == 'en' ? SEn.remindersVaultDownBody : SAr.remindersVaultDownBody;

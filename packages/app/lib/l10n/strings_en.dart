@@ -1891,6 +1891,13 @@ abstract final class SEn {
 
   /// s487 (AB-2): auto backup off — standing disclosure in reminders.
   static const String remindersAutoOffTitle = 'Automatic backup is off';
+  /// s488 (RS-5/RS-7): closed years disclosure in report statements.
+  /// س488 (RS-5): فاصل أسماء السنات بالإفصاح.
+  static const String reportsYearsJoinComma = ', ';
+  static String reportsClosedYearsNotice(Object? p1) =>
+      'This range includes a closed year (${p1}) — its entries are final with opening entries and cannot be modified';
+  static const String reportsPermsLoadError =
+      'Session permissions could not be read — financial statements are hidden as a precaution (reopen the screen to try again)';
   static const String remindersAutoOffBody =
       'No automatic backups will be created until automatic backup is turned back on from its card in Settings — the manual backup works as it is.';
   /// s487 (BC-1): device vault unreadable — program-key backups.

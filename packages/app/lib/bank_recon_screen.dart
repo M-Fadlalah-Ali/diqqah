@@ -336,9 +336,9 @@ class _BankReconScreenState extends State<BankReconScreen> {
       _errors = null;
     });
     try {
-      // بنمط نموذج التسوية حرفاً: مسودة ثم ترحيل — محرك واحد.
-      final id = await widget.db.createBankReconciliationDraft(draft);
-      await widget.db.postBankReconciliation(id);
+      // س488 (VC-2 — عين IS-3): «حفظ وترحيل» معاملة واحدة بالمحرك —
+      // رفض الترحيل يمحو المسودة فلا يتيمة ولا ازدواج.
+      await widget.db.createBankReconciliationDraftAndPost(draft);
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } on BankReconciliationValidationException catch (e) {

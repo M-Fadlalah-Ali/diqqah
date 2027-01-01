@@ -22,14 +22,29 @@ class _IncomeStatementViewState extends State<IncomeStatementView> {
   late final TextEditingController _to;
   String? _rangeError;
 
+  /// س488 (RS-5): السنوات المقفلة التي يمسها المدى — إفصاح لا صمت.
+  Future<List<String>>? _closedYears;
+
   @override
   void initState() {
     super.initState();
-    final year = DateTime.now().year;
-    _from = TextEditingController(text: '$year-01-01');
+    // س488 (RS-7): بذرة المدى الموحدة — أقدم وثيقة بسنة اليوم لا أولها
+    // الأعمى (كانت منسوخة هنا وفي الحركة والدفتر).
+    _from = TextEditingController();
     _to = TextEditingController(text: todayIsoDate());
     _future = widget.db.incomeStatementReport(
-        fromText: _from.text, toText: _to.text);
+        fromText: '0000-01-01', toText: todayIsoDate());
+    _seedRange();
+  }
+
+  Future<void> _seedRange() async {
+    final (from, to) = await defaultReportRange(widget.db);
+    if (!mounted) return;
+    setState(() {
+      _from.text = from;
+      _to.text = to;
+    });
+    _reload();
   }
 
   @override
@@ -48,6 +63,9 @@ class _IncomeStatementViewState extends State<IncomeStatementView> {
       if (errors.isEmpty) {
         _future = widget.db.incomeStatementReport(
             fromText: _from.text.trim(), toText: _to.text.trim());
+        // س488 (RS-5): السنات المقفلة بالمدى — مع التقرير ذاته.
+        _closedYears = widget.db.closedYearsIntersectingRange(
+            _from.text.trim(), _to.text.trim());
       }
     });
   }
@@ -186,6 +204,21 @@ class _IncomeStatementViewState extends State<IncomeStatementView> {
                   style: TextStyle(
                       color: Theme.of(context).colorScheme.error)),
             ),
+          // س488 (RS-5): إفصاح السنة المقفلة — لا أصفار صامتة.
+          FutureBuilder<List<String>>(
+            future: _closedYears,
+            builder: (context, snap) => snap.hasData && snap.data!.isNotEmpty
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+                    child: Text(
+                        S.reportsClosedYearsNotice(
+                            snap.data!.join(S.reportsYearsJoinComma)),
+                        style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                            fontSize: 12)),
+                  )
+                : const SizedBox.shrink(),
+          ),
           Expanded(
             child: FutureBuilder<IncomeStatement>(
               future: _future,
@@ -366,6 +399,9 @@ class _BalanceSheetViewState extends State<BalanceSheetView> {
   late final TextEditingController _asOf;
   String? _rangeError;
 
+  /// س488 (RS-5): سنة مقفلة يمسها «كما في» — إفصاح لا صمت.
+  Future<List<String>>? _closedYears;
+
   /// س235: ديبونس التطبيق الفوري للتاريخ الأحادي.
   Timer? _reloadDebounce;
 
@@ -406,6 +442,8 @@ class _BalanceSheetViewState extends State<BalanceSheetView> {
           : describeReportValidationError(ReportRangeInvalidDate(text));
       if (valid) {
         _future = widget.db.balanceSheetReport(asOfText: text);
+        // س488 (RS-5): سنة الـ«كما في» المقفلة — رصيدها محسوم.
+        _closedYears = widget.db.closedYearsIntersectingRange(text, text);
       }
     });
   }
@@ -560,6 +598,21 @@ class _BalanceSheetViewState extends State<BalanceSheetView> {
                   style: TextStyle(
                       color: Theme.of(context).colorScheme.error)),
             ),
+          // س488 (RS-5): إفصاح سنة الـ«كما في» المقفلة.
+          FutureBuilder<List<String>>(
+            future: _closedYears,
+            builder: (context, snap) => snap.hasData && snap.data!.isNotEmpty
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+                    child: Text(
+                        S.reportsClosedYearsNotice(
+                            snap.data!.join(S.reportsYearsJoinComma)),
+                        style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                            fontSize: 12)),
+                  )
+                : const SizedBox.shrink(),
+          ),
           Expanded(
             child: FutureBuilder<BalanceSheet>(
               future: _future,

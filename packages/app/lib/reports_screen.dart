@@ -67,6 +67,17 @@ Widget _reportsSectionHeader(BuildContext context, String title) =>
 String formatMinorAmount(int amount, {int minorUnits = 2}) =>
     formatMoneyMinor(amount, minorUnits);
 
+/// س488 (RS-7): بذرة مدى التقرير الافتراضي الموحدة — من أقدم وثيقة
+/// بسنة اليوم (أو أول السنة إن كانت أقدم) إلى اليوم — كانت منسوخة في
+/// الدخل والحركة ودفتر اليومية بكل واحدة.
+Future<(String, String)> defaultReportRange(DiqqahDatabase db) async {
+  final earliest = await db.earliestDocumentDate();
+  final jan1 = '${DateTime.now().year}-01-01';
+  final from =
+      (earliest != null && earliest.compareTo(jan1) > 0) ? earliest : jan1;
+  return (from, todayIsoDate());
+}
+
 /// شاشة التقارير اليومية — دفعة م1 (6-ب): واجهات الدفعة السادسة
 /// (س-79..س-85). التقارير الست قراءات لحظية من المرحّل حصراً — لا جداول
 /// تجميع ولا أرقام مخزنة (D-089)، والفترات والإقفال شاشة قائمة بذاتها
@@ -95,6 +106,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
   /// تخفى بلا جلسة دون سند.
   bool _permsLoaded = false;
 
+  /// س488 (RS-7): تعذر القراءة — الفشل يبقى مغلقاً (لا كشف قبل صلاحية)
+  /// لكن بتفسير معلن لا صمت.
+  bool _permsError = false;
+
   @override
   void initState() {
     super.initState();
@@ -106,12 +121,20 @@ class _ReportsScreenState extends State<ReportsScreen> {
     // حصراً ويعيد null بلا جلسة فلا ارتداد ولا استثناء يُعلّق العلم (مسار
     // currentUser()+roleOf القديم كان يعلّق الفشل المغلق بلا مستخدمين
     // فتختفي الأقسام بلا سند). (س368 تصويب/س332.)
-    final perms = await widget.db.sessionPermissions();
-    if (!mounted) return;
-    setState(() {
-      _perms = perms;
-      _permsLoaded = true;
-    });
+    // س488 (RS-7): والاستثناء نفسه صار مسموعاً — الفشل المغلق باق لكنه
+    // بلا صمت (سطر تفسير تحت الترويسة).
+    try {
+      final perms = await widget.db.sessionPermissions();
+      if (!mounted) return;
+      setState(() {
+        _perms = perms;
+        _permsLoaded = true;
+      });
+    } catch (e) {
+      await dqLog(widget.db, e, context: 'reports.perms');
+      if (!mounted) return;
+      setState(() => _permsError = true);
+    }
   }
 
   /// حارسا المجال معاً (التقارير + البوابة الفرعية) — أمين المستودع
@@ -139,6 +162,16 @@ class _ReportsScreenState extends State<ReportsScreen> {
         padding: EdgeInsets.symmetric(
             horizontal: diqqahAdaptiveHorizontalMargin(context)),
         children: [
+          // س488 (RS-7): تعذر قراءة الصلاحيات — سطر تفسير صادق (الفشل
+          // المغلق باق: لا كشف قبل صلاحية — لكن بلا صمت).
+          if (_permsError)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Text(S.reportsPermsLoadError,
+                  style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                      fontSize: 12)),
+            ),
           // قسم القوائم المالية كله خلف البوابة المالية (الميزان مع الدخل
           // والميزانية) — فمن لا يملكها لا يرى للقسم أثراً بأوجهه الثلاثة
           // (أمين المستودع: مخزون وحركة حصراً). (س367.)
