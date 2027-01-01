@@ -315,7 +315,8 @@ void main() {
       try {
         await db.close();
       } catch (_) {}
-      if (await tempDir.exists()) await tempDir.delete(recursive: true);
+      // س496: حذف بمحاولات — ويندوز يمسك القاعدة المغلقة حديثاً لحظة.
+      await deleteTempDirWithRetry(tempDir);
     });
 
     testWidgets('س385 BX-1-و1: دور بوحدة النسخ يستعيد من الإعدادات — '

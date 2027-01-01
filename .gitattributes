@@ -1,0 +1,31 @@
+# س496 (TS-4 — مشغّل ويندوز بالـCI): نهايات أسطر موحدة على LF بكل المنصات.
+# ويندوز يسحب الملفات النصية بنهايات CRLF افتراضياً (autocrlf) فانكسرت
+# اختبارات المقارنة الحرفية بمحتوى الملفات (pubspec يطابق كتالوج
+# الإصدار حرفاً بس207/س208/س209/س215 — «\r» زائدة بالفعل). القاعدة
+# تستقر هنا لا بإعداد كل مشغّل: النصي يعمل LF على الخروج من git في
+# المنصتين، والثنائي المصرَّح لا يُمسّ.
+* text=auto eol=lf
+
+# الثنائي المصرَّح — حرفٌ لا يقبل التحويل.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.zip binary
+*.gz binary
+*.tar binary
+*.apk binary
+*.aab binary
+*.exe binary
+*.dll binary
+*.so binary
+*.dylib binary
+*.db binary
+*.pdf binary
+*.xlsx binary
+*.sqlite binary

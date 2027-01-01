@@ -38,9 +38,8 @@ void main() {
     try {
       await db.close();
     } catch (_) {}
-    if (await tempDir.exists()) {
-      await tempDir.delete(recursive: true);
-    }
+    // س496: حذف بمحاولات — ويندوز يمسك القاعدة المغلقة حديثاً لحظة.
+    await deleteTempDirWithRetry(tempDir);
   });
 
   /// بذر مدير نشط وزرع بوابة بلقطة ما قبل الاستعادة (كما يزرعها

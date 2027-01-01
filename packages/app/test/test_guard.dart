@@ -1,3 +1,5 @@
+import 'dart:io' show Directory, FileSystemException;
+
 import 'package:flutter_test/flutter_test.dart';
 
 /// درس المهلة الحارسة (CI 2026-11-01 — جولات 124..128 لدفعة 10): ملف
@@ -45,5 +47,22 @@ Future<void> pumpIsolateHops(
   }
   if (settleFrames) {
     await tester.pumpAndSettle();
+  }
+}
+
+/// س496 (TS-4 — مشغّل ويندوز): حذف مجلد مؤقت بمحاولات — ويندوز يمسك
+/// الملف المغلق حديثاً لحظةً (أمان النظام/الفهرسة) فحذف مجلد فيه قاعدة
+/// أُغلقت للتو يفشل بضغطة واحدة بerrno 32. المحاولات المتتابعة عجينة
+/// المنصة لا تسامح تسرباً: الاتصالات كلها تُغلق بالاختبار قبله.
+Future<void> deleteTempDirWithRetry(Directory dir,
+    {int attempts = 10}) async {
+  for (var i = 0; i < attempts; i++) {
+    try {
+      if (!await dir.exists()) return;
+      await dir.delete(recursive: true);
+      return;
+    } on FileSystemException {
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
   }
 }

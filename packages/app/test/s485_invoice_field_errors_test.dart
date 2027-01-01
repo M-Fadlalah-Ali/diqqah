@@ -150,7 +150,11 @@ void main() {
         .byKey(const ValueKey('item_search_field'))
         .first;
     await tester.ensureVisible(itemField);
-    await tester.pump();
+    // س496 (TS-4): التمرير انتقالة — على مشغّل ويندوز الأبطأ كانت الضخّة
+    // الواحدة تلحق الانزلاق فتمتص نقرتها طبقة التمرير المتحركة (تحذير
+    // «would not hit test» فالفحص لم يستشر المخزون). الاستقرار قبل
+    // النقر عرفٌ واحد للمنصتين.
+    await tester.pumpAndSettle();
     await tester.tap(itemField);
     await settle(tester);
     await tester.enterText(itemField, 'زيت');

@@ -47,9 +47,9 @@ void main() {
     try {
       await db.close();
     } catch (_) {}
-    if (await tempDir.exists()) {
-      await tempDir.delete(recursive: true);
-    }
+    // س496 (TS-4): حذف بمحاولات — ويندوز يمسك القاعدة المغلقة حديثاً
+    // لحظة (أمان النظام) فالحذف بضغطة واحدة يفشل بerrno 32.
+    await deleteTempDirWithRetry(tempDir);
   });
 
   /// نمط widget_test الموثق (درس CI الجولة 128): I/O الملفات الحقيقي
