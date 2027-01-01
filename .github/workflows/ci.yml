@@ -138,3 +138,71 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+
+  # س496 (TS-4 — موجة الاختبارات، بأمر المالك «لننه ما تبقى من موجة الجرد
+  # والاختبارات»): مشغّل ويندوز للمواجم الثلاثة — المنتج يُشحن لأندرويد
+  # وويندوز بينما الـCI كان على لينكس وحدها، فمسارات الملفات والتنزيلات
+  # والمشاركة (بنود SH/DS) كانت تُحكم بمنصةٍ غير منصة الشحن. المستودع
+  # عام فمشغلات GitHub القياسية مجانية بلا حدود — فلا كلفة على المالك.
+  # وما بقي من TS-4 موثق عمداً بغير منفَّذ: عينة البيانات الثقيلة
+  # (integration_test) تُشغَّل يدوياً عند الحاجة لا بكل دفعة، وقياس
+  # التغطية يُفتح بقرار المالك وحين يطلبه، والاختبار بوضع الإصدار خارج
+  # عرف flutter test (الجهاز الشيفري يُحكم حيث asserts فعالة)، و
+  # analyze --fatal-infos تحتجث موجة تنظيف معلومات التخزين القائمة
+  # (232 معلومة) بجولة مستقلة.
+  domain-windows:
+    name: المجال النقي — ويندوز (TS-4/س496)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: packages/domain
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - run: dart pub get
+      - run: dart analyze
+      - run: dart test
+
+  storage-windows:
+    name: التخزين — ويندوز (TS-4/س496)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: packages/storage
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - run: dart pub get
+      - run: dart run build_runner build --delete-conflicting-outputs
+      - run: dart analyze
+      - run: dart test
+
+  app-windows:
+    name: الواجهة — ويندوز (TS-4/س496)
+    runs-on: windows-latest
+    # الخضرة الموثقة على لينكس ~6 دقائق؛ ويندوز أبطأ تجهيزاً — سقف أوسع
+    # للمرة الأولى حتى تُقاس خضرته الفعلية فتُضيَّق بعدها بعرف س217.
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: packages/app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.9
+      - name: توليد كود Drift لحزمة التخزين التي تعتمد عليها الواجهة
+        working-directory: packages/storage
+        run: |
+          dart pub get
+          dart run build_runner build --delete-conflicting-outputs
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
