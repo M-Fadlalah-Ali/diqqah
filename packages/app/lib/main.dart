@@ -129,11 +129,7 @@ class DiqqahApp extends StatelessWidget {
     // والعجلة على كل الطبقات تمدّ عدّ الحارس فلا قفل أثناء استخدام
     // حي. الحارس ذاته يبدأ بالرئيسية حصراً (جلسة نشطة) ويصمت
     // على البوابة والتهيئة والاستعادة.
-    // س491 (SG-6 — بأمر المالك «أوافق على اقتراحك للغلاف البسيط»):
-    // غلاف الخصوصية فوق الجذر — معاينة مبدّل التطبيقات ترى الغلاف لا
-    // الأرقام المالية، واللقطة اليدوية (D-248) لا تتأثر أبداً.
-    return AppPrivacyCover(
-      child: SessionIdleGuard.pointerActivityListener(
+    return SessionIdleGuard.pointerActivityListener(
       child: ValueListenableBuilder<String>(
         valueListenable: appThemeMode,
         builder: (context, modeKey, _) => ValueListenableBuilder<String>(
@@ -153,6 +149,12 @@ class DiqqahApp extends StatelessWidget {
             ]),
             builder: (context, _) => MaterialApp(
               title: S.mainAppWord,
+              // س491 (SG-6 — بأمر المالك «أوافق على اقتراحك للغلاف
+              // البسيط»): غلاف الخصوصية داخل التطبيق (تحت الاتجاه
+              // والثيم) — معاينة مبدّل التطبيقات ترى الغلاف لا الأرقام
+              // المالية، واللقطة اليدوية (D-248) لا تتأثر أبداً.
+              builder: (context, child) =>
+                  AppPrivacyCover(child: child!),
               // س-135/D-129 وس238 (D-241/3): الاتجاه تلقائي بالمحلية
               // الآن — عربية من اليمين وإنكليزية من اليسار (وفد
               // GlobalWidgetsLocalizations القائم يقرر Directionality
@@ -201,7 +203,6 @@ class DiqqahApp extends StatelessWidget {
             ),
           ),
         ),
-      ),
       ),
     );
   }

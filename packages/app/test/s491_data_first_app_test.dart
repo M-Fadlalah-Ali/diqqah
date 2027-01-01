@@ -45,7 +45,13 @@ void main() {
             reason: 'SG-1: المسار القصير لا يهدم الجلسة ولا مسودتها');
       });
       expect(locks, 0, reason: 'SG-1: العودة القصيرة بلا قفل');
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      // سلسلة العودة القانونية للدورة (paused → hidden → inactive →
+      // resumed) — آلة الحالة بFlutter ترفض القفز المباشر.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding
+          .handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding
+          .handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump();
     });
 
@@ -74,7 +80,11 @@ void main() {
       await tester.pump();
       expect(locks, 1,
           reason: 'SG-1: تجاوز الغياب مدة الخمول — القفل عند العودة');
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+      tester.binding
+          .handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding
+          .handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump();
     });
   });
