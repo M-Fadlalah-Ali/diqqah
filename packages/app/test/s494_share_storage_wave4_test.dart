@@ -39,7 +39,7 @@ Directory repoRoot() {
 
 /// منتقي حفظ مزيف — يعيد مساره ولا يكتب شيئاً (عين سلوك منتقي سطح
 /// المكتب: يعيد المسار حصراً والكتابة على المستدعي — جذر علة SH-1).
-class _FakeSavePicker implements FilePicker {
+class _FakeSavePicker extends FilePicker {
   final String path;
   _FakeSavePicker(this.path);
 
@@ -55,8 +55,8 @@ class _FakeSavePicker implements FilePicker {
   }) async =>
       path;
 
-  // بقيّة أعضاء الواجهة لا يمسّها مسار الحفظ — أي نداء عليها يرمي
-  // صوتاً (فالصنف عارضٌ للمنتقي حصراً) لا يكذب بقيمة.
+  // واجهة المنصة ترفض implements رسمياً (رمز التحقق) — extends وحده،
+  // وبقيّة الأعضاء بلا تنفيذ: نداؤها يرمي صوتاً لا يكذب بقيمة.
   @override
   dynamic noSuchMethod(Invocation invocation) =>
       super.noSuchMethod(invocation);
@@ -238,8 +238,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('storage_temp_clean')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
-    // حوار التنظيف يسمّي القديمين حصراً.
-    expect(find.textContaining(S.storageTempCleanListIntro(2, '')), findsOneWidget);
+    // حوار التنظيف يسمّي القديمين حصراً (الحجم داخل القوسين فالإبرة
+    // قبله — الإبرة الكاملة بp2 فارغ لا تطابق نصاً يحمل الحجم).
+    expect(find.textContaining('الأقدم من ساعة 2 ('), findsOneWidget,
+        reason: 'القديمان حصراً — الجديد خارج القائمة');
     await tester.tap(find.text(S.storageProceed));
     // التنفيذ I/O ملفي حقيقي — استطلاع بنوافذ runAsync (عرف الجولة 128).
     for (var i = 0; i < 60; i++) {
