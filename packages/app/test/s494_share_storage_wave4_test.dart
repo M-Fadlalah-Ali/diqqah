@@ -54,6 +54,12 @@ class _FakeSavePicker implements FilePicker {
     bool lockParentWindow = false,
   }) async =>
       path;
+
+  // بقيّة أعضاء الواجهة لا يمسّها مسار الحفظ — أي نداء عليها يرمي
+  // صوتاً (فالصنف عارضٌ للمنتقي حصراً) لا يكذب بقيمة.
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      super.noSuchMethod(invocation);
 }
 
 void main() {
