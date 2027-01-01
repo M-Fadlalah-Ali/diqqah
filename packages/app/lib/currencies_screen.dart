@@ -18,6 +18,7 @@ import 'dq_log.dart';
 import 'date_picker.dart';
 import 'device_status.dart' show defaultImportDirectory;
 import 'l10n/app_strings.dart';
+import 'session_guard.dart';
 
 /// شاشة العملات وأسعار الصرف — الدفعة 34 «تعدد العملات الفعلي»
 /// (F-120/F-121، D-194): القائمة من currenciesOf لحظياً والإدارة بها
@@ -438,15 +439,17 @@ class _CurrenciesScreenState extends State<CurrenciesScreen> {
     if (widget.ratesCsvPickOverride != null) {
       return widget.ratesCsvPickOverride!();
     }
-    final result = await FilePicker.platform.pickFiles(
+    final result = await SessionIdleGuard.instance.suspendWhile(() => FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['csv'],
       initialDirectory: defaultImportDirectory(
         userProfile: Platform.environment['USERPROFILE'],
         home: Platform.environment['HOME'],
+        // س491 (DS-1): مسار لينكس الصريح عند إعلانه.
+        xdgDownloadDir: Platform.environment['XDG_DOWNLOAD_DIR'],
       ),
       withData: true,
-    );
+    ))
     final f = result?.files.single;
     if (f == null || f.bytes == null) return null; // إلغاء — لا شيء
     return (name: f.name, bytes: f.bytes!);

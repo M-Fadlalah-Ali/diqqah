@@ -33,6 +33,7 @@ import 'l10n/app_strings.dart';
 import 'l10n/strings_ar.dart' show SAr;
 import 'native_pbkdf2.dart';
 import 'print_copies.dart';
+import 'privacy_cover.dart';
 import 'print_image_prefs.dart';
 import 'restore_gate_screen.dart';
 import 'session_guard.dart';
@@ -128,7 +129,11 @@ class DiqqahApp extends StatelessWidget {
     // والعجلة على كل الطبقات تمدّ عدّ الحارس فلا قفل أثناء استخدام
     // حي. الحارس ذاته يبدأ بالرئيسية حصراً (جلسة نشطة) ويصمت
     // على البوابة والتهيئة والاستعادة.
-    return SessionIdleGuard.pointerActivityListener(
+    // س491 (SG-6 — بأمر المالك «أوافق على اقتراحك للغلاف البسيط»):
+    // غلاف الخصوصية فوق الجذر — معاينة مبدّل التطبيقات ترى الغلاف لا
+    // الأرقام المالية، واللقطة اليدوية (D-248) لا تتأثر أبداً.
+    return AppPrivacyCover(
+      child: SessionIdleGuard.pointerActivityListener(
       child: ValueListenableBuilder<String>(
         valueListenable: appThemeMode,
         builder: (context, modeKey, _) => ValueListenableBuilder<String>(
@@ -196,6 +201,7 @@ class DiqqahApp extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }

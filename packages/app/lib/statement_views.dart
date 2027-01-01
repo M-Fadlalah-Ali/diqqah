@@ -16,6 +16,7 @@ import 'print_service.dart';
 import 'dq_log.dart';
 import 'reports_screen.dart' show formatMinorAmount;
 import 'l10n/app_strings.dart';
+import 'session_guard.dart';
 
 // ═══════════════════════════════════════════════════════════════════
 // س330 — مسار التجربة الموحد الدفعة الرابعة (بكلمة المالك «تابع إلى
@@ -157,7 +158,7 @@ Future<void> _printStatementParts(
     await file.writeAsBytes(bytes, flush: true);
     files.add(XFile(file.path, mimeType: 'application/pdf'));
   }
-  await Share.shareXFiles(files, subject: title, text: S.printDocumentFrom);
+  await SessionIdleGuard.instance.suspendWhile(() => Share.shareXFiles(files, subject: title, text: S.printDocumentFrom))
   messenger.showSnackBar(
       SnackBar(content: Text(S.printPartsDone(parts.length))));
 }

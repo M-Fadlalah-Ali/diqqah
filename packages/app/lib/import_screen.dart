@@ -28,6 +28,7 @@ import 'device_status.dart';
 import 'dq_log.dart';
 import 'date_picker.dart';
 import 'l10n/app_strings.dart';
+import 'session_guard.dart';
 
 /// صورة معاينة مجمعة فوق أي خطة — الواجهة لا تفرّع على نوعي الخطة
 /// إلا في عرض الصفوف.
@@ -256,8 +257,8 @@ class _ImportScreenState extends State<ImportScreen> {
           '$fileName');
       // بترميز UTF-8 مع BOM — القالب النصي يحمل BOM أولَه بعرف F-166.
       await file.writeAsString(csv);
-      await Share.shareXFiles([XFile(file.path)],
-          text: S.importTemplateTitle(_templateLabel));
+      await SessionIdleGuard.instance.suspendWhile(() => Share.shareXFiles([XFile(file.path)],
+          text: S.importTemplateTitle(_templateLabel)))
     } catch (e) {
       await dqLog(widget.db, e, context: 'import.template');
       messenger.showSnackBar(
@@ -274,11 +275,11 @@ class _ImportScreenState extends State<ImportScreen> {
   /// القالب النصي يحمل BOM أولَه بعرف F-166.
   Future<String?> _saveTemplateViaPicker(
       String fileName, String csv) async {
-    final path = await FilePicker.platform.saveFile(
+    final path = await SessionIdleGuard.instance.suspendWhile(() => FilePicker.platform.saveFile(
       fileName: fileName,
       type: FileType.custom,
       allowedExtensions: ['csv'],
-    );
+    ))
     if (path == null || path.isEmpty) return null; // إلغاء — لا شيء
     await File(path).writeAsString(csv);
     return path;
@@ -291,15 +292,17 @@ class _ImportScreenState extends State<ImportScreen> {
       if (widget.pickOverride != null) {
         picked = await widget.pickOverride!();
       } else {
-        final result = await FilePicker.platform.pickFiles(
+        final result = await SessionIdleGuard.instance.suspendWhile(() => FilePicker.platform.pickFiles(
           type: FileType.custom,
           allowedExtensions: ['csv'],
           initialDirectory: defaultImportDirectory(
             userProfile: Platform.environment['USERPROFILE'],
             home: Platform.environment['HOME'],
+            // س491 (DS-1): مسار لينكس الصريح عند إعلانه.
+            xdgDownloadDir: Platform.environment['XDG_DOWNLOAD_DIR'],
           ),
           withData: true,
-        );
+        ))
         final f = result?.files.single;
         picked = (f == null || f.bytes == null)
             ? null
@@ -753,7 +756,7 @@ class _ImportScreenState extends State<ImportScreen> {
       final dir = await Directory.systemTemp.createTemp('diqqah-report');
       final file = File('${dir.path}${Platform.pathSeparator}$fileName');
       await file.writeAsString(csv);
-      await Share.shareXFiles([XFile(file.path)], text: subject);
+      await SessionIdleGuard.instance.suspendWhile(() => Share.shareXFiles([XFile(file.path)], text: subject))
     } catch (e) {
       await dqLog(widget.db, e, context: 'import.export');
       messenger.showSnackBar(

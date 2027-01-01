@@ -670,6 +670,14 @@ class BackupCenter {
         includeImages: includeImages,
         imagesDir:
             includeImages ? Directory(imagesDirFor(dbPath)) : null,
+        // س491 (أولوية البيانات): تعذر جمع الصور لا يهدم نسخة
+        // البيانات — والصوت واجب بسجل DQ-1140.
+        onImagesIssue: (e) {
+          unawaited(db.logError(
+              code: 'DQ-1140',
+              message: S.backupCenterImagesIssueOf(e),
+              context: 'backup.$kind'));
+        },
       );
       // س487 (BC-2): النجاح يمسح رسالة الفشل — ورايتي تخطي السارية
       // (البطارية والحصة) يمسحهما نجاح السارية نفسها حصراً.
@@ -721,6 +729,14 @@ class BackupCenter {
         imagesDir:
             includeImages ? Directory(imagesDirFor(dbPath)) : null,
         atUtc: nowUtc(), // ساعة المركز المحقونة — أحداث متمايزة بالثانية.
+        // س491 (أولوية البيانات): تعذر جمع الصور لا يهدم نسخة
+        // البيانات — والصوت واجب بسجل DQ-1140 (نمط DQ-1123 ذاته).
+        onImagesIssue: (e) {
+          unawaited(db.logError(
+              code: 'DQ-1140',
+              message: S.backupCenterImagesIssueOf(e),
+              context: 'backup.$kind'));
+        },
       );
       await refreshHealth(clearFailure: true);
       return entry;

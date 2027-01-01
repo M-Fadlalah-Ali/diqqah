@@ -561,17 +561,26 @@ void main() {
     expect(rows, isNotEmpty);
   });
 
-  test('س-130: ملف صور فاسد يُرفض قبل أي لمس — لا فجوة صامتة', () async {
+  test('س491 (أولوية البيانات — أمر المالك): ملف صور فاسد يُفصح ولا '
+      'يحجب الاستعادة — البيانات المستوفية فحوصها تفوز', () async {
+    // (تعديل س-130 القديم «فاسد يرفض الاستعادة كلها» بأمر المالك:
+    // النسخ والاسترجاع مستقلان عن الصور فالأولوية للبيانات —
+    // الإفصاح بcandidate.imagesIssue بدل الرفض، فلا صمت ولا حجب.)
     final imagesRoot = await seedImagesDir('corrupt_case');
     final target = p.join(tempDir.path, 'backup-corrupt.diqqah');
     await backupTo(db, target, includeImages: true, imagesDir: imagesRoot);
     // إفساد ملف الصور المجاور بعد النسخ.
     await File(imagesSiblingPath(target)).writeAsString('هذا ليس ملف صور');
-    await expectLater(
-      prepareRestore(target, appSchemaVersion: db.schemaVersion),
-      throwsA(isA<CorruptBackupException>()),
-      reason: 'فاسد يرفض الاستعادة كلها لا يُسكَت',
-    );
+    final candidate = await prepareRestore(target,
+        appSchemaVersion: db.schemaVersion);
+    addTearDown(candidate.dispose);
+    expect(candidate.hasImages, isFalse,
+        reason: 'س491: الصور الفاسدة استُبعدت لا تُفرض');
+    expect(candidate.imagesIssue, isNotNull,
+        reason: 'س491: لا صمت — الإفصاح حاضر');
+    expect(candidate.imagesIssue, contains('تعذّر فك ملف الصور'));
+    // البيانات سليمة تحت الفحوص ذاتها: الملف المرشح وجاهز للاستبدال.
+    expect(await File(candidate.plainPath).existsSync(), isTrue);
   });
 
   test('س116 — الدورة الكاملة مُجرَّبة: إنشاء → إخراج → استعادة → '

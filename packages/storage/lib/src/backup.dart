@@ -73,6 +73,12 @@ Future<String> backupTo(
   BackupVaultKeys? vaultKeys,
   List<int>? logRootKey,
   ImageFileCipher? imagesCipher,
+  /// س491 (أولوية البيانات — أمر المالك «النسخ مستقلة عن الصور
+  /// فالأولوية للبيانات»): تعذّر جمع الصور لا يُسقط نسخة البيانات —
+  /// الخطأ يُسلَّم هنا ويُكمل النسخ بلا ملف الصور (النسخة صادقة
+  /// بكونها بيانات حصراً). الغائب = السلوك القديم (الرمي) فلا
+  /// تغيير على من لم يختر.
+  void Function(Object error)? onImagesIssue,
 }) async {
   final temp = File('$targetPath.tmp');
   if (await temp.exists()) await temp.delete();
@@ -161,28 +167,39 @@ Future<String> backupTo(
   // حصراً كي لا يبقى ملف صور يتيمة لنسخة فشلت. P1-أ: نفس القفل v3/v2.
   // د11: وبمواد الخزنة بلا قفل — جيل v4 عينه (نفس الأولوية حرفاً).
   if (includeImages && imagesDir != null) {
-    final bundle = await collectImagesBundle(imagesDir, cipher: imagesCipher);
-    if (bundle != null) {
-      final resolved = cipher ?? BackupCipher();
-      final wrapped = encrypted
-          ? (lock != null
-              ? await resolved.encryptLocked(
-                  bundle,
-                  password: lock.password,
-                  recoveryCode: lock.recoveryCode,
-                  logRootKey: logRootKey,
-                )
-              : vaultKeys != null
-                  ? await resolved.encryptVaulted(
-                      bundle,
-                      vaultRootKey: vaultKeys.rootKey,
-                      recoveryCode: vaultKeys.recoveryCode,
-                      logRootKey: logRootKey,
-                    )
-                  : await resolved.encrypt(bundle))
-          : bundle;
-      await File(imagesSiblingPath(targetPath))
-          .writeAsBytes(wrapped, flush: true);
+    try {
+      final bundle =
+          await collectImagesBundle(imagesDir, cipher: imagesCipher);
+      if (bundle != null) {
+        final resolved = cipher ?? BackupCipher();
+        final wrapped = encrypted
+            ? (lock != null
+                ? await resolved.encryptLocked(
+                    bundle,
+                    password: lock.password,
+                    recoveryCode: lock.recoveryCode,
+                    logRootKey: logRootKey,
+                  )
+                : vaultKeys != null
+                    ? await resolved.encryptVaulted(
+                        bundle,
+                        vaultRootKey: vaultKeys.rootKey,
+                        recoveryCode: vaultKeys.recoveryCode,
+                        logRootKey: logRootKey,
+                      )
+                    : await resolved.encrypt(bundle))
+            : bundle;
+        await File(imagesSiblingPath(targetPath))
+            .writeAsBytes(wrapped, flush: true);
+      }
+    } catch (e) {
+      // س491 (أولوية البيانات): ملف القاعدة كُتب وسليم فوق القرص —
+      // تعذر الصور لا يهدمه. الصوت واجب فبلا التزام صامت.
+      if (onImagesIssue != null) {
+        onImagesIssue(e);
+      } else {
+        rethrow;
+      }
     }
   }
   return plainSha256;
@@ -212,6 +229,11 @@ class RestoreCandidate {
   /// محدودة بناتج المحرك (30..60KB للأصل) فالاحتفاظ بالذاكرة مقبول.
   final List<(String, List<int>)> imagesFiles;
 
+  /// س491 (أولوية البيانات — أمر المالك): تعذّر ملف الصور المجاور —
+  /// البيانات فازت بكل فحوصها والاستعادة تمضي بلا صور، وهذا الحقل
+  /// صوتُ الإفصاح للمستدعي (لا سكوت عن صور ضائعة). null = لا مسألة.
+  final String? imagesIssue;
+
   RestoreCandidate._(
     this.plainPath,
     this._tempDir,
@@ -219,6 +241,7 @@ class RestoreCandidate {
     this.hasImages = false,
     this.imagesFiles = const [],
     this.logRootKey,
+    this.imagesIssue,
   });
 
   void dispose() {
@@ -334,19 +357,30 @@ Future<RestoreCandidate> prepareRestore(
     final sibling = File(imagesSiblingPath(backupPath));
     var hasImages = false;
     var imagesFiles = const <(String, List<int>)>[];
+    String? imagesIssue;
     if (await sibling.exists()) {
       // س230: مفتاح الخزنة يُمرَّر هنا أيضاً — توثيق المساعدة «نفس مواد
       // ملف القاعدة عينها» صار حرفياً: نسخ v4/v5 بصور تُفك صامتة على
       // الجهاز ذاته (كانت تسأل الرمز — ورطة س229 كامنة يسدها هذا
       // التمرير في نفس المسار).
-      imagesFiles = await _decodeImagesBlob(
-        await sibling.readAsBytes(),
-        resolvedCipher,
-        password: password,
-        recoveryCode: recoveryCode,
-        vaultRootKey: vaultRootKey,
-      );
-      hasImages = imagesFiles.isNotEmpty;
+      //
+      // س491 (أولوية البيانات — أمر المالك): فك الصور أقصى جهد — فاسده
+      // يُفصح ولا يرفض الاستعادة كلها (سابقة س-130 «فاسد يرفض» عُدّلت
+      // بأمر المالك: البيانات المستوفية فحوصها لا تُحجب لأجل الصور،
+      // والإفصاح بcandidate.imagesIssue لا صمت).
+      try {
+        imagesFiles = await _decodeImagesBlob(
+          await sibling.readAsBytes(),
+          resolvedCipher,
+          password: password,
+          recoveryCode: recoveryCode,
+          vaultRootKey: vaultRootKey,
+        );
+        hasImages = imagesFiles.isNotEmpty;
+      } catch (e) {
+        imagesIssue = 'تعذّر فك ملف الصور المجاور — البيانات فازت بفحوصها '
+            'والاستعادة تمضي بلا صور: $e';
+      }
     }
     return RestoreCandidate._(
       plainPath,
@@ -355,6 +389,7 @@ Future<RestoreCandidate> prepareRestore(
       hasImages: hasImages,
       imagesFiles: imagesFiles,
       logRootKey: logRootKey,
+      imagesIssue: imagesIssue,
     );
   } catch (e) {
     closeSqlite();
@@ -401,6 +436,11 @@ Future<String> applyRestore({
   BackupVaultKeys? vaultKeys,
   List<int>? logRootKey,
   ImageFileCipher? imagesCipher,
+  /// س491 (أولوية البيانات): تعذر شأن الصور — لقطة رجوعها أو
+  /// استبدالها — لا يهدم استعادةً اكتملت بياناتُها فوق القرص؛
+  /// المسألة تُسلَّم هنا للإفصاح (حوار النتيجة وسجل DQ عند
+  /// المستدعي). الغائب = السلوك القديم (الرمي).
+  Future<void> Function(String message)? onImagesIssue,
 }) async {
   // ن-28 (م7/س332): حرس محركي — الاستعادة بيد كامل الوحدات حصراً
   // (بوابة النسخ ث-12: كانت حراسة واجهة roleCanManageBackups وحدها —
@@ -458,19 +498,32 @@ Future<String> applyRestore({
   // الجاري بلا كلمة فالتراجع يعمل كما كان، والصور لم تعد نصاً صريحاً
   // بجوار نسخة القاعدة على القرص. د11: وv4 عينه بماللخزنة.
   if (imagesDir != null) {
-    final bundle = await collectImagesBundle(imagesDir, cipher: imagesCipher);
-    if (bundle != null) {
-      final resolved = BackupCipher();
-      final sealedBundle = vaultKeys != null
-          ? await resolved.encryptVaulted(
-              bundle,
-              vaultRootKey: vaultKeys.rootKey,
-              recoveryCode: vaultKeys.recoveryCode,
-              logRootKey: logRootKey,
-            )
-          : await resolved.encrypt(bundle);
-      await File(imagesSiblingPath(snapshotPath))
-          .writeAsBytes(sealedBundle, flush: true);
+    try {
+      final bundle =
+          await collectImagesBundle(imagesDir, cipher: imagesCipher);
+      if (bundle != null) {
+        final resolved = BackupCipher();
+        final sealedBundle = vaultKeys != null
+            ? await resolved.encryptVaulted(
+                bundle,
+                vaultRootKey: vaultKeys.rootKey,
+                recoveryCode: vaultKeys.recoveryCode,
+                logRootKey: logRootKey,
+              )
+            : await resolved.encrypt(bundle);
+        await File(imagesSiblingPath(snapshotPath))
+            .writeAsBytes(sealedBundle, flush: true);
+      }
+    } catch (e) {
+      // س491 (أولوية البيانات): لقطة رجوع الصور نافلة لا أساس —
+      // تعذرها لا يوقف استعادة البيانات (لقطة رجوع القاعدة ذاتها
+      // كُتبت قبلها وسليمة).
+      if (onImagesIssue != null) {
+        await onImagesIssue(
+            'تعذّر حفظ لقطة صور الرجوع — استعادة البيانات تمضي: $e');
+      } else {
+        rethrow;
+      }
     }
   }
 
@@ -539,11 +592,24 @@ Future<String> applyRestore({
   // بالفراغ (تصريح الاستعادة سبق وأخبر المالك بذلك قبل التنفيذ).
   // P1-ب: الكتابة مشفرة بمفتاح هذا الجهاز فالعالم على القرص مشفر.
   if (imagesDir != null) {
-    await replaceImagesDir(
-      imagesDir,
-      candidate.hasImages ? candidate.imagesFiles : const [],
-      cipher: imagesCipher,
-    );
+    try {
+      await replaceImagesDir(
+        imagesDir,
+        candidate.hasImages ? candidate.imagesFiles : const [],
+        cipher: imagesCipher,
+      );
+    } catch (e) {
+      // س491 (أولوية البيانات): البيانات استُبدلت فوق القرص وسليمة —
+      // تعذر استبدال الصور لا يقلبها فشلاً كاذباً (كان يظهر للمستخدم
+      // «فشلت الاستعادة» وبياته قد استُعادت). الصوت واجب فلا التزام
+      // صامت: الإفصاح بالرسالة، والصور القائمة على القرص كما كانت
+      // ومرجعها الملفاتية أثر جنائي محفوظ.
+      if (onImagesIssue != null) {
+        await onImagesIssue('استُرجعت البيانات وتعذّر استبدال الصور: $e');
+      } else {
+        rethrow;
+      }
+    }
   }
   return snapshotPath;
 }
@@ -573,6 +639,9 @@ Future<void> applyEmergencyRestore({
   List<int>? liveLogRootKey,
   ImageFileCipher? imagesCipher,
   Directory? imagesDir,
+  /// س491 (أولوية البيانات): عين عقد applyRestore — تعذر الصور
+  /// لا يهدم استعادة طوارئ نجحت بياناتُها.
+  Future<void> Function(String message)? onImagesIssue,
 }) async {
   // أثر جنائي: الملف المعطوب يُحفظ جانباً قبل الاستبدال (أقصى جهد —
   // قد لا يُقرأ أصلاً).
@@ -627,12 +696,21 @@ Future<void> applyEmergencyRestore({
   }
 
   // س-130: استبدال مجلد الصور — بنسخة الطوارئ أو بالفراغ المصُرَّح به.
+  // س491 (أولوية البيانات): أقصى جهد — تعذره لا يهدم بيانات استُعيدت.
   if (imagesDir != null) {
-    await replaceImagesDir(
-      imagesDir,
-      candidate.hasImages ? candidate.imagesFiles : const [],
-      cipher: imagesCipher,
-    );
+    try {
+      await replaceImagesDir(
+        imagesDir,
+        candidate.hasImages ? candidate.imagesFiles : const [],
+        cipher: imagesCipher,
+      );
+    } catch (e) {
+      if (onImagesIssue != null) {
+        await onImagesIssue('استُرجعت البيانات وتعذّر استبدال الصور: $e');
+      } else {
+        rethrow;
+      }
+    }
   }
 }
 

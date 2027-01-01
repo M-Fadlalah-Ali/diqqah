@@ -3110,6 +3110,15 @@ abstract final class SEn {
   static const String dq1138Guidance = 'The automatic backup center failed to start at launch, so no automatic backups will run until the app is restarted — retry, or create a manual backup from Settings.';
   static const String dq1139Title = 'Images key unavailable';
   static const String dq1139Guidance = 'The image encryption key could not be loaded from the device vault, so startup continued without images for this session — restart the app or check the device vault.';
+  // s491 (data-first): backup and restore codes.
+  static const String dq1140Title = 'Backup without images';
+  static const String dq1140Guidance = 'Item images could not be collected, so the backup was created with its data only — your data is safely saved; try including images in a manual backup later.';
+  static const String dq1141Title = 'Data without images';
+  static const String dq1141Guidance = 'Your data was restored successfully, but the images could not be handled (collected or replaced) — see the disclosure message and the existing images folder; you can retry with a backup that includes them.';
+  static const String restoreImagesIssueNote = 'Note: the data was restored intact — but the images could not be handled:';
+  static const String backupImagesIssueNote = 'Note: the backup was created with its data — but images could not be included:'
+  static String backupsImagesIssueOf(Object? p1) => 'Images could not be collected — the backup holds its data only: $p1';
+  static String backupCenterImagesIssueOf(Object? p1) => 'Images could not be collected so the backup holds its data only: $p1';
   static const String mainBackupCenterFailed = 'Failed to start the automatic backup center at launch — no automatic backups until restart: ';
   static const String mainImagesKeyFailed = 'The image encryption key could not be loaded from the device vault — startup continued without images for this session: ';
   static const String clipboardSensitiveCopied = 'Copied — it will be cleared from the clipboard after one minute';

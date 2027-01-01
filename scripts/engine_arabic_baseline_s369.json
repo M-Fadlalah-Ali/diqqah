@@ -56,7 +56,7 @@
   "domain/lib/src/sync/sync_devices.dart": 5,
   "domain/lib/src/sync/sync_file_bridge.dart": 42,
   "domain/lib/src/sync/sync_membership.dart": 64,
-  "storage/lib/src/backup.dart": 22,
+  "storage/lib/src/backup.dart": 27,
   "storage/lib/src/backup_gfs.dart": 18,
   "storage/lib/src/currency_tax.dart": 40,
   "storage/lib/src/database.dart": 162,

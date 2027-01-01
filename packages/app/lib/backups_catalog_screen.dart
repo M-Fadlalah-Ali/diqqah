@@ -19,6 +19,7 @@ import 'restore_gate_screen.dart' show runRestoreFlow;
 import 'session.dart';
 import 'dq_log.dart';
 import 'l10n/app_strings.dart';
+import 'session_guard.dart';
 
 /// شارة لافتة النافذة المفتوحة بالكتالوج — س487 (BG-4): موصلة تتبع
 /// تبديل اللغة (كانت تُحسب مرة عند أول استعمال فتتجمد على لغتها).
@@ -162,11 +163,11 @@ class _BackupsCatalogScreenState extends State<BackupsCatalogScreen> {
       return;
     }
     try {
-      await Share.shareXFiles(
+      await SessionIdleGuard.instance.suspendWhile(() => Share.shareXFiles(
         [XFile(_pathOf(entry))],
         subject: entry.fileName,
         text: S.backupsDiqqahSnapshot,
-      );
+      ))
     } catch (e) {
       await dqLog(widget.db, e, context: 'backups.export');
       if (mounted) {

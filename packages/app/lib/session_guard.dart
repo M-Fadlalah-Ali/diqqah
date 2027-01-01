@@ -56,6 +56,15 @@ class SessionIdleGuard {
   VoidCallback? _onLocked;
   bool _locking = false;
 
+  /// س491 (SG-1 — علاج المراجعة بأمر المالك): عمق التعليق أثناء مسار
+  /// خارجي يفتحه التطبيق نفسه (منتقي ملفات، كاميرا، مشاركة، ماسح) —
+  /// القفل القائم عند `paused` كان يضرب المسارَ ذاته: يهدم الشاشة
+  /// ومسودتها قبل عودة نتيجة المنتقي. بالتعليق: المسار القصير يعود
+  /// سالماً، والغياب الذي تجاوز مدة الخمول يُقفل عند العودة (الباب
+  /// لا يبقى مفتوحاً لمن نسي نفسه في تطبيق آخر).
+  int _suspendDepth = 0;
+  DateTime? _suspendStartedAt;
+
   /// س387 (الدفعة الآلية للصلاحيات 4/4 — TS-3/SG-2): ساعة الحائط
   /// المحقونة — الإنتاج `DateTime.now` والاختبار يسوق ساعته فيُقاس
   /// السبات والخمول بحق (عرف saveOverride: ما يُختبر هو ما يُشغّل
@@ -113,15 +122,56 @@ class SessionIdleGuard {
     // D-217: القفل الفوري عند مغادرة التطبيق — hidden (النافذة
     // مخفية كلياً) وpaused (الخلفية) مغادرة، وinactive حوارُ نظام
     // أو انتقال عابر فلا قفل به.
+    // س491 (SG-1): والمسار الخارجي المعلَّق (منتقي/كاميرا/مشاركة
+    // بيد التطبيق) مغادرةٌ مشروعة مؤقتة — حارسها هو قفل العودة أدناه.
+    if (_suspendDepth > 0) return;
     if (state == AppLifecycleState.hidden ||
         state == AppLifecycleState.paused) {
       _lockNow('app_left');
     }
   }
 
+  /// س491 (SG-1): تعليق القفل حول مسار خارجي — الاستدعاء الواحد
+  /// يلف به منتقيُ الملفات أو الكاميرا أو المشاركة، فلا يُقفل خلاله
+  /// (مسودتك تعيش)، وعند العودة: الغياب الذي بلغ مدة الخمول يقفل
+  /// فوراً (الطويل يُقفل لا يُنسى).
+  Future<T> suspendWhile<T>(Future<T> Function() action) async {
+    final db = _db;
+    if (db == null) {
+      // لا حارس (بوابة/تهيئة/استعادة) — المسار كما هو بلا لف.
+      return action();
+    }
+    if (_suspendDepth == 0) _suspendStartedAt = _now();
+    _suspendDepth++;
+    try {
+      return await action();
+    } finally {
+      _suspendDepth--;
+      if (_suspendDepth == 0) {
+        final started = _suspendStartedAt;
+        _suspendStartedAt = null;
+        _lastActivityAt = _now();
+        if (started != null) {
+          var minutes = 0;
+          try {
+            // القاعدة الملتقطة قبل المسار — أُغلقت أثناءه فالخمول
+            // الافتراضي (10) حكمُه وحوارُ العودة لاحقاً هو الحارس.
+            minutes = await db.sessionIdleMinutes();
+          } catch (_) {}
+          if (_now().difference(started) >= Duration(minutes: minutes)) {
+            await _lockNow('app_left');
+          }
+        }
+      }
+    }
+  }
+
   Future<void> _checkIdle() async {
     final db = _db;
     if (db == null || _locking) return;
+    // س491 (SG-1): المسار الخارجي المعلَّق بلا خمول — ساعة الغياب
+    // تُقاس من عودته (suspendWhile أعلاه).
+    if (_suspendDepth > 0) return;
     try {
       if (await db.sessionLocked()) return;
       final minutes = await db.sessionIdleMinutes();

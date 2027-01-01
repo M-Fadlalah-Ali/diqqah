@@ -7,6 +7,7 @@ import 'adaptive.dart';
 import 'dq_log.dart';
 import 'l10n/app_strings.dart';
 import 'restore_gate_screen.dart' show runRestoreFlow;
+import 'session_guard.dart';
 
 /// شاشة أول تشغيل — إنشاء المستخدم الأول (مدير) إلزامياً (F-014، س-01).
 ///
@@ -150,7 +151,7 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
     if (dbPath == null || widget.onRestored == null) return;
     String? path;
     try {
-      final result = await FilePicker.platform.pickFiles();
+      final result = await SessionIdleGuard.instance.suspendWhile(() => FilePicker.platform.pickFiles())
       path = result?.paths.single;
     } catch (e) {
       if (mounted) {

@@ -49,6 +49,7 @@ import 'dq_log.dart';
 import 'l10n/app_strings.dart';
 import 'pdf_progress.dart';
 import 'print_service.dart';
+import 'session_guard.dart';
 
 /// صيغة الملف المشترك — الخطوة الأولى (D-258 ثم D-313: الثلاثة دائماً).
 enum DiqqahShareFormat { pdf, csv, excel }
@@ -402,11 +403,11 @@ Future<bool> saveDocumentFileToDevice(Uint8List bytes, String fileName) async {
   final safeName = safeFileName(fileName);
   final mime = documentMimeFor(safeName);
   try {
-    final path = await FilePicker.platform.saveFile(
+    final path = await SessionIdleGuard.instance.suspendWhile(() => FilePicker.platform.saveFile(
       dialogTitle: S.shareDestinationSave,
       fileName: safeName,
       bytes: bytes,
-    );
+    ))
     if (path == null || path.isEmpty) return false;
     // ويندوز يعيد المسار ويكتب بنفسه؛ والمنصات الأخرى قد تعيد مساراً
     // بلا كتابة فالاستبانة كتابةٌ إن بقي الملف غائباً.
@@ -446,9 +447,9 @@ Future<void> _shareBytesFallback(
   final dir = await getTemporaryDirectory();
   final file = File(p.join(dir.path, safeName));
   await file.writeAsBytes(bytes, flush: true);
-  await Share.shareXFiles(
+  await SessionIdleGuard.instance.suspendWhile(() => Share.shareXFiles(
     [XFile(file.path, mimeType: mime)],
     subject: safeName,
     text: S.printDocumentFrom,
-  );
+  ))
 }

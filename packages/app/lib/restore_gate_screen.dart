@@ -24,6 +24,7 @@ import 'session.dart';
 import 'dq_log.dart';
 import 'app_theme.dart';
 import 'l10n/app_strings.dart';
+import 'session_guard.dart';
 
 /// تنفيذ الاستعادة المشترك (الإعدادات/الكتالوج/البوابة المقفلة/التراجع) —
 /// تأكيد مزدوج ثم التهيئة والفحص والاستبدال الذري بترتيب F-013/F-154
@@ -189,6 +190,10 @@ Future<bool> runRestoreFlow(
       final w = await db.rollbackWindow();
       if (w != null && !w.closed) openWindow = w;
     } catch (_) {}
+    // س491 (أولوية البيانات — أمر المالك): تعذر شأن الصور لا يهدم
+    // الاستعادة — يُفصح بحوار النتيجة ويُسجل DQ-1140/1141 بأقصى جهد
+    // (قبل إغلاق القاعدة؛ وبعده يبقى حوار النتيجة صوتَ المستخدم).
+    final imagesIssues = <String>[];
     try {
       await applyRestore(
         db: db,
@@ -199,6 +204,15 @@ Future<bool> runRestoreFlow(
         vaultKeys: storedVault,
         logRootKey: liveLogRoot,
         imagesCipher: ItemImagesStore.cipher,
+        onImagesIssue: (message) async {
+          imagesIssues.add(message);
+          try {
+            await db.logError(
+                code: 'DQ-1141', message: message, context: 'restore');
+          } catch (_) {
+            // القاعدة أُغلقت بعد الاستبدال — حوار النتيجة هو الصوت.
+          }
+        },
       );
       // تدوير لقطات ما قبل الاستعادة (آخر 5) مع تثبيت مثبت النافذة
       // المفتوحة (د-3-2) — ثم إيقاف المركز على القاعدة القديمة.
@@ -212,8 +226,26 @@ Future<bool> runRestoreFlow(
         context: context,
         builder: (_) => AlertDialog(
           title:       Text(S.restoreDone),
-          content:       Text(
-              S.restoreDoneBody),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(S.restoreDoneBody),
+              // س491: إفصاح الصور بلسان صريح — لا نصر فوق بيانات سليمة.
+              if (imagesIssues.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(S.restoreImagesIssueNote,
+                    style: TextStyle(
+                        color: Theme.of(context).colorScheme.error)),
+                for (final issue in imagesIssues)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(issue,
+                        style: Theme.of(context).textTheme.bodySmall),
+                  ),
+              ],
+            ],
+          ),
           actions: [
             FilledButton(
                 onPressed: () => Navigator.pop(context),
@@ -283,7 +315,7 @@ Future<bool> fileLevelRestoreFlow(
   final messenger = ScaffoldMessenger.of(context);
   String? path;
   try {
-    final result = await FilePicker.platform.pickFiles();
+    final result = await SessionIdleGuard.instance.suspendWhile(() => FilePicker.platform.pickFiles())
     path = result?.paths.single;
   } catch (e) {
     if (context.mounted) {
@@ -377,6 +409,8 @@ Future<bool> fileLevelRestoreFlow(
     candidate.dispose();
     return false; // إلغاء آمن — لم يُمسّ شيئاً
   }
+  // س491 (أولوية البيانات): عين مسار البوابة — إفصاح لا هدم.
+  final imagesIssues = <String>[];
   try {
     await applyEmergencyRestore(
       candidate: candidate,
@@ -385,6 +419,7 @@ Future<bool> fileLevelRestoreFlow(
       liveLogRootKey: liveLogRoot,
       imagesCipher: ItemImagesStore.cipher,
       imagesDir: Directory(imagesDirFor(dbPath)),
+      onImagesIssue: (message) async => imagesIssues.add(message),
     );
   } catch (e) {
     if (context.mounted) {
@@ -400,7 +435,25 @@ Future<bool> fileLevelRestoreFlow(
     context: context,
     builder: (_) => AlertDialog(
       title: Text(S.emergencyRestoreDoneTitle),
-      content: Text(S.emergencyRestoreDoneBody),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(S.emergencyRestoreDoneBody),
+          if (imagesIssues.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(S.restoreImagesIssueNote,
+                style:
+                    TextStyle(color: Theme.of(context).colorScheme.error)),
+            for (final issue in imagesIssues)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(issue,
+                    style: Theme.of(context).textTheme.bodySmall),
+              ),
+          ],
+        ],
+      ),
       actions: [
         FilledButton(
             onPressed: () => Navigator.pop(context), child: Text(S.storageProceed)),
@@ -721,7 +774,7 @@ class _RestoreGateScreenState extends State<RestoreGateScreen> {
 
   Future<void> _pickAnotherBackup() async {
     try {
-      final result = await FilePicker.platform.pickFiles();
+      final result = await SessionIdleGuard.instance.suspendWhile(() => FilePicker.platform.pickFiles())
       final path = result?.paths.single;
       if (path == null || !mounted) return;
       await runRestoreFlow(

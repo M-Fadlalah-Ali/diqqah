@@ -34,11 +34,26 @@ Future<int?> batteryLevel() async {
 /// (دفعة استيراد البيانات — س140: نُقلت هنا من settings_screen.dart
 /// بلا مساس سلوكها، كي تشاركها شاشة الاستيراد والإعدادات بمنبع واحد
 /// لا بمضاعفة — وبلا دورة استيراد بين الشاشتين.)
-String? defaultImportDirectory({String? userProfile, String? home}) {
+String? defaultImportDirectory({
+  String? userProfile,
+  String? home,
+  String? xdgDownloadDir,
+}) {
+  // س491 (DS-1 — بأمر المالك «وسّع البحث عن مجلد التنزيلات»): مرشحو
+  // المجلد بترتيب الأولوية — التنزيلات المعيارية ثم مسار لينكس
+  // الصريح (XDG) ثم نسخة OneDrive المعاد توجيهها (ويندوز) — وأول
+  // موجود يفوز، ولا شيء يعطّل المنتقي أبداً (null عند تعذر الجميع).
   final candidates = <String>[
     if (userProfile != null && userProfile.isNotEmpty)
       p.join(userProfile, 'Downloads'),
-    if (home != null && home.isNotEmpty) p.join(home, 'Downloads'),
+    if (xdgDownloadDir != null && xdgDownloadDir.isNotEmpty)
+      xdgDownloadDir,
+    if (home != null && home.isNotEmpty) ...[
+      p.join(home, 'Downloads'),
+      p.join(home, 'OneDrive', 'Downloads'),
+    ],
+    if (userProfile != null && userProfile.isNotEmpty)
+      p.join(userProfile, 'OneDrive', 'Downloads'),
   ];
   for (final dir in candidates) {
     if (Directory(dir).existsSync()) return dir;

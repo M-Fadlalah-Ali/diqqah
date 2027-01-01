@@ -20,6 +20,7 @@ import 'package:flutter/material.dart';
 
 import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'session_guard.dart';
 
 /// هل تدعم المنصة الالتقاط بالكاميرا والمسح؟ — أندرويد وحده في هذه
 /// المرحلة: ويندوز كاميرا image_picker غير مدعومة فيها (الاختيار من
@@ -35,9 +36,9 @@ Future<List<int>?> pickItemSourceBytes({required bool fromCamera}) async {
   final picker = ImagePicker();
   // بلا أي تصغير أو إعادة ضغط هنا — الأصل الخام يذهب للمحرك الإلزامي
   // حصراً (D-120) فلا ضغط مزدوج ولا خيار يسكته المستخدم.
-  final xfile = await picker.pickImage(
+  final xfile = await SessionIdleGuard.instance.suspendWhile(() => picker.pickImage(
     source: fromCamera ? ImageSource.camera : ImageSource.gallery,
-  );
+  ))
   if (xfile == null) return null;
   return xfile.readAsBytes();
 }

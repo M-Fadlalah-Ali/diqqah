@@ -32,6 +32,7 @@ import '../l10n/app_strings.dart';
 import '../storage_manager_screen.dart';
 import '../session.dart';
 import '../restore_gate_screen.dart' show runRestoreFlow;
+import 'session_guard.dart';
 
 /// اختيار مسار نسخة حرة — ثغرة CI #40/#41 (2026-10-29): الختم بدقة
 /// الثانية وD-061 بلاحقة موحدة `.diqqah` يعني أن نسختين متتاليتين في
@@ -273,12 +274,12 @@ class _BackupSectionState extends State<BackupSection> {
   Future<void> _pickBackupFile() async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final result = await SessionIdleGuard.instance.suspendWhile(() => FilePicker.platform.pickFiles(
         initialDirectory: defaultImportDirectory(
           userProfile: Platform.environment['USERPROFILE'],
           home: Platform.environment['HOME'],
         ),
-      );
+      ))
       final path = result?.paths.single;
       if (path == null) return; // إلغاء المستخدم — لم يحدث شيء
       if (!mounted) return;
@@ -305,11 +306,11 @@ class _BackupSectionState extends State<BackupSection> {
     }
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await Share.shareXFiles(
+      await SessionIdleGuard.instance.suspendWhile(() => Share.shareXFiles(
         [XFile(path)],
         subject: p.basename(path),
         text: S.backupDefaultName,
-      );
+      ))
     } catch (e) {
       await dqLog(widget.db, e, context: 'settings.export');
       messenger.showSnackBar(
@@ -657,6 +658,9 @@ class _BackupSectionState extends State<BackupSection> {
       // د11 الجزء الثاني (س230): والجذر الحي حاضراً يرتفع الجيل إلى
       // السجل الرابع (v7 بعلمه بالترويسة مع القفل — ن-15/ن-43 — / v5 بلا) فتسافر سجلات القاعدة معها.
       final liveLogRoot = await loadLiveLogRootOrNull();
+      // س491 (أولوية البيانات — أمر المالك): تعذر ضم الصور لا يهدم
+      // النسخة — تجتاز بلا صور ويسجل DQ-1140 ويُفصح بحوار النتيجة.
+      final imagesIssues = <String>[];
       await backupTo(
         widget.db,
         target,
@@ -668,6 +672,13 @@ class _BackupSectionState extends State<BackupSection> {
             _encryptBackup && _backupLock == null ? _vaultKeys : null,
         logRootKey: _encryptBackup ? liveLogRoot : null,
         imagesCipher: ItemImagesStore.cipher,
+        onImagesIssue: (e) {
+          imagesIssues.add(S.backupsImagesIssueOf(e));
+          unawaited(widget.db.logError(
+              code: 'DQ-1140',
+              message: S.backupsImagesIssueOf(e),
+              context: 'backup.manual'));
+        },
       );
       // تكليف 2026-11-13: تبنّي النسخة اليدوية بالكتالوج الجانبي —
       // تذكير المرفقات الذكي يقرأ أحدث نسخة تضمها فوراً.
@@ -695,6 +706,20 @@ class _BackupSectionState extends State<BackupSection> {
                           ? S.backupFileVaulted(liveLogRoot != null ? 'v5' : 'v4')
                           : S.backupFileProgramKey),
               const SizedBox(height: 8),
+              // س491 (أولوية البيانات): الإفصاح عند التعذر — النسخة
+              // قامت ببياناتها والصوت واجب.
+              if (imagesIssues.isNotEmpty) ...[
+                Text(S.backupImagesIssueNote,
+                    style: TextStyle(
+                        color: Theme.of(context).colorScheme.error)),
+                for (final issue in imagesIssues)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(issue,
+                        style: Theme.of(context).textTheme.bodySmall),
+                  ),
+                const SizedBox(height: 8),
+              ],
               // س-129: تصريح محتوى النسخة بالصور لا صمت أبداً.
               Text(hasImagesFile
                   ? S.backupIncludesImages(_imagesCount, formatImagesBytes(_imagesBytes))
@@ -842,12 +867,12 @@ class _BackupSectionState extends State<BackupSection> {
   Future<void> _restoreImagesStandalone() async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final result = await SessionIdleGuard.instance.suspendWhile(() => FilePicker.platform.pickFiles(
         initialDirectory: defaultImportDirectory(
           userProfile: Platform.environment['USERPROFILE'],
           home: Platform.environment['HOME'],
         ),
-      );
+      ))
       final path = result?.paths.single;
       if (path == null || !mounted) return;
       final confirmed = await showDialog<bool>(

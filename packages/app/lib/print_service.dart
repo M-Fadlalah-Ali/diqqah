@@ -54,6 +54,7 @@ import 'ui_fonts.dart';
 import 'gsub_engine.dart';
 import 'gsub_font.dart';
 import 'dq_log.dart';
+import 'session_guard.dart';
 
 /// بيتات أزواج الخط (عادي/عريض) لكل مفتاح — تحميل مرة واحدة المخزّنة
 /// كي لا تُقرأ الأصول كل طباعة.
@@ -935,11 +936,11 @@ Future<void> sharePdfBytes(
   final safeName = safeFileName(fileName);
   final file = File(p.join(dir.path, safeName));
   await file.writeAsBytes(bytes, flush: true);
-  await Share.shareXFiles(
+  await SessionIdleGuard.instance.suspendWhile(() => Share.shareXFiles(
     [XFile(file.path, mimeType: 'application/pdf')],
     subject: safeName,
     text: S.printDocumentFrom,
-  );
+  ))
 }
 
 /// مشاركة ملف CSV بنافذة النظام (F-166 — الدفعة 20) — نفس مسار PDF
@@ -954,11 +955,11 @@ Future<void> shareCsvBytes(
   final safeName = safeFileName(fileName);
   final file = File(p.join(dir.path, safeName));
   await file.writeAsString(csv, flush: true);
-  await Share.shareXFiles(
+  await SessionIdleGuard.instance.suspendWhile(() => Share.shareXFiles(
     [XFile(file.path, mimeType: 'text/csv')],
     subject: safeName,
     text: S.printDocumentFrom,
-  );
+  ))
 }
 
 /// الطباعة المباشرة بحوار الطباعة — حيثما لا تدعم المنصة تُغلف بلطف

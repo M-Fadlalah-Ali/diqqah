@@ -3120,6 +3120,15 @@ abstract final class SAr {
   static const String dq1138Guidance = 'فشل تشغيل مركز النسخ التلقائي عند الإقلاع فلا تُؤخذ نسخ تلقائية حتى إعادة تشغيل البرنامج — أعد المحاولة أو أنشئ نسخة يدوية من الإعدادات.';
   static const String dq1139Title = 'مفتاح الصور متعذر';
   static const String dq1139Guidance = 'تعذر تحميل مفتاح تشفير الصور من خزنة الجهاز فأكمل البرنامج الافتتاح بلا صور لهذه الجلسة — أعد تشغيل البرنامج أو راجع خزنة جهازك.';
+  // س491 (أولوية البيانات): رمزا النسخ والاسترجاع.
+  static const String dq1140Title = 'نسخة بلا صور';
+  static const String dq1140Guidance = 'تعذّر ضم صور الأصناف فأُنشئت النسخة ببياناتها حصراً — البيانات محفوظة سليمة، وحاول الصور بإنشاء نسخة يدوية تضمها لاحقاً.';
+  static const String dq1141Title = 'بيانات بلا صور';
+  static const String dq1141Guidance = 'استُرجعت البيانات بنجاح وتعذّر شأن الصور (جمعها أو استبدالها) — راجع رسالة الإفصاح وملف الصور القائم، ويمكن إعادة المحاولة بإنشاء نسخة تضمها.';
+  static const String restoreImagesIssueNote = 'تنبيه: البيانات استُرجعت سليمة — وتعذّر شأن الصور:';
+  static const String backupImagesIssueNote = 'تنبيه: النسخة أُنشئت ببياناتها — وتعذّر ضم الصور:';
+  static String backupsImagesIssueOf(Object? p1) => 'تعذر ضم الصور — النسخة بيانات حصراً: $p1';
+  static String backupCenterImagesIssueOf(Object? p1) => 'تعذر ضم الصور فالنسخة بيانات حصراً: $p1';
   static const String mainBackupCenterFailed = 'فشل تشغيل مركز النسخ التلقائي عند الإقلاع — لا نسخ تلقائية حتى إعادة التشغيل: ';
   static const String mainImagesKeyFailed = 'تعذر مفتاح تشفير الصور من خزنة الجهاز — أكمل الافتتاح بلا صور لهذه الجلسة: ';
   static const String clipboardSensitiveCopied = 'نُسخ — يُمسح من الحافظة تلقائياً بعد دقيقة';

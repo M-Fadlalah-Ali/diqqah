@@ -2818,6 +2818,14 @@ abstract final class S {
   static String get dq1138Guidance => _code == 'en' ? SEn.dq1138Guidance : SAr.dq1138Guidance;
   static String get dq1139Title => _code == 'en' ? SEn.dq1139Title : SAr.dq1139Title;
   static String get dq1139Guidance => _code == 'en' ? SEn.dq1139Guidance : SAr.dq1139Guidance;
+  static String get dq1140Title => _code == 'en' ? SEn.dq1140Title : SAr.dq1140Title;
+  static String get dq1140Guidance => _code == 'en' ? SEn.dq1140Guidance : SAr.dq1140Guidance;
+  static String get dq1141Title => _code == 'en' ? SEn.dq1141Title : SAr.dq1141Title;
+  static String get dq1141Guidance => _code == 'en' ? SEn.dq1141Guidance : SAr.dq1141Guidance;
+  static String get restoreImagesIssueNote => _code == 'en' ? SEn.restoreImagesIssueNote : SAr.restoreImagesIssueNote;
+  static String get backupImagesIssueNote => _code == 'en' ? SEn.backupImagesIssueNote : SAr.backupImagesIssueNote;
+  static String backupsImagesIssueOf(Object? p1) => _code == 'en' ? SEn.backupsImagesIssueOf(p1) : SAr.backupsImagesIssueOf(p1);
+  static String backupCenterImagesIssueOf(Object? p1) => _code == 'en' ? SEn.backupCenterImagesIssueOf(p1) : SAr.backupCenterImagesIssueOf(p1);
   static String get mainBackupCenterFailed => _code == 'en' ? SEn.mainBackupCenterFailed : SAr.mainBackupCenterFailed;
   static String get mainImagesKeyFailed => _code == 'en' ? SEn.mainImagesKeyFailed : SAr.mainImagesKeyFailed;
   static String get clipboardSensitiveCopied => _code == 'en' ? SEn.clipboardSensitiveCopied : SAr.clipboardSensitiveCopied;

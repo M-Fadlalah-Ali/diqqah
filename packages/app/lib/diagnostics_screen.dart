@@ -28,6 +28,7 @@ import 'dq_catalog.dart';
 import 'settings_screen.dart'
     show diqqahVersionLine, kAppVersion, kBuildNumber;
 import 'l10n/app_strings.dart';
+import 'session_guard.dart';
 
 /// شاشة التشخيص — قراءة لا إجراء.
 class DiagnosticsScreen extends StatelessWidget {
@@ -60,7 +61,7 @@ class DiagnosticsScreen extends StatelessWidget {
           '${e['context'] == null ? '' : ' — ${e['context']}'}'
           ' — $at');
     }
-    await Share.share(buf.toString());
+    await SessionIdleGuard.instance.suspendWhile(() => Share.share(buf.toString()))
   }
 
   /// p3 (س146): حالة الإحكام حية من القاعدة — الحواجز الرباعية

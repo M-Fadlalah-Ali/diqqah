@@ -108,6 +108,9 @@ String dqTitleOf(String code) => switch (code) {
       // س490 (MN-2/MN-1 — الأداء والتجربة): مركز النسخ ومفتاح الصور.
       'DQ-1138' => S.dq1138Title,
       'DQ-1139' => S.dq1139Title,
+      // س491 (أولوية البيانات): النسخ والاسترجاع بلا صور.
+      'DQ-1140' => S.dq1140Title,
+      'DQ-1141' => S.dq1141Title,
       'DQ-1109' => S.dq1109Title,
       'DQ-1110' => S.dq1110Title,
       'DQ-1111' => S.dq1111Title,
@@ -240,6 +243,8 @@ String dqGuidanceOf(String code) => switch (code) {
       'DQ-1137' => S.dq1137Guidance,
       'DQ-1138' => S.dq1138Guidance,
       'DQ-1139' => S.dq1139Guidance,
+      'DQ-1140' => S.dq1140Guidance,
+      'DQ-1141' => S.dq1141Guidance,
       'DQ-1109' => S.dq1109Guidance,
       'DQ-1110' => S.dq1110Guidance,
       'DQ-1111' => S.dq1111Guidance,

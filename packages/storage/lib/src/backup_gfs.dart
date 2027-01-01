@@ -385,6 +385,7 @@ class GfsBackupStore {
     bool includeImages = false,
     Directory? imagesDir,
     DateTime? atUtc,
+    void Function(Object error)? onImagesIssue,
   }) async {
     final at = (atUtc ?? DateTime.now().toUtc());
     final fileName = scheduledBackupFileName(
@@ -410,6 +411,7 @@ class GfsBackupStore {
       vaultKeys: vaultKeys,
       logRootKey: logRoot,
       imagesCipher: imagesCipher,
+      onImagesIssue: onImagesIssue,
     );
     // التحقق بطبقة النوع: الساعية سريعة والبقية كاملة (ق-ن4).
     final verify = kind == BackupScheduleKind.hourly

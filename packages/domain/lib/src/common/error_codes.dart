@@ -204,6 +204,11 @@ const List<DiqqahErrorCode> diqqahErrorCodes = <DiqqahErrorCode>[
   // صور هذه الجلسة).
   DiqqahErrorCode('DQ-1138'),
   DiqqahErrorCode('DQ-1139'),
+  // س491 (أولوية البيانات — أمر المالك): تعذر ضم الصور فالنسخة بيانات
+  // حصراً (DQ-1140)، واستُرجعت البيانات وتعذر شأن الصور (DQ-1141) —
+  // الصوت بصوت والبيانات لا تُعطَّل لأجل الصور.
+  DiqqahErrorCode('DQ-1140'),
+  DiqqahErrorCode('DQ-1141'),
 
   // ── حزم المزامنة .dsync (د1 — س169: عقد المزامنة النقي و§10) ──
   DiqqahErrorCode('DQ-1109'),
