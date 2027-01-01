@@ -37,11 +37,12 @@ void main() {
     );
     expect(String.fromCharCodes(bytes.take(4)), '%PDF',
         reason: 'ملف PDF سليم أولاً');
-    // عدّ كائنات الصفحة من نص الملف المفكوك — كل صفحة '/Type /Page'
-    // وجذر الصفحات '/Type /Pages' (تنفيذاً: الأخيرة تحتوي الأولى سلسلةً
-    // فتُستثنى بسالبة الطول).
+    // عدّ كائنات الصفحة من نص الملف المفكوك — تسلسل حزمة pdf بلا فاصل
+    // بين المفتاح وقيمته (مصدر PdfDict.output: putString(k) ثم قيمة
+    // تتبعها مباشرة) فالصفحة '/Type/Page' وجذر الشجرة '/Type/Pages'
+    // (الأخيرة تحتوي الأولى سلسلةً فتُستثنى بسالبة الطول).
     final text = String.fromCharCodes(bytes);
-    final pages = RegExp('/Type /Page(?!s)').allMatches(text).length;
+    final pages = RegExp('/Type/Page(?!s)').allMatches(text).length;
     expect(pages, greaterThan(1),
         reason: 'PD-1: 60 سطراً بA4 لا تتسع صفحة واحدة — MultiPage القائم '
             'يقسّم؛ هذا البرهان كان غائباً فكان القصّ المحتمل بلا فاحص');
