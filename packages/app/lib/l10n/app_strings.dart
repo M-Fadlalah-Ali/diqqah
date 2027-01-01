@@ -1940,6 +1940,20 @@ abstract final class S {
   static String storageSmartCleanDone(Object? p1) => _code == 'en' ? SEn.storageSmartCleanDone(p1) : SAr.storageSmartCleanDone(p1);
   static String get storageSmartCleanTitle => _code == 'en' ? SEn.storageSmartCleanTitle : SAr.storageSmartCleanTitle;
   static String get storageTempNote => _code == 'en' ? SEn.storageTempNote : SAr.storageTempNote;
+  static String get storageCleanupUnavailable => _code == 'en' ? SEn.storageCleanupUnavailable : SAr.storageCleanupUnavailable;
+  static String get storagePreencSection => _code == 'en' ? SEn.storagePreencSection : SAr.storagePreencSection;
+  static String get storagePreencNone => _code == 'en' ? SEn.storagePreencNone : SAr.storagePreencNone;
+  static String storagePreencRow(Object? p1, Object? p2) => _code == 'en' ? SEn.storagePreencRow(p1, p2) : SAr.storagePreencRow(p1, p2);
+  static String get storagePreencNote => _code == 'en' ? SEn.storagePreencNote : SAr.storagePreencNote;
+  static String get storagePreencDeleteAction => _code == 'en' ? SEn.storagePreencDeleteAction : SAr.storagePreencDeleteAction;
+  static String storagePreencDeleteListIntro(Object? p1, Object? p2) => _code == 'en' ? SEn.storagePreencDeleteListIntro(p1, p2) : SAr.storagePreencDeleteListIntro(p1, p2);
+  static String storagePreencDeleteFinal(Object? p1) => _code == 'en' ? SEn.storagePreencDeleteFinal(p1) : SAr.storagePreencDeleteFinal(p1);
+  static String storagePreencDeleteDone(Object? p1) => _code == 'en' ? SEn.storagePreencDeleteDone(p1) : SAr.storagePreencDeleteDone(p1);
+  static String get storageTempCleanAction => _code == 'en' ? SEn.storageTempCleanAction : SAr.storageTempCleanAction;
+  static String storageTempCleanListIntro(Object? p1, Object? p2) => _code == 'en' ? SEn.storageTempCleanListIntro(p1, p2) : SAr.storageTempCleanListIntro(p1, p2);
+  static String storageTempCleanDone(Object? p1) => _code == 'en' ? SEn.storageTempCleanDone(p1) : SAr.storageTempCleanDone(p1);
+  static String get storageTempCleanNoneOld => _code == 'en' ? SEn.storageTempCleanNoneOld : SAr.storageTempCleanNoneOld;
+
   static String storageTempRow(Object? p1, Object? p2) => _code == 'en' ? SEn.storageTempRow(p1, p2) : SAr.storageTempRow(p1, p2);
   static String get storageTempSection => _code == 'en' ? SEn.storageTempSection : SAr.storageTempSection;
   static String get storageTitle => _code == 'en' ? SEn.storageTitle : SAr.storageTitle;
@@ -1958,6 +1972,8 @@ abstract final class S {
   static String get syncDueWaiting => _code == 'en' ? SEn.syncDueWaiting : SAr.syncDueWaiting;
   static String get syncExpired => _code == 'en' ? SEn.syncExpired : SAr.syncExpired;
   static String get syncIntro => _code == 'en' ? SEn.syncIntro : SAr.syncIntro;
+  static String get syncHonestLimitBanner => _code == 'en' ? SEn.syncHonestLimitBanner : SAr.syncHonestLimitBanner;
+
   static String get syncIssueCode => _code == 'en' ? SEn.syncIssueCode : SAr.syncIssueCode;
   static String get syncIssueCodeNote => _code == 'en' ? SEn.syncIssueCodeNote : SAr.syncIssueCodeNote;
   static String syncIssuedExpires(Object? p1, Object? p2) => _code == 'en' ? SEn.syncIssuedExpires(p1, p2) : SAr.syncIssuedExpires(p1, p2);

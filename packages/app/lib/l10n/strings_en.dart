@@ -2127,6 +2127,20 @@ abstract final class SEn {
   static String storageSmartCleanDone(Object? p1) => '${p1} snapshot(s) deleted by smart cleanup';
   static const String storageSmartCleanTitle = 'Smart cleanup — delete proposal';
   static const String storageTempNote = 'Transient path markers (.tmp/.restoring)';
+  static const String storageCleanupUnavailable = 'The backup store is unreachable right now — close and reopen the screen';
+  static const String storagePreencSection = 'Unencrypted copies (pre-encryption)';
+  static const String storagePreencNone = 'No unencrypted copies present';
+  static String storagePreencRow(Object? p1, Object? p2) => '${p1} file(s) — ${p2}';
+  static const String storagePreencNote = 'The original database snapshot from before encryption was enabled, kept for safety — deleted only by the manager with double confirmation, after which your data stays encrypted only';
+  static const String storagePreencDeleteAction = 'Delete unencrypted copies';
+  static String storagePreencDeleteListIntro(Object? p1, Object? p2) => 'The following ${p1} file(s) (${p2}) will be permanently deleted — they are your last unencrypted original from before encryption:';
+  static String storagePreencDeleteFinal(Object? p1) => 'Permanently delete ${p1} unencrypted file(s)? Your data stays encrypted only';
+  static String storagePreencDeleteDone(Object? p1) => 'Deleted ${p1} unencrypted file(s)';
+  static const String storageTempCleanAction = 'Clean old temp files';
+  static String storageTempCleanListIntro(Object? p1, Object? p2) => 'Temp files older than one hour (${p1} — ${p2}) will be deleted — newer ones may belong to a running job and are left alone';
+  static String storageTempCleanDone(Object? p1) => 'Cleaned ${p1} temp file(s)';
+  static const String storageTempCleanNoneOld = 'No temp files older than an hour — everything present belongs to a running job and is left alone';
+
   static String storageTempRow(Object? p1, Object? p2) => '${p1} file(s) — ${p2}';
   static const String storageTempSection = 'Temporary files';
   static const String storageTitle = 'Storage management';
@@ -2145,6 +2159,8 @@ abstract final class SEn {
   static const String syncDueWaiting = 'Due: waiting for connectivity — its absence is a documented deferral per F-137, not rejection or silence';
   static const String syncExpired = 'Expired';
   static const String syncIntro = 'The join code, device log, and periodic cloud archiving — membership windows M-32/M-33 and archiving M-31.';
+  static const String syncHonestLimitBanner = 'This screen today manages the device log and join codes locally — actual data sync between devices and cloud upload are not connected yet; both get configured at the first live server with written authorization.';
+
   static const String syncIssueCode = 'Issue code';
   static const String syncIssueCodeNote = 'The manager generates it from a trusted device — single use and 24-hour validity in XXXX-XXXX form with no confusables (no 0/O and no 1/I/L).';
   static String syncIssuedExpires(Object? p1, Object? p2) => 'Issued ${p1} — expires ${p2}';

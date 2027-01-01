@@ -161,9 +161,12 @@ Future<void> showDiqqahShareFlow(
                 utf8.encode(await buildCsv(scope, csvExportSeparator.value)));
     if (destination == DiqqahShareDestination.downloads) {
       final quiet = await downloadDocumentFile(bytes, fileName);
-      if (quiet) {
+      if (quiet != null) {
+        // س493 (SH-2): الوجهة الكاملة بالرسالة لا الاسم المجرد — فعلى
+        // سطح المكتب يجد المالك ملفه بمساره (والاسم وحده يلتبس بكل
+        // تنزيل سابق بالاسم ذاته).
         messenger.showSnackBar(SnackBar(
-          content: Text(S.shareDownloadedDone(fileName)),
+          content: Text(S.shareDownloadedDone(quiet)),
         ));
       }
       // غير الصامت: سقط إلى نافذة مشاركة النظام فالنافذة نفسها جواب
@@ -363,37 +366,55 @@ String documentMimeFor(String safeName) {
   return 'application/pdf';
 }
 
-/// «تنزيل» — نزول صامت إلى مجلد التنزيلات بلا حوار: يعود true إن نزل
-/// صامتاً وfalse إن سقط إلى نافذة مشاركة النظام (فالنافذة جوابُها
-/// الأصيل فلا رسالة فوقها).
+/// س493 (SH-2): حاقن مجلد التنزيلات للاختبار حصراً — الإنتاج يعمل
+/// بgetDownloadsDirectory وحده (عرف saveOverride: ما يُختبر هو ما
+/// يُشغَّل حرفاً)؛ والحقن لازم لأن قناة path_provider على لينكس
+/// الاختبار محرّسة بmacOS فلا سبيل لمحاكاتها من القناة.
+@visibleForTesting
+Future<Directory?> Function()? debugDownloadsDirOverride;
+
+/// «تنزيل» — نزول صامت إلى مجلد التنزيلات بلا حوار: يعود بمسار
+/// الوجهة إن نزل صامتاً (بسطح المكتب المسار كاملاً — SH-2)، وبالاسم
+/// المعقّم بأندرويد حيث يدير MediaStore الموقع، وnull إن سقط إلى نافذة
+/// مشاركة النظام (فالنافذة جوابُها الأصيل فلا رسالة فوقها).
 ///
 /// - **أندرويد**: قناة `diqqah/files/download` الصغيرة بMediaStore
 ///   Downloads (API 29+ بلا إذن) — والقناة غائبة (اختبارات) أو
 ///   المنصة أقدم أو الفشل كله يسقط إلى نافذة المشاركة.
-/// - **سطح المكتب**: مجلد تنزيلات المستخدم مباشرة (path_provider)
-///   بالاسم المعقّم — التعارض استبدالٌ لا تكرار (المستند يتجدد
-///   بمحتواه فالأحدث أصدق).
-Future<bool> downloadDocumentFile(Uint8List bytes, String fileName) async {
+/// - **سطح المكتب**: مجلد تنزيلات المستخدم مباشرة (path_provider).
+///   س493 (SH-2 — دفعة الرابعة): التعارض لم يبقَ استبدالاً صامتاً —
+///   الملف القائم لصاحبه فالجديد باسمٍ فريد (تذييل -2/-3…)، والوجهة
+///   تُعرض كاملةً بالرسالة لا اسمًا مجرداً.
+Future<String?> downloadDocumentFile(Uint8List bytes, String fileName) async {
   final safeName = safeFileName(fileName);
   final mime = documentMimeFor(safeName);
   if (Platform.isAndroid) {
     final uri = await _androidDownloadsInsert(safeName, mime, bytes);
-    if (uri != null) return true;
+    if (uri != null) return safeName;
     await _shareBytesFallback(bytes, safeName, mime);
-    return false;
+    return null;
   }
   try {
-    final dir = await getDownloadsDirectory();
+    final dir = await (debugDownloadsDirOverride ?? getDownloadsDirectory)();
     if (dir != null) {
-      final file = File(p.join(dir.path, safeName));
-      await file.writeAsBytes(bytes, flush: true);
-      return true;
+      // SH-2: لا استبدال صامت لملفٍ قائم — الاسم الفريد بتذييل متصل
+      // (من شاء الاستبدال فمسار النظام بيده؛ أما نحن فلا نطأ ملفاً
+      // قائماً بلا إذن صريح من صاحبه).
+      final dot = safeName.lastIndexOf('.');
+      final stem = dot > 0 ? safeName.substring(0, dot) : safeName;
+      final ext = dot > 0 ? safeName.substring(dot) : '';
+      var target = File(p.join(dir.path, safeName));
+      for (var n = 2; await target.exists(); n++) {
+        target = File(p.join(dir.path, '$stem-$n$ext'));
+      }
+      await target.writeAsBytes(bytes, flush: true);
+      return target.path;
     }
   } catch (_) {
     // السقوط إلى المشاركة — لا خروج بلا ملف.
   }
   await _shareBytesFallback(bytes, safeName, mime);
-  return false;
+  return null;
 }
 
 /// «حفظ على الجهاز» — منتقي حفظ النظام بالاسم المقترح (file_picker
@@ -409,11 +430,14 @@ Future<bool> saveDocumentFileToDevice(Uint8List bytes, String fileName) async {
       bytes: bytes,
     ));
     if (path == null || path.isEmpty) return false;
-    // ويندوز يعيد المسار ويكتب بنفسه؛ والمنصات الأخرى قد تعيد مساراً
-    // بلا كتابة فالاستبانة كتابةٌ إن بقي الملف غائباً.
-    final file = File(path);
-    if (!await file.exists()) {
-      await file.writeAsBytes(bytes, flush: true);
+    // س493 (SH-1 — دفعة الرابعة): الكتابة الصريحة دائماً على مسارات
+    // الملفات الحقيقية — منتقي سطح المكتب يعيد المسار ولا يكتب
+    // البايتات (تصميم الحزمة)، فاختيار ملفٍ قائم مع «استبدال» كان
+    // يعلن «تم الحفظ» ولا يكتب شيئاً (القائم يظل قديمه). ومسار
+    // content:// (أندرويد SAF) خارج ملكية dart:io فلا نكتبه — الحزمة
+    // كتبت بايتاته بنفسها هناك.
+    if (!path.startsWith('content://')) {
+      await File(path).writeAsBytes(bytes, flush: true);
     }
     return true;
   } catch (_) {

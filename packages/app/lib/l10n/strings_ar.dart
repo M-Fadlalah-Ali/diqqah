@@ -2144,6 +2144,20 @@ abstract final class SAr {
   static String storageSmartCleanDone(Object? p1) => 'حُذفت ${p1} نسخة بالتنظيف الذكي';
   static const String storageSmartCleanTitle = 'تنظيف ذكي — اقتراح حذف';
   static const String storageTempNote = 'أعلام المسارات العابرة (.tmp/.restoring)';
+  static const String storageCleanupUnavailable = 'تعذّر الوصول إلى مخزن النسخ الآن — أغلق الشاشة وافتحها من جديد';
+  static const String storagePreencSection = 'نسخ غير مشفرة (قبل التشفير)';
+  static const String storagePreencNone = 'لا نسخ غير مشفرة قائمة';
+  static String storagePreencRow(Object? p1, Object? p2) => '${p1} ملفاً — ${p2}';
+  static const String storagePreencNote = 'لقطة القاعدة الأصلية قبل تفعيل التشفير، تحفظ للأمان — حذفها بيد المدير بتأكيد مزدوج، وبعده تبقى بياناتك بالمشفرة حصراً';
+  static const String storagePreencDeleteAction = 'حذف النسخ غير المشفرة';
+  static String storagePreencDeleteListIntro(Object? p1, Object? p2) => 'الملفات الآتية ${p1} (${p2}) ستُحذف نهائياً — وهي آخر أصل غير مشفر لقاعدتك قبل التشفير:';
+  static String storagePreencDeleteFinal(Object? p1) => 'حذف نهائي بلا رجعة لـ${p1} ملفاً غير مشفر؟ بياناتك تبقى بالمشفرة حصراً';
+  static String storagePreencDeleteDone(Object? p1) => 'حُذفت ${p1} ملفاً غير مشفر';
+  static const String storageTempCleanAction = 'تنظيف المؤقتات القديمة';
+  static String storageTempCleanListIntro(Object? p1, Object? p2) => 'الملفات المؤقتة الأقدم من ساعة ${p1} (${p2}) ستُحذف — والأحدث قد يكون لعملٍ جارٍ فيُترك';
+  static String storageTempCleanDone(Object? p1) => 'نُظّف ${p1} ملفاً مؤقتاً';
+  static const String storageTempCleanNoneOld = 'لا مؤقتات أقدم من ساعة — كل القائم لعملٍ جارٍ فيُترك';
+
   static String storageTempRow(Object? p1, Object? p2) => '${p1} ملفاً — ${p2}';
   static const String storageTempSection = 'الملفات المؤقتة';
   static const String storageTitle = 'إدارة التخزين';
@@ -2162,6 +2176,8 @@ abstract final class SAr {
   static const String syncDueWaiting = 'الاستحقاق: بانتظار الاتصال — غيابه تأجيل موثق نص F-137 لا رفض ولا صمت';
   static const String syncExpired = 'منتهي';
   static const String syncIntro = 'رمز الانضمام وسجل الأجهزة والأرشفة السحابية الدورية — نافذة العضوية م-32/م-33 والأرشفة م-31.';
+  static const String syncHonestLimitBanner = 'هذه الشاشة اليوم تدير سجل الأجهزة ورموز الانضمام محلياً — مزامنة البيانات الفعلية بين الأجهزة والرفع السحابي غير موصولين بعد؛ يُضبطان عند أول خادم حي بتصديق مكتوب.';
+
   static const String syncIssueCode = 'إصدار رمز';
   static const String syncIssueCodeNote = 'المدير يولده من جهاز موثوق — استهلاك واحد وصلاحية 24 ساعة بنمط XXXX-XXXX بلا ملتبس (لا 0/O ولا 1/I/L).';
   static String syncIssuedExpires(Object? p1, Object? p2) => 'أُصدر ${p1} — ينتهي ${p2}';

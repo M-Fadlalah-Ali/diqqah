@@ -467,6 +467,27 @@ class _SyncWorkScreenState extends State<SyncWorkScreen> {
                   16),
               key: const ValueKey('sync_work_list'),
               children: [
+                // س493 (SW-2 — دفعة الرابعة): لسان صادق بارز أول الشاشة —
+                // نُصوص «لا مزوّد» المتناثرة الصغيرة كانت لا تمنع ظناً
+                // بأن المزامنة جاهزة. (وطلب المراجعة إخفاء الشاشة خلف
+                // علم تعارض مع القائم الموصول: حلقة الانضمام س334 تعمل
+                // والسجلات تُدار محلياً — فالأمانة بالتسمية لا بالحجب،
+                // والحجب بقرار المالك وحده إن رآه.)
+                Card(
+                  color: Theme.of(context).colorScheme.tertiaryContainer,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text(
+                      S.syncHonestLimitBanner,
+                      key: const ValueKey('sync_honest_limit_banner'),
+                      style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onTertiaryContainer),
+                    ),
+                  ),
+                ),
                 _statusCard(snap),
                 _joinCodeCard(snap),
                 _devicesCard(snap),

@@ -23,6 +23,7 @@ import 'package:path/path.dart' as p;
 
 import 'adaptive.dart';
 import 'backup_center.dart';
+import 'dq_log.dart';
 import 'session.dart';
 import 'l10n/app_strings.dart';
 
@@ -51,6 +52,13 @@ class _StorageManagerScreenState extends State<StorageManagerScreen> {
   int _errorLogCount = 0;
   int _tempCount = 0;
   int _tempBytes = 0;
+
+  /// س493 (SMG-1): النسخ غير المشفرة (.preenc) — لقطة القاعدة الأصلية
+  /// قبل تفعيل التشفير، وقائمة الملفات المؤقتة بذاتها (لأزرار الحذف).
+  int _preencCount = 0;
+  int _preencBytes = 0;
+  List<File> _preencFiles = const [];
+  List<File> _tempFiles = const [];
 
   final Map<BackupScheduleKind, (int, int)> _byKind = {};
   int _snapshotsCount = 0;
@@ -112,20 +120,59 @@ class _StorageManagerScreenState extends State<StorageManagerScreen> {
     final eventsPayload = (evRows.first.data['p'] as int? ?? 0);
     final errors = await widget.db.errorLogCount();
 
-    // الملفات المؤقتة بمجلد القاعدة — أعلام المسارات العابرة حصراً،
-    // ولا مساس بملفات القاعدة أو اللقطات أو النسخ.
-    var tempCount = 0;
-    var tempBytes = 0;
+    // الملفات المؤقتة — بمجلد القاعدة ومجلد النسخ معاً: أعلام المسارات
+    // العابرة حصراً، ولا مساس بملفات القاعدة أو اللقطات أو النسخ.
+    // س493 (SMG-1/BK-1): *.tmp بمجلد النسخ كان غائباً عن العد — كتالوج
+    // النسخ يكتب نسخته المؤقتة بجواره قبل الإحلال الذري.
+    final tempFiles = <File>[];
     final dbDir = Directory(Directory(widget.dbPath).parent.path);
     if (await dbDir.exists()) {
       await for (final f in dbDir.list()) {
         if (f is! File) continue;
         final name = p.basename(f.path);
         if (name.endsWith('.tmp') || name.endsWith('.restoring')) {
-          tempCount++;
-          tempBytes += await f.length();
+          tempFiles.add(f);
         }
       }
+    }
+    try {
+      await for (final f in store.backupsDir.list()) {
+        if (f is! File) continue;
+        final name = p.basename(f.path);
+        if (name.endsWith('.tmp') || name.endsWith('.restoring')) {
+          tempFiles.add(f);
+        }
+      }
+    } catch (_) {
+      // مجلد النسخ غائب فلا شيء يُعدّ منه.
+    }
+    var tempCount = 0;
+    var tempBytes = 0;
+    for (final f in tempFiles) {
+      try {
+        tempCount++;
+        tempBytes += await f.length();
+      } catch (_) {}
+    }
+
+    // س493 (SMG-1/EN-1): النسخ غير المشفرة — لقطة القاعدة الأصلية قبل
+    // تفعيل التشفير تحفظ للأمان بأمر تصميمها، لكن غيابها عن الشاشة كان
+    // يخفي عن المالك وجودها وحجمها (وتنبيه EN-1 في المراجعة): تُعدّ هنا
+    // وتُعرض بصفها مع زر حذف مديري بتأكيد مزدوج.
+    final preencFiles = <File>[];
+    if (await dbDir.exists()) {
+      await for (final f in dbDir.list()) {
+        if (f is! File) continue;
+        if (p.basename(f.path).endsWith('.preenc')) {
+          preencFiles.add(f);
+        }
+      }
+    }
+    var preencBytes = 0;
+    for (final f in preencFiles) {
+      try {
+        preencBytes += await f.length();
+      } catch (_) {}
     }
 
     final usage = await store.usageBytes();
@@ -151,6 +198,10 @@ class _StorageManagerScreenState extends State<StorageManagerScreen> {
       _errorLogCount = errors;
       _tempCount = tempCount;
       _tempBytes = tempBytes;
+      _tempFiles = tempFiles;
+      _preencCount = preencFiles.length;
+      _preencBytes = preencBytes;
+      _preencFiles = preencFiles;
       _usageBytes = usage;
       _capBytes = cap;
       _cleanupPlan = plan;
@@ -225,7 +276,16 @@ class _StorageManagerScreenState extends State<StorageManagerScreen> {
     );
     if (sure != true) return;
     final store = BackupCenter.instance?.store;
-    if (store == null) return;
+    if (store == null) {
+      // س493 (SMG-2): بعد تأكيدين لا خروج صامت — مركز النسخ غاب فجأة
+      // (توقفه بين العرض والتنفيذ) فصاحب الجهاز يعرف لماذا لم ينفذ
+      // شيئ، لا ضغطة تُبتلع بلا أثر.
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(S.storageCleanupUnavailable)));
+      }
+      return;
+    }
     var deleted = 0;
     var skipped = 0;
     for (final e in _cleanupPlan) {
@@ -235,6 +295,12 @@ class _StorageManagerScreenState extends State<StorageManagerScreen> {
         deleted++;
       } on GfsBackupException {
         skipped++; // أرضية ظهرت بين العرض والتنفيذ — لا حذف صامت.
+      } catch (e) {
+        // س493 (SMG-2): خطأ خارج عائلة النسخ (IO عادي) كان يقطع الحلقة
+        // بعد حذفٍ جزئي بلا رسالة — اليوم: يُسجَّل بالتشخيص ويُعدّ
+        // متخطياً والبقية تمضي (نفس لسان الأرضية الظاهرة).
+        skipped++;
+        await dqLog(widget.db, e, context: 'storage.cleanup');
       }
     }
     if (mounted) {
@@ -242,6 +308,152 @@ class _StorageManagerScreenState extends State<StorageManagerScreen> {
           content: Text(skipped == 0
               ? S.storageSmartCleanDone(deleted)
               : S.storageDeletedSkipped(deleted, skipped))));
+    }
+    await _reload();
+  }
+
+  /// حجم ملفٍ بلا رمي — ملفٌ رحل بين العرض والتنفيذ لا يكسر الحوار.
+  int _lenOf(File f) {
+    try {
+      return f.lengthSync();
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  /// س493 (SMG-1/EN-1): حذف النسخ غير المشفرة — الأصل النقي قبل
+  /// التشفير (تحفظ للأمان بأمر تصميمها)؛ حذفه قرار المدير وحده بتأكيد
+  /// مزدوج (د-4: حذف البيانات الأصلية أخطر من حذف نسخة تدوير)، وبعده
+  /// تبقى البيانات بالمشفرة حصراً (وهو وجه الأمان الذي يحذفها).
+  Future<void> _deletePreencCopies() async {
+    if (!_manager) return;
+    final files = [..._preencFiles];
+    if (files.isEmpty) return;
+    final bytes = files.fold<int>(0, (s, f) => s + _lenOf(f));
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title:       Text(S.storagePreencDeleteAction),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                  S.storagePreencDeleteListIntro(files.length, _fmt(bytes))),
+              const SizedBox(height: 8),
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: files.length,
+                  itemBuilder: (_, i) => Text(
+                    '• ${p.basename(files[i].path)} — '
+                    '${_fmt(_lenOf(files[i]))}',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child:       Text(S.storageBackOut)),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child:       Text(S.storageProceed)),
+        ],
+      ),
+    );
+    if (go != true) return;
+    // التأكيد النهائي (د-4: حذف مديري بتأكيد مزدوج) — بعده فقط ينفَّذ.
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title:       Text(S.backupsFinalConfirm),
+        content: Text(S.storagePreencDeleteFinal(files.length)),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child:       Text(S.storageBackOut)),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child:       Text(S.backupsDeleteNow)),
+        ],
+      ),
+    );
+    if (sure != true) return;
+    var deleted = 0;
+    for (final f in files) {
+      try {
+        await f.delete();
+        deleted++;
+      } catch (e) {
+        await dqLog(widget.db, e, context: 'storage.preenc_delete');
+      }
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(S.storagePreencDeleteDone(deleted))));
+    }
+    await _reload();
+  }
+
+  /// س493 (SMG-1): تنظيف الملفات المؤقتة — الأقدم من ساعة حصراً:
+  /// ما دونها قد يكون لعملٍ جارٍ بذاته فلا يُمس (الكتابة لحظية والعَلم
+  /// القائم عمرُه دقائق — فما جاوز الساعة يتيمٌ بلا صاحب).
+  Future<void> _cleanTempFiles() async {
+    if (!_manager) return;
+    final cutoff = DateTime.now().subtract(const Duration(hours: 1));
+    final files = <File>[];
+    for (final f in _tempFiles) {
+      try {
+        // تزامني عمداً: حوار التنظيف يبنى ببيانات مكتملة بلا نوافذ
+        // انتظار — والغائب يرمي فيُلتقط.
+        if (f.lastModifiedSync().isBefore(cutoff)) {
+          files.add(f);
+        }
+      } catch (_) {}
+    }
+    if (files.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(S.storageTempCleanNoneOld)));
+      }
+      return;
+    }
+    final bytes = files.fold<int>(0, (s, f) => s + _lenOf(f));
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title:       Text(S.storageTempCleanAction),
+        content: Text(
+            S.storageTempCleanListIntro(files.length, _fmt(bytes))),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child:       Text(S.storageBackOut)),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child:       Text(S.storageProceed)),
+        ],
+      ),
+    );
+    if (go != true) return;
+    var deleted = 0;
+    for (final f in files) {
+      try {
+        await f.delete();
+        deleted++;
+      } catch (e) {
+        await dqLog(widget.db, e, context: 'storage.temp_clean');
+      }
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(S.storageTempCleanDone(deleted))));
     }
     await _reload();
   }
@@ -297,6 +509,23 @@ class _StorageManagerScreenState extends State<StorageManagerScreen> {
                   ].join(' • '),
                 ),
                 _rowCard(
+                  title: S.storagePreencSection,
+                  icon: Icons.lock_open_outlined,
+                  value: _preencCount == 0
+                      ? S.storagePreencNone
+                      : S.storagePreencRow(
+                          _preencCount, _fmt(_preencBytes)),
+                  hint: S.storagePreencNote,
+                  action: (_preencCount > 0 && _manager)
+                      ? IconButton(
+                          key: const ValueKey('storage_preenc_delete'),
+                          tooltip: S.storagePreencDeleteAction,
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: _deletePreencCopies,
+                        )
+                      : null,
+                ),
+                _rowCard(
                   title: S.storageLogsSection,
                   icon: Icons.receipt_long,
                   value:
@@ -310,6 +539,16 @@ class _StorageManagerScreenState extends State<StorageManagerScreen> {
                       ? S.storageNoTemp
                       : S.storageTempRow(_tempCount, _fmt(_tempBytes)),
                   hint: S.storageTempNote,
+                  // س493 (SMG-1): المؤقتات المعروضة بلا زر حذف كانت
+                  // عدّاً بلا فعل — الآن زر مديري بعتبة الساعة.
+                  action: (_tempCount > 0 && _manager)
+                      ? IconButton(
+                          key: const ValueKey('storage_temp_clean'),
+                          tooltip: S.storageTempCleanAction,
+                          icon: const Icon(Icons.auto_fix_high_outlined),
+                          onPressed: _cleanTempFiles,
+                        )
+                      : null,
                 ),
                 _rowCard(
                   title: S.storageAppSection,
@@ -367,15 +606,27 @@ class _StorageManagerScreenState extends State<StorageManagerScreen> {
     required IconData icon,
     required String value,
     required String hint,
+    Widget? action,
   }) =>
       Card(
         child: ListTile(
           leading: Icon(icon),
           title: Text(title),
           subtitle: Text(hint, style: const TextStyle(fontSize: 12)),
-          trailing: Text(value,
-              style: const TextStyle(
-                  fontWeight: FontWeight.bold, fontSize: 13)),
+          trailing: action == null
+              ? Text(value,
+                  style: const TextStyle(
+                      fontWeight: FontWeight.bold, fontSize: 13))
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(value,
+                        style: const TextStyle(
+                            fontWeight: FontWeight.bold, fontSize: 13)),
+                    const SizedBox(width: 4),
+                    action,
+                  ],
+                ),
         ),
       );
 
