@@ -10,6 +10,8 @@ import 'package:test/test.dart';
 
 import 'package:diqqah_storage/diqqah_storage.dart';
 
+import 'test_dirs_s496.dart';
+
 void main() {
   late Directory tmp;
 
@@ -17,8 +19,9 @@ void main() {
     tmp = Directory.systemTemp.createTempSync('diqqah_preup');
   });
 
-  tearDown(() {
-    tmp.deleteSync(recursive: true);
+  tearDown(() async {
+    // س499: بمحاولات — ويندوز يمسك الملف المغلق حديثاً (درس س496).
+    await deleteTempDirWithRetry(tmp);
   });
 
   /// قاعدة ملف كاملة المخطط (v23 بعد البناء) مغلقة — نمط حارس الترقية

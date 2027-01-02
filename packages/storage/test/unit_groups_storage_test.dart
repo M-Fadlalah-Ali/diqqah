@@ -1,6 +1,7 @@
 import 'package:test/test.dart';
 
 import 'frozen_year.dart';
+import 'test_dirs_s496.dart';
 // النمط الموثق: الاستيراد بلا بادئة — `sqlite3` هنا كائن عام توفره
 // الحزمة (نمط database_test) لا بادئة مكتبة.
 import 'package:sqlite3/sqlite3.dart';
@@ -82,7 +83,7 @@ void main() {
   test('ترحيلة v18 آمنة التكرار: قاعدة v17 تُرقّى بأعمدتها والقائمة تولد '
       'آلياً مفعلاً (درس v3)', () async {
     final tempDir = Directory.systemTemp.createTempSync('diqqah_v27_mig_');
-    addTearDown(() => tempDir.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDirWithRetry(tempDir));
     final dbPath = p.join(tempDir.path, 'migrate18.db');
 
     final seeded = DiqqahDatabase(filePath: dbPath);

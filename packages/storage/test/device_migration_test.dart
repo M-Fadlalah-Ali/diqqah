@@ -5,6 +5,8 @@ import 'package:sqlite3/sqlite3.dart';
 import 'package:test/test.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
+import 'test_dirs_s496.dart';
+
 /// ═══ اختبار مسار الجهاز الحقيقي — علة الجهاز الموثقة (س97، جذر D-197) ═══
 ///
 /// العلة الميدانية: تحديث جهاز المالك من b24 (v14) إلى b26 (v23) علّق
@@ -188,8 +190,8 @@ void main() {
   setUp(() {
     tempDir = Directory.systemTemp.createTempSync('diqqah_v14_device_');
   });
-  tearDown(() {
-    tempDir.deleteSync(recursive: true);
+  tearDown(() async {
+    await deleteTempDirWithRetry(tempDir);
   });
 
   test(

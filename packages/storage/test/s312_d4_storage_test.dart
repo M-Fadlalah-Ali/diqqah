@@ -16,13 +16,15 @@ import 'package:path/path.dart' as p;
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import 'test_dirs_s496.dart';
+
 void main() {
   group('س312/v46: الترحيلة — عمودا التقريب', () {
     test('العمودان بالقاعدة الجديدة والقائمة تتطور من v45 إليهما',
         () async {
       final tempDir =
           Directory.systemTemp.createTempSync('diqqah_s312_v46_');
-      addTearDown(() => tempDir.deleteSync(recursive: true));
+      addTearDown(() => deleteTempDirWithRetry(tempDir));
       final dbPath = p.join(tempDir.path, 'migrate46.db');
       // قاعدة بجيل المخطط الحالي ثم محاكاة القديمة: إسقاط العمودين
       // وختم user_version ب45 (نمط اختبار الترقية الموثق).

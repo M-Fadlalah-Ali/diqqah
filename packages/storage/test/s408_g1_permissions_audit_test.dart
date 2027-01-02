@@ -5,6 +5,8 @@ import 'package:test/test.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
 
+import 'test_dirs_s496.dart';
+
 /// اختبارات س408 (ج-1 — بأمر المالك «انتقل إلى تنفيذ ج-1»): الموجة ج
 /// المرحلة الأولى من كتالوق الصلاحيات بالتخزين:
 ///
@@ -261,7 +263,7 @@ void main() {
   test('ج-1/الترقية: قاعدة ملف بترحيلاتها الكاملة تخفض إلى v52 فترقّ '
       'إلى v53 بعمود الدور وجدول السجل وحارسيه', () async {
     final tmp = Directory.systemTemp.createTempSync('diqqah_j1');
-    addTearDown(() => tmp.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDirWithRetry(tmp));
     final path = '${tmp.path}/j1_upgrade.db';
     {
       final db = DiqqahDatabase(filePath: path);

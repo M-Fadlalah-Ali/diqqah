@@ -7,6 +7,8 @@ import 'package:drift/drift.dart' show Variable;
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
+import 'test_dirs_s496.dart';
+
 /// اختبارات الدفعة 29 (سادسة م2) — مستند التجميع (F-211، س88).
 ///
 /// معيار الجاهزية المعتمد (04): «تجميع 10 سلل ينقص مكوناتها ويضيف 10
@@ -174,7 +176,7 @@ void main() {
         'بلا مساس بالبيانات (درس v3: الأحرسة pragma)', () async {
       final tempDir =
           Directory.systemTemp.createTempSync('diqqah_v29_mig_');
-      addTearDown(() => tempDir.deleteSync(recursive: true));
+      addTearDown(() => deleteTempDirWithRetry(tempDir));
       final dbPath = p.join(tempDir.path, 'migrate.db');
 
       // قاعدة كاملة بالمخطط الحالي مع بيانات حية تُحفظ بعد الدورة.

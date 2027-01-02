@@ -7,6 +7,8 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:drift/drift.dart' show Value, Variable;
 
+import 'test_dirs_s496.dart';
+
 /// الصيغة الجديدة D-169 (سنة رقمين + عدّاد مبطن) — مشتقة من سنة البذرة.
 String seqNum(int year, int n, [int w = 6]) =>
     '${(year % 100).toString().padLeft(2, '0')}${n.toString().padLeft(w, '0')}';
@@ -895,7 +897,7 @@ void main() {
   test('ترحيلة 6→7 بقاعدة خام (F-011): بذر الفواتير فوق بيانات قائمة',
       () async {
     final tempDir = Directory.systemTemp.createTempSync('diqqah_v7_mig_');
-    addTearDown(() => tempDir.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDirWithRetry(tempDir));
     final dbPath = p.join(tempDir.path, 'migrate.db');
     // قاعدة v6 خام: items بالشكل البعد v5 (مع id) وصف واحد — والبقية
     // يبنيها createAll في خطوة v7 (نمط اختبار الترحيلات السابقة).

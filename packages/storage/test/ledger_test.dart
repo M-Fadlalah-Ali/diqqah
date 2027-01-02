@@ -7,6 +7,8 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:drift/drift.dart' show Value, Variable;
 
+import 'test_dirs_s496.dart';
+
 /// الصيغة الجديدة D-169 (سنة رقمين + عدّاد مبطن بلا فاصل) — تُشتق من
 /// سنة البذرة نفسها كي لا يكسر تغيّر سنة CI (نمط التواريخ المشتقة).
 String seqNum(int year, int n, [int w = 6]) =>
@@ -615,7 +617,7 @@ void main() {
     test('الترقية من v4 تمر بالخطوتين وتحفظ البيانات وتزرع القلب والمشغلات تعمل',
         () async {
       final tempDir = Directory.systemTemp.createTempSync('diqqah_v6_mig_');
-      addTearDown(() => tempDir.deleteSync(recursive: true));
+      addTearDown(() => deleteTempDirWithRetry(tempDir));
       final dbPath = p.join(tempDir.path, 'migrate.db');
       // قاعدة v4 خام بنمط اختبار الترحيلة السابقة: items بالشكل القديم
       // (sku مفتاح أساس بلا id) وصف واحد — والبقية يبنيها createAll.

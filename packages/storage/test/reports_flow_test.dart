@@ -7,6 +7,8 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:drift/drift.dart' show Variable;
 
+import 'test_dirs_s496.dart';
+
 /// أدوات الدفعة — بنمط voucher_flow_test: معرفات بالبحث بالكود لا
 /// بالثبوت الأعمى، وسنة ديناميكية من البذر.
 Future<int> accountIdByCode(DiqqahDatabase db, String code) async {
@@ -443,9 +445,11 @@ void main() {
   });
 
   test('ترحيلة 6→9 بقاعدة خام (F-011): حواجز الإقفال تولد فوق قائمة',
-      () async {
+      // س499: سلسلة الهجرة كاملة من v6 فوق ملف خام — أثقل اختبارات
+      // الفئة، فالمشغّل المثقل بالمتوازيات قد يتجاوز دقيقتين (1002).
+      timeout: const Timeout(Duration(minutes: 5)), () async {
     final tempDir = Directory.systemTemp.createTempSync('diqqah_v9_mig_');
-    addTearDown(() => tempDir.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDirWithRetry(tempDir));
     final dbPath = p.join(tempDir.path, 'migrate.db');
     // قاعدة v6 خام بنمط اختبار 6→8 المجرَّب — والسلسلة تمضي 7→8→9
     final raw = sqlite3.open(dbPath);

@@ -130,8 +130,8 @@ void main() {
     setUp(() {
       tmp = Directory.systemTemp.createTempSync('s491_ds1');
     });
-    tearDown(() {
-      tmp.deleteSync(recursive: true);
+    tearDown(() async {
+      await deleteTempDirWithRetry(tmp);
     });
 
     test('القياسي أولاً — وإن غاب فOneDrive المعاد توجيهه يُلتقط',

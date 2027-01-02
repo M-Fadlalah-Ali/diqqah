@@ -6,6 +6,8 @@ import 'package:test/test.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
 
+import 'test_dirs_s496.dart';
+
 /// س211 (D-216) — دفعة 1 من خطة الجلسة والمستخدمين: إنشاء المستخدمين
 /// بأقل امتياز وإلزام تغيير الكلمة وحمايات التعطيل الثلاث وتغيير
 /// الكلمة الذاتي — حمايات التخزين الحارسة قبل الواجهة.
@@ -248,7 +250,7 @@ void main() {
   test('س211/D-216: الترحيلة v34 حية — قاعدة قائمة بلا الراية تُرحَّل '
       'والصفوف القائمة صفراً والجديدة رايتها مرفوعة', () async {
     final tempDir = Directory.systemTemp.createTempSync('diqqah_v34_');
-    addTearDown(() => tempDir.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDirWithRetry(tempDir));
     final dbPath = p.join(tempDir.path, 'migrate34.db');
 
     // قاعدة v34 كاملة بصف قديم (المدير البذري) ثم إنزالها إلى v33

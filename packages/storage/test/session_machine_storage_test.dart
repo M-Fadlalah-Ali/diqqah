@@ -5,6 +5,8 @@ import 'package:test/test.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
 
+import 'test_dirs_s496.dart';
+
 /// س212 (دفعة 2 من خطة الجلسة والمستخدمين — D-215/U-005) — آلة
 /// الحالتين وبوابة الجهاز: الراية المحفوظة بapp_meta فلا ثقب عودة
 /// بعد موت العملية، وأفعال الثلاثة مسارات انتقال لا حالات (القفل
@@ -175,7 +177,7 @@ void main() {
   test('س212/D-215: الراية المحفوظة بالقاعدة نفسها — موت العملية '
       'والفتح من جديد يعيد البوابة لا الجلسة (فلا ثقب عودة)', () async {
     final tempDir = Directory.systemTemp.createTempSync('diqqah_s212_');
-    addTearDown(() => tempDir.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDirWithRetry(tempDir));
     final dbPath = p.join(tempDir.path, 'session.db');
 
     final first = DiqqahDatabase(filePath: dbPath);

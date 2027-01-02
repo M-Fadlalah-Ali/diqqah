@@ -452,7 +452,7 @@ void main() {
       (tester) async {
     // IO متزامن — بيئة testWidgets الوهمية لا تكمل عمليات الملفات غير المتزامنة
     final tempDir = Directory.systemTemp.createTempSync('diqqah_settings_t_');
-    addTearDown(() => tempDir.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDirWithRetry(tempDir));
     final dbPath = p.join(tempDir.path, 'diqqah.db');
     final db = DiqqahDatabase.fileSyncClose(filePath: dbPath);
     addTearDown(db.close);
@@ -535,7 +535,7 @@ void main() {
   testWidgets('D-050 + D-060: الإلغاء الواعي للتشفير يفتح تحذيراً — والتراجع '
       'لا ينتج شيئاً ثم النسخة الخام ثم المشفرة بمفتاح البرنامج', (tester) async {
     final tempDir = Directory.systemTemp.createTempSync('diqqah_d050_t_');
-    addTearDown(() => tempDir.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDirWithRetry(tempDir));
     final dbPath = p.join(tempDir.path, 'diqqah.db');
     final db = DiqqahDatabase.fileSyncClose(filePath: dbPath);
     addTearDown(db.close);
@@ -628,7 +628,7 @@ void main() {
       (tester) async {
     // IO متزامن — نفس نمط اختبار F-012 أعلاه
     final tempDir = Directory.systemTemp.createTempSync('diqqah_d056_t_');
-    addTearDown(() => tempDir.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDirWithRetry(tempDir));
     final dbPath = p.join(tempDir.path, 'diqqah.db');
     final db = DiqqahDatabase.fileSyncClose(filePath: dbPath);
     addTearDown(db.close);
@@ -694,7 +694,7 @@ void main() {
       (tester) async {
     // IO متزامن — بيئة testWidgets الوهمية لا تكمل عمليات الملفات غير المتزامنة
     final tempDir = Directory.systemTemp.createTempSync('diqqah_restore_t_');
-    addTearDown(() => tempDir.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDirWithRetry(tempDir));
     final dbPath = p.join(tempDir.path, 'diqqah.db');
     final db = DiqqahDatabase.fileSyncClose(filePath: dbPath);
     addTearDown(db.close);

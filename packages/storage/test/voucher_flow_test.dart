@@ -7,6 +7,8 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:drift/drift.dart' show Variable;
 
+import 'test_dirs_s496.dart';
+
 /// الصيغة الجديدة D-169 (سنة رقمين + عدّاد مبطن) — مشتقة من سنة البذرة.
 String seqNum(int year, int n, [int w = 6]) =>
     '${(year % 100).toString().padLeft(2, '0')}${n.toString().padLeft(w, '0')}';
@@ -766,9 +768,10 @@ void main() {
   });
 
   test('ترحيلة 6→8 بقاعدة خام (F-011): جداول السندات وفعالية 44/55 فوق قائمة',
-      () async {
+      // س499: سلسلة الهجرة من v6 — أثقل الفئة مع رفيقتها (درس 1002).
+      timeout: const Timeout(Duration(minutes: 5)), () async {
     final tempDir = Directory.systemTemp.createTempSync('diqqah_v8_mig_');
-    addTearDown(() => tempDir.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDirWithRetry(tempDir));
     final dbPath = p.join(tempDir.path, 'migrate.db');
     // قاعدة v6 خام: items بالشكل البعد v5 وصف واحد — والبقية تبنيها
     // خطوات v7 ثم v8 (نمط اختبار الترحيلات المجرَّب).

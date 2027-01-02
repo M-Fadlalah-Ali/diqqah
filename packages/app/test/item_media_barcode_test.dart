@@ -168,7 +168,7 @@ void main() {
     addTearDown(db.close);
     await seedKnownCycle(db);
     final root = useTempImagesRoot();
-    addTearDown(() => root.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDirWithRetry(root));
 
     await tester.pumpWidget(MaterialApp(
       home: ItemEditScreen(
@@ -258,7 +258,7 @@ void main() {
     addTearDown(db.close);
     await seedKnownCycle(db);
     final root = useTempImagesRoot();
-    addTearDown(() => root.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDirWithRetry(root));
 
     final id = await db.insertItem(
       sku: 'P-2',
@@ -317,7 +317,7 @@ void main() {
     addTearDown(db.close);
     await seedKnownCycle(db);
     final root = useTempImagesRoot();
-    addTearDown(() => root.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDirWithRetry(root));
 
     final oil = await itemBySku(db, 'Z-100');
     // كتابة الملفين IO حقيقي — runAsync يهرب للزمن الواقعي (درس F-012)
@@ -460,7 +460,7 @@ void main() {
     addTearDown(db.close);
     // IO متزامن حصراً — نمط widget_test (علّة createTemp الوهمية)
     final root = Directory.systemTemp.createTempSync('diqqah_b10_set_');
-    addTearDown(() => root.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDirWithRetry(root));
     final dbPath = p.join(root.path, 'diqqah.db');
     final imagesDir = Directory(p.join(root.path, 'images'));
     imagesDir.createSync(recursive: true);

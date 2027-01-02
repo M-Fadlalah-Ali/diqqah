@@ -11,6 +11,8 @@ import 'package:test/test.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
+import 'test_dirs_s496.dart';
+
 void main() {
   /// بذر مصغر بنمط اختبارات الطلبات القائمة: وحدة وصنف وزبون ومورد
   /// وسنة مفتوحة — والمعاملات بالقيم نفسها فلا اختلاق.
@@ -90,6 +92,9 @@ void main() {
 
     // القاعدة القديمة (39) تُرقّى أمامنا.
     final tempDir = Directory.systemTemp.createTempSync('diqqah_v40_mig_');
+    // س499: مسجل قبل إغلاقات القواعد فيعمل بعدها (ترتيب teardown عكسي) —
+    // وكان المجلد يسرب بلا حذف أصلاً هنا.
+    addTearDown(() => deleteTempDirWithRetry(tempDir));
     final dbPath = p.join(tempDir.path, 'migrate40.db');
     final seeded = DiqqahDatabase(filePath: dbPath);
     await seeded.deviceId();

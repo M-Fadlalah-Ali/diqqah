@@ -10,6 +10,8 @@ import 'package:drift/isolate.dart' show DriftRemoteException;
 import 'package:sqlite3/sqlite3.dart';
 import 'package:test/test.dart';
 
+import 'test_dirs_s496.dart';
+
 /// س216: عزل الخلفية يغلف أخطاء عبور العزل بDriftRemoteException
 /// (سلوك drift الموثق بعزل المحرك createInBackground) — فالتحقق
 /// بالسبب الجذري مهما كان الغلاف، والقاعدة الملفية بعزلها الخلفي
@@ -195,7 +197,7 @@ void main() {
     test('سجلات v27 الخام تُختم تلقائياً بالترحيلة وتُقرأ بعدها',
         () async {
       final tmp = Directory.systemTemp.createTempSync('diqqah_p3_upg');
-      addTearDown(() => tmp.deleteSync(recursive: true));
+      addTearDown(() => deleteTempDirWithRetry(tmp));
       final path = '${tmp.path}/upg.db';
 
       // (1) قاعدة بملف كامل المخطط، ثم خفض الإصدار لتحاكي v27.
@@ -254,7 +256,7 @@ void main() {
     test('الترحيلة آمنة التكرار: فتح ثانٍ على نفس الملف لا يختم مرتين',
         () async {
       final tmp = Directory.systemTemp.createTempSync('diqqah_p3_idem');
-      addTearDown(() => tmp.deleteSync(recursive: true));
+      addTearDown(() => deleteTempDirWithRetry(tmp));
       final path = '${tmp.path}/idem.db';
 
       // قاعدة v27 بختم سجل خام واحد، ثم ترقية ثم فتح ثانٍ.

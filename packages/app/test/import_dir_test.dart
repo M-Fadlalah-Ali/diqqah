@@ -14,6 +14,8 @@ import 'package:path/path.dart' as p;
 // (منبع واحد لشاشتي الاستيراد والإعدادات بلا دورة استيراد).
 import 'package:diqqah_app/device_status.dart';
 
+import 'test_guard.dart';
+
 void main() {
   late Directory temp;
 
@@ -21,8 +23,8 @@ void main() {
     temp = Directory.systemTemp.createTempSync('diqqah_d057_t_');
   });
 
-  tearDown(() {
-    temp.deleteSync(recursive: true);
+  tearDown(() async {
+    await deleteTempDirWithRetry(temp);
   });
 
   test('D-057: التنزيلات تحت USERPROFILE تُعاد نقطة بداية (ويندوز)', () {

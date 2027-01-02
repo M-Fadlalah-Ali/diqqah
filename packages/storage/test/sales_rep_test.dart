@@ -5,6 +5,7 @@ import 'package:drift/drift.dart' show Variable, Value;
 import 'package:sqlite3/sqlite3.dart';
 import 'package:path/path.dart' as p;
 import 'dart:io';
+import 'test_dirs_s496.dart';
 
 /// اختبارات دور «مندوب» وبوابة تعليق الفواتير (س101 — كلمة المالك:
 /// «زاوية البائع يبيع فوراً والمندوب يعلق، وأعطاء كل واحد صلاحيات
@@ -500,7 +501,7 @@ void main() {
       'والبائع والمندوب لا (حجبهما بالاسم س101)، والنجمة والفارغة لا '
       'تُمسان، والحامل للبوابة يُسقط آمناً', () async {
     final tempDir = Directory.systemTemp.createTempSync('diqqah_v30_gate_');
-    addTearDown(() => tempDir.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDirWithRetry(tempDir));
     final dbPath = p.join(tempDir.path, 'migrate30.db');
     final seeded = DiqqahDatabase(filePath: dbPath);
     // محاكاة حالة ما قبل v30: أدوار بأذونات الجيل 29 حرفاً

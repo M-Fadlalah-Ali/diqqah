@@ -4,6 +4,7 @@ import 'package:sqlite3/sqlite3.dart' as sqlite3;
 import 'package:test/test.dart';
 
 import 'frozen_year.dart';
+import 'test_dirs_s496.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
 
@@ -438,7 +439,7 @@ void main() {
   test('ج-2/الترقية: قاعدة ملف بترحيلاتها الكاملة تخفض إلى v53 '
       'فترقّ إلى v54 بجدول الاستثناءات', () async {
     final tmp = Directory.systemTemp.createTempSync('diqqah_j2');
-    addTearDown(() => tmp.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDirWithRetry(tmp));
     final path = '${tmp.path}/j2_upgrade.db';
     {
       final db = DiqqahDatabase(filePath: path);

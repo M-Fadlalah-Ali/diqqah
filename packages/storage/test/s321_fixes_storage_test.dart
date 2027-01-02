@@ -19,6 +19,8 @@ import 'package:path/path.dart' as p;
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
+import 'test_dirs_s496.dart';
+
 void main() {
   late DiqqahDatabase db;
   late int yearId;
@@ -188,7 +190,7 @@ void main() {
     test('البوابة — فشل نسخ البديل يترك القاعدة الحية سليمة', () async {
       final tempDir =
           Directory.systemTemp.createTempSync('diqqah_s321_n04_');
-      addTearDown(() => tempDir.deleteSync(recursive: true));
+      addTearDown(() => deleteTempDirWithRetry(tempDir));
       final livePath = p.join(tempDir.path, 'live.db');
 
       // قاعدة حية بمحتوى مميز.

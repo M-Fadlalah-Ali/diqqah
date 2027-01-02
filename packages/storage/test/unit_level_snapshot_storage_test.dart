@@ -7,6 +7,8 @@ import 'package:drift/drift.dart' show Variable;
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
+import 'test_dirs_s496.dart';
+
 /// اختبارات الدفعة 30 (سابعة م2) — لقطة الوحدة والعامل (س-10/D-031،
 /// F-032).
 ///
@@ -150,7 +152,7 @@ void main() {
   test('ترحيلة v21 آمنة التكرار: قاعدة v20 تُرقّى بالعمود والمشغل المحدث '
       'والبيانات سليمة (نمط v19 الموثق)', () async {
     final tempDir = Directory.systemTemp.createTempSync('diqqah_v30_mig_');
-    addTearDown(() => tempDir.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDirWithRetry(tempDir));
     final dbPath = p.join(tempDir.path, 'migrate21.db');
 
     final seeded = DiqqahDatabase(filePath: dbPath);

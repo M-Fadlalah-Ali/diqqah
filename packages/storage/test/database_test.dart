@@ -524,7 +524,7 @@ void main() {
   test('D-169 (س56): عرض العدّاد يُقرأ ويُضبط — والخارج عن النطاق مرفوض '
       'والتالف كالغياب يعود الافتراضي 6', () async {
     final tempDir = Directory.systemTemp.createTempSync('diqqah_width_');
-    addTearDown(() => tempDir.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDirWithRetry(tempDir));
     final db = DiqqahDatabase(filePath: p.join(tempDir.path, 'width.db'));
     addTearDown(db.close);
     // الغائب يعود الافتراضي 6
@@ -545,7 +545,7 @@ void main() {
   test('D-169 (س56): فرز أقدمية المطابقات بالسنة والعدّاد عبر الصيغتين '
       'القديمة والجديدة لا بالنص الخام (02 §8 باقية بمعناها)', () async {
     final tempDir = Directory.systemTemp.createTempSync('diqqah_seqsort_');
-    addTearDown(() => tempDir.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDirWithRetry(tempDir));
     final db = DiqqahDatabase(filePath: p.join(tempDir.path, 'seqsort.db'));
     addTearDown(db.close);
     final partyId = await db.insertParty(
@@ -579,7 +579,7 @@ void main() {
   test('ترحيلة v11 (س-117/D-112): قيم الخصم القديمة تُضرب 100 والمشغل '
       'الثابت يُطرح للتحديث ويُعاد بعده', () async {
     final tempDir = Directory.systemTemp.createTempSync('diqqah_v11_mig_');
-    addTearDown(() => tempDir.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDirWithRetry(tempDir));
     final dbPath = p.join(tempDir.path, 'migrate11.db');
     // قاعدة كاملة المخطط بخصم قديم المعنى (10 = 10%) — ثم تخفيض
     // user_version إلى 10 كي تُجري إعادة الفتح ترحيلة 10→11 أمامنا.
@@ -692,7 +692,7 @@ void main() {
   test('ترحيلة v14 (س-153/D-151 دفعة 15): خانة ملاحظة التسليم تُضاف '
       'بـADD COLUMN بحرس pragma — وكل القائمة تولد بلا ملاحظة', () async {
     final tempDir = Directory.systemTemp.createTempSync('diqqah_v14_mig_');
-    addTearDown(() => tempDir.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDirWithRetry(tempDir));
     final dbPath = p.join(tempDir.path, 'migrate14.db');
     // قاعدة كاملة المخطط v13 (بترحيلاتها كلها) ثم تخفيض user_version
     // إلى 13 كي تُجري إعادة الفتح ترحيلة 13→14 أمامنا. السطر يُدرج
@@ -876,7 +876,7 @@ void main() {
         'الداخلية منزوعة، وخدام الإلحاق ترمَز أول ترقيم (DQ-1119..1122)',
         () async {
       final tempDir = Directory.systemTemp.createTempSync('diqqah_v33_mig_');
-      addTearDown(() => tempDir.deleteSync(recursive: true));
+      addTearDown(() => deleteTempDirWithRetry(tempDir));
       final dbPath = '${tempDir.path}/c33.db';
 
       // قاعدة كاملة أولاً فتكون المخطط مكتمل الأرضية، ثم تخفيض

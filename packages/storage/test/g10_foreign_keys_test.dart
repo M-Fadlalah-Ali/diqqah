@@ -23,6 +23,8 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:sqlite3/sqlite3.dart' as raw3;
 import 'package:test/test.dart';
 
+import 'test_dirs_s496.dart';
+
 void main() {
   test('الالتزام الحي: PRAGMA foreign_keys مفعّل عند الافتتاح', () async {
     final db = DiqqahDatabase.inMemorySyncClose();
@@ -98,7 +100,7 @@ void main() {
   test('الترحيلة v43: قاعدة قائمة تُرقّى والبيانات والمفاتيح والتسلسل '
       'محفوظة', () async {
     final tmp = Directory.systemTemp.createTempSync('diqqah_g10_v43');
-    addTearDown(() => tmp.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDirWithRetry(tmp));
     final path = '${tmp.path}/upgrade.db';
     // (1) قاعدة كاملة المخطط ثم تخفيض الرقم لمحاكاة قاعدة قائمة
     final seed = DiqqahDatabase(filePath: path);
@@ -145,7 +147,7 @@ void main() {
 
   test('مسح اليتامى أولاً: اليتيم يُوثق DQ-1126 ولا يُحذف أبداً', () async {
     final tmp = Directory.systemTemp.createTempSync('diqqah_g10_orphan');
-    addTearDown(() => tmp.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDirWithRetry(tmp));
     final path = '${tmp.path}/orphan.db';
     // قاعدة كاملة المخطط — ثم تخفيض وزرع يتيم نصاً خاماً (مسار
     // الاختبار وحده: الكتابة الحية بمرجع مكسور صارت مستحيلة بعد v43

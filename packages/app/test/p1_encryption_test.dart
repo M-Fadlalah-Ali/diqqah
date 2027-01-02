@@ -16,6 +16,8 @@ import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_app/db_key_vault.dart';
 import 'package:diqqah_app/item_images.dart';
 
+import 'test_guard.dart';
+
 /// صندوق أسرار بذاكرة — عرف الحقن، بلا قناة منصة.
 class MemorySecretsBox implements SecureSecretsBox {
   final Map<String, String> store = {};
@@ -107,8 +109,8 @@ Future<void> main() async {
       ItemImagesStore.root = root.path;
     });
 
-    tearDown(() {
-      root.deleteSync(recursive: true);
+    tearDown(() async {
+      await deleteTempDirWithRetry(root);
     });
 
     test('المفتاح مضبوط: الكتابة مشفرة على القرص والفك يعيد الأصل',

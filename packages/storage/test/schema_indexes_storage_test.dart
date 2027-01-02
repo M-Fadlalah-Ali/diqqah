@@ -20,6 +20,8 @@ import 'package:test/test.dart';
 
 import 'package:diqqah_storage/diqqah_storage.dart';
 
+import 'test_dirs_s496.dart';
+
 /// الفهارس الستة عشر البنيوية للدفعة — بأسمائها الحرفية بالشيفرة.
 const kHotDataIndexes = <String>[
   'ix_move_lines_account',
@@ -47,8 +49,8 @@ void main() {
     tmp = Directory.systemTemp.createTempSync('diqqah_s215');
   });
 
-  tearDown(() {
-    tmp.deleteSync(recursive: true);
+  tearDown(() async {
+    await deleteTempDirWithRetry(tmp);
   });
 
   Future<List<String>> indexNamesOf(DiqqahDatabase db) async {

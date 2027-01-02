@@ -8,6 +8,8 @@ import 'package:drift/drift.dart' show Variable;
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
 
+import 'test_dirs_s496.dart';
+
 /// اختبارات س410 (ج-3 — بأمر المالك «انتقل إلى تنفيذ ج-3»): الموجة ج
 /// المرحلة الثالثة من كتالوق الصلاحيات بالتخزين:
 ///
@@ -361,7 +363,7 @@ void main() {
   test('ج-3/الترقية: قاعدة ملف بترحيلاتها الكاملة تخفض إلى v54 فترقّ '
       'إلى v55 بعمود السقف وجدولي النطاق', () async {
     final tmp = Directory.systemTemp.createTempSync('diqqah_j3');
-    addTearDown(() => tmp.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDirWithRetry(tmp));
     final path = '${tmp.path}/j3_upgrade.db';
     {
       final db = DiqqahDatabase(filePath: path);

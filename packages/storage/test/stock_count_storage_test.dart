@@ -7,6 +7,8 @@ import 'package:drift/drift.dart' show Variable;
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 
+import 'test_dirs_s496.dart';
+
 /// اختبارات الدفعة 25 (ثاني م2) — الجرد وتسوياته (س-19/F-046، س79/D-186).
 ///
 /// الحدود الموثقة: الجلسة جارٍ ← مرحّل بترحيلة واحدة ولا تسوية جزئية
@@ -655,7 +657,7 @@ group('س115 — العدّ بالتعبئة (حدّا الدفعة 30 — ال�
   test('ترحيلة v26 آمنة التكرار: قاعدة v24 ترقى مرّة واحدة بالشطرين '
       '(v25 وv26) والبيانات سليمة', () async {
     final tempDir = Directory.systemTemp.createTempSync('diqqah_v115_mig_');
-    addTearDown(() => tempDir.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDirWithRetry(tempDir));
     final dbPath = p.join(tempDir.path, 'migrate26.db');
     final seeded = DiqqahDatabase(filePath: dbPath);
     final u = await seeded.insertUnit(name: 'قطعة');

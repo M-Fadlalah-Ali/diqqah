@@ -8,6 +8,8 @@ import 'package:test/test.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
 import 'package:diqqah_domain/diqqah_domain.dart';
 
+import 'test_dirs_s496.dart';
+
 /// س227 (المرحلة صفر د3 من خارطة طريق التقرير الاستشاري — بأمر المالك
 /// «ابدأ التنفيذ» وباستثناء صريح لحد أدنى لكلمة المرور): قفل محاولات
 /// الدخول المتدرج بالقاعدة — عداد على صف المستخدم (app_users) بمستويات
@@ -214,7 +216,7 @@ void main() {
   test('س227: الترحيلة v36 حية — قاعدة قائمة بلا العمودين تُرحَّل '
       'والصفوف القائمة صفراً', () async {
     final tempDir = Directory.systemTemp.createTempSync('diqqah_v36_');
-    addTearDown(() => tempDir.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDirWithRetry(tempDir));
     final dbPath = p.join(tempDir.path, 'migrate36.db');
 
     // قاعدة v36 كاملة ثم إنزالها إلى v35 بنزع العمودين — فيثير
@@ -243,7 +245,7 @@ void main() {
   test('س227 (د4): الترحيلة v37 حية — دور قائم يعتمد التقارير '
       'يلحق له البوابة الفرعية وأمين المستودع لا يمس', () async {
     final tempDir = Directory.systemTemp.createTempSync('diqqah_v37_');
-    addTearDown(() => tempDir.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDirWithRetry(tempDir));
     final dbPath = p.join(tempDir.path, 'migrate37.db');
 
     // قاعدة جديدة تُبذر بأدوارها النمطية ثم تُرَدّ لما قبل البوابة:
