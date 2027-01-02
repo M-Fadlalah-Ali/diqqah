@@ -479,7 +479,9 @@ class UnitGroupEditScreenState extends State<UnitGroupEditScreen> {
           automaticallyImplyLeading: !widget.embedded,
           title: Text(_isEdit ? S.unitGroupsCardTitle : S.unitGroupsNewTitle),
           actions: [
-            TextButton(
+            // س500 (PR-8 بتوحيد D-271): الفعل الرئيسي Filled — الرئيسي
+            // من الأفعال حاشيةً حواراتِه.
+            FilledButton(
               onPressed: _saving ? null : _save,
               child: Text(S.itemsSaveAction),
             ),

@@ -1625,6 +1625,14 @@ abstract final class SEn {
   static String partiesActionFailedOf(Object? p1) => 'The party action failed: ${p1}';
   static String partiesDeactivateConfirm(Object? p1) => 'Deactivate party "${p1}"?';
   static String partiesActivateConfirm(Object? p1) => 'Activate party "${p1}"?';
+  static const String partiesKindChangeTitle = 'Change party type';
+  static String partiesKindChangeBody(Object? p1) =>
+      'The party "${p1}" has documents. Changing its type flips the meaning of its balance in statements and alerts. Change it?';
+  static String partiesPhoneTooLong(Object? p1) =>
+      'The phone exceeds the limit (${p1} characters) — shorten it to save';
+  static String partiesAddressTooLong(Object? p1) =>
+      'The address exceeds the limit (${p1} characters) — shorten it to save';
+  static const String partiesCreditLimitScaleHint = 'The limit is in the base currency: Syrian pound';
 
   static const String partiesCreditLimitPositive = 'The credit limit is a positive number if entered — empty means no ceiling';
   static const String partiesCurrencyRequired = 'The party currency is never saved empty — pick the currency again';

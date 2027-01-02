@@ -3,6 +3,7 @@ import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
+import 'package:drift/drift.dart' show Variable;
 
 import 'adaptive.dart';
 import 'desktop_shell.dart';
@@ -462,7 +463,9 @@ class PartyEditScreen extends StatefulWidget {
 }
 
 class _PartyEditScreenState extends State<PartyEditScreen> {
-  late final TextEditingController _number;
+  /// س500 (PR-8): ليس final — البطاقة قد يُستبدل سجلها فيُعاد ملؤها
+  /// (didUpdateWidget) فلا تورَّث حقول سابقه.
+  late TextEditingController _number;
   final _name = TextEditingController();
   final _phone = TextEditingController();
   final _address = TextEditingController();
@@ -483,6 +486,28 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
 
   bool _saving = false;
 
+  /// س500 (PR-8): فعلا الإنشاء والتعديل بوجه البطاقة — المحرك يرفض
+  /// الكتابة وحده (س409: requireSessionAction بمفتاحَي parties.create
+  /// وparties.edit) فصار الوجه يكشف الحقيقة قبل الكتابة لا بعدها: من
+  /// لا يملك الفعل تفتح بطاقته حقولُه معطلة وزرّاه (الحفظ والتعطيل)
+  /// غائبان — والعرض يبقى مع الوحدة دائماً (جدول §10 س409)، والجلسة
+  /// الخالية تمر (عرف الجهاز الواحد س332).
+  bool _createBlocked = false;
+  bool _editBlocked = false;
+
+  late final Future<(bool, bool)> _actionsBlockedFuture = loadSession(
+          widget.db)
+      .then((s) => (
+            (s?.isReadOnly ?? false) ||
+                !(s?.allowsAction('parties', kPartiesCreateKey) ?? true),
+            (s?.isReadOnly ?? false) ||
+                !(s?.allowsAction('parties', kPartiesEditKey) ?? true),
+          ));
+
+  /// هل الحقول قابلة للتحرير بوجه النموذج؟ — بوضع الإنشاء بفعل الإنشاء
+  /// وبوضع التعديل بفعل التعديل.
+  bool get _fieldsEnabled => _isEdit ? !_editBlocked : !_createBlocked;
+
   /// س330 (تصور المالك المعتمد): خيارا وجه البطاقة — البطاقة افتراضاً
   /// بلا إعداد («لا داعي لإعداد خاص بالافتراضية — الكلفة نقرة») —
   /// و«كشف الحساب» نقرة تعرض الكشف القائم مكان النموذج، والعودة
@@ -494,6 +519,20 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
   @override
   void initState() {
     super.initState();
+    _populateFields();
+    _actionsBlockedFuture.then((blocked) {
+      if (mounted) {
+        setState(() {
+          _createBlocked = blocked.$1;
+          _editBlocked = blocked.$2;
+        });
+      }
+    });
+  }
+
+  /// س500 (PR-8): ملء الحقول من سجل البطاقة — يستدعى عند البناء الأول
+  /// وعند استبدال السجل (didUpdateWidget) فلا تُورَّث حقول سابقه.
+  void _populateFields() {
     final party = widget.existing;
     if (party != null) {
       _number = TextEditingController(text: party.number);
@@ -535,6 +574,17 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
     // الذي يكتب بعد البناء).
     if (_isEdit) {
       _capturePristineFormState();
+    }
+  }
+
+  @override
+  void didUpdateWidget(PartyEditScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // س500 (PR-8): استبدال سجل البطاقة يعيد ملأها من سجله الجديد —
+    // مفاتيح الشل الجديدة تبني حالة جديدة فلا يصل هذا إلا بإعادة
+    // استخدام صريحة (حرس متانة لا مسار يومي).
+    if (widget.existing?.id != oldWidget.existing?.id) {
+      _populateFields();
     }
   }
 
@@ -618,8 +668,47 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
             ..where((p) => p.id.equals(partyId)))
           .getSingle();
 
+  /// س500 (PR-2): تغيير النوع بعد وجود مستندات قرارٌ مسمّى — عميل بذمم
+  /// مفتوحة يصير مورداً فتنقلب دلالة رصيده في الكشوف والتنبيهات (وحقول
+  /// الائتمان تخفى للمورد)؛ فالقلب بحوارٍ يعرفه صاحبه لا بصمت الحفظ.
+  /// وبلا مستندات فالتبديل حرٌّ لا سؤال — بطاقة وُلدت بخطأ النوع
+  /// تُصحَّح بلا حرس.
+  Future<bool> _confirmKindChangeIfNeeded() async {
+    final party = widget.existing;
+    if (party == null) return true; // الجديد لا يقلب شيئاً قائماً
+    if (_kindStorage == party.kind) return true; // النوع لم يتغير
+    final docs = (await widget.db.customSelect(
+      'SELECT COUNT(*) AS c FROM invoices WHERE party_id = ? AND is_deleted = 0',
+      variables: [Variable.withInt(party.id)],
+    ).getSingle()).data['c'] as int;
+    if (docs == 0) return true; // بلا مستندات فلا قلب دلالة
+    if (!mounted) return false;
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(S.partiesKindChangeTitle),
+        content: Text(S.partiesKindChangeBody(party.name)),
+        actions: [
+          TextButton(
+            key: const ValueKey('party_kind_change_cancel'),
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(S.storageBackOut),
+          ),
+          FilledButton(
+            key: const ValueKey('party_kind_change_confirm'),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(S.storageProceed),
+          ),
+        ],
+      ),
+    );
+    return go == true;
+  }
+
   Future<void> _save() async {
     if (_saving) return;
+    // س500 (PR-2): تأكيد قلب النوع إن لزم قبل أي طريق.
+    if (!await _confirmKindChangeIfNeeded()) return;
     setState(() => _saving = true);
     // س498 (PR-3): الحقول المخفية لا تُحفظ — صفحتا الحد والمدة خفيتان
     // للمورد وحده فقيمتاهما القديمة (من نوعٍ سابق) ممنوعتان من الحفظ
@@ -805,9 +894,11 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
           title: Text(_isEdit ? S.partiesCardTitle : S.partiesNewCardTitle),
           actions: [
             // س330: زر الحفظ لوجه البطاقة حصراً — الكشف قراءة لا
-            // تحرير فيها فلا حفظ فوقه.
-            if (!_statementView)
-              TextButton(
+            // تحرير فيها فلا حفظ فوقه. س500 (PR-8): FilledButton بأمر
+            // D-271 (الرئيسي من الأفعال حاشيةً حواراتَه) وغائب لمن لا
+            // يملك فعل وجهه — القراءة تبقى مع الوحدة دائماً.
+            if (!_statementView && _fieldsEnabled)
+              FilledButton(
                 onPressed: _saving ? null : _save,
                 child: Text(S.itemsSaveAction),
               ),
@@ -868,6 +959,8 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
               controller: _number,
               // س-155/D-153 (دفعة 17): الخانة مفتوحة في التعديل أيضاً بلفظ
               // المالك (س50/1 «تمام») — والمدقق أعلاه يرفض المكرر والمفرغ.
+              enabled: _fieldsEnabled,
+              onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
               decoration: InputDecoration(
                 labelText: S.partiesNumberField,
               ),
@@ -875,6 +968,11 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _name,
+              // س500 (PR-8): التركيز الأول للجديد هنا — الرقم مقترح
+              // معبأ فالاسم أول ما تكتبه اليد.
+              autofocus: !_isEdit,
+              enabled: _fieldsEnabled,
+              onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
               decoration: InputDecoration(
                 labelText: S.itemsNameField,
               ),
@@ -883,11 +981,15 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
             TextFormField(
               controller: _phone,
               keyboardType: TextInputType.phone,
+              enabled: _fieldsEnabled,
+              onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
               decoration: InputDecoration(labelText: S.partiesPhoneOptional),
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _address,
+              enabled: _fieldsEnabled,
+              onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
               decoration: InputDecoration(labelText: S.partiesAddressOptional),
             ),
             const SizedBox(height: 16),
@@ -897,11 +999,13 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
                   ButtonSegment(value: kind, label: Text(kind.label)),
               ],
               selected: {_kind},
-              onSelectionChanged: (selection) =>
-                  setState(() {
-                    _kind = selection.first;
-                    _kindStorage = selection.first.storageValue;
-                  }),
+              // س500 (PR-8): النوع مقفول لمن لا يملك فعل وجهه.
+              onSelectionChanged: _fieldsEnabled
+                  ? (selection) => setState(() {
+                        _kind = selection.first;
+                        _kindStorage = selection.first.storageValue;
+                      })
+                  : null,
             ),
             const SizedBox(height: 16),
             TextFormField(
@@ -915,12 +1019,18 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
               const SizedBox(height: 12),
               // س472: الحقل الموحد بلسان الإنسان — فسقطت معاينة
               // الترجمة (كانت تُترجم خام الإدخال).
+              // س500 (PR-9): سطر المقياس يحمل العملة — من يكتب 5000
+              // يرى 50.00 بعين الحقل ويعلم بأي عملة (المعاينة بلسان
+              // الإنسان وحدها كانت بلا عملة).
               AmountField(
                 controller: _credit,
                 minorUnits: 2,
+                enabled: _fieldsEnabled,
                 onChanged: (_) => setState(() {}), // المعاينة اللحظية (D-102)
+                onSubmitted: (_) => FocusScope.of(context).nextFocus(),
                 decoration: InputDecoration(
                   labelText: S.partiesCreditLimitOptional,
+                  helperText: S.partiesCreditLimitScaleHint,
                 ),
               ),
               const SizedBox(height: 12),
@@ -929,13 +1039,15 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
               TextFormField(
                 controller: _termDays,
                 keyboardType: TextInputType.number,
+                enabled: _fieldsEnabled,
+                onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 decoration: InputDecoration(
                   labelText: S.partiesPaymentDaysOptional,
                 ),
               ),
             ],
-            if (_isEdit) ...[
+            if (_isEdit && !_editBlocked) ...[
               const SizedBox(height: 24),
               // س-33: زر تعطيل/تفعيل — وزر الحذف غير موجود أصلاً في البطاقة
               OutlinedButton.icon(
@@ -969,6 +1081,9 @@ String partyErrorText(PartyValidationError error) {
       S.partiesNameMatchesExisting(existingLabel),
     PartyCurrencyMissing() => S.partiesCurrencyRequired,
     PartyCreditLimitInvalid() => S.partiesCreditLimitPositive,
+    // س500 (PR-6): سقفا الطول بلسانهما المعروض (نمط IT-3 القائم).
+    PartyPhoneTooLong() => S.partiesPhoneTooLong(kPartyPhoneMaxLength),
+    PartyAddressTooLong() => S.partiesAddressTooLong(kPartyAddressMaxLength),
     PartyNameControlChars() => S.partiesNameControlChars,
     PartyNumberInvalidFormat(:final number) => S.partiesNumberCharset(number),
   };

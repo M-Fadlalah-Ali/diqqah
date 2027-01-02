@@ -1217,9 +1217,10 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
           title: Text(_isEdit ? S.itemsCardTitle : S.itemsNewCardTitle),
           actions: [
             // س330: زر الحفظ لوجه البطاقة حصراً — الحركة قراءة لا
-            // تحرير فيها فلا حفظ فوقها.
+            // تحرير فيها فلا حفظ فوقها. س500 (PR-8 بتوحيد D-271): الفعل
+            // الرئيسي Filled — الرئيسي من الأفعال حاشيةً حواراتِه.
             if (!_movesView)
-              TextButton(
+              FilledButton(
                 onPressed: _saving ? null : _save,
                 child: Text(S.itemsSaveAction),
               ),

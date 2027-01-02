@@ -1485,6 +1485,11 @@ abstract final class S {
   static String partiesActionFailedOf(Object? p1) => _code == 'en' ? SEn.partiesActionFailedOf(p1) : SAr.partiesActionFailedOf(p1);
   static String partiesDeactivateConfirm(Object? p1) => _code == 'en' ? SEn.partiesDeactivateConfirm(p1) : SAr.partiesDeactivateConfirm(p1);
   static String partiesActivateConfirm(Object? p1) => _code == 'en' ? SEn.partiesActivateConfirm(p1) : SAr.partiesActivateConfirm(p1);
+  static String get partiesKindChangeTitle => _code == 'en' ? SEn.partiesKindChangeTitle : SAr.partiesKindChangeTitle;
+  static String partiesKindChangeBody(Object? p1) => _code == 'en' ? SEn.partiesKindChangeBody(p1) : SAr.partiesKindChangeBody(p1);
+  static String partiesPhoneTooLong(Object? p1) => _code == 'en' ? SEn.partiesPhoneTooLong(p1) : SAr.partiesPhoneTooLong(p1);
+  static String partiesAddressTooLong(Object? p1) => _code == 'en' ? SEn.partiesAddressTooLong(p1) : SAr.partiesAddressTooLong(p1);
+  static String get partiesCreditLimitScaleHint => _code == 'en' ? SEn.partiesCreditLimitScaleHint : SAr.partiesCreditLimitScaleHint;
 
   static String get partiesCreditLimitPositive => _code == 'en' ? SEn.partiesCreditLimitPositive : SAr.partiesCreditLimitPositive;
   static String get partiesCurrencyRequired => _code == 'en' ? SEn.partiesCurrencyRequired : SAr.partiesCurrencyRequired;

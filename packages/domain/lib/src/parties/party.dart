@@ -350,6 +350,24 @@ class PartyCreditLimitInvalid extends PartyValidationError {
   const PartyCreditLimitInvalid();
 }
 
+/// هاتف فوق سقفه (س500/PR-6) — الحقل اختياري لكن لا سقف له أصلاً فاللصق
+/// الخارجي (تصدير دفترٍ مثلاً) يملؤه بما لا يطيقه عرضٌ ولا بحث.
+class PartyPhoneTooLong extends PartyValidationError {
+  const PartyPhoneTooLong();
+}
+
+/// عنوان فوق سقفه (س500/PR-6) — كسابقه: حدودٌ سخية تحرس الشطط لا
+/// المعنى (عرف IT-3/س345 ذاته).
+class PartyAddressTooLong extends PartyValidationError {
+  const PartyAddressTooLong();
+}
+
+/// سقف طول الهاتف بالمحارف (س500/PR-6) — صيغة دولية بتنسيقها وفواصلها.
+const int kPartyPhoneMaxLength = 32;
+
+/// سقف طول العنوان بالمحارف (س500/PR-6) — سطران مطبوعان بسخاء.
+const int kPartyAddressMaxLength = 240;
+
 /// فهرس التفرد للأطراف القائمة: بالمفتاح الرقمي بعد نزع الأصفار (D-063)
 /// وبالاسم الحرفي بعد تقليم الفراغات الطرفية حصراً بلا أي تطبيع (D-065).
 class PartyUniquenessIndex {
@@ -397,6 +415,14 @@ List<PartyValidationError> validatePartyDraft(
   if (name.isEmpty) errors.add(const PartyNameRequired());
   if (name.isNotEmpty && freeNameHasControlChars(name)) {
     errors.add(const PartyNameControlChars());
+  }
+  // س500 (PR-6): سقفا الطول على المنقّى (بعد جرد علامات العرض والتقليم —
+  // عين ما يخزنه التخزين بن-42/س322) فالقياس على المخزون لا الخام.
+  if (sanitizeFreeName(draft.phone).length > kPartyPhoneMaxLength) {
+    errors.add(const PartyPhoneTooLong());
+  }
+  if (sanitizeFreeName(draft.address).length > kPartyAddressMaxLength) {
+    errors.add(const PartyAddressTooLong());
   }
   if (number.isEmpty) errors.add(const PartyNumberRequired());
   if (draft.currencyId <= 0) errors.add(const PartyCurrencyMissing());

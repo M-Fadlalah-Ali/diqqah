@@ -1644,6 +1644,14 @@ abstract final class SAr {
   static String partiesActionFailedOf(Object? p1) => 'تعذّر إتمام إجراء الطرف: ${p1}';
   static String partiesDeactivateConfirm(Object? p1) => 'تعطيل الطرف «${p1}»؟';
   static String partiesActivateConfirm(Object? p1) => 'تفعيل الطرف «${p1}»؟';
+  static const String partiesKindChangeTitle = 'تغيير نوع الطرف';
+  static String partiesKindChangeBody(Object? p1) =>
+      'الطرف «${p1}» له مستندات قائمة — تغيير نوعه يقلب دلالة رصيده في الكشوف والتنبيهات. أتغيّره؟';
+  static String partiesPhoneTooLong(Object? p1) =>
+      'الهاتف أطول من الحد (${p1} محرفاً) — اختصره ليُحفظ';
+  static String partiesAddressTooLong(Object? p1) =>
+      'العنوان أطول من الحد (${p1} محرفاً) — اختصره ليُحفظ';
+  static const String partiesCreditLimitScaleHint = 'الحد بعملة الأساس: الليرة السورية';
 
   static const String partiesCreditLimitPositive = 'حد الائتمان عدد موجب إن أُدخل — والفراغ يعني بلا سقف';
   static const String partiesCurrencyRequired = 'عملة الطرف لا تُحفظ فارغة — أعد اختيار العملة';

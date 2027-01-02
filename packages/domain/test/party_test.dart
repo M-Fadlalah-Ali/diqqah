@@ -392,6 +392,68 @@ void main() {
       expect(errors, contains(isA<PartyNumberRequired>()));
     });
 
+    // ═══ س500 (PR-6): سقفا طول الهاتف والعنوان — حدود سخية تحرس
+    // الشطط واللصق المتضخم لا المعنى (عرف IT-3/س345) ═══
+    test('س500/PR-6: الهاتف فوق سقفه مرفوض — والسقف مقيس على المنقّى '
+        'لا الخام', () {
+      // 33 محرفاً ظاهراً (والعلامات غير المرئية لا تُحتسب أصلاً)
+      final over = validatePartyDraft(
+        PartyDraft(
+            number: '0001',
+            name: 'طرف',
+            kind: PartyKind.customer,
+            phone: '9' * (kPartyPhoneMaxLength + 1)),
+        existing: PartyUniquenessIndex.build([]),
+      );
+      expect(over, contains(isA<PartyPhoneTooLong>()));
+
+      // بالسقف عينه يمر — الحدود لا تعاقب المعنى
+      final atCap = validatePartyDraft(
+        PartyDraft(
+            number: '0001',
+            name: 'طرف',
+            kind: PartyKind.customer,
+            phone: '9' * kPartyPhoneMaxLength),
+        existing: PartyUniquenessIndex.build([]),
+      );
+      expect(atCap, isEmpty);
+
+      // خامٌ فوق السقف لكنه بعد الجرد بالسقف: لا حساب لعلامة لا تُرى
+      final invisible = validatePartyDraft(
+        PartyDraft(
+            number: '0001',
+            name: 'طرف',
+            kind: PartyKind.customer,
+            phone: '9' * kPartyPhoneMaxLength + '\u200B' * 5),
+        existing: PartyUniquenessIndex.build([]),
+      );
+      expect(invisible, isEmpty,
+          reason: 'القياس على ما يُخزَّن (ن-42/س322) لا على اللصق الخام');
+    });
+
+    test('س500/PR-6: العنوان فوق سقفه مرفوض — وبعلامات العرض عينها', () {
+      final over = validatePartyDraft(
+        PartyDraft(
+            number: '0001',
+            name: 'طرف',
+            kind: PartyKind.customer,
+            address: 'د' * (kPartyAddressMaxLength + 1)),
+        existing: PartyUniquenessIndex.build([]),
+      );
+      expect(over, contains(isA<PartyAddressTooLong>()));
+
+      final atCap = validatePartyDraft(
+        PartyDraft(
+            number: '0001',
+            name: 'طرف',
+            kind: PartyKind.customer,
+            address: 'د' * kPartyAddressMaxLength),
+        existing: PartyUniquenessIndex.build([]),
+      );
+      expect(atCap, isEmpty);
+    });
+
+
     // ═══ F-164: تنبيه حد الائتمان — «البائع يرى ويقرر» (رسالة لا منع) ═══
     test('F-164: بلا سقف لا ينذر أبداً — والفراغ «بلا سقف» عهد س-34', () {
       expect(
