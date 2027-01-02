@@ -202,8 +202,15 @@ void main() {
 
     // الافتتاحية: عملاء 4,000 ومخزون 3,000 مدينة وموردون 5,000
     // وأرباح محتجزة 2,000 دائنة — متوازنة 7,000/7,000.
+    // س497 (DB-1 — بأمر المالك «سند القيد الافتتاحي يجب أن يحمل رصيد كل
+    // حساب بعملته مع سعر الصرف»): الاستعلام صار يحمل الطرف والعملة
+    // والمبلغ بعملته ولقطة السعر — فالاختبار يفحص العرف لا الأرقام
+    // وحدها (التفصيل ذاته منجز بن-30/س323 وبرهانه بس323_fixes — هنا
+    // تقوية الحارس القديم الذي وثّق الأرقام بلا طرف).
     final openingLines = await db.customSelect(
-      'SELECT a.code AS code, l.debit_minor AS d, l.credit_minor AS c '
+      'SELECT a.code AS code, l.debit_minor AS d, l.credit_minor AS c, '
+      'l.party_id AS p, l.currency_id AS cur, l.amount_minor AS amt, '
+      'l.fx_rate AS fx '
       'FROM move_lines l JOIN moves m ON m.id = l.move_id '
       'JOIN accounts a ON a.id = l.account_id '
       'WHERE m.id = ? ORDER BY a.code',
@@ -215,12 +222,20 @@ void main() {
         r.data['code'] as String: (
           r.data['d'] as int,
           r.data['c'] as int,
+          r.data['p'] as int?,
+          r.data['cur'] as int?,
+          r.data['amt'] as int?,
+          r.data['fx'] as int?,
         ),
     };
-    expect(byCode['112'], (4000, 0));
-    expect(byCode['113'], (3000, 0));
-    expect(byCode['211'], (0, 5000));
-    expect(byCode['331'], (0, 2000));
+    expect(byCode['112'], (4000, 0, customerId, 1, 4000, 1000000),
+        reason: 'DB-1: ذمة العميل بالافتتاحية تحمل طرفها وعملتها '
+            'ومبلغها بسعرها — فكشفه بالسنة الجديدة يبدأ برصده');
+    expect(byCode['113'], (3000, 0, null, null, null, null),
+        reason: 'المخزون بلا طرف — سطر مجمل بالعرف ذاته');
+    expect(byCode['211'], (0, 5000, supplierId, 1, 5000, 1000000),
+        reason: 'DB-1: ذمة المورد كذلك — طرف وعملة ومبلغ وسعر');
+    expect(byCode['331'], (0, 2000, null, null, null, null));
     final debitSum = openingLines.fold<int>(0, (a, r) => a + r.data['d'] as int);
     final creditSum = openingLines.fold<int>(0, (a, r) => a + r.data['c'] as int);
     expect(debitSum, 7000);
