@@ -1425,6 +1425,13 @@ abstract final class SEn {
   static const String itemsBarcodeNote = 'More than one code per item is possible — uniqueness is guaranteed. A Bluetooth scanner writes into the field directly, and mobile-camera scanning has its button';
   static const String itemsBarcodeSection = 'Barcode';
   static String itemsBarcodeUsedBy(Object? p1) => 'The code is already used by item: ${p1}';
+  static String itemsActionFailedOf(Object? p1) => 'The item action failed: ${p1}';
+  static String itemsDeactivateConfirm(Object? p1) => 'Deactivate item "${p1}"?';
+  static String itemsActivateConfirm(Object? p1) => 'Activate item "${p1}"?';
+  static const String itemsDisableHasStock =
+      'This item still has stock on hand — deactivating keeps its balance and reports intact';
+  static const String itemsStructureFrozenHint =
+      'Type, base unit, and pack group freeze once the item has documents or movements';
   static const String itemsBaseUnitField = 'Base unit *';
   static const String itemsBaseUnitRequired = 'The base unit is mandatory — pick from the list or add a unit';
   static const String itemsBulkPriceUpdate = 'Bulk price update by category';

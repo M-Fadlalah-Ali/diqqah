@@ -322,6 +322,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
+    // س501 (IT-8): التعطيل قرار مسمّى — الحوار يجيب ثم ينفذ.
+    await tester.tap(find.byKey(const ValueKey('item_toggle_confirm')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 100));
 
     // عاد للقائمة — الصنف معطّل بشارة ولا يزال ظاهراً
     expect(find.text('معطّل'), findsOneWidget);
@@ -336,6 +341,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await _scrollToText(tester, 'إعادة تفعيل الصنف');
     await tester.tap(find.text('إعادة تفعيل الصنف'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 100));
+    // س501 (IT-8): التفعيل بالحوار نفسه — والتأكيد ينفذ.
+    await tester.tap(find.byKey(const ValueKey('item_toggle_confirm')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));

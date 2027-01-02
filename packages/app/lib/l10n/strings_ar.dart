@@ -1444,6 +1444,13 @@ abstract final class SAr {
   static const String itemsBarcodeNote = 'أكثر من رمز للصنف ممكن — والتفرد مضمون. قارئ البلوتوث يكتب في الخانة مباشرة، والمسح بكاميرا الجوال بزره';
   static const String itemsBarcodeSection = 'الباركود';
   static String itemsBarcodeUsedBy(Object? p1) => 'الرمز مستخدم للصنف: ${p1}';
+  static String itemsActionFailedOf(Object? p1) => 'تعذّر إتمام إجراء الصنف: ${p1}';
+  static String itemsDeactivateConfirm(Object? p1) => 'تعطيل الصنف «${p1}»؟';
+  static String itemsActivateConfirm(Object? p1) => 'تفعيل الصنف «${p1}»؟';
+  static const String itemsDisableHasStock =
+      'لهذا الصنف رصيد قائم بالمخزون — التعطيل يبقي رصيده وتقاريره قائمة';
+  static const String itemsStructureFrozenHint =
+      'النوع والوحدة الأساسية ومجموعة التعبئة تتجمّد بعد وجود مستندات أو حركات على الصنف';
   static const String itemsBaseUnitField = 'الوحدة الأساسية *';
   static const String itemsBaseUnitRequired = 'الوحدة الأساسية إلزامية — اختر من القائمة أو أضف وحدة';
   static const String itemsBulkPriceUpdate = 'رفع أسعار جماعي بالتصنيف';

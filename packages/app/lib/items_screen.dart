@@ -3,6 +3,7 @@ import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 
 import 'package:diqqah_domain/diqqah_domain.dart';
 import 'package:diqqah_storage/diqqah_storage.dart';
+import 'package:drift/drift.dart' show Variable;
 
 import 'adaptive.dart';
 import 'desktop_shell.dart';

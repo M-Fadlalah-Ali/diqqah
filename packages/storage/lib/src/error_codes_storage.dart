@@ -33,6 +33,9 @@ String? dqCodeForStorageError(Object error) {
     return 'DQ-1101';
   }
   if (root is UnitGroupFactorFrozenException) return 'DQ-1102';
+  // س501 (IT-1): تجميد هيكل الصنف بعد المستندات — بلا لسانٍ بالمحرك
+  // (س369) فالرمز يحمله والواجهة تسمّي سببه بمفتاحها.
+  if (root is ItemStructureFrozenException) return 'DQ-1124';
   if (root is LedgerValidationException) return 'DQ-1103';
   if (root is CorruptBackupException) return 'DQ-1104';
   if (root is BackupNewerSchemaException) return 'DQ-1105';

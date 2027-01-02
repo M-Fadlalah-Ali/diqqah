@@ -136,6 +136,18 @@ class UnitGroupFactorFrozenException implements Exception {
 /// بنمط F-165).
 const Object _keepCurrent = Object();
 
+/// س501 (IT-1): محاولة تغيير نوع الصنف أو وحدته الأساسية أو مجموعته
+/// بعد وجود مستندات أو حركات عليه — مرفوضة: الكميات كلها مخزنة
+/// بوحدته الأساسية فتبديلها يقلب معنى التاريخ، وتحويل «برصيد» إلى
+/// خدمة يترك قيمته بلا مخزون، ونقله لمجموعة أخرى يبدّل مستويات
+/// أسعاره (عرف التجميد ذاته F-033/D-026). الواجهة تفحص سلفاً فتعطّل
+/// الحقول — وهذا الاستثناء حرس ثانٍ للمسار المباشر. **بلا لسانٍ
+/// عربي (قاعدة س369: عربية المحرك دين قائم لا ينمو): النوع محمول،
+/// ولسانه بمفتاح الواجهة ورمزه DQ-1124 بخريطة التخزين.**
+class ItemStructureFrozenException implements Exception {
+  const ItemStructureFrozenException();
+}
+
 /// قاعدة دِقَّة — نسخة المخطط 7.
 ///
 /// 1 = items فقط (جلسة م0 الأولى). 2 = التهيئة: roles / app_users / app_meta
@@ -4562,6 +4574,18 @@ class DiqqahDatabase extends _$DiqqahDatabase {
     await requireSessionModule('items', 'تعديل بيانات الصنف');
     // س409 (ج-2 — تدرج الإجراء س1): فعل التعديل داخل الوحدة.
     await requireSessionAction('items', kItemsEditKey);
+    // س501 (IT-1): هيكل الصنف يتجمّد بعد وجود مستندات أو حركات —
+    // النوع والوحدة الأساسية والمجموعة (عرف F-033 للتجميد). تغيير
+    // أحدها فوق قائمٍ بمستندات يُرفض هنا حرساً ثانياً بعد تعطيل
+    // الواجهة حقوله.
+    if (kind != item.kind ||
+        baseUnitId != item.baseUnitId ||
+        (unitGroupId != _keepCurrent &&
+            (unitGroupId as int?) != item.unitGroupId)) {
+      if (await itemHasDocuments(item.id)) {
+        throw const ItemStructureFrozenException();
+      }
+    }
     assert(baseUnitId > 0, 'F-031: الوحدة الأساسية إلزامية');
     assert(priceCurrencyId > 0, 'D-066: عملة السعر لا تصل فارغة أبداً');
     assert(purchasePriceMinor >= 0 && salePriceMinor >= 0,
@@ -4744,6 +4768,36 @@ class DiqqahDatabase extends _$DiqqahDatabase {
       variables: [Variable.withInt(groupId), Variable.withInt(groupId)],
     ).getSingle();
     return (row.data['frozen'] as int) == 1;
+  }
+
+  /// س501 (IT-1): هل للصنف مستندات أو حركات قائمة؟ — أي سطر غير محذوف
+  /// بأحد جداول الحركة أو المستندات أو الجرد أو الوصفات (المسودات
+  /// معدمة كالمرحّلة: مسودة شراء بكرتونات تعلّق بوحدتها إن غيّرت
+  /// مجموعتها). مصدر تجميد هيكل الصنف (النوع/الوحدة/المجموعة).
+  Future<bool> itemHasDocuments(int itemId) async {
+    final row = await customSelect(
+      "SELECT ("
+      "EXISTS(SELECT 1 FROM stock_moves "
+      "WHERE item_id = ? AND is_deleted = 0) "
+      "OR EXISTS(SELECT 1 FROM invoice_lines "
+      "WHERE item_id = ? AND is_deleted = 0) "
+      "OR EXISTS(SELECT 1 FROM order_lines "
+      "WHERE item_id = ? AND is_deleted = 0) "
+      "OR EXISTS(SELECT 1 FROM quotation_lines "
+      "WHERE item_id = ? AND is_deleted = 0) "
+      "OR EXISTS(SELECT 1 FROM stock_count_lines "
+      "WHERE item_id = ? AND is_deleted = 0) "
+      "OR EXISTS(SELECT 1 FROM bundle_components "
+      "WHERE (bundle_item_id = ? OR component_item_id = ?) "
+      "AND is_deleted = 0)"
+      ") AS hasdocs",
+      variables: [
+        for (var i = 0; i < 5; i++) Variable.withInt(itemId),
+        Variable.withInt(itemId),
+        Variable.withInt(itemId),
+      ],
+    ).getSingle();
+    return (row.data['hasdocs'] as int) == 1;
   }
 
   /// تعديل مستوى قائم — التسمية حرة، والعامل بالحرس الوحيد (F-033):

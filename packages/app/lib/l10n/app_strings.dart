@@ -1289,6 +1289,11 @@ abstract final class S {
   static String get itemsBarcodeNote => _code == 'en' ? SEn.itemsBarcodeNote : SAr.itemsBarcodeNote;
   static String get itemsBarcodeSection => _code == 'en' ? SEn.itemsBarcodeSection : SAr.itemsBarcodeSection;
   static String itemsBarcodeUsedBy(Object? p1) => _code == 'en' ? SEn.itemsBarcodeUsedBy(p1) : SAr.itemsBarcodeUsedBy(p1);
+  static String itemsActionFailedOf(Object? p1) => _code == 'en' ? SEn.itemsActionFailedOf(p1) : SAr.itemsActionFailedOf(p1);
+  static String itemsDeactivateConfirm(Object? p1) => _code == 'en' ? SEn.itemsDeactivateConfirm(p1) : SAr.itemsDeactivateConfirm(p1);
+  static String itemsActivateConfirm(Object? p1) => _code == 'en' ? SEn.itemsActivateConfirm(p1) : SAr.itemsActivateConfirm(p1);
+  static String get itemsDisableHasStock => _code == 'en' ? SEn.itemsDisableHasStock : SAr.itemsDisableHasStock;
+  static String get itemsStructureFrozenHint => _code == 'en' ? SEn.itemsStructureFrozenHint : SAr.itemsStructureFrozenHint;
   static String get itemsBaseUnitField => _code == 'en' ? SEn.itemsBaseUnitField : SAr.itemsBaseUnitField;
   static String get itemsBaseUnitRequired => _code == 'en' ? SEn.itemsBaseUnitRequired : SAr.itemsBaseUnitRequired;
   static String get itemsBulkPriceUpdate => _code == 'en' ? SEn.itemsBulkPriceUpdate : SAr.itemsBulkPriceUpdate;

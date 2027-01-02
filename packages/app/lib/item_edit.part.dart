@@ -188,6 +188,15 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
   /// الحفظ فلا رمز يتيم لصنف لم يُحفظ.
   final List<String> _pendingBarcodes = [];
 
+  /// س501 (IT-3): رموز قائمة عُلّم حذفها — التعديل مسودة صادقة فالحذف
+  /// والقائمة المضافة تُطبَّقان عند الحفظ لا قبله (كان يُكتب فوراً
+  /// فمن يلغي تحريره يبقى ما غيّره محفوظاً بلا تراجع).
+  final Set<int> _deletedBarcodeIds = {};
+
+  /// س501 (IT-1): هيكل الصنف متجمد — له مستندات أو حركات فالنوع
+  /// والوحدة الأساسية والمجموعة مقفولة (الحرس المحركي حرس ثانٍ).
+  bool _structureFrozen = false;
+
   /// س330 (تصور المالك المعتمد): خيارا وجه البطاقة — البطاقة افتراضاً
   /// بلا إعداد («لا داعي لإعداد خاص بالافتراضية — الكلفة نقرة») —
   /// و«حركة الصنف» نقرة تعرض الحركة القائمة مكان النموذج، والعودة
@@ -203,7 +212,8 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
   /// د7/س316: صورة المحتوى القابل للتحرير — النوع والوحدة والمجموعة
   /// والنسبة والآلي، وحقول البطاقة، وتجاوزات الشرائح وأسعار المستويات
   /// وصفوف الوصفة، والصورة المنتقاة والرموز المعلقة وطلب حذف الصورة
-  /// (الرموز المحفوظة تُكتب فور إضافتها فخارج الصورة عمداً).
+  /// — وس501 (IT-3): حذف الرموز القائمة داخل الصورة أيضاً فلا يغادر
+  /// الرجوعُ بطاقةً غيّر رموزها بلا سؤال.
   String _serializeFormState() => [
         '$_kind|$_unitId|$_unitGroupId|$_taxId|$_priceAuto|$_deleteImage|'
         '$_minQtyLevelId',
@@ -221,6 +231,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
           '${row.itemId}:${row.qty.text}:${row.cost.text}',
         'img:${_pendingOriginal?.length}:${_pendingThumb?.length}',
         'pendingBarcodes:${_pendingBarcodes.join(',')}',
+        'deletedBarcodes:${_deletedBarcodeIds.toList().join(',')}',
       ].join('¶');
 
   void _capturePristineFormState() => _pristineSnapshot = _serializeFormState();
@@ -286,6 +297,13 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
     ]).then((_) {
       if (mounted) _capturePristineFormState();
     });
+    // س501 (IT-1): تجميد الهيكل يُقرأ مع حمولات الفتح — له مستندات
+    // أو حركات فتقفل الحقول الثلاثة (والمحرك حرس ثانٍ للمنفذ المباشر).
+    if (item != null) {
+      widget.db.itemHasDocuments(item.id).then((frozen) {
+        if (mounted && frozen) setState(() => _structureFrozen = true);
+      });
+    }
   }
 
   /// س303 (D-310): الكلفة المشتقة الحية للصنف — بآلية الإعدادات
@@ -830,6 +848,9 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
 
   /// س-131: إضافة رمز — التفرد برسالة الصنف الحامل الحرفية، وقارئ
   /// البلوتوث يكتب في الخانة مباشرة بلا كاميرا أصلاً (س-132).
+  /// س501 (IT-3): الإضافة معلقة تُطبَّق عند الحفظ في الوضعين — فإلغاء
+  /// التحرير يلغيها معه (كان التعديل يكتب فوراً فيبقى ما غيّره
+  /// محفوظاً بلا تراجع).
   Future<void> _addBarcode() async {
     final code = _barcodeController.text.trim();
     if (code.isEmpty || _saving) return;
@@ -844,27 +865,14 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
         ));
       return;
     }
-    if (_isEdit) {
-      // نفس الرمز بصيغتي لوحتي مفاتيح رمزٌ واحد — المقارنة المطبّعة لرموز
-      // الصنف نفسه (الحامل القائم تُصيده barcodeHolder المطبّع بالتخزين).
-      // (س2/م8-1.)
-      final codeKey = normalizedUniquenessKey(code);
-      if (_barcodes.any(
-          (b) => normalizedUniquenessKey(b.barcode) == codeKey)) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(S.itemsBarcodeAlreadyAdded)));
-        return;
-      }
-      await widget.db
-          .insertItemBarcode(itemId: widget.existing!.id, barcode: code);
-      if (!mounted) return;
-      setState(() => _barcodeController.clear());
-      await _loadBarcodes();
-      return;
-    }
-    final pendingKey = normalizedUniquenessKey(code);
-    if (_pendingBarcodes.any((b) => normalizedUniquenessKey(b) == pendingKey)) {
+    // نفس الرمز بصيغتي لوحتي مفاتيح رمزٌ واحد — المقارنة المطبّعة على
+    // ما سيبقى بعد الحفظ حصراً (المعلَّق والقائم غير المحذوف).
+    final codeKey = normalizedUniquenessKey(code);
+    final kept = _barcodes
+        .where((b) => !_deletedBarcodeIds.contains(b.id))
+        .map((b) => normalizedUniquenessKey(b.barcode));
+    final pending = _pendingBarcodes.map(normalizedUniquenessKey);
+    if (kept.contains(codeKey) || pending.contains(codeKey)) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(S.itemsBarcodeAlreadyAdded)));
@@ -876,25 +884,30 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
     });
   }
 
-  /// س-131: حذف رمز من قسم الباركود — وضع التعديل مباشرة والجديد من
-  /// قائمة الانتظار.
-  Future<void> _deleteBarcode(ItemBarcode b) async {
-    await widget.db.deleteItemBarcode(b.id);
-    if (!mounted) return;
-    await _loadBarcodes();
+  /// س-131: حذف رمز من قسم الباركود — س501 (IT-3): علامة مسودة في
+  /// الوضعين تُطبَّق عند الحفظ (القائمة بإزالة الحذف، والمعلَّق بإسقاطه)
+  /// فالرجوع عن التحرير يتراجع عن الحذف أيضاً.
+  void _deleteBarcode(ItemBarcode b) {
+    setState(() => _deletedBarcodeIds.add(b.id));
+  }
+
+  void _removePendingBarcode(String code) {
+    setState(() => _pendingBarcodes.remove(code));
   }
 
   Future<void> _save() async {
     if (_saving) return;
     setState(() => _saving = true);
     try {
-      // س-131: رموز الصنف الجديد تُفحص قبل الإدراج — مكرر يرفض الحفظ
-      // كله برسالة الصنف الحامل ويبقى النموذج كما هو (إلغاء آمن).
-      if (!_isEdit && _pendingBarcodes.isNotEmpty) {
+      // س-131: رموز الصنف تُفحص قبل الكتابة — مكرر يرفض الحفظ كله
+      // برسالة الصنف الحامل ويبقى النموذج كما هو (إلغاء آمن). س501
+      // (IT-3): الفحص للوضعين — والتعديل أضافته معلقة كالجديد.
+      if (_pendingBarcodes.isNotEmpty) {
         for (final code in _pendingBarcodes) {
           final holder = await widget.db.barcodeHolder(code);
           if (!mounted) return;
-          if (holder != null) {
+          if (holder != null &&
+              (widget.existing == null || holder.itemId != widget.existing!.id)) {
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()
               ..showSnackBar(SnackBar(
@@ -1021,6 +1034,16 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
           await widget.db.insertItemBarcode(itemId: savedItemId, barcode: code);
         }
       }
+      // س501 (IT-3): تعديل القائم يطبّق مسودة الرموز — الحذف بإزالة
+      // المعلَّم ثم الإضافة بإدراج المعلق (لا كتابة قبل الحفظ أصلاً).
+      if (_isEdit) {
+        for (final id in _deletedBarcodeIds) {
+          await widget.db.deleteItemBarcode(id);
+        }
+        for (final code in _pendingBarcodes) {
+          await widget.db.insertItemBarcode(itemId: savedItemId, barcode: code);
+        }
+      }
       // أسعار المستويات (F-208/D-187): الآلي يكتب الاشتقاق المحسوب
       // بمحرك المجال — فإعادة التفعيل بعد يدوي تستبدل القيم فعلاً —
       // واليدوي يكتب ما كتبه المالك.
@@ -1098,16 +1121,79 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
       // D-286: معرف المنشأ يعود لطالبه — المحررون يثبتونه في سطرهم
       // فوراً فلا يفقد المستخدم موضعَه في مستنده (pop لا يضر من يتجاهل).
       Navigator.of(context).pop(savedItemId);
+    } catch (e) {
+      // س501 (IT-2 شطر الصوت): فشل الحفظ مسمّى ومسجَّل لا صمتاً —
+      // والكاتب يبقى بمسودته كاملة فلا يضيع أثره (المعاملة الموحدة
+      // بالتخزين بند IT-2 بجلسته). وتجميد الهيكل (IT-1) يُسمّى بسببه
+      // — الاستثناء بلا لسان بالمحرك (س369) فاللسان هنا.
+      await dqLog(widget.db, e, context: 'item.save');
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(
+              content: Text(e is ItemStructureFrozenException
+                  ? S.itemsStructureFrozenHint
+                  : S.itemsActionFailedOf(e)),
+              duration: const Duration(seconds: 5)));
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
 
   /// س-40: التعطيل والتفعيل — وزر الحذف غير موجود أصلاً في البطاقة.
+  /// س501 (IT-8): قرار مسمّى بحوار لا نقرة عمياء — والتعطيل لصنفٍ له
+  /// رصيد قائم يعرض تحذيره بالنص (يبقى رصيده وتقاريره قائمة)، والفشل
+  /// صوت مسمّى مسجَّل لا رمياً خاماً.
   Future<void> _toggleActive() async {
     final item = widget.existing;
     if (item == null || _saving) return;
-    await widget.db.setItemActive(item.id, active: !item.isActive);
+    final deactivating = item.isActive;
+    String? stockNote;
+    if (deactivating) {
+      final row = await widget.db.customSelect(
+        'SELECT COALESCE(SUM(qty_base), 0) AS q FROM stock_balances '
+        'WHERE item_id = ? AND is_deleted = 0',
+        variables: [Variable.withInt(item.id)],
+      ).getSingle();
+      if ((row.data['q'] as int) != 0) stockNote = S.itemsDisableHasStock;
+    }
+    if (!mounted) return;
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(deactivating
+            ? S.itemsDeactivateConfirm(item.name)
+            : S.itemsActivateConfirm(item.name)),
+        content: stockNote == null ? null : Text(stockNote),
+        actions: [
+          TextButton(
+            key: const ValueKey('item_toggle_cancel'),
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(S.storageBackOut),
+          ),
+          FilledButton(
+            key: const ValueKey('item_toggle_confirm'),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(S.storageProceed),
+          ),
+        ],
+      ),
+    );
+    if (go != true) return;
+    try {
+      await widget.db.setItemActive(item.id, active: !item.isActive);
+    } catch (e) {
+      await dqLog(widget.db, e, context: 'item.toggle_active');
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(
+              content: Text(S.itemsActionFailedOf(e)),
+              duration: const Duration(seconds: 5)));
+      }
+      return;
+    }
     if (!mounted) return;
     // س329 (لوحة الشل): التعطيل والتفعيل المضمّنان يبقيان باللوحة —
     // يُعاد السجل نقياً فينعش لسانه الزر ويُركّب من المحفوظ.
@@ -1309,7 +1395,8 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                   ButtonSegment(value: kind, label: Text(kind.label)),
               ],
               selected: {_kind},
-              onSelectionChanged: _saving
+              // س501 (IT-1): النوع يتجمّد بعد وجود مستندات أو حركات.
+              onSelectionChanged: _saving || _structureFrozen
                   ? null
                   : (selection) => setState(() => _kind = selection.first),
             ),
@@ -1322,7 +1409,11 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                     initialValue: _unitId,
                     decoration: InputDecoration(
                       labelText: S.itemsBaseUnitField,
-                      helperText: _units.isEmpty ? S.itemsNoUnitsHint : null,
+                      // س501 (IT-1): الوحدة الأساسية تتجمّد بعد وجود
+                      // مستندات أو حركات — الكميات كلها بمعناها.
+                      helperText: _structureFrozen
+                          ? S.itemsStructureFrozenHint
+                          : (_units.isEmpty ? S.itemsNoUnitsHint : null),
                     ),
                     hint: Text(S.itemsPickUnit),
                     items: [
@@ -1332,7 +1423,9 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                           child: Text(unit.name),
                         ),
                     ],
-                    onChanged: (value) => setState(() => _unitId = value),
+                    onChanged: _saving || _structureFrozen
+                        ? null
+                        : (value) => setState(() => _unitId = value),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -1596,6 +1689,10 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
               isExpanded: true,
               decoration: InputDecoration(
                 labelText: S.itemsPackGroupOptional,
+                // س501 (IT-1): المجموعة تتجمّد بعد وجود مستندات أو حركات —
+                // مستويات الأسعار تتبدل بها.
+                helperText:
+                    _structureFrozen ? S.itemsStructureFrozenHint : null,
               ),
               items: [
                 DropdownMenuItem<int?>(
@@ -1603,7 +1700,7 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
                 for (final g in _groups)
                   DropdownMenuItem<int?>(value: g.id, child: Text(g.name)),
               ],
-              onChanged: _saving ? null : _switchGroup,
+              onChanged: _saving || _structureFrozen ? null : _switchGroup,
             ),
             if (_levels.isNotEmpty) ...[
               SwitchListTile(
@@ -1771,24 +1868,39 @@ class _ItemEditScreenState extends State<ItemEditScreen> {
               onSubmitted: (_) => _addBarcode(),
             ),
             const SizedBox(height: 8),
-            if (_isEdit)
-              if (_barcodes.isEmpty)
+            // س501 (IT-3): عرض الوضعين واحد — القائمة ناقص المعلَّم
+            // حذفه، ثم المعلَّق الجديد (بأيقونته) — وكل حذف علامة مسودة
+            // تُطبَّق عند الحفظ.
+            if (_isEdit) ...[
+              if (_barcodes.isEmpty || _deletedBarcodeIds.length == _barcodes.length)
                 Text(S.itemsNoCodesYet)
-              else ...[
+              else
                 for (final b in _barcodes)
-                  ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.qr_code_2),
-                    title: Text(b.barcode),
-                    trailing: IconButton(
-                      tooltip: S.itemsDeleteCode,
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: _saving ? null : () => _deleteBarcode(b),
+                  if (!_deletedBarcodeIds.contains(b.id))
+                    ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.qr_code_2),
+                      title: Text(b.barcode),
+                      trailing: IconButton(
+                        tooltip: S.itemsDeleteCode,
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: _saving ? null : () => _deleteBarcode(b),
+                      ),
                     ),
+              for (final code in _pendingBarcodes)
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.qr_code_2),
+                  title: Text(code),
+                  trailing: IconButton(
+                    tooltip: S.itemsRemoveCode,
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: _saving ? null : () => _removePendingBarcode(code),
                   ),
-              ]
-            else if (_pendingBarcodes.isEmpty)
+                ),
+            ] else if (_pendingBarcodes.isEmpty)
               Text(S.itemsNoCodesSavedYet)
             else ...[
               for (final code in _pendingBarcodes)
