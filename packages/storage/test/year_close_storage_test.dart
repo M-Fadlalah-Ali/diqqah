@@ -236,7 +236,9 @@ void main() {
             'بلا مبلغ بعملة (المبلغ بعملته حصرٌ على أسطر الذمم بأطرافها)');
     expect(byCode['211'], (0, 5000, supplierId, 1, 5000, 1000000),
         reason: 'DB-1: ذمة المورد كذلك — طرف وعملة ومبلغ وسعر');
-    expect(byCode['331'], (0, 2000, null, null, null, null));
+    expect(byCode['331'], (0, 2000, null, 1, null, null),
+        reason: 'الأرباح المحتجزة سطر مجمل — عملة المجموعة الأساسية '
+            'بلا مبلغ بعملة');
     final debitSum = openingLines.fold<int>(0, (a, r) => a + r.data['d'] as int);
     final creditSum = openingLines.fold<int>(0, (a, r) => a + r.data['c'] as int);
     expect(debitSum, 7000);

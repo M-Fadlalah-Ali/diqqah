@@ -46,13 +46,17 @@ void main() {
       '— لا مسحاً بصمتاً للأساسية', (tester) async {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
-    // عملة ثانية (دولار) وطرف عملتها الدولار — بقيد حد ائتماني.
-    await db.currenciesAdd(code: 'USD', name: 'دولار', minorUnits: 2);
+    // عملة الدولار موجودة بسليمة القاعدة (بذر العملات القائم) —
+    // نقرأ معرفها لا نضيفها (الإضافة ترمي CurrencyCodeTaken).
+    final usdId = (await db.customSelect(
+            "SELECT id FROM currencies WHERE code = 'USD'")
+        .getSingle())
+        .data['id'] as int;
     final partyId = await db.insertParty(
         number: '0001',
         name: 'مستورد الخارج',
         kind: 'customer',
-        defaultCurrencyId: 2,
+        defaultCurrencyId: usdId,
         creditLimitBaseMinor: 9000000);
     final party = await (db.select(db.parties)
           ..where((p) => p.id.equals(partyId)))
@@ -72,7 +76,7 @@ void main() {
     final after = await (db.select(db.parties)
           ..where((p) => p.id.equals(partyId)))
         .getSingle();
-    expect(after.defaultCurrencyId, 2,
+    expect(after.defaultCurrencyId, usdId,
         reason: 'PR-1: تصحيح هاتفٍ لا يمسح عملة الذمة — الدولار باقٍ '
             'دولاراً');
     expect(after.phone, '0999888777');
@@ -135,6 +139,10 @@ void main() {
         home: PartyEditScreen(db: db, existing: party)));
     await settle(tester);
 
+    // زر التعطيل أسفل النموذج — تمرير إليه أولاً (القائمة الكسولة).
+    await tester.scrollUntilVisible(find.text('تعطيل الطرف'), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('تعطيل الطرف'));
     await settle(tester);
     // الحوار المسمّى — والإلغاء لا يمس الحالة.
@@ -171,9 +179,9 @@ void main() {
     // نوع شاذ مباشرة بالجدول — لا طريق قانوني له (حرس المحرك) فهذا
     // عين سيناريو V-5: بيانات قاعدة تالفة.
     await db.customStatement(
-        "INSERT INTO parties (number, name, kind, is_active, "
+        "INSERT INTO parties (number, name, kind, is_active, uuid, "
         'default_currency_id, quick_created) '
-        "VALUES ('0009', 'طرف شاذ النوع', 'weird', 1, 1, 0)");
+        "VALUES ('0009', 'طرف شاذ النوع', 'weird', 1, 'u-0009', 1, 0)");
 
     await tester.pumpWidget(MaterialApp(home: PartiesScreen(db: db)));
     await settle(tester);
@@ -192,9 +200,9 @@ void main() {
     final db = DiqqahDatabase.inMemorySyncClose();
     addTearDown(db.close);
     await db.customStatement(
-        "INSERT INTO parties (number, name, kind, is_active, "
+        "INSERT INTO parties (number, name, kind, is_active, uuid, "
         'default_currency_id, quick_created) '
-        "VALUES ('0007', 'طرف خام النوع', 'weird2', 1, 1, 0)");
+        "VALUES ('0007', 'طرف خام النوع', 'weird2', 1, 'u-0007', 1, 0)");
     final party = (await db.select(db.parties).get()).first;
 
     await tester.pumpWidget(MaterialApp(

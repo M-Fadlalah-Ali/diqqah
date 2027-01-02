@@ -189,6 +189,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
 
+    // س498 (PR-4): التعطيل بتأكيد مسمّى — الحوار ثم التنفيذ.
+    expect(find.byKey(const ValueKey('party_toggle_confirm')),
+        findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('party_toggle_confirm')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 100));
+
     // عاد للقائمة — الطرف معطّل بشارة ولا يزال ظاهراً
     expect(find.text('معطّل'), findsOneWidget);
     expect(find.text('محمد الخالدي (0053)'), findsOneWidget);
@@ -202,6 +210,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(find.text('إعادة تفعيل الطرف'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 100));
+    // س498 (PR-4): والتفعيل بتأكيده المسمّى ذاته.
+    await tester.tap(find.byKey(const ValueKey('party_toggle_confirm')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 100));
