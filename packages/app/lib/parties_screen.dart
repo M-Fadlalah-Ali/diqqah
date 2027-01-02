@@ -324,7 +324,15 @@ class _PartiesScreenState extends State<PartiesScreen> {
                       );
                     }
                     final party = shown[index];
-                    final kind = PartyKind.fromStorage(party.kind);
+                    // س498 (PR-7): نوع مجهول بصفٍّ (بيانات شاذة V-5) —
+                    // اللسان يعرض الخام بلا تسمية كاذبة والقائمة تعمل.
+                    PartyKind? kind;
+                    for (final k in PartyKind.values) {
+                      if (k.storageValue == party.kind) {
+                        kind = k;
+                        break;
+                      }
+                    }
                     // س207 (بند 2): قائمة السياق الموحدة — فعالياتها
                     // القائمة حصراً بنمط الفواتير.
                     return RecordContextMenu(
@@ -355,7 +363,7 @@ class _PartiesScreenState extends State<PartiesScreen> {
                         title:
                             Text(partyDisplayLabel(party.name, party.number)),
                         subtitle: Text(
-                          kind.label +
+                          (kind?.label ?? party.kind) +
                               (party.phone == null ? '' : ' · ${party.phone}'),
                         ),
                         trailing: party.isActive
@@ -465,6 +473,11 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
   final _termDays = TextEditingController();
   late PartyKind _kind;
 
+  /// س498 (PR-7): النوع بخام تخزينه — البيانات الشاذة بنوع مجهول (V-5)
+  /// تُعاد كما وُجدت عند الحفظ فلا تُخترع تسمية بقرار من الواجهة،
+  /// والواجهة تُبنى على أقرب معروف (الحقول تعمل بلا انهيار).
+  late String _kindStorage;
+
   /// العملة الأساسية حصراً حتى تُبنى جدول العملات (D-017/D-066).
   static const int _baseCurrencyId = 1;
 
@@ -492,10 +505,21 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
 
       _termDays.text =
           party.paymentTermDays != null ? '${party.paymentTermDays}' : '';
-      _kind = PartyKind.fromStorage(party.kind);
+      // س498 (PR-7): النوع المجهول لا يهدم البطاقة — أقرب معروف للواجهة
+      // والخام يُعاد كما وُجد عند الحفظ.
+      PartyKind known = PartyKind.customer;
+      for (final k in PartyKind.values) {
+        if (k.storageValue == party.kind) {
+          known = k;
+          break;
+        }
+      }
+      _kind = known;
+      _kindStorage = party.kind;
     } else {
       _number = TextEditingController();
       _kind = PartyKind.customer;
+      _kindStorage = PartyKind.customer.storageValue;
       // D-286: الاسم من بحث المستند والنوع من جهته — والباقي حقول
       // مفتوحة يراها المستخدم فيكملها في جلسته الأولى.
       if (widget.prefillName != null && widget.prefillName!.trim().isNotEmpty) {
@@ -597,6 +621,12 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
   Future<void> _save() async {
     if (_saving) return;
     setState(() => _saving = true);
+    // س498 (PR-3): الحقول المخفية لا تُحفظ — صفحتا الحد والمدة خفيتان
+    // للمورد وحده فقيمتاهما القديمة (من نوعٍ سابق) ممنوعتان من الحفظ
+    // بصمت: الحفظ يطابق المرئي المدقق (D-170/D-174).
+    final supplierOnly = _kind == PartyKind.supplier;
+    final creditLimit = supplierOnly ? null : _parseCreditLimit();
+    final termDays = supplierOnly ? null : _parseTermDays();
     try {
       final draft = PartyDraft(
         number: _number.text,
@@ -605,7 +635,7 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
         address: _address.text,
         kind: _kind,
         currencyId: _baseCurrencyId,
-        creditLimitBaseMinor: _parseCreditLimit(),
+        creditLimitBaseMinor: creditLimit,
       );
       final rows = await widget.db.select(widget.db.parties).get();
       final errors = validatePartyDraft(
@@ -635,23 +665,28 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
           widget.existing!,
           number: sanitizeFreeName(draft.number),
           name: sanitizeFreeName(draft.name),
-          kind: _kind.storageValue,
+          // س498 (PR-7): النوع المجهول ببيانات شاذة يُعاد خاماً كما
+          // وُجد — لا إعادة تسمية كاذبة بقرار من الواجهة.
+          kind: _kindStorage,
           phone: draft.phone,
           address: draft.address,
-          defaultCurrencyId: _baseCurrencyId,
+          // س498 (PR-1 — بأمر المالك ببينة PR): عملة الطرف القائمة
+          // تُحفظ كما هي — كان الثابت الأساسية يمسحها بصمت فيمسح سجل
+          // مستورد بالدولار عملتَه بمجرد تصحيح هاتف (علة عالية).
+          defaultCurrencyId: widget.existing!.defaultCurrencyId,
           creditLimitBaseMinor: draft.creditLimitBaseMinor,
-          paymentTermDays: _parseTermDays(),
+          paymentTermDays: termDays,
         );
       } else {
         final partyId = await widget.db.insertParty(
           number: sanitizeFreeName(draft.number),
           name: sanitizeFreeName(draft.name),
-          kind: _kind.storageValue,
+          kind: _kindStorage,
           phone: draft.phone,
           address: draft.address,
           defaultCurrencyId: _baseCurrencyId,
           creditLimitBaseMinor: draft.creditLimitBaseMinor,
-          paymentTermDays: _parseTermDays(),
+          paymentTermDays: termDays,
           // D-286: وسم العجالة للمتابعة — من شاشة الأطراف صفر حرفاً.
           quickCreated: widget.quickCreate,
         );
@@ -677,6 +712,17 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
         return;
       }
       Navigator.of(context).pop();
+    } catch (e) {
+      // س498 (PR-5): فشل الحفظ صوت لا شاشة حمراء — يُسجَّل برمزه ولسان
+      // مسمّى والكاتب يبقى بمسودته (أثره لم يضِع).
+      await dqLog(widget.db, e, context: 'party.save');
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(
+              content: Text(S.partiesActionFailedOf(e)),
+              duration: const Duration(seconds: 5)));
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -685,7 +731,44 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
   Future<void> _toggleActive() async {
     final party = widget.existing;
     if (party == null || _saving) return;
-    await widget.db.setPartyActive(party.id, active: !party.isActive);
+    // س498 (PR-4): التعطيل/التفعيل تأكيدٌ لا نقرة عمياء — الطرف عقدٌ
+    // حي فواتيره قائمة وتغيّر حالته قرارٌ مسمّى (عرف الفواتير والأوامر).
+    final deactivating = party.isActive;
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(deactivating
+            ? S.partiesDeactivateConfirm(party.name)
+            : S.partiesActivateConfirm(party.name)),
+        actions: [
+          TextButton(
+            key: const ValueKey('party_toggle_cancel'),
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(S.storageBackOut),
+          ),
+          FilledButton(
+            key: const ValueKey('party_toggle_confirm'),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(S.storageProceed),
+          ),
+        ],
+      ),
+    );
+    if (go != true) return;
+    try {
+      await widget.db.setPartyActive(party.id, active: !party.isActive);
+    } catch (e) {
+      // س498 (PR-4): الفشل مسمّى ومسجَّل لا صمت نقرة.
+      await dqLog(widget.db, e, context: 'party.toggle_active');
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(
+              content: Text(S.partiesActionFailedOf(e)),
+              duration: const Duration(seconds: 5)));
+      }
+      return;
+    }
     if (!mounted) return;
     // س329 (لوحة الشل): التعطيل والتفعيل المضمّنان يبقيان باللوحة —
     // يُعاد السجل نقياً فينعش لسانه الزر ويُركّب من المحفوظ.
@@ -815,7 +898,10 @@ class _PartyEditScreenState extends State<PartyEditScreen> {
               ],
               selected: {_kind},
               onSelectionChanged: (selection) =>
-                  setState(() => _kind = selection.first),
+                  setState(() {
+                    _kind = selection.first;
+                    _kindStorage = selection.first.storageValue;
+                  }),
             ),
             const SizedBox(height: 16),
             TextFormField(

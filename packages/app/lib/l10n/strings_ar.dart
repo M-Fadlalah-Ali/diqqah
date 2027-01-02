@@ -1641,6 +1641,10 @@ abstract final class SAr {
   static const String partiesAddressOptional = 'العنوان (اختياري)';
   static const String partiesCardTitle = 'بطاقة طرف';
   static const String partiesCreditLimitOptional = 'حد الائتمان (اختياري)';
+  static String partiesActionFailedOf(Object? p1) => 'تعذّر إتمام إجراء الطرف: ${p1}';
+  static String partiesDeactivateConfirm(Object? p1) => 'تعطيل الطرف «${p1}»؟';
+  static String partiesActivateConfirm(Object? p1) => 'تفعيل الطرف «${p1}»؟';
+
   static const String partiesCreditLimitPositive = 'حد الائتمان عدد موجب إن أُدخل — والفراغ يعني بلا سقف';
   static const String partiesCurrencyRequired = 'عملة الطرف لا تُحفظ فارغة — أعد اختيار العملة';
   static const String partiesDefaultCurrency = 'العملة الافتراضية';

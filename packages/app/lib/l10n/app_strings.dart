@@ -1482,6 +1482,10 @@ abstract final class S {
   static String get partiesAddressOptional => _code == 'en' ? SEn.partiesAddressOptional : SAr.partiesAddressOptional;
   static String get partiesCardTitle => _code == 'en' ? SEn.partiesCardTitle : SAr.partiesCardTitle;
   static String get partiesCreditLimitOptional => _code == 'en' ? SEn.partiesCreditLimitOptional : SAr.partiesCreditLimitOptional;
+  static String partiesActionFailedOf(Object? p1) => _code == 'en' ? SEn.partiesActionFailedOf(p1) : SAr.partiesActionFailedOf(p1);
+  static String partiesDeactivateConfirm(Object? p1) => _code == 'en' ? SEn.partiesDeactivateConfirm(p1) : SAr.partiesDeactivateConfirm(p1);
+  static String partiesActivateConfirm(Object? p1) => _code == 'en' ? SEn.partiesActivateConfirm(p1) : SAr.partiesActivateConfirm(p1);
+
   static String get partiesCreditLimitPositive => _code == 'en' ? SEn.partiesCreditLimitPositive : SAr.partiesCreditLimitPositive;
   static String get partiesCurrencyRequired => _code == 'en' ? SEn.partiesCurrencyRequired : SAr.partiesCurrencyRequired;
   static String get partiesDefaultCurrency => _code == 'en' ? SEn.partiesDefaultCurrency : SAr.partiesDefaultCurrency;

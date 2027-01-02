@@ -1622,6 +1622,10 @@ abstract final class SEn {
   static const String partiesAddressOptional = 'Address (optional)';
   static const String partiesCardTitle = 'Party card';
   static const String partiesCreditLimitOptional = 'Credit limit (optional)';
+  static String partiesActionFailedOf(Object? p1) => 'The party action failed: ${p1}';
+  static String partiesDeactivateConfirm(Object? p1) => 'Deactivate party "${p1}"?';
+  static String partiesActivateConfirm(Object? p1) => 'Activate party "${p1}"?';
+
   static const String partiesCreditLimitPositive = 'The credit limit is a positive number if entered — empty means no ceiling';
   static const String partiesCurrencyRequired = 'The party currency is never saved empty — pick the currency again';
   static const String partiesDefaultCurrency = 'Default currency';
