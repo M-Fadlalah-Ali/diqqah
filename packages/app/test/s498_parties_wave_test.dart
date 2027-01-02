@@ -209,7 +209,7 @@ void main() {
     await settle(tester);
     await settle(tester);
 
-    final after = await (db.select(db.parties).get()).first;
+    final after = (await db.select(db.parties).get()).first;
     expect(after.kind, 'weird2',
         reason: 'PR-7: الحفظ يعيد الخام كما وُجد — لا إعادة تسمية');
     expect(after.phone, '0555');
